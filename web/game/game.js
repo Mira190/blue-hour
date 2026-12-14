@@ -253,9 +253,9 @@ window.OpenEarthGame = async function game(cityId) {
   // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
   // BAKE_V (bumped when what the set-up means by them changes); tools/check.sh fails on a bake stale against the packs, and
   // compares one with the page computing. ?bake=1: computed, and put on window.__bake (the tool's), ?bake=off: computed
-  const BAKE_V = 5, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
+  const BAKE_V = 6, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
   const bakeP = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
-    : fetch(D.PACKS + 'setup.bin').then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
+    : fetch(D.PACKS + 'setup.bin', { priority: 'low' }).then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
   let bakeMs = 0;
   const plainOf = x => JSON.parse(JSON.stringify(x, (k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : v)));
   const bakeIn = (k, fn) => { const t = performance.now(); if (BK && BK[k]) { const v = BK[k]; bakeMs += performance.now() - t; return v; } const v = fn(); bakeMs += performance.now() - t; if (bakeOut) bakeOut.v[k] = plainOf(v); return v; };
@@ -291,7 +291,7 @@ window.OpenEarthGame = async function game(cityId) {
   // shaders compiled, before it is shown (issue 201; world.js upload)
   const uploadFor = (obj, o) => (OEWorld.upload ? OEWorld.upload(renderer, obj, o) : Promise.resolve());
   if (OEWorld.uploadFrom) OEWorld.uploadFrom(() => camera.position); // (the queue's order: what is nearest what you see from first, world.js)
-  const warmFor = (obj, o) => uploadFor(obj, o).then(() => compileFor(obj));
+  const warmFor = (obj, o) => uploadFor(obj, o).then(() => { if (obj && obj.userData) obj.userData.upAt = Math.round(performance.now()); return compileFor(obj); }); // (upAt: its pictures up, for the checks: tools/sky_busy.js)
   // what is made after Play and kept as a spare behind the title (the Stop's air, the things of 1964, the regulars' kits):
   // its programs asked for at once, its pictures sent beside. After the pictures, as warmFor does, its compile waited in the
   // queue behind the title's hundreds (the hero levels'), sent a share of each frame, and on a slow machine was not asked
@@ -905,11 +905,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   const FRAME = { cell: 2, x0: scene.frame.x[0], x1: scene.frame.x[1], y0: scene.frame.y[0], y1: scene.frame.y[1] };
   // (made in the worker that built the walls, from the same ground and solids, where there is one: buildings.js start)
+  if (D.dsmJob) { D.dsm = await D.dsmJob; D.dsmJob = null; } // (made in the worker after the walls: buildings.js start)
   const DSM = D.dsm && D.dsm.nx === Math.round((FRAME.x1 - FRAME.x0) / FRAME.cell) ? D.dsm : S.buildDSM(T, B.s, Object.assign({ ids: true }, FRAME));
   D.dsm = null;
   if (Wd.farSun) Wd.farSun.init(DSM); // the sun's shadow past the shadow map, from this surface model (world.js, issue 358)
   if (D.navJob) { D.navCells = await D.navJob; D.navJob = null; } // (the landmarks on its grid, from the worker: world.js)
   const tNav = performance.now(), nav = OENav.create(D, DSM);
+  // (the walking model as the set-up made it, before anything is walked: tools/bake_setup.js --compare holds a page from the bake
+  // to a page computing, here, as well as the baked values: ?bake=1 the page computing, ?bake=sig the page reading its bake)
+  if (bakeOut || bakeQ === 'sig') window.__navSig = nav.sig();
   zebraDraw();
   console.info(`nav: ${Math.round(performance.now() - tNav)} ms (the collision world ${nav.col.count} solids; the landmarks' fine cells sorted ${Math.round(nav.startMs)} ms)`);
   if (window.OESurface) OESurface.load(renderer); // the street's scanned surfaces, which the shaders take when they come (surface.js)
@@ -1193,6 +1197,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const FI = vlib && vlib.ferryInfo, fstyle = G.ferry_style || {};
   const boatTop = (FI ? FI.upper_deck_m * (fstyle.length_m ? fstyle.length_m / FI.length_m : 1) : 4.2) + 2.2;
   BK = await bakeP;
+  // (decks.js plan lays every footway and road on what it crosses: each line's heights, its ends cut back, points put in
+  // over a surface, and its off-the-ground flags o.d are written into G.paths. The bake carries those lines as plan left
+  // them, or a page read from the bake walked and drove on the lines as mapped: docs/LESSONS.md L45)
+  const lineKinds = ['foot', 'road'], linesIn = bakeOut && !(BK && BK.decks) ? lineKinds.map(kd => G.paths[kd].map(o => Array.from(o.p))) : null;
+  if (BK && BK.decks && BK.decks.lines) lineKinds.forEach((kd, j) => BK.decks.lines[j].forEach((e, i) => {
+    if (!e) return; const o = G.paths[kd][i], [lp, ones] = e;
+    if (lp) o.p = Array.isArray(o.p) ? lp : Int32Array.from(lp);
+    if (ones) { o.d = new Uint8Array(Math.max(0, o.p.length / 3 - 1)); for (const k of ones) o.d[k] = 1; }
+  }));
   const tDeck = performance.now(), deckPlan = BK && BK.decks ? BK.decks : OEDecks.plan(G.paths, nav, FRAME, { boats: (G.ferries || []).flatMap(f => (f.legs || []).map(l => l.path)), clear: boatTop, tracks: ((G.trains && G.trains.tracks) || []).map(t => t.p) });
   // (each piece with the parapets the mesh draws on it, left and right: what your car meets, nav.pushDeck)
   // (matched by their ends: the baked pieces carry no line of their own)
@@ -1219,7 +1232,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (Math.hypot(c.x - ax - bx * u, c.y - ay - by * u) < r) return true; } return false; };
     for (const r of deckPlan.runs) if (r.cols) r.cols = r.cols.filter(c => !G.trains.tracks.some(t => near(c, t)));
   }
-  bakeMs += performance.now() - tDeck; if (bakeOut) bakeOut.v.decks = plainOf({ runs: deckPlan.runs, segs: deckPlan.segs });
+  bakeMs += performance.now() - tDeck; if (bakeOut) bakeOut.v.decks = plainOf({ runs: deckPlan.runs, segs: deckPlan.segs, lines: linesIn ? lineKinds.map((kd, j) => G.paths[kd].map((o, i) => {
+    const was = linesIn[j][i], same = was.length === o.p.length && was.every((v, k) => v === o.p[k]), ones = o.d ? [...o.d.keys()].filter(k => o.d[k]) : null;
+    return same && !o.d ? 0 : [same ? null : Array.from(o.p), ones]; })) : BK.decks.lines });
   world.add(OEDecks.mesh(deckPlan.runs, OEWorld.lin));
   // under the decks drawn over the water, the photograph of the same bridge or expressway lies on the bottom
   // and showed through the water as a road on the riverbed (Tokyo's Nihonbashi under the Shuto, issue 65):
@@ -1662,7 +1677,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (and the crossings between junctions: signals or zebra stripes); the scrambles, every way at once in
     // a phase of their own: Shibuya's with its mapped crosswalks (scene landmarks), the others a city names
     // (the Scramble's crosswalks from kerb to kerb as surveyed where the map has them, road_ground.x: the crowd waits at their ends)
-    scrambles: [(scene.landmarks || {}).scramble && RG && RG.x ? Object.assign({}, scene.landmarks.scramble, { lines: RG.x }) : (scene.landmarks || {}).scramble, ...(G.scrambles || [])].filter(Boolean), foot: crowdNet });
+    scrambles: [(scene.landmarks || {}).scramble && RG && RG.x ? Object.assign({}, scene.landmarks.scramble, { lines: RG.x, widths: RG.xw, stopBack: RG.xb }) : (scene.landmarks || {}).scramble, ...(G.scrambles || [])].filter(Boolean), foot: crowdNet });
   // a main road whose second lane runs into a solid somewhere between its junctions (a tower beside an
   // expressway's deck, Sydney's Cahill Expressway past one at 33 m, issue 119; the data's lanes are where
   // the line is, not where the second lane is) has one lane there, so no car waits at the facade for room
@@ -1722,7 +1737,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   bakeMs += performance.now() - tSweep;
   if (bakeOut) { bakeOut.v.one = oneIdx; bakeOut.v.fit = Array.from(roadNet.fit); } // (done once the people's places are baked too, below)
   console.info(`set-up's fixed work: ${Math.round(bakeMs)} ms, ${BK ? 'from the bake' : 'computed'}`);
-  junctions.build(world, { style: Object.assign({ country: CITY.country }, G.signals || {}), ground: lineGround, eye: camera, clear: (x, y, z, r) => roadsNow.kerbside(x, y, z, r, 6, true) });
+  // (the signal poles and walk posts clear of the lanes the traffic drives, at the heights it drives them: the road net,
+  // laid on the ground where the survey's height is off it. Kept clear of roadsNow's, at the data's own heights, two walk
+  // posts by line 2070 stood 2.3 and 5.5 m into its lanes, the data having the road 6 m above the street there, so on
+  // another level from them: the free game's check, issue 328)
+  const laneRoads = OEStreets.carriageways(roadNet.L.map(l => ({ c: l.c, cw: l.cw, p: Array.from(l.pts) })));
+  junctions.build(world, { style: Object.assign({ country: CITY.country }, G.signals || {}), ground: lineGround, eye: camera, clear: (x, y, z, r) => laneRoads.kerbside(x, y, z, r, 6, true) });
   nav.placing(false); // (the set-up laid: from here what is stood on is what is drawn, nav.js placing, which starts on)
   // the signal poles, the walk-signal posts and the columns under the decks are solid too
   { const H = junctions.heads;
@@ -1886,6 +1906,19 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // there, 0.7 s of a phone's build, tools/warm_profile.js. In order, each clear of those placed before it; the posts the
   // ones before put up are inside the 1.2 m that clear keeps from them already, so the spots alone are the same)
   const homes = bakeIn('npcs', () => { const put = []; return G.npcs.map(n => { const p = (n.sit || n.stand) && n.at[2] != null ? { x: n.at[0], y: n.at[1], z: n.at[2] } : npcSpot(n, n.at, null, put); put.push({ x: p.x, y: p.y }); return [p.x, p.y, p.z]; }); });
+  // the set-up as a page made it, whatever it was read from: every line walked and driven, the nets laid on them, the fitted
+  // roads and the people's places (tools/bake_setup.js --compare: a page read from the bake must come to the same; a bake
+  // replaces a step's value, and this is where a step's other writes show, docs/LESSONS.md L45)
+  if (bakeOut || bakeQ === 'sig') {
+    const hashOf = (x, h = 2166136261) => { const num = v => { h = Math.imul(h ^ (Math.round(v * 1000) | 0), 16777619) >>> 0; };
+      const walk = v => { if (v == null) num(-7); else if (typeof v === 'number' || typeof v === 'boolean') num(+v); else if (typeof v === 'string') { for (let i = 0; i < v.length; i++) num(v.charCodeAt(i)); }
+        else if (ArrayBuffer.isView(v) || Array.isArray(v)) { num(v.length); for (let i = 0; i < v.length; i++) walk(v[i]); }
+        else if (typeof v === 'object') for (const k of Object.keys(v).sort()) { walk(k); walk(v[k]); } };
+      walk(x); return h; };
+    const lines = net => ({ n: net.L.length, h: hashOf(net.L.map(l => [l.pts, l.deck, l.lanes || 0])) });
+    window.__setupSig = { foot: hashOf(G.paths.foot.map(o => [o.p, o.d || null])), road: hashOf(G.paths.road.map(o => [o.p, o.d || null])),
+      footNet: lines(footNet), roadNet: lines(roadNet), crowdNet: lines(crowdNet), fit: roadNet.fit ? hashOf(roadNet.fit) : 0, homes: hashOf(homes) };
+  }
   if (bakeOut) { bakeOut.ms = bakeMs; bakeOut.done = true; }
   for (const [ni, n] of G.npcs.entries()) {
     const rig = awaited(n.look) ? pendingRig() : makeRig(npcLook(n));
@@ -2185,7 +2218,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       visitCast = visitCast || realCast() || [];
       const named = new Set(G.npcs.filter(n => n.look && Math.hypot(n.at[0] - at[0], n.at[1] - at[1], n.at.length > 2 && at.length > 2 ? n.at[2] - at[2] : 0) < 120).map(n => n.look.character));
       const l = visitCast.filter(c => lib.npcs[c] && lib.npcs[c].sex === sex && !named.has(c)); return l.length ? l[k % l.length] : null; },
-    need: c => !!lib.tpl[c] || (lib.require(c), false), // (loaded: the near crowd's own, mostly; else asked for, and taken a frame after it has come)
+    hours: G.hours, minute: () => clock.min, // (a place's people only while it is open: game.hours, issue 327)
+    need: c => !!lib.tpl[c] || (lib.require(c), lib.urge && lib.urge(c), false), // (urged too: someone in the view waits on it, as the crowd's pick urges its own; asked plainly, a roof's visitors waited behind every picture the page had to send, issue 327; loaded: the near crowd's own, mostly; else asked for, and taken a frame after it has come)
     floorAt: (x, y, z) => { const f = nav.floorAt(x, y, z); return f ? f.z : null; } }) : null;
   let waitRun = null;
   let liftLeft = null, liftAt = '', liftTurn = false;
@@ -2201,7 +2235,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let carCome = null;
   let carCall = null;
   let bumpCar = -9, carFov = 0, heliFov = 0;
-  const { CARS_OK, SCR_AT, SCR_BOX, backInLeft, boxesMeet, bringCar, carAim, carBoxes, carCfg, carComing, carMark, carOffer, carStep, carToTake, doorAt, driveTo, enterCar, exitCar, farePlaces, fareRoute, headlamp, inScramble, keepSign, kerbNear, offCar, parkLater, parkMyCar, pickupNear, placeOf, postsNear, prepFor, resetCar, rideSeat, roads, rq, sprayCars, stOf, stepOut, takeCar, takenTick, ways } = OEGameCarDrive({ get A() { return A; }, get CR() { return CR; }, get DSM() { return DSM; }, get G() { return G; }, get H() { return H; }, get KEEP() { return KEEP; }, get PLAYER_LOOKS() { return PLAYER_LOOKS; }, get angDiff() { return angDiff; }, get assist() { return assist; }, get assistStep() { return assistStep; }, get blendFrom() { return blendFrom; }, get bounds() { return bounds; }, get bumpCar() { return bumpCar; }, set bumpCar(v) { bumpCar = v; }, get cam() { return cam; }, get camera() { return camera; }, get carCall() { return carCall; }, set carCall(v) { carCall = v; }, get carCome() { return carCome; }, set carCome(v) { carCome = v; }, get carStyle() { return carStyle; }, get cars() { return cars; }, get carsHeld() { return carsHeld; }, set carsHeld(v) { carsHeld = v; }, get cine() { return cine; }, get clock() { return clock; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get crowd() { return crowd; }, get dlg() { return dlg; }, get driverWhy() { return driverWhy; }, set driverWhy(v) { driverWhy = v; }, get earlyLamps() { return earlyLamps; }, get fares() { return fares; }, set fares(v) { fares = v; }, get footNet() { return footNet; }, get groundZ() { return groundZ; }, get handGhost() { return handGhost; }, set handGhost(v) { handGhost = v; }, get handGhostT() { return handGhostT; }, set handGhostT(v) { handGhostT = v; }, get heli() { return heli; }, get heliOnRoad() { return heliOnRoad; }, get hero() { return hero; }, get jacked() { return jacked; }, set jacked(v) { jacked = v; }, get junctions() { return junctions; }, get k() { return k; }, get koban() { return koban; }, set koban(v) { koban = v; }, get lateBusy() { return lateBusy; }, set lateBusy(v) { lateBusy = v; }, get leftCars() { return leftCars; }, set leftCars(v) { leftCars = v; }, get levelHold() { return levelHold; }, set levelHold(v) { levelHold = v; }, get lib() { return lib; }, set lib(v) { lib = v; }, get lineGround() { return lineGround; }, get makeRig() { return makeRig; }, get marks() { return marks; }, get msteer() { return msteer; }, get myCar() { return myCar; }, set myCar(v) { myCar = v; }, get nav() { return nav; }, get npcs() { return npcs; }, get overture() { return overture; }, set overture(v) { overture = v; }, get ownCar() { return ownCar; }, set ownCar(v) { ownCar = v; }, get parkWait() { return parkWait; }, set parkWait(v) { parkWait = v; }, get photo() { return photo; }, get pilot() { return pilot; }, set pilot(v) { pilot = v; }, get pilotOff() { return pilotOff; }, get pilotStep() { return pilotStep; }, get placeNear() { return placeNear; }, get player() { return player; }, get playing() { return playing; }, set playing(v) { playing = v; }, get posts() { return posts; }, get prepLook() { return prepLook; }, set prepLook(v) { prepLook = v; }, get preps() { return preps; }, set preps(v) { preps = v; }, get pursuit() { return pursuit; }, set pursuit(v) { pursuit = v; }, get rail() { return rail; }, get realCast() { return realCast; }, get ride() { return ride; }, set ride(v) { ride = v; }, get roadNet() { return roadNet; }, get rwOf() { return rwOf; }, get save() { return save; }, get scene() { return scene; }, get stage() { return stage; }, get stageH() { return stageH; }, set stageH(v) { stageH = v; }, get stageW() { return stageW; }, set stageW(v) { stageW = v; }, get taken() { return taken; }, set taken(v) { taken = v; }, get taking() { return taking; }, set taking(v) { taking = v; }, get touch() { return touch; }, get viewBlend() { return viewBlend; }, get vlib() { return vlib; }, set vlib(v) { vlib = v; }, get voice() { return voice; }, set voice(v) { voice = v; }, get walk() { return walk; }, set walk(v) { walk = v; }, get warmFor() { return warmFor; }, get world() { return world; } });
+  const { CARS_OK, SCR_AT, SCR_BOX, backInLeft, boxesMeet, bringCar, carAim, carBoxes, carCfg, carComing, carMark, carOffer, carStep, carToTake, doorAt, driveTo, enterCar, exitCar, farePlaces, fareRoute, headlamp, inScramble, keepSign, kerbNear, offCar, parkLater, parkMyCar, pickupNear, placeOf, postsNear, prepFor, resetCar, rideSeat, roads, rq, sprayCars, stOf, stepOut, takeCar, takenTick, ways } = OEGameCarDrive({ get A() { return A; }, get CR() { return CR; }, get DSM() { return DSM; }, get G() { return G; }, get H() { return H; }, get KEEP() { return KEEP; }, get PLAYER_LOOKS() { return PLAYER_LOOKS; }, get angDiff() { return angDiff; }, get assist() { return assist; }, get assistStep() { return assistStep; }, get blendFrom() { return blendFrom; }, get bounds() { return bounds; }, get bumpCar() { return bumpCar; }, set bumpCar(v) { bumpCar = v; }, get cam() { return cam; }, get camera() { return camera; }, get carCall() { return carCall; }, set carCall(v) { carCall = v; }, get carCome() { return carCome; }, set carCome(v) { carCome = v; }, get carStyle() { return carStyle; }, get cars() { return cars; }, get carsHeld() { return carsHeld; }, set carsHeld(v) { carsHeld = v; }, get arriving() { return arriving; }, get cine() { return cine; }, get clock() { return clock; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get crowd() { return crowd; }, get dlg() { return dlg; }, get driverWhy() { return driverWhy; }, set driverWhy(v) { driverWhy = v; }, get earlyLamps() { return earlyLamps; }, get fares() { return fares; }, set fares(v) { fares = v; }, get footNet() { return footNet; }, get groundZ() { return groundZ; }, get handGhost() { return handGhost; }, set handGhost(v) { handGhost = v; }, get handGhostT() { return handGhostT; }, set handGhostT(v) { handGhostT = v; }, get heli() { return heli; }, get heliOnRoad() { return heliOnRoad; }, get hero() { return hero; }, get jacked() { return jacked; }, set jacked(v) { jacked = v; }, get junctions() { return junctions; }, get k() { return k; }, get koban() { return koban; }, set koban(v) { koban = v; }, get lateBusy() { return lateBusy; }, set lateBusy(v) { lateBusy = v; }, get leftCars() { return leftCars; }, set leftCars(v) { leftCars = v; }, get levelHold() { return levelHold; }, set levelHold(v) { levelHold = v; }, get lib() { return lib; }, set lib(v) { lib = v; }, get lineGround() { return lineGround; }, get makeRig() { return makeRig; }, get marks() { return marks; }, get msteer() { return msteer; }, get myCar() { return myCar; }, set myCar(v) { myCar = v; }, get nav() { return nav; }, get npcs() { return npcs; }, get overture() { return overture; }, set overture(v) { overture = v; }, get ownCar() { return ownCar; }, set ownCar(v) { ownCar = v; }, get parkWait() { return parkWait; }, set parkWait(v) { parkWait = v; }, get photo() { return photo; }, get pilot() { return pilot; }, set pilot(v) { pilot = v; }, get pilotOff() { return pilotOff; }, get pilotStep() { return pilotStep; }, get placeNear() { return placeNear; }, get player() { return player; }, get playing() { return playing; }, set playing(v) { playing = v; }, get posts() { return posts; }, get prepLook() { return prepLook; }, set prepLook(v) { prepLook = v; }, get preps() { return preps; }, set preps(v) { preps = v; }, get pursuit() { return pursuit; }, set pursuit(v) { pursuit = v; }, get rail() { return rail; }, get realCast() { return realCast; }, get ride() { return ride; }, set ride(v) { ride = v; }, get roadNet() { return roadNet; }, get rwOf() { return rwOf; }, get save() { return save; }, get scene() { return scene; }, get stage() { return stage; }, get stageH() { return stageH; }, set stageH(v) { stageH = v; }, get stageW() { return stageW; }, set stageW(v) { stageW = v; }, get taken() { return taken; }, set taken(v) { taken = v; }, get taking() { return taking; }, set taking(v) { taking = v; }, get touch() { return touch; }, get viewBlend() { return viewBlend; }, get vlib() { return vlib; }, set vlib(v) { vlib = v; }, get voice() { return voice; }, set voice(v) { voice = v; }, get walk() { return walk; }, set walk(v) { walk = v; }, get warmFor() { return warmFor; }, get world() { return world; } });
   carHome(); // (game.start.car: where it waits, when not by the start: Shibuya's start is at the scramble)
   // ------------------------------------------------------------ the autopilot of your own car (J) and the driver assists (I, K): pilot.js
   // (cut out by tools/cut.js, issue 131: the object handed over is what the part asks of the game, the names taken back what it gives)
@@ -3089,7 +3123,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const warmHere = () => { if (!storyBeacon) { beaconMake(); storyBeacon.visible = false; const E = storyBeacon.userData.edge; E.geometry.dispose(); E.geometry = storyDrape(player.x, player.y, Math.max(0, nav.terrain(player.x, player.y)), 2, 0.96); E.userData.key = ''; compileFor(storyBeacon).catch(() => null); } if (storyHere) return null; hereMake(); storyHere.visible = false; const U = storyHere.userData; U.disc.geometry.dispose(); U.disc.geometry = storyDrape(player.x, player.y, Math.max(0, nav.terrain(player.x, player.y)), 1); U.key = ''; return compileFor(storyHere).catch(() => null); }; // (laid as the real one is: a drape's normals are a variant of their own)
   // (the story's ctx kept: the menus' Title screen lets the case go and makes it again on the same page, putAway)
   const storyCtx = window.OEStory && G.story && !new URLSearchParams(location.search).has('walk') ? {
-    story: G.story, stage, player, touch, reduced, log: storyLog, toast: t => { if (storyLog) storyLog.aside(t); H.toast(t); },
+    story: G.story, stage, player, touch, reduced, log: storyLog, toast: (t, kind) => { if (storyLog) storyLog.aside(t); H.toast(t, kind); },
     // the heads in view near the camera, as circles in CSS pixels (x, y from the stage's top left, r), for words laid over
     // the street to keep off faces (story.js title, the drop): the crowd within 30 m, the people with names and the
     // story's own, the player, and anyone else the story names (more: [{ x, y, z, h }], a guide's head at its height)
@@ -3181,6 +3215,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // Only where that cannot be, from a fresh page at the hour it ended in and under its sky. It was the map's old free
     // game, under another game's name and with its quests
     free: () => { if (walkOnFromStory()) return; try { sessionStorage.setItem('bh-walk-auto', JSON.stringify({ t: sun && sun.altitude < -10 ? 'night' : 'blue', w: weather && /rain|drizzle|storm/.test(weather.state.kind) ? 'rain' : 'clear' })); } catch (e) { /* storage blocked */ } const u = new URL(location.href); u.searchParams.delete('walk'); u.searchParams.delete('overture'); location.href = u.toString(); },
+    lasts: lines => (dlg.lasts ? dlg.lasts(lines.map(l => fill(l))) : 0), // (how long a call's lines take, said hands-free: story.js's title drop)
     say: (who, lines, done, opts) => ((opts && opts.free) || talkLine(who), dlg.show(Object.assign({ color: who.alive ? '#ffcf8a' : '#9fc4ff', log: true }, who), lines.map(l => fill(l)), null, opts && opts.free ? done : talking(who, done), opts)), // (opts.free: a call said hands-free, hud.js)
     cut: () => dlg.cut(), // (a call cut off by the Stop) // (log: kept in the evening's log)
     hush: on => { if (A.hush) A.hush(on); if (on && window.speechSynthesis) window.speechSynthesis.cancel(); }, // (a platform's spoken announcement is the browser's own voice, past the tape: cut at a Stop)
@@ -4629,14 +4664,14 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // waits for this, people.js ready, and is shown once its programs are made; issue 31)
   // (after the first frame, issue 27: given with the loader's last programs, the umbrellas and the palette's eight programs were
   // queued ahead of the first frame's own, and on a device that compiles one at a time the first frame waited for them)
-  { const give = () => { if (lib && !lib.warm) { lib.setWarm(warmFor); if (lib.warmPalette) lib.warmPalette(); } }; warm.then(() => firstFramed).then(give, give); }
+  { const give = () => { if (lib && !lib.warm) { lib.setWarm(warmFor); lib.reup = (obj, o) => { uploadFor(obj, o).catch(() => {}); }; if (lib.warmPalette) lib.warmPalette(); } }; warm.then(() => firstFramed).then(give, give); }
   if (OEWorld.readShare) OEWorld.readShare(() => !playing); // (the first reads' share behind the title only: world.js firstUse)
   if (weather) weather.stage = o => compileFor0(o, world, { behind: true }); // (what the weather's walk finds on the screen: its patched program compiled before the material takes it, weather.js stageWrap)
   if (lib && weather) lib.dressNew = o => weather.dress(o); // (a crowd walker's change of clothes, people.js rig.dress: the weather's patch on it before its first draw)
   if (Wd.trees && weather) Wd.trees.dressNew = o => weather.dress(o); // (and the near trees, trees.js addNear)
   Promise.all([OEPlate.finish($('#g-loader')), warm.then(() => drawn).then(() => { warmRest().then(warmRain); })]).then(([flew]) => {
     if (flew) fromFlyover();
-    if (lib && !lib.warm) { lib.setWarm(warmFor); if (lib.warmPalette) lib.warmPalette(); } // (as the loader's compile is done, below: the characters that come from now on are warmed before they are shown, people.js)
+    if (lib && !lib.warm) { lib.setWarm(warmFor); lib.reup = (obj, o) => { uploadFor(obj, o).catch(() => {}); }; if (lib.warmPalette) lib.warmPalette(); } // (as the loader's compile is done, below: the characters that come from now on are warmed before they are shown, people.js)
     setTimeout(afterPlayable, reduced ? 0 : 700); // (once the loader has faded)
     preTitle = false; titledNow();
     if (story) story.dress(); // (the title stands over the evening its first episode is set in)
@@ -5196,7 +5231,57 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // let go, it comes back in a tenth; the other key brings it through the middle first. The car's own steering then turns
   // the wheels at its rate, to less lock the faster it goes, and back to the middle when let go (cars.js drive). A
   // controller's stick and the touch stick are already as far as the thumb pushes them, and pass by this.
+  const PULL_ACC = 360; // (m/s²: the chase camera's pull-in on the street gains at most 0.4 m/frame each frame at 30 a second, under tools/game_check.js's 0.6 m jolt)
+  // Your soles on the floor. A clip poses the feet as its maker left them over the root, and a Rocketbox walk or idle
+  // takes a sole 2 to 5 cm under it (the toe rolled through, a heel set down): standing on its own floor, the body showed
+  // a foot in the ground at frame 1's Stop and frame 3's approach (the clip probe, which measures the soles' skin). After
+  // the clip has posed you, the lowest of each foot's skin (as the GPU skins it) is held against the floor under it, and
+  // the body is lifted by what it is under, never lowered: a sole on the floor, the other foot as the clip has it.
+  const soleV = new THREE.Vector3(), soleQ = new THREE.Vector3();
+  function plant(rig, z) {
+    if (rig.soleAt === undefined) {
+      rig.soleAt = [];
+      rig.root.traverse(o => {
+        if (!o.isSkinnedMesh || !o.skeleton) return;
+        const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (!si || !sw) return;
+        for (const side of ['L', 'R']) {
+          const re = new RegExp(`${side}_?(Foot|Toe0)$`), pts = [];
+          for (let i = 0; i < pos.count; i++) {
+            let bi = -1, bw = -1; const on = [];
+            for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k), j = si.getComponent(i, k); if (w > 0 && o.skeleton.bones[j]) on.push([j, w]); if (w > bw) { bw = w; bi = j; } }
+            const b = o.skeleton.bones[bi]; if (!b || !re.test(b.name)) continue;
+            const q = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix);
+            pts.push({ o, q, on, y: q.y, side });
+          }
+          pts.sort((p1, p2) => p1.y - p2.y);
+          rig.soleAt.push(...pts.slice(0, 8));
+        }
+      });
+    }
+    if (!rig.soleAt.length) return;
+    // (only the bones the soles hang from, and their ancestors, brought up to date: the whole rig's matrices every frame
+    // took a phone's frames under the audio guard's 18 a second at frame 6's print, budget2)
+    if (!rig.soleBones) { const s = new Set(); for (const p of rig.soleAt) for (const [j] of p.on) s.add(p.o.skeleton.bones[j]); rig.soleBones = [...s]; }
+    rig.root.updateMatrix();
+    for (const b of rig.soleBones) b.updateWorldMatrix(true, false);
+    // (each foot's three lowest points after skinning, the floor asked under those: at a lip the deepest under its floor is
+    // not always the lowest, a toe a little higher over a floor higher still, story2 at frame 6's approach, 3.4 cm)
+    const low = { L: [], R: [] };
+    for (const p of rig.soleAt) {
+      const sk = p.o.skeleton; soleV.set(0, 0, 0);
+      for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);
+      if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)
+      const L = low[p.side]; L.push(soleV.clone()); L.sort((a, b) => a.y - b.y); if (L.length > 3) L.pop();
+    }
+    let lift = 0;
+    for (const v of [...low.L, ...low.R]) {
+      const f = nav.floorAt(v.x, -v.z, z + 0.05), h = f && Math.abs(f.z - z) < 0.12 ? f.z : z;
+      lift = Math.max(lift, h - v.y);
+    }
+    if (lift > 0.003) rig.root.position.y += Math.min(lift, 0.1);
+  }
   let keyTurn = 0;
+  const toeAt = new THREE.Vector3(); // (walkStep: where a toe of yours is)
   function keyWheel(dt, want, v) {
     const rin = dt / (0.1 + 0.014 * Math.abs(v)), rout = dt * 10;
     if (want && keyTurn * want >= 0) keyTurn += Math.max(-rin, Math.min(rin, want - keyTurn));
@@ -5337,6 +5422,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         const k = stp.moving_ms ? [0, 0.1, 0.2, 0.3].map(d => kAt(u + d)).reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0) : kAt(u);
         if (Math.abs(k) > 0.25) player.rig.root.position.y += stp.moving_ms ? Math.abs(k) * T * 0.8 : Math.abs(k) * (k > 0 ? Math.ceil(u / T) * T - u : u - Math.floor(u / T) * T);
       }
+      else if (player.mode === 'foot' && player.ground) plant(player.rig, player.z);
     }
     // The map's named people. Alone they wait as who they are waits (people.js idleClip: never a gesture to nobody; now
     // and then a look round, rig.waits), and the one thing they do for you is look: their head comes round to you from
@@ -5672,15 +5758,32 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (and out of an escalator's glass when not moving too: put there, or stood still as the steps carry you)
     if (player.ground) { const q = nav.paneOut(player.x, player.y, player.x, player.y, player.z); if (q && nav.walk(q[0], q[1], player.z, true).ok) { player.x = q[0]; player.y = q[1]; } }
     const f = nav.floorAt(player.x, player.y, player.z);
-    const floorZ = f ? f.z : player.z;
+    let floorZ = f ? f.z : player.z;
     if (f) player.floor = f.kind;
+    // (and the floor under your feet, not only under your middle: a lip or a fall of a few centimetres a stride away (frame
+    // 3's approach by the Scramble, where the floor rises 4 cm within a foot's reach) took a toe into the ground while the
+    // body stood on its own floor. Where the last frame put each foot, the higher floor within a step of yours is stood on,
+    // as the clip probe measures it (tools/clip_probe.js))
+    if (f && player.ground) {
+      const r = player.rig;
+      if (r.toes === undefined) { r.toes = []; r.root.traverse(o => { if (o.isBone && /(L|R)_?Toe0$/.test(o.name)) r.toes.push(o); }); }
+      for (const b of r.toes) {
+        b.getWorldPosition(toeAt);
+        const g = nav.floorAt(toeAt.x, -toeAt.z, floorZ + 0.05);
+        if (g && g.z > floorZ && g.z - floorZ < 0.12) floorZ = g.z;
+      }
+    }
     if ((k('Space')) && player.ground) { player.vz = 5.2; player.ground = false; }
     if (!player.ground) {
       player.vz -= 14 * dt;
       player.z += player.vz * dt;
       if (player.z <= floorZ) { player.z = floorZ; player.vz = 0; player.ground = true; }
     } else {
-      player.z += (floorZ - player.z) * Math.min(1, dt * 18); // steps and slopes
+      // steps and slopes: eased down onto a lower floor, never under the floor you stand on. Eased up a rise too, the feet
+      // trailed 3 to 4 cm into the ground for a frame or two as you walked up it (frame 2's shoot); held to 2 cm under, the
+      // walk's own roll of the toe (a centimetre or two under the root) still took the soles 4 cm into the ground at frame 3's
+      // approach and 3 at frame 4's Stop (the clip probe, which measures the soles' skin). The camera eases what this snaps
+      player.z = Math.max(player.z + (floorZ - player.z) * Math.min(1, dt * 18), floorZ);
       if (floorZ < player.z - 0.6) player.ground = false;
     }
     player.rig.animate(dt, player.ground ? player.speed : 0, player.ground ? 'ground' : 'air', clockT);
@@ -6539,7 +6642,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const folk = close && player.mode === 'foot' && !fpOn ? folkNear(camTarget, dist) : null;
     let want = null, open = null;
     for (const lift of CAM_LIFTS) {
-      const f = clear(camTarget, orbit(lift, camProbe));
+      // (each lift weighed as the pull-in and its snaps weigh the line: the walls, and on foot every solid. Weighed by
+      // clear() alone, the lens climbed under the canopies south-west of the Scramble into one the snap then pulled it in
+      // from, 0.7 m in a frame, issue 328)
+      orbit(lift, camProbe);
+      const f = air ? clear(camTarget, camProbe) : Math.min(clear(camTarget, camProbe), wallCut(camTarget, camProbe), close ? solidCut(camTarget, camProbe) : 1);
       if ((!want || f > want.f + 0.05) && (!close || !lift || cam.pitch + lift <= pitchRoom(f * dist))) want = { f, lift };
       if (f >= 0.97) {
         if (!open) open = { f, lift }; else if (lift > CROWD_LIFT) break; // (not over a wall for them: the lowest clear of it)
@@ -6590,7 +6697,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     else if ((cam.liftHold -= dt) <= 0) cam.lift = Math.max(want.lift, cam.lift - Math.min((cam.lift - want.lift) * dt * 2, dt * 0.5));
     // (in the air the helicopter's body as well as the point over it the lens looks at: beside a tower's roof one was in
     // sight and the other not, and the helicopter was hidden behind the roof's edge for seconds)
-    const f = Math.min(clear(camTarget, orbit(cam.lift, camPos)), postAtLens(camTarget, camPos), air ? clear(heliMid.set(heli.st.x, heli.st.z + 0.8, -heli.st.y), camPos) : 1), pull = f < 1 ? Math.max(close ? 0.06 / dist : 0.15, f - 0.04) : 1;
+    // (on the street what the snaps below ask too, the walls and on foot every solid on the line: with clear() alone the
+    // lens eased out into what the snap then pulled it in from, a jolt of 0.7 m walking past a wall, issue 328)
+    const f = Math.min(clear(camTarget, orbit(cam.lift, camPos)), postAtLens(camTarget, camPos), air ? clear(heliMid.set(heli.st.x, heli.st.z + 0.8, -heli.st.y), camPos) : Math.min(wallCut(camTarget, camPos), close ? solidCut(camTarget, camPos) : 1)), pull = f < 1 ? Math.max(close ? 0.06 / dist : 0.15, f - 0.04) : 1;
     if (jumped) cam.pull = pull;
     // (behind a level's wall the lens comes in front of it at once, as in the air: eased in, a swing round put it behind the
     // wall for a few frames, the wall's back filling the picture. And behind any wall: where the lens eased in so far would
@@ -6610,7 +6719,41 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const fa = Math.min(clear(aheadT, aheadP), clear(aheadM, aheadP));
       if (fa < 1) pullAhead = Math.min(pull, Math.max(0.15, fa - 0.04));
     }
+    // On the street, as in the air, it looks ahead: where the lens will stand over the next 0.4 s at the rate the view
+    // is turning (a drag, the story's turn, the car's heading), so that it is already coming in, eased, when the wall comes
+    // between. Meeting the wall only when it was there, the lens came in front of it at once (issue 217) and jumped 2 to
+    // 5 m in one frame as a swing put a wall behind it, on foot and at the wheel (tools/chase_jolt.js, issue 328)
+    const turn = cam.lastYaw == null || jumped || !(dt > 0) ? 0 : Math.atan2(Math.sin(cam.yaw - cam.lastYaw), Math.cos(cam.yaw - cam.lastYaw)) / dt;
+    cam.lastYaw = cam.yaw;
+    // (and as the lift climbs or sinks: the lens rising over a wall passes lifts whose line a canopy's edge cuts, though
+    // the lift it climbs to is clear, under the canopies south-west of the Scramble, 0.7 m in a frame, issue 328)
+    const rise = cam.lastLift == null || jumped || !(dt > 0) ? 0 : (cam.lift - cam.lastLift) / dt;
+    cam.lastLift = cam.lift;
+    if (!air && !jumped && (Math.abs(turn) > 0.15 || Math.abs(rise) > 0.05)) {
+      // (at four points of the way ahead, not one: a corner stands in the line for a moment of a swing, and the lens a
+      // third of a second on may be past it already, clear again)
+      const y0 = cam.yaw;
+      let fa = 1;
+      for (const k of [0.1, 0.2, 0.3, 0.4]) {
+        cam.yaw = y0 + Math.max(-0.6, Math.min(0.6, turn * k)); orbit(Math.max(0, cam.lift + rise * k), aheadP);
+        // (what the snaps below ask too: the walls, and on foot every solid on the line, wallCut and solidCut)
+        fa = Math.min(fa, clear(camTarget, aheadP), wallCut(camTarget, aheadP), close ? solidCut(camTarget, aheadP) : 1);
+      }
+      cam.yaw = y0;
+      if (fa < 1) pullAhead = Math.min(pullAhead, Math.max(close ? 0.06 / dist : 0.15, fa - 0.04));
+    }
+    // On the street the pull-in moves as a body does, with a speed that grows by at most PULL_ACC a second each second and
+    // slows to arrive (an arm 7.5 m long comes in 3.6 m in three frames from rest): so a wall a swing puts behind the lens
+    // a few frames after the swing begins, where no look ahead sees it before (the swing begun beside it), is still met in
+    // front of it, eased, and the snap below is left for what even that cannot reach. At its floor rate of a fixed share a
+    // frame it fell behind, and the snap moved the lens 2 to 5 m in a frame (issue 328)
+    if (!air && !jumped && pullAhead < cam.pull) {
+      const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = Math.sqrt(2 * a * need);
+      cam.pullV = Math.min(vMax, (cam.pullV || 0) + a * dt);
+      cam.pull = Math.max(pullAhead, cam.pull - cam.pullV * dt / dist);
+    } else if (!air) cam.pullV = 0;
     if (jumped) { /* (set above) */ } else if ((air || wallIn) && pull < cam.pull) cam.pull = pull;
+    else if (!air && pullAhead < cam.pull) { /* (moved above) */ }
     else cam.pull += pullAhead < cam.pull ? -Math.min(cam.pull - pullAhead, Math.max(dt * (air ? 3 : 2), (cam.pull - pullAhead) * dt * 4)) : Math.min(pullAhead - cam.pull, dt * 0.8);
     if (cam.pull < 1) camPos.lerpVectors(camTarget, camPos, cam.pull);
     // pulled in that close by a wall, it may be over a car: then it looks down over the roof
@@ -7402,7 +7545,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
      get story() { return story; }, storyLog, gamepad, makeGuide, guideMade: () => guideMade, GUIDE_BODY, npcLoad: n => npcLoad(n), held: () => simHold, turnRide: () => { if (!ride) return 'no ride'; if (ride.turn) return 'turning'; ride.turnNo = ''; turnRound(ride, 0, true); return ride.turn ? 'turning' : ride.turnNo || 'not turned'; }, governor: gov, glFound, pxScale: () => gov.scale, walkTalk: () => walkTalk, carComing: () => !!carCome, walkCalls, npcsReady, lateReady, late, neon, mirror, busy, cityNoise: () => CITY_NOISE, soundPlace: () => sndPlace, sound: () => (SND ? { junction: sndJ ? sndJ.id : null, walk: !!(sndJ && sndJ.arms.some(a => junctions.walk(a))), near: sndCount } : null), crowdAuto: v => { crowdAuto = v !== false; if (!crowdAuto) crowd.want = null; applyDensity(); }, t: () => clockT, overture: () => overture, frame: dt => { simulate(dt); updateCamera(dt, false); }, deckPlan, roadsNow, arriving: () => !!arriving, settleArrival, musterScramble, opening: () => OPENING, openingHere, startTour, welcome, onboard: OEOnboard, route: { get mode() { return routeMode; }, set: setRouteMode, peek: peekRoute, PEEK: ROUTE_PEEK }, vlib, peopleLib: lib, posts, junctions, rideEta: () => (ride ? eta(ride) : 0), flyover, Wd, colonies, flocks, dayLimits, footNet, crowdNet, travelTo, travelGroups, standFor, seenNow, bodyOf, B, landmarks, GAIT, toggleMap, scene, mapPins: () => bigPins, mapChips: () => bigChips.map(c => ({ x0: c[0], y0: c[1], x1: c[2], y1: c[3], id: c[4].id })), region, mapView: () => ({ z: mapZ.z, cx: mapZ.cx, cy: mapZ.cy, names: bigNames.slice(), picked: !mapPop.hidden }), benches, sunWant, benchTalk, advance, nextView, viewBlend, COCKPIT, cockpitGlass, atmos, nightFill, dlg, cine, photo, photoMode, snapPhoto, hopTo, craneIn, live, VP, viewshed, survey, renderPassport, guess, guessStart, guessCheck, completeQuest, LINES, ls, tracked, cycleTrack, openLines, lastDock: () => lastDock, waypoint: w => { waypoint = w; }, player, myCar: () => myCar, ride: () => ride, rideSeat, kerbAction, hail, orderRide, cancelRide, boardRide, leaveRide, skipRide, enterCar, exitCar, bringCar, resetCar, destinations, roads, carBoxes, phoneShow, KEEP, heli, heliBlock, heliHome: () => heliHome, heliFree: () => heliFree, heliHomeWhy: () => heliHomeWhy, heliHomeLast: () => heliHomeLast, helipads: G.helipads, fer, rail, trains, npcs, crowd, cars, nav, clock, setClock, qs: () => qs, quest, step, completeStep, talkTo, board, alight, boardRail, alightRail, railStation, interact, enterHeli, exitHeli, heliCoach: () => coachHeli, spawn, objective, lens, camera, cam, DSM, G, ways, gold, guide: () => guide, roadNet, currentAction, keys, lifts, rideLift, liftRide: () => liftRide, doors, room: () => room, liftCar, home: () => home, deckOf, deckStand, places, lookAt, framePhoto, trackNear, care, weather, crowdDraw: () => crowdDraw, life };
   // (for the walk's line and its checks, tools/walk_line.js and tools/walk_play.js: on a line of their own)
   window.__game.replay = replay; // (tools/replay_check.js)
-  Object.assign(window.__game, { pickupNear: (...q) => pickupNear(...q), npcById: id => npcById(id), npcMove: (...q) => npcMove(...q), walkLine: () => (walkTalk && walkTalk.line ? walkTalk.line() : null),
+  Object.assign(window.__game, { pickupNear: (...q) => pickupNear(...q), plantOnce: rig => plant(rig, player.z), npcById: id => npcById(id), npcMove: (...q) => npcMove(...q), walkLine: () => (walkTalk && walkTalk.line ? walkTalk.line() : null),
     // (for tools/talk_shot.js: one of the map's people says lines to you as the walk's talks are said, in the box and the
     // conversation's camera, whatever the walk's stories stand at)
     talkAs: (id, lines) => { const n = npcById(id); if (!n) return false; n.talking = true; A.start(); talkLine({ name: n.name }); dlg.show(n, lines, null, () => { n.talking = false; }); return true; } });

@@ -15,7 +15,7 @@ const fs = require('fs');
 const [,, size = '1440x900', secs = '20'] = process.argv;
 const LIMIT = +(process.env.LIMIT || 28), FAR = +(process.env.FAR || 30), STEP = +(process.env.STEP || 100), OUT = process.env.OUT || '', SHOT = +(process.env.SHOT ?? 1000);
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });

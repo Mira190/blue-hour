@@ -62,6 +62,7 @@ TEX = {
     "tact_bar": ("OETactileBar", 0.3),  # a 30 cm guide block: four bars (drawn here, JIS T 9251's pattern)
     "tact_dot": ("OETactileDot", 0.3),  # a 30 cm warning block: five by five domes
     "grass": ("Grass004", 2.6),         # a bed's clipped lawn (issue 213)
+    "gravel": ("Gravel023", 2.0),       # a planter's top: grey stone chippings (issue 326)
 }
 
 
@@ -70,9 +71,13 @@ def materials():
         "ground_asphalt": {"tex": "road", "tint": (0.5, 0.5, 0.5), "bump": 0.9},
         "ground_gutter": {"tex": "conc", "tint": (0.62, 0.61, 0.59), "maps": "cn"},
         "ground_kerb": {"tex": "granite", "tint": (0.7, 0.69, 0.68), "maps": "cn"},
-        "ground_paint": {"tex": "paint", "tint": (0.92, 0.92, 0.9)},
+        # (thermoplastic white with its beads is about 0.6 of the light back, linear: its texture is 0.82 and this tint
+        # multiplies it in the page (hero.js, linear). At 0.92 it was 0.75: at dusk the bars returned the street lamps'
+        # warmth almost whole and glowed peach against a street the sky had turned blue (issue 320). The asphalt under
+        # them is 0.19 x 0.5, 0.09: in the range of a dark open-graded road, and kept. tools/hero_albedo.py holds both)
+        "ground_paint": {"tex": "paint", "tint": (0.73, 0.73, 0.715)},
         "ground_paver": {"tex": "paver", "tint": (0.7, 0.7, 0.7)},
-        "ground_bed": {"tex": "grass"},  # (its tone below: the 2023 orthophoto's, issue 213)  # a bed's clipped lawn (issue 213: OpenStreetMap's landuse=grass)
+        "ground_bed": {"tex": "gravel"},  # a planter's top, grey chippings (its tone below; issue 326)
         "ground_sett": {"tex": "plaza"},                 # Hachiko Square's blocks, drawn in their own colour (scramble_tex.plaza)
         "ground_tact_bar": {"tex": "tact_bar", "maps": "cn", "rough": 0.7},
         "ground_tact_dot": {"tex": "tact_dot", "maps": "cn", "rough": 0.7},
@@ -643,7 +648,7 @@ class Level:
             inner = q.buffer(-E)
             X.cover("ground_kerb", q.difference(inner).buffer(0), top, cell=1.0, uvk=1.0 / TEX["granite"][1])
             if not inner.is_empty:
-                X.cover("ground_bed", inner, top - 0.04, cell=1.0, uvk=1.0 / TEX["grass"][1])
+                X.cover("ground_bed", inner, top - 0.04, cell=1.0, uvk=1.0 / TEX["gravel"][1])
             co = np.asarray(q.exterior.coords)
             if Polygon(co).exterior.is_ccw is False:
                 co = co[::-1]
@@ -1139,9 +1144,10 @@ def build(K):
     M = materials()
     # the pavements, the square, kerbs and gutters in close tones of one grey family (AGENTS.md, "The bar"): each
     # texture brought to its tone by its own mean, so that a yellowish block ends as a grey
-    # (the beds' lawn: the median of their pixels in Tokyo's 2023 orthophoto against the paving round them, in linear
-    # light, 1.04 / 1.06 / 0.83 of the paving's: as bright as it, a little yellow-green; issue 213)
-    for mat, key, srgb in (("ground_paver", "paver", (150, 150, 148)), ("ground_bed", "grass", (153, 154, 136)),
+    # (the beds' top: grey chippings a shade under the paving, of its family. It was the lawn's texture brought to the
+    # orthophoto's grey-yellow (issue 213): a green picture tinted 2.7 / 2.1 / 8.1 to a grey threw its blades' colour
+    # noise up as pink, green and blue flecks (issue 326). tint_to now refuses a tint that speckles its picture)
+    for mat, key, srgb in (("ground_paver", "paver", (150, 150, 148)), ("ground_bed", "gravel", (146, 147, 142)),
                            ("ground_kerb", "granite", (160, 160, 158)), ("ground_gutter", "conc", (152, 152, 150)),
                            ("wall_white", "tile", (192, 192, 188)), ("wall_cream", "tile", (190, 180, 164)), ("wall_grey", "clad", (158, 160, 162)),
                            ("wall_clad", "clad", (176, 180, 184)), ("wall_char", "clad", (62, 64, 68))):

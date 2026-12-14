@@ -807,7 +807,7 @@ window.OEGameReplay = function (g) {
   // (for the harnesses: tools/replay_check.js)
   function stats() {
     const s = span();
-    return { samples: count, kept: NS, seconds: +(s[1] - s[0]).toFixed(2), hz: HZ, bytes: BYTES, people: CC, cars: CA, npcs: CN, recAvgMs: stat.samples ? stat.ms / stat.samples : 0, recMaxMs: stat.max, recSamples: stat.samples,
+    return { samples: count, kept: NS, seconds: +(s[1] - s[0]).toFixed(2), hz: HZ, bytes: BYTES, people: CC, cars: CA, npcs: CN, radP: RAD_P, radC: RAD_C, recAvgMs: stat.samples ? stat.ms / stat.samples : 0, recMaxMs: stat.max, recSamples: stat.samples,
       playAvgMs: stat.frames ? stat.playMs / stat.frames : 0, playMaxMs: stat.playMax, playFrames: stat.frames, lastPeople: count ? head[slot(count - 1) * HF + H_NP] : 0, lastCars: count ? head[slot(count - 1) * HF + H_NC] : 0, film: canFilm() ? mime() : null, sound: canSound(), last: R.last || null };
   }
   Object.assign(R, { open, close, rec, frame, fx, drawn, key, drag, zoom, stats, pickCam, pickSpeed, addKey, startExport, sheet, span, cuts: cut });

@@ -137,7 +137,13 @@ def main():
         k = m.group(1)
         if k not in cc.HARNESS:
             continue
-        miss = sorted(set(re.findall(r'node (?:\S*/)?(tools/[A-Za-z_0-9]+\.js)', m.group(2))) - set(cc.HARNESS[k]))
+        # (and a shell script it runs, tools/<x>.sh, with what that reads: look ran tools/saloon_window.sh, which joins
+        # tools/saloon_halt.js and tools/saloon_window.js into its page's code, and none of them was in look's list, so a
+        # change to the measure kept look's pass and was never played, December 2026. Comments are left out)
+        body = '\n'.join(l for l in m.group(2).split('\n') if not l.lstrip().startswith('#'))
+        body = re.sub(r'\s#\s.*', '', body)
+        ran = set(re.findall(r'node (?:\S*/)?(tools/[A-Za-z_0-9]+\.js)', body)) | (set(re.findall(r'(?<![\w/.$])(tools/[A-Za-z_0-9]+\.sh)\b', body)) - {'tools/check.sh'})
+        miss = sorted(ran - set(cc.HARNESS[k]) - set(cc.closure(cc.HARNESS[k])))
         if miss:
             fails += 1
             print(f'FAIL {k} runs {", ".join(miss)}, not in its harness (tools/check_cache.py HARNESS)')

@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const [,, out = '/tmp/bike-play', size = '1440x900', hour = 'blue', sky = 'clear'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500, tag = `${phone ? 'phone' : 'desk'}-${hour}-${sky}`;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, tag = `${phone ? 'phone' : 'desk'}-${hour}-${sky}`;
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
@@ -146,14 +146,17 @@ const [,, out = '/tmp/bike-play', size = '1440x900', hour = 'blue', sky = 'clear
     for (let i = 0; i < 5; i++) { g.advance(0); await new Promise(f => requestAnimationFrame(f)); }
     const c = snap();
     let m = 0; a.forEach((p, i) => { m = Math.max(m, Math.hypot(p[0] - c[i][0], p[1] - c[i][1], p[2] - c[i][2])); });
-    // and with time: twenty frames at a stop, the pose the same each frame (the clip's idle aside, a few mm)
-    for (let i = 0; i < 20; i++) g.advance(0.05);
-    const d0 = snap(); for (let i = 0; i < 20; i++) g.advance(0.05); const d1 = snap();
-    let n = 0; d0.forEach((p, i) => { n = Math.max(n, Math.hypot(p[0] - d1[i][0], p[1] - d1[i][1], p[2] - d1[i][2])); });
-    return { held: m, run: n };
+    // and with time, at a stop: the pose followed for sixteen seconds from the player's own place. The clip's idle sways
+    // the rider some 5 cm and comes back within ten seconds; a turn laid over and over goes on and never comes back. (Read
+    // as one second's change, the sway's 0.4 to 3.9 cm by where the second fell failed a phone on the runners at 0.039 m)
+    const P = g.player, rel = () => bs.map(b => { const w = b.getWorldPosition(new THREE.Vector3()); return [w.x - P.x, -w.z - P.y, w.y - P.z]; });
+    const r0 = rel(), dev = [], p0 = [P.x, P.y];
+    for (let k = 0; k < 32; k++) { for (let i = 0; i < 10; i++) g.advance(0.05); const q = rel(); let mm = 0; r0.forEach((p, i) => { mm = Math.max(mm, Math.hypot(p[0] - q[i][0], p[1] - q[i][1], p[2] - q[i][2])); }); dev.push(+mm.toFixed(4)); }
+    return { held: m, dev, most: dev.reduce((m, v) => Math.max(m, v), 0), back: dev.slice(4).reduce((m, v) => Math.min(m, v), Infinity), crept: +Math.hypot(P.x - p0[0], P.y - p0[1]).toFixed(4), v: +(g.bike().state.v || 0).toFixed(3) };
   });
+  console.log(`     (at a stop: ${JSON.stringify(drift)})`);
   if (drift.held > 1e-4) fail(`in a held world the rider's pose drifts ${drift.held.toFixed(4)} m over five frames`); else ok(`held, the pose stays (${drift.held.toExponential(1)} m)`);
-  if (drift.run > 0.03) fail(`at a stop the rider's pose wanders ${drift.run.toFixed(3)} m in a second (a turn laid over and over)`); else ok(`at a stop the pose holds (${drift.run.toFixed(3)} m in a second)`);
+  if (drift.most > 0.1 || drift.back > 0.015) fail(`at a stop the rider's pose wanders off and does not come back: ${(drift.most * 100).toFixed(1)} cm at most, never back within ${(drift.back * 100).toFixed(1)} cm in sixteen seconds (a turn laid over and over)`); else ok(`at a stop the pose sways with its clip and comes back: ${(drift.most * 100).toFixed(1)} cm at most, back within ${(drift.back * 100).toFixed(1)} cm`);
   // the bell
   const bell = await p.evaluate(() => { const g = window.__game, n = g.bike().state.bell; g.keys.add('KeyW'); for (let i = 0; i < 30; i++) g.advance(0.05); g.keys.delete('KeyW'); const r = g.bike().key('KeyB'); return { r, n: g.bike().state.bell - n }; });
   if (!bell.r || bell.n !== 1) fail(`B did not ring the bell (${JSON.stringify(bell)})`); else ok('B rings the bell');

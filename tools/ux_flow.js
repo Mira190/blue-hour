@@ -66,10 +66,14 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
         // (and on top where it is pressed, as the eye finds it: the way in's veil, held while the level comes in (game.js
         // holdForLevel), lies over the street's buttons and takes the tap, and a press made under it was counted as one
         // that did not open the pause, when the warm-up came a few seconds sooner, December 2026)
-        await p.waitForFunction(sel => [...document.querySelectorAll(sel)].some(x => { if (!x.offsetParent || x.closest('[hidden]')) return false; const b = x.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!t && (t === x || x.contains(t)); }), sel, { timeout: 60000, polling: 250 }).catch(() => {});
-        const r = await p.evaluate(sel => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel);
-        if (!r) { miss = `${sel} not on the screen at press ${n}`; return false; } // (the way in may have begun already: judged by done, below)
-        if (touch) await p.touchscreen.tap(r.x, r.y); else await p.mouse.click(r.x, r.y);
+        // (one wait, press.js's own, for the first of them shown to be on top where it is pressed, then the press: a wait of
+        // 60 s here and another of 3 s in the press read the screen twice, and anything that passed over the button in
+        // between cost the press with its reason swallowed: the pause was counted not opened after a press that may never
+        // have been made, and the failure could not say which (train-5's walk1, December 2026). A press not made says why.)
+        const on = p.locator(sel).filter({ visible: true }).first();
+        const done = await require('./press').press(p, on, { touch, timeout: 60000 }).then(() => null, e => String(e.message || e).slice(0, 200));
+        if (done) { miss = `${sel} not pressed at press ${n}: ${done}`; hit.why = miss; return false; } // (the way in may have begun already: judged by done, below)
+        hit.why = null;
         return true;
       };
       const key = async k => { if (touch) { await p.touchscreen.tap(size.width / 2, size.height / 2); } else await p.keyboard.press(k); return true; };
@@ -115,7 +119,7 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
         if (!opened) {
           const seen = await p.evaluate(() => ({ screen: window.__game.screen(), menuBtn: !!document.getElementById('g-story-menu'), open: [...document.querySelectorAll('.g-overlay, [id^="g-story-"]')].filter(e => !e.hidden && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden' && (e.classList.contains('on') || e.classList.contains('g-overlay'))).map(e => e.id).slice(0, 8) })).catch(() => ({}));
           await p.screenshot({ path: `${out}/${screen}-pause-miss.png`, timeout: 60000 }).catch(() => {});
-          fail(`${screen} pause: not open after ${BUDGET.pause} press from the street (on ${JSON.stringify(seen)})`);
+          fail(`${screen} pause: not open after ${BUDGET.pause} press from the street (on ${JSON.stringify(seen)}${hit.why ? `; ${hit.why}` : ''})`);
         } else { await look('pause'); ok(`${screen} pause: open after ${BUDGET.pause} press, measured`); }
       });
     // the walk, from a first visit: the press, the walk's row, who you play, Set out

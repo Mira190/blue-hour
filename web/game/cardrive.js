@@ -34,7 +34,12 @@ window.OEGameCarDrive = function (g) {
   const carCfg = Object.assign({ model: 'Car_Super', colour: '#0b0d11', accent: '#d9a441', seat: '#6e4228' }, (g.G.vehicles || {}).car);
   if (g.vlib && g.vlib.info.cars && !g.vlib.info.cars.models[carCfg.model]) carCfg.model = 'Car_Hatch';
   // the ways you can actually go, on foot, by road and in the air (route.js), worked out in slices behind the title
-  const ways = OERoute.create({ nav: g.nav, footNet: g.footNet, roadNet: g.roadNet, DSM: g.DSM, helipads: g.G.helipads, lifts: g.G.lifts || [], ground: g.lineGround, gentle: () => !g.playing }); // (built gently behind the title, at full pace once the player is in: route.js slice)
+  // (gentle, a quarter of the main thread by its slices, while nothing reads the routes and something else wants the thread: behind
+  // the title, through the way in (the crane down, the arrival, a shot, a talk up) when the player cannot walk yet, and while a
+  // picture asked for now waits to be sent (world.js uploadUrgent: your car's, made at the walk's start). At full pace in 10 ms
+  // slices one after another, the build held those pictures' slots, and your car's were sent 20 s after they were asked for
+  // on a slow runner, walk4 on train-3, December 2026)
+  const ways = OERoute.create({ nav: g.nav, footNet: g.footNet, roadNet: g.roadNet, DSM: g.DSM, helipads: g.G.helipads, lifts: g.G.lifts || [], ground: g.lineGround, gentle: () => !g.playing || !!g.arriving || !!(g.cine && g.cine.active) || !!(g.dlg && g.dlg.open) || !!(OEWorld.uploadUrgent && OEWorld.uploadUrgent()) }); // (built gently behind the title, at full pace once the player is in: route.js slice)
   g.roadNet.avoid = ways.drive;
   // (a street whose lane has room for no vehicle anywhere along it, by the width pass above, is one a car can't
   // get along, as one the data runs through a building is: kept off by the traffic and the routes alike, #202)

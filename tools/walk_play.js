@@ -117,7 +117,7 @@ const { measure: umbrellaHeld } = require('./umbrella_held'); // (in the rain: e
 const { dump: uiDump } = require('./ui_dump'); // (UI_DUMP=dir: the interface at each still, for tools/ui_fit.js)
 const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--disable-gpu-watchdog'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args, logger: browserLog() });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
@@ -199,7 +199,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
   // (a button seen a moment ago and gone at the press is waited for once more, and said: the corner lays itself out again as
   // the player gets out of the car, seconds on a software renderer, and the button was seen and then laid out away, walk1 on
   // the branch routes-yield)
-  const press = async sel => { let r = await p.locator(sel).first().boundingBox(); if (!r && (await shown(sel, 10000))) { console.log(`(${sel} gone at the press and back)`); r = await p.locator(sel).first().boundingBox(); } if (!r) return fail(`${sel}: not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
+  const press = async sel => { if (!(await require('./press').press(p, p.locator(sel).first(), { touch: phone, timeout: 20000 }).catch(e => { fail(e.message); return null; }))) return; }; // (once on top where it is pressed, waited up to 20 s: a button seen and laid out again as you get out of the car comes back; tools/press.js)
   const shot = async n => { if (process.env.STILLS !== '0') await whole(p, () => p.screenshot({ path: `${out}/${phone ? 'phone' : 'desk'}-${n}.png`, timeout: 120000 })).catch(() => console.log(`(no still ${n})`)); if (process.env.UI_DUMP) await uiDump(p, `${process.env.UI_DUMP}/walk-${n}.json`, { ctx: phone ? 'touch' : 'desk' }).catch(() => {}); if (process.env.UX) { const r = await p.evaluate(() => window.__ux && window.__ux()).catch(() => null); if (r) fs.appendFileSync(process.env.UX, JSON.stringify({ still: n, ...r }) + '\n'); } };
   const state = () => p.evaluate(() => {
     const g = window.__game, c = g.clock, wx = g.weather ? g.weather.state : {};
@@ -888,6 +888,8 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // (the decks over the roads: stood on, and gone up to from their stairs, issue 212: tools/deck_walk.js. Last in the
     // first part, as it sets the walker down on each deck)
     if (PART === 1) { const db = await deckWalk(p, l => { if (l.startsWith('FAIL')) fail(l.slice(5)); else ok(l.slice(5)); }); if (db) console.log(`(${db} deck check(s) failed)`); }
+    // the viewfinder takes the play's words off in the frame it comes up (tools/photo_hud_check.js)
+    if (PART === 1) { const pf = await require('./photo_hud_check').probe(p); for (const x of pf) fail(`the viewfinder: ${x}`); if (!pf.length) ok('the viewfinder up, standing and setting out: none of the play\'s words drawn'); }
     if (PART === 1) { await pace(); await b.close(); console.log(errors.length ? `FAIL ${errors.length}` : 'ok   the walk\'s first half: the title\'s way in, out on the street, the camera and the seat'); process.exit(errors.length ? 1 : 0); }
   }
   // your car at the kerb and the helicopter on SHIBUYA SKY's roof (docs/STORY.md "The walk": a free ride's own car, a
@@ -1262,7 +1264,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           if (drove < 3) { // (and what held it: a talk or a film holding the keys, the autopilot, the drive area's brake, something in front)
             const why = await p.evaluate(() => {
               const g = window.__game, s = g.myCar().D.st, bd = g.bounds && g.bounds(), b = bd && bd.drive ? bd.drive({ ...s }, 1, 0, g.myCar().C.half) : null;
-              const ahead = (g.cars || []).filter(c => c.D && c.D.st && c !== g.myCar()).map(c => ({ d: Math.hypot(c.D.st.x - s.x, c.D.st.y - s.y), a: Math.atan2(c.D.st.x - s.x, c.D.st.y - s.y) - s.h })).filter(q => q.d < 9 && Math.cos(q.a) > 0.5).length;
+              const ahead = ((g.cars && g.cars.live) || []).map(c => ({ d: Math.hypot(c.x - s.x, c.y - s.y), a: Math.atan2(c.x - s.x, c.y - s.y) - s.h })) /* (the traffic's cars as they stand: g.cars is the traffic, not a list; read as a list, this line threw and the miss said nothing of what held the car) */.filter(q => q.d < 9 && Math.cos(q.a) > 0.5).length;
               const fx = Math.sin(s.h), fy = Math.cos(s.h), posts = []; // (the posts within 8 m, how far ahead and across: walk4-car's, 68a6c69c)
               try { g.nav.posts.near(s.x, s.y, 8, q => { posts.push(`${q.kind || '?'} ${((q.x - s.x) * fx + (q.y - s.y) * fy).toFixed(1)} ahead ${((q.x - s.x) * fy - (q.y - s.y) * fx).toFixed(1)} across`); }, s.z); } catch (e) { posts.push(String(e).slice(0, 60)); }
               return { at: [+s.x.toFixed(1), +s.y.toFixed(1), +s.h.toFixed(2)], posts: posts.slice(0, 12), line: g.walkLine ? g.walkLine() : null, v: +(s.v || 0).toFixed(2), mode: g.player.mode, dlg: !!g.dlg.open, holds: !!g.dlg.holds, pilot: !!g.pilot(), boundsBrake: b, carsAhead: ahead };
@@ -1616,7 +1618,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         for (let i = 0; i < 100 && !pa.shops; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 80)); }
         const S = pa.shops && pa.shops.sites.find(s => s.id === 'centergai'); if (!S) return { err: 'no site centergai in shops.json' };
         Object.assign(g.player, { mode: 'foot', x: S.at[0] + 2, y: S.at[1] + 2, speed: 0, auto: null });
-        let u = null; for (let i = 0; i < 240 && !(u = pa.vending.units().find(q => q.kind === 'vend' && q.site === 'centergai')); i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 60)); }
+        let u = null; for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 15 && Date.now() - w0 < 300000 && !(u = pa.vending.units().find(q => q.kind === 'vend' && q.site === 'centergai'));) { g.frame(0.05); await new Promise(q => setTimeout(q, 60)); }
         if (!u) return { err: 'no drink machine built at Center Gai' };
         const b0 = P.balance();
         Object.assign(g.player, { x: u.x + u.n[0] * (u.dims.d / 2 + 0.7), y: u.y + u.n[1] * (u.dims.d / 2 + 0.7), h: Math.atan2(-u.n[0], -u.n[1]) });
@@ -1624,9 +1626,9 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if (!a || !/drink|饮料|飲み物/i.test(a.text)) return { err: `before the machine the offer is "${a ? a.text : ''}"` };
         a.act(); for (let i = 0; i < 10; i++) g.frame(0.05);
         pa.vending.pick(0); const price = pa.vending.play.pick.price; pa.vending.pay('card');
-        for (let i = 0; i < 300 && pa.vending.playing !== 'wait'; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 150)); } // (the machine plays in the page's own loop: the wall clock's time)
+        for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 15 && Date.now() - w0 < 300000 && pa.vending.playing !== 'wait';) { g.frame(0.05); await new Promise(q => setTimeout(q, 150)); } // (the machine plays in the page's own loop: that loop's time)
         const ph = pa.vending.playing; pa.vending.take();
-        for (let i = 0; i < 200 && pa.vending.on; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 150)); }
+        for (const t1 = g.t(), w1 = Date.now(); g.t() - t1 < 15 && Date.now() - w1 < 300000 && pa.vending.on;) { g.frame(0.05); await new Promise(q => setTimeout(q, 150)); }
         const b1 = P.balance();
         return { price, paid: b0.card - b1.card, ph, back: !pa.vending.on };
       });
@@ -1953,7 +1955,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         for (let i = 0; i < 150 && !(q && q.at); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); q = P.sites().find(s => s.id === id); }
         if (!q || !q.at) { out[id] = 'no place'; continue; }
         g.spawn([q.at[0] + q.n[0] * 5, q.at[1] + q.n[1] * 5]);
-        for (let i = 0; i < 400 && !(q = P.sites().find(s => s.id === id)).built; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+        for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 20 && Date.now() - w0 < 300000 && !(q = P.sites().find(s => s.id === id)).built;) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
         if (!q.built) { out[id] = 'not built'; continue; }
         Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 1.0, y: q.at[1] + q.n[1] * 1.0, h: Math.atan2(-q.n[0], -q.n[1]), speed: 0, auto: null });
         let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
@@ -1999,7 +2001,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       let q = P.sites().find(s => s.id === 'live'); for (let i = 0; i < 150 && !(q && q.at); i++) { g.frame(0.05); await wait(); q = P.sites().find(s => s.id === 'live'); }
       if (!q || !q.at) return { why: 'no place' };
       g.spawn([q.at[0] + q.n[0] * 5, q.at[1] + q.n[1] * 5]);
-      for (let i = 0; i < 400 && !(q = P.sites().find(s => s.id === 'live')).built; i++) { g.frame(0.05); await wait(); }
+      for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 20 && Date.now() - w0 < 300000 && !(q = P.sites().find(s => s.id === 'live')).built;) { g.frame(0.05); await wait(); }
       if (!q.built) return { why: 'not built' };
       Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 1.0, y: q.at[1] + q.n[1] * 1.0, h: Math.atan2(-q.n[0], -q.n[1]), speed: 0, auto: null });
       let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
@@ -2016,7 +2018,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (!S.data) return { why: 'no data' };
       const L = S.data.places.nonbei.lanes.find(q => q.id === 'west'), a = L.line[0], b = L.line[1], x = a[0] + (b[0] - a[0]) * 0.4, y = a[1] + (b[1] - a[1]) * 0.4;
       g.spawn([x, y]);
-      for (let i = 0; i < 300 && !S.live().includes('nonbei'); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+      for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 15 && Date.now() - w0 < 300000 && !S.live().includes('nonbei');) { g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
       // (stood there on foot until the game has counted you in the lane: from your car, the walk's third part, the first
       // frames after a spawn still settle where you are)
       for (let i = 0; i < 100 && !(S.inside && S.inside.id === 'nonbei'); i++) {

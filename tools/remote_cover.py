@@ -25,7 +25,7 @@ import sys
 PARTS = {
     'story': ['story1', 'story2', 'story3'], 'budget': ['budget1', 'budget2', 'budget3'],
     'budgetm': ['budgetm1', 'budgetm2', 'budgetm3'], 'guide': ['guide1', 'guide2', 'guide3', 'guide4', 'guide5'],
-    'walk': ['walk1', 'walk2', 'walk3', 'walk4'], 'ride': ['ride1', 'ride2', 'ride3', 'ride4', 'ride5'],
+    'walk': ['walk1', 'walk2', 'walk3', 'walk4'], 'ride': ['ride1', 'ride2', 'ride3', 'ride4', 'ride5', 'ride6'],
 }
 DEPTH = 12   # the branch's passes followed back at most
 

@@ -10,7 +10,7 @@ const [,, out = '/tmp/file-shot'] = process.argv;
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
   for (const [w, h] of [[1440, 900], [390, 844]]) {
-    const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: w < 500, isMobile: w < 500 });
+    const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: Math.min(w, h) < 500, isMobile: Math.min(w, h) < 500 });
     p.on('pageerror', e => console.log('pageerror:', String(e).slice(0, 300)));
     await p.addInitScript(() => { try { localStorage.setItem('bh-quality', 'low'); } catch (e) { /* storage blocked */ } });
     await p.goto(`http://localhost:${process.env.PORT || 8800}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });

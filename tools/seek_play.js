@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const [,, out = '/tmp/seek-play', size = '1440x900'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
@@ -48,7 +48,7 @@ const [,, out = '/tmp/seek-play', size = '1440x900'] = process.argv;
   // the order in the hand, put away
   await until(q => q.beat === 'order', 120, 'the order');
   await p.waitForTimeout(2500); await snap('1-order');
-  if (phone) await p.touchscreen.tap(w / 2, h * 0.83); else await p.keyboard.press('KeyE');
+  if (phone) await require('./press').press(p, '#gp-main', { touch: true }); else await p.keyboard.press('KeyE'); // (the prompt's action, once on top: tools/press.js)
   // the office rings: the call is hands-free, and the street the player's
   let q = await until(q => q.dlg, 240, 'the office on the phone');
   console.log(`${wall()} the call: free ${q.free}, phase ${q.phase}/${q.beat}, goal "${q.goal}" · "${q.text.slice(0, 60)}"`);

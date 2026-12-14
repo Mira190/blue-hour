@@ -1836,6 +1836,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     // the land past the frame, under its haze (farland.js); the sea over it is not drawn
     let far = null;
     const farData = await onWay(farLoad, 0.48);
+    try { performance.mark('oe:farland'); } catch (e) { /* no User Timing */ } // (the build's own pictures in: the boot's preload of the title's files starts here, index.html)
     if (farData) try {
       far = OEFarLand.create(farData, { frame: scene.worldFrame, ground: D.ground, small, PG, PHOTO_GRADE, holes: outHoles });
       world.add(far.mesh);
@@ -3607,7 +3608,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // background's hundreds of pictures, queued once the late models were in, stood ahead of a body asked for a moment after,
   // a frame each. ?wq=fifo keeps the old order, to measure against.
   const sent = new WeakSet(), queue = [], WQ_FIFO = /[?&]wq=fifo\b/.test(location.search);
-  let pumping = false, seq = 0, from = null, upN = 0, upSlots = 0;
+  let pumping = false, seq = 0, from = null, upN = 0, upSlots = 0, lastSlot = 0;
   const wqStats = { "-1": [], 0: [], 0.5: [], 1: [], 2: [] }; // (-1: what the player is about to touch, upload now; 0.5: a character the crowd's pick waits on, people.js lib.urge)
   const later = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 16));
   // How much one frame's slot sends (issue 261): pictures until their texels pass a budget, or UP_MS of the page's own
@@ -3632,11 +3633,15 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     let me = null; try { me = from ? from() : null; } catch (e) { me = null; }
     let k = 0, bc = Infinity, bd = Infinity, bs = Infinity;
     for (let i = 0; i < queue.length; i++) {
-      const j = queue[i], d = dist2(j, me);
+      // (among the urged (0.5), the one asked for last first: a character someone waits on now, ahead of one urged long ago
+      // for someone no longer near: people.js lib.urge, issue 327)
+      const j = queue[i], d = j.cls === 0.5 ? -j.asked : dist2(j, me);
       if (j.cls < bc || (j.cls === bc && (d < bd || (d === bd && j.seq < bs)))) { k = i; bc = j.cls; bd = d; bs = j.seq; }
     }
     return k;
   }
+  // the urged job to send next (class 0.5, the one asked for last first), or -1
+  function takeUrged() { let k = -1, ba = -Infinity, bs = Infinity; for (let i = 0; i < queue.length; i++) { const j = queue[i]; if (j.cls !== 0.5) continue; if (j.asked > ba || (j.asked === ba && j.seq < bs)) { k = i; ba = j.asked; bs = j.seq; } } return k; }
   function pump() {
     if (!queue.length) { pumping = false; return; }
     pumping = true;
@@ -3646,24 +3651,35 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       const finish = j => { const w = wqStats[j.cls]; if (w && w.length < 4000) w.push(performance.now() - j.t0); j.done(); };
       for (let i = queue.length - 1; i >= 0 && queue.length > 1; i--) if (up(queue[i])) finish(queue.splice(i, 1)[0]);
       const t0 = performance.now();
+      // (a slot's budget grows with the time since the last slot, up to eight times: a page that makes a frame a second
+      // gets a slot a second, and held to a 60 Hz frame's share it sent a picture a second however many waited, SHIBUYA
+      // SKY's roof on a machine four times slower, issue 327; it now sends a second's worth, as a fast page does, and no
+      // larger a share of its frame)
+      const k = Math.max(1, Math.min(8, (t0 - (lastSlot || t0)) / 50)); lastSlot = t0;
       let px = 0;
-      do { // (a slot sends one at least, and more while the texels and UP_MS last)
-        const job = queue.splice(take(), 1)[0];
-        try { job.renderer.initTexture(job.tex); } catch (e) { /* uploaded on its first draw instead */ }
-        px += texels(job.tex); upN++;
-        finish(job);
-      } while (queue.length && queue[take()].cls === 0.5 && px + texels(queue[take()].tex) <= upTexels() && performance.now() - t0 < UP_MS);
+      const send = job => { try { job.renderer.initTexture(job.tex); } catch (e) { /* uploaded on its first draw instead */ } px += texels(job.tex); upN++; finish(job); };
+      send(queue.splice(take(), 1)[0]); // (a slot sends one at least, the first in the queue's order)
+      // (and then the urged (class 0.5), by the texels and UP_MS, whatever class stands first: a character someone in the view
+      // waits on goes up beside the hero levels' pictures, not after all of them. Behind SHIBUYA SKY's roof's 135, a picture
+      // a slot, its nine visitors stood undrawn for minutes on a machine four times slower, issue 327. The hero levels' own go
+      // a picture a slot as before: sent by the budget too, a level was ready whole at once and the story's Play drew nine
+      // programs new to the screen in one frame on a runner, over its cap of six)
+      for (let u = takeUrged(); u >= 0 && px + texels(queue[u].tex) <= upTexels() * k && performance.now() - t0 < UP_MS * k; u = takeUrged()) send(queue.splice(u, 1)[0]);
       upSlots++;
       requestAnimationFrame(pump); // (the next ones in another frame)
     });
   }
-  const jobOf = (renderer, tex, cls, at) => { const job = { renderer, tex, cls, at, seq: seq++, t0: performance.now() }; job.p = new Promise(r => { job.done = r; }); return job; };
+  const jobOf = (renderer, tex, cls, at) => { const job = { renderer, tex, cls, at, seq: seq++, t0: performance.now(), asked: performance.now() }; job.p = new Promise(r => { job.done = r; }); return job; };
   // where the queue measures from: () => {x, y, z} in the scene's frame (the player), or null
   function uploadFrom(fn) { from = fn || null; }
   // each class's jobs sent so far: how many, and how long they waited (ms: p50, p90, max)
+  // (whether a picture asked for now waits in the queue: your car's, a taken car's, a level's first. The guide's routes are built
+  // in a gentle share of the main thread while one does, route.js, so that its slots are not held up behind the build's)
+  const uploadUrgent = () => queue.some(j => j.cls < 0);
   function uploadStats() {
     const q = (v, f) => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return Math.round(s[Math.min(s.length - 1, Math.floor(f * s.length))]); };
-    const out = { waiting: queue.length, fifo: WQ_FIFO, sent: upN, slots: upSlots };
+    const out = { waiting: queue.length, fifo: WQ_FIFO, sent: upN, slots: upSlots, waitingBy: {} };
+    for (const j of queue) out.waitingBy[j.cls] = (out.waitingBy[j.cls] || 0) + 1; // (what waits, by class: for the checks)
     for (const c of [-1, 0, 0.5, 1, 2]) { const v = wqStats[c]; out[c] = { n: v.length, p50: q(v, 0.5), p90: q(v, 0.9), max: q(v, 1) }; }
     return out;
   }
@@ -3717,7 +3733,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     for (const tex of textures(obj)) {
       if (sent.has(tex) && (queue.some(q => q.tex === tex) || onGPU(renderer, tex))) { // (up, or on its way: raised to this class if it is a higher one, and to the head, if first; one let go since, tex.dispose(), is sent again)
         const k = queue.findIndex(q => q.tex === tex);
-        if (k >= 0) { waits.push(queue[k].p); if (cls < queue[k].cls) { queue[k].cls = cls; queue[k].seq = seq++; } if (first && WQ_FIFO) head.push(queue.splice(k, 1)[0]); } // (raised: in its new class in the order raised, so the crowd's pick, which raises the characters it waits on biggest first, is sent in that order, people.js lib.urge)
+        if (k >= 0) { waits.push(queue[k].p); if (cls < queue[k].cls) { queue[k].cls = cls; queue[k].seq = seq++; } if (cls === queue[k].cls) queue[k].asked = performance.now(); if (first && WQ_FIFO) head.push(queue.splice(k, 1)[0]); } // (raised: in its new class in the order raised, so the crowd's pick, which raises the characters it waits on biggest first, is sent in that order, people.js lib.urge)
         continue;
       }
       sent.add(tex);
@@ -3977,7 +3993,25 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     bufStats.waited += performance.now() - t0;
   }
   // (what a slice still made or read inside its render, for the log and tools/late_buffers.js)
-  const unreadIn = (renderer, slice) => { let k = 0; const seen = new Set(); for (const o of slice) for (const m of [].concat(o.material)) { const mp = m && renderer.properties.get(m); for (const p of mp && mp.programs ? mp.programs.values() : []) if (p && p.program && !seen.has(p)) { seen.add(p); if (!firstDone.has(p)) k++; } } return k; };
+  // (what a slice still read for the first time inside its render, for the log and tools/late_buffers.js: each of its
+  // materials' programs not yet read is watched through the render, and counted when three.js asks for its uniforms there,
+  // which is its first use. Not every program a material has not read yet: a material can hold a variant the slice does not
+  // draw with, the frame's own target's, made by the gate between the settle and the slice; counted as read in the slice, it
+  // failed mem on no read at all, "made 0 and first-read 1", mutants-t4's run 49174929421)
+  const watchReads = (renderer, slice) => {
+    const hit = new Set(), back = [], seen = new Set();
+    for (const o of slice) for (const m of [].concat(o.material)) {
+      const mp = m && renderer.properties.get(m);
+      for (const p of mp && mp.programs ? mp.programs.values() : []) {
+        if (!p || !p.program || seen.has(p) || firstDone.has(p) || typeof p.getUniforms !== 'function') continue;
+        seen.add(p);
+        const f = p.getUniforms;
+        p.getUniforms = function () { hit.add(p); return f.apply(this, arguments); };
+        back.push(() => { p.getUniforms = f; });
+      }
+    }
+    return () => { for (const b of back) b(); for (const p of hit) firstDone.add(p); return hit.size; };
+  };
   const DRAWS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'];
   // late: a model come after the loader's own set (a hero level, game.js sendBuffers): its line in the log says so,
   // and the loader's line stays what the loader sent, whenever a late model happens to arrive (issue 159).
@@ -4008,7 +4042,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       while (i < objs.length && (sb < budget || !slice.length)) { const o = objs[i++], n = bytes(o), k = nameOf(o); sb += n; by.set(k, (by.get(k) || 0) + n); slice.push(o); }
       await settle(renderer, slice, scene, camera, target, lights);
       await caughtUp(renderer); // (sent behind queued compiles, the uploads wait for them: uploadSliced)
-      const pn = renderer.info.programs ? renderer.info.programs.length : 0, un = unreadIn(renderer, slice);
+      const pn = renderer.info.programs ? renderer.info.programs.length : 0, reads = watchReads(renderer, slice);
       const s0 = performance.now(), sm = renderer.shadowMap, keep = { render: sm.render, own: Object.prototype.hasOwnProperty.call(sm, 'render'), clear: renderer.autoClear, bg: scene.isScene ? scene.background : null, rt: renderer.getRenderTarget(), mask: camera.layers.mask };
       const was = slice.map(o => o.frustumCulled), gl = renderer.getContext(), draws = DRAWS.filter(k => gl[k]);
       try {
@@ -4034,7 +4068,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         for (const k of draws) delete gl[k];
         slice.forEach((o, k) => { o.layers.disable(LAYER); o.frustumCulled = was[k]; });
       }
-      const dt = performance.now() - s0, made = (renderer.info.programs ? renderer.info.programs.length : 0) - pn;
+      const dt = performance.now() - s0, made = (renderer.info.programs ? renderer.info.programs.length : 0) - pn, un = reads();
       bufStats.slices++; bufStats.made += Math.max(0, made); bufStats.unread += un; if (made > 0 || un > 0) log.push(`(made ${Math.max(0, made)}, read ${un})`);
       slices++; longest = Math.max(longest, dt); total += sb; log.push(`${(sb / 1048576).toFixed(1)}/${Math.round(dt)}`);
       if (progress) try { progress(Math.min(1, i / Math.max(1, objs.length))); } catch (e) { /* the caller's */ } // (the loader's bar: game.js warmTo)
@@ -4353,5 +4387,5 @@ if (dot(vRailT, vRailT) > 0.25) { vec3 oeT = normalize(vRailT), oeV = normalize(
       next();
     });
   }
-  return { turn: ownTurn, load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, bufStats, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
+  return { turn: ownTurn, load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadUrgent, uploadSliced, uploadBuffers, bufStats, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
 })();

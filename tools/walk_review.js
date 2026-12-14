@@ -25,7 +25,7 @@ const SETTLE = +(process.env.SETTLE || 5) * 1000, EDGE = +(process.env.EDGE || 1
 const RINGS = (process.env.RINGS || '60,100,140,200,300,500,800').split(',').map(Number);
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500, tag = phone ? 'phone' : 'desk';
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, tag = phone ? 'phone' : 'desk';
   const G = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/data/shibuya/game.json'), 'utf8'));
   const city = JSON.parse(fs.readFileSync(path.join(__dirname, '../cities/shibuya/city.json'), 'utf8'));
   const hero = G.hero[0], C = hero.at, D = city.phone_district;
@@ -74,7 +74,7 @@ const RINGS = (process.env.RINGS || '60,100,140,200,300,500,800').split(',').map
   const menu = async on => { // (the walk's own menu, by its key or its button)
     const isOn = () => p.evaluate(() => { const m = document.getElementById('g-menu'); return !!m && !m.hidden && m.offsetHeight > 0; });
     if ((await isOn()) === on) return;
-    if (phone) { const r = await p.locator('#g-walk-acts [data-do="menu"]').first().boundingBox().catch(() => null); if (r && on) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await p.keyboard.press('Escape'); } else await p.keyboard.press('Escape');
+    if (phone) { const ok = on && await require('./press').press(p, '#g-walk-acts [data-do="menu"]', { touch: true, timeout: 8000 }).catch(() => null); if (!ok) await p.keyboard.press('Escape'); } else await p.keyboard.press('Escape'); // (once on top where it is pressed: tools/press.js)
     await p.waitForTimeout(1200);
   };
   const cond = async c => {

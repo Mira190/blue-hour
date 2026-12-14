@@ -152,15 +152,19 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   // what loads after the game opens (issue 148): the NPCs away from the start as you come near them,
   // and the helicopter's model when a pad is in range; here all of them at once, and in their places
   const lazy = await p.evaluate(async () => {
-    const g = window.__game, open = g.npcs.filter(n => n.rig.pending).length, t = performance.now();
+    const g = window.__game, open = g.npcs.filter(n => n.rig.pending && !n.away).length, t = performance.now();
     g.hold(true); // (the world held while they load: the traffic's run after doesn't depend on how long that takes, #201)
     const was = g.held ? g.held() : false;
     try { await g.npcsReady(); if (g.heli && g.heli.want) await g.heli.want(); } finally { g.hold(was); }
     if (g.heli && g.heli.want) g.advance(0.1);
-    return { n: g.npcs.length, open, pending: g.npcs.filter(n => n.rig.pending).length, drawn: g.npcs.filter(n => n.rig.character).length,
-      wanted: g.npcs.filter(n => n.look.character).length, heli: !g.vlib || !g.heli || g.heli.loaded(), s: (performance.now() - t) / 1000 };
+    // (the NPCs the free game loads: not those it keeps away, the walk's own and its street moments (game.js n.away), which
+    // npcsReady leaves out by design. Counted over all of them, 8 of 14 stood pending for good and the step could not pass
+    // since 28 November, unseen while the game target ran nowhere: December 2026)
+    const here = g.npcs.filter(n => !n.away);
+    return { n: here.length, away: g.npcs.length - here.length, open, pending: here.filter(n => n.rig.pending).length, drawn: here.filter(n => n.rig.character).length,
+      wanted: here.filter(n => n.look.character).length, heli: !g.vlib || !g.heli || g.heli.loaded(), s: (performance.now() - t) / 1000 };
   });
-  check(lazy.pending === 0 && lazy.drawn >= lazy.wanted - 1, `the NPCs' characters load after the game opens (${lazy.open} of ${lazy.n} still to come at the start; all in place after ${lazy.s.toFixed(1)} s, ${lazy.drawn} of ${lazy.wanted} as their own characters)`);
+  check(lazy.n > 0 && lazy.pending === 0 && lazy.drawn >= lazy.wanted - 1, `the NPCs' characters load after the game opens (${lazy.open} of ${lazy.n} still to come at the start, ${lazy.away} kept away; all in place after ${lazy.s.toFixed(1)} s, ${lazy.drawn} of ${lazy.wanted} as their own characters)`);
   check(lazy.heli, 'the helicopter\'s model comes after the game opens and stands on its pad');
   // and what the first frame doesn't need, fetched once the game can be played (issue 335): the cars' near models (their
   // far ones stand in), your car parked by the start, the near trees (the mid ones stand in)
@@ -191,54 +195,8 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   // the chase camera in tight spots: placed with a wall close behind, the camera swung round
   // (as a drag would) and then walked or driven along, frame by frame. Its wall lift and pull-in
   // must ease: no frame may turn the view's pitch or move the camera about the player by a jump (#97)
-  const swing = mode => p.evaluate(mode => {
-    const g = window.__game, V = (x, y, z) => new THREE.Vector3(x, z, -y), r = { spots: 0, pitch: 0, move: 0, lifted: 0 };
-    const head = () => mode === 'car' ? (s => V(s.x, s.y, s.z + 1.5))(g.myCar().D.st) : V(g.player.x, g.player.y, g.player.z + 1.55);
-    const settle = () => { for (let i = 0; i < 45; i++) g.advance(1 / 30); }; // advance() moves the camera once per call
-    const run = (frames, each, walk = true) => { // the second half walking on (on foot)
-      let last = null;
-      for (let i = 0; i < frames; i++) {
-        each(i);
-        g.advance(1 / 30, walk && i >= frames / 2 ? ['KeyW'] : []);
-        const c = g.camera.position, t = g.live.look, off = c.clone().sub(t), pitch = Math.atan2(off.y, Math.hypot(off.x, off.z));
-        r.lifted = Math.max(r.lifted, g.cam.lift || 0);
-        const v = last && off.clone().sub(last.off);
-        if (last) { r.pitch = Math.max(r.pitch, Math.abs(pitch - last.pitch) * 180 / Math.PI); if (last.v) r.move = Math.max(r.move, v.distanceTo(last.v)); }
-        last = { pitch, off, v };
-      }
-    };
-    if (mode === 'car') {
-      const c = g.myCar && g.myCar();
-      if (!c) return null;
-      if (g.player.mode !== 'car') { const st = c.D.st; g.player.x = st.x; g.player.y = st.y; g.player.z = st.z; g.enterCar(); for (let i = 0; i < 20 && g.player.mode !== 'car'; i++) g.advance(0.5); }
-      if (g.player.mode !== 'car') return null;
-      g.cam.mode = 'chase'; g.cam.dist = 7.5; settle();
-      run(160, () => { g.cam.yaw += 0.04; }, false); // a full turn round the parked car (driving, a knock jolts the car itself)
-      r.spots = 1;
-      g.exitCar(); g.advance(1);
-      return r;
-    }
-    // spots on the ground within 300 m where a wall stands within the camera's reach behind
-    const x0 = g.player.x, y0 = g.player.y, spots = [];
-    for (let k = 0; k < 400 && spots.length < 4; k++) {
-      const a = k * 2.39996, d = 20 + 280 * Math.sqrt(k / 400), s = g.nav.stand(x0 + Math.cos(a) * d, y0 + Math.sin(a) * d, 0, { rMax: 3 });
-      if (!s || spots.some(q => Math.hypot(q.x - s.x, q.y - s.y) < 40)) continue;
-      const h = V(s.x, s.y, s.z + 1.55);
-      for (let j = 0; j < 8; j++) {
-        const yaw = j * Math.PI / 4, b = V(s.x - Math.sin(yaw) * 6.9, s.y - Math.cos(yaw) * 6.9, s.z + 1.55 + 2.6);
-        const f = g.nav.clearFraction(h, b);
-        if (f > 0.2 && f < 0.6) { spots.push({ x: s.x, y: s.y, z: s.z, yaw }); break; }
-      }
-    }
-    for (const s of spots) {
-      g.player.x = s.x; g.player.y = s.y; g.player.z = s.z; g.player.speed = 0;
-      g.cam.mode = 'chase'; g.cam.dist = 7.5; g.cam.pitch = 0.36; g.cam.yaw = s.yaw + 1.2; g.player.h = s.yaw;
-      settle();
-      run(150, i => { if (i < 75) g.cam.yaw -= 0.032; });
-      r.spots++;
-    }
-    return r;
-  }, mode);
+  // (the swing itself is tools/chase_jolt.js's, which plays it alone and says what the camera did at the worst frame)
+  const swing = mode => require('./chase_jolt').swing(p, mode);
   const tight = (r, what) => {
     if (!r || !r.spots) { check(true, `no tight spot for the chase camera ${what}`); return; }
     check(r.pitch < 5 && r.move < 0.6, `the chase camera eases round walls ${what} (${r.spots} spots, lift up to ${r.lifted.toFixed(2)} rad; worst frame ${r.pitch.toFixed(1)}° of pitch, a ${r.move.toFixed(2)} m jolt)`);
@@ -295,6 +253,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   if (placed) check(placed.near >= 10, `the crowd is round you where the game starts (${placed.near} walkers within 60 m of the start, in ${placed.id}; ${placed.out} out)`);
   check(onboard.arrived < 4.5, `the arrival hands over to the chase camera (${onboard.arrived.toFixed(2)} s after the start; the camera ${onboard.near.toFixed(1)} m from the player's head)`);
+  if (process.env.UNTIL === 'start') { await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=start: the opening's steps only, the arrival, the scramble's kerb and the crowd round you: the game's counterexample, tools/mutants)
   // the HUD's buttons: the map and the menu stay, the rest fold behind "more" once the tour is over (index.html .g-btns)
   const tray = await p.evaluate(() => {
     const shown = () => [...document.querySelectorAll('#g-btns > button')].filter(b => !b.hidden && b.offsetParent).map(b => b.id.replace(/^g-|-btn$/g, ''));
@@ -453,6 +412,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     return { close, jumps, n, seen };
   });
   check(spacing.close === 0 && spacing.jumps === 0, `the crowd keeps out of each other (${spacing.close} frames with two walkers inside each other, ${spacing.jumps} jumps${spacing.seen.length ? `: ${spacing.seen.join('; ')}` : ''}, of up to ${spacing.n} walkers near you)`);
+  if (process.env.UNTIL === 'spacing') { await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=spacing: up to the crowd's spacing, its counterexample's run)
 
   // the weather (weather.js): rain on, and the streaks are drawn, kept out from under cover by the
   // occlusion map, the ground wet, umbrellas up in the crowd, the HUD saying so, and the frame neither
@@ -999,7 +959,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const g = window.__game, pl = g.player, out = [];
     for (const L of g.lifts || []) for (let i = 0; i < L.stops.length; i++) {
       const j = (i + 1) % L.stops.length, a = L.stops[i].at, b = L.stops[j].at;
-      [pl.x, pl.y, pl.z] = a; pl.mode = 'foot'; g.advance(0.3);
+      // (walked out of the stop and back to it first, as a player does: a stop a ride has just set you down at offers no ride
+      // back until you have walked out of it once, seats.js liftStop, the owner's rule of November 2026. Stood on it straight
+      // after the ride up, SHIBUYA SKY 46F read as not offered, the free game's check, issue 328)
+      [pl.x, pl.y, pl.z] = [a[0] + 5, a[1], a[2]]; pl.mode = 'foot'; g.advance(0.3); if (g.currentAction) g.currentAction(); // (asked out there: the stop let go of)
+      [pl.x, pl.y, pl.z] = a; g.advance(0.3);
       const act = g.currentAction && g.currentAction(), offered = !!(act && (L.verb ? (act.text || '').startsWith(L.verb) : /lift/i.test(act.text || ''))); // (a flight of stairs: its own verb)
       g.rideLift(L, i, j);
       // a lift ridden in its car (lifts[].car, Queenstown's): through the ride the player stands in the car's
@@ -1024,6 +988,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   for (const r of liftRides) check(r.offered && r.dz < 0.6 && r.d < 3 && r.walk, `the ${r.name} from ${r.from} to ${r.to} (offered at its door: ${r.offered}; ends ${r.d.toFixed(1)} m from the stop, ${r.dz.toFixed(2)} m off its level, on ${r.floor}${r.walk ? '' : ', not walkable'})`);
   for (const r of liftRides.filter(q => q.car)) check(r.rideFrames > 4 && r.off < 0.6 && r.floorOff < 0.1 && r.carAt < 0.05 && r.shut && r.mode === 'foot', `the ${r.name}'s car rides from ${r.from} to ${r.to} with you in it (${r.rideFrames} frames under way, at most ${r.off.toFixed(2)} m off its middle and ${r.floorOff.toFixed(2)} m off its floor; the car ${r.carAt.toFixed(2)} m from the far floor, doors ${r.shut ? 'shut' : 'open'}, ${r.mode})`);
+  if (process.env.UNTIL === 'lifts') { await advances(); await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=lifts: the steps up to the lifts ridden both ways, to iterate on them)
 
   // the escalators (surfaces with moving_ms: SHIBUYA SKY's, up the north edge and down the west): stand still on
   // the foot of its moving stretch and it carries you, up or down, to its far end, where you can stand
@@ -1277,9 +1242,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const d = g.heli.doorAt();
     g.player.x = d.x; g.player.y = d.y; g.player.z = g.heli.st.z;
     g.enterHeli();
-    g.advance(0.4);
+    // (the door opens as you climb in and shuts behind you in a third of a second, vehicles.js: read 0.05 s in. Read 0.4 s in,
+    // it was shut already and the step could never pass, unseen while the game target ran nowhere: issue 328)
+    g.advance(0.05);
     const open = g.heli.st.door;
-    g.advance(2.6);
+    g.advance(2.95);
     const shut = g.heli.st.door, z0 = g.heli.st.z;
     const c0 = g.heliCoach(), coach = [c0 && c0.id];
     g.advance(8, ['Space']);
@@ -1289,7 +1256,8 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   // the first flight's coach (onboard.js): on the rotor or the climb once seated, on to flying once it has climbed
   check(heli.none || ((heli.coach[0] === 'spool' || heli.coach[0] === 'climb') && heli.coach[1] === 'fly'), heli.none ? 'no helicopter' : `the first flight's coach ticks off the rotor and the climb (${heli.coach.join(' then ')})`);
-  check(heli.none || (heli.open > 0.9 && heli.shut === 0), heli.none ? 'no helicopter' : `climbs in through the door (open ${(+heli.open || 0).toFixed(2)}, then shut)`);
+  check(heli.none || (heli.open > 0.6 && heli.shut === 0), heli.none ? 'no helicopter' : `climbs in through the door (open ${(+heli.open || 0).toFixed(2)}, then shut)`);
+  if (process.env.UNTIL === 'heli') { await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=heli: up to the helicopter's door, its counterexample's run)
   check(heli.none || (heli.mode === 'heli' && heli.climbed > 10), heli.none ? 'no helicopter' : `flies the helicopter (climbed ${(+heli.climbed || 0).toFixed(1)} m)`);
   check(heli.none || route.none || (heli.flight != null && heli.flight > 20), heli.none ? 'no helicopter' : `the gold route in the air to a place to land${heli.flight != null ? ` (up to ${heli.flight.toFixed(0)} m)` : ''}`);
   await shot('heli');

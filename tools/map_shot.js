@@ -71,7 +71,7 @@ const phone = kind === 'phone';
   if (pan.picked) console.log('MISS the drag opened a card');
   // a pin picked while zoomed in: its card
   const pin = await p.evaluate(([w, h]) => window.__game.mapPins().find(q => q.d.kind === 'landmark' && q.x > 60 && q.y > 120 && q.x < w - 60 && q.y < h - 60), [box.w, box.h]);
-  if (pin) { if (phone) await p.touchscreen.tap(box.x + pin.x, box.y + pin.y); else await p.mouse.click(box.x + pin.x, box.y + pin.y); await still('pick'); }
+  if (pin) { await require('./press').press(p, '#g-bigmap-c', { touch: phone, offset: [pin.x, pin.y] }); await still('pick'); } // (once the map is on top at the pin: tools/press.js)
   if (logs.length) console.log(logs.join('\n'));
   await b.close();
 })();

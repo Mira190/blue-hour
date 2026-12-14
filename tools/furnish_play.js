@@ -123,7 +123,13 @@ const ok = m => console.log('ok  ', m);
   // (once the walk's arrival and its first call have let go, as a player waits for them: the button is put away under
   // them, and asked before, on a slow runner it was not yet shown, flat on 390x844 at f24a75c7)
   await worldFor(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => {});
-  const alt = await G(() => { const g = window.__game, a = g.home().alt(); for (let i = 0; i < 4; i++) g.frame(0.05); const el = document.querySelector('#gp-alt'), r = el && el.getBoundingClientRect(); return { a: a && a.text, shown: el && !el.hidden && getComputedStyle(el).display !== 'none' && r.width > 0 && el.textContent }; }); // (seen, not only unhidden: the walk hides a second button that is not its own)
+  // (the prompt's buttons are drawn by the page's own frames, game.js frame, not by the world's step the harness takes,
+  // __game.frame: read in the same breath as the steps, the button was as the last drawn frame had left it, under the
+  // arrival, and on a slow runner no frame of the page's had come between: shown false, flat on 390x844, mutants-t4 and
+  // walk-hold, December 2026. So the page is given its frames until the button is up, in the world's seconds)
+  await G(() => { const g = window.__game; for (let i = 0; i < 4; i++) g.frame(0.05); });
+  await worldFor(p, () => { const el = document.querySelector('#gp-alt'), r = el && el.getBoundingClientRect(); return !!(el && !el.hidden && getComputedStyle(el).display !== 'none' && r.width > 0 && /Arrange/.test(el.textContent)); }, null, { timeout: 20000, polling: 200 }).catch(() => {});
+  const alt = await G(() => { const g = window.__game, a = g.home().alt(); const el = document.querySelector('#gp-alt'), pr = document.getElementById('g-prompt'), r = el && el.getBoundingClientRect(); return { a: a && a.text, shown: el && !el.hidden && getComputedStyle(el).display !== 'none' && r.width > 0 && el.textContent, why: { prompt: pr ? (pr.hidden ? 'hidden' : getComputedStyle(pr).display) : 'none', alt: el ? (el.hidden ? 'hidden' : getComputedStyle(el).display + ' ' + Math.round(r.width) + 'px ' + el.className) : 'none', stage: (document.querySelector('.game-stage') || {}).className, dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode } }; }); // (seen, not only unhidden: the walk hides a second button that is not its own)
   if (!alt.a || !alt.shown || !/Arrange/.test(alt.shown)) fail(`"Arrange the room" not offered in the room (${JSON.stringify(alt)})`); else ok(`offered: ${alt.shown.trim()}`);
   if (phone) await p.tap('#gp-alt'); else await p.keyboard.press('KeyI');
   await p.waitForTimeout(300); await frames(10);
@@ -188,7 +194,7 @@ const ok = m => console.log('ok  ', m);
   // ---- turned a quarter by its button, then put down
   {
     const a = await item('lowtable'), sf = await aim(a.a, a.b, 0.37);
-    if (!phone) { await p.mouse.click(sf[0], sf[1]); } else { await p.touchscreen.tap(sf[0], sf[1]); }
+    await require('./press').pressAt(p, sf[0], sf[1], 'canvas, #fu-hit', { touch: phone }); // (on the 3D scene, or the furnishing's hit layer over it, which takes the scene's presses: once nothing else lies over it there)
     await frames(4);
     if ((await held()).held !== 'lowtable') fail(`a tap on the table did not pick it up (${JSON.stringify(await held())})`);
     await press('Turn left'); await press('Put down');
@@ -214,7 +220,7 @@ const ok = m => console.log('ok  ', m);
   // ---- the sofa recoloured
   {
     const s = await item('sofa'), sf = await aim(s.a, s.b, 0.45);
-    if (!phone) await p.mouse.click(sf[0], sf[1]); else await p.touchscreen.tap(sf[0], sf[1]);
+    await require('./press').pressAt(p, sf[0], sf[1], 'canvas, #fu-hit', { touch: phone });
     await frames(4);
     const h = await held();
     if (h.held !== 'sofa') fail(`a tap on the sofa took ${h.held}`);
@@ -228,7 +234,7 @@ const ok = m => console.log('ok  ', m);
   // ---- a piece put away, and taken out again; an undo
   {
     const c = await item('chair'), sf = await aim(c.a, c.b, 0.45);
-    if (!phone) await p.mouse.click(sf[0], sf[1]); else await p.touchscreen.tap(sf[0], sf[1]);
+    await require('./press').pressAt(p, sf[0], sf[1], 'canvas, #fu-hit', { touch: phone });
     await frames(4);
     if ((await held()).held !== 'chair') fail(`a tap on the chair took ${(await held()).held}`);
     await press('Put away');
@@ -241,7 +247,7 @@ const ok = m => console.log('ok  ', m);
     if (!back) fail('the chair taken out of the closet is not in the room'); else ok(`the chair out of the closet at (${back.a.toFixed(2)}, ${back.b.toFixed(2)})`);
     const before = await G(() => JSON.stringify(window.__game.home().furnish.state.items));
     const s = await item('desk'), sf2 = await aim(s.a, s.b, 0.73);
-    if (!phone) await p.mouse.click(sf2[0], sf2[1]); else await p.touchscreen.tap(sf2[0], sf2[1]);
+    await require('./press').pressAt(p, sf2[0], sf2[1], 'canvas, #fu-hit', { touch: phone });
     await frames(4); await press('Put away');
     await press('Undo');
     const now = await G(() => JSON.stringify(window.__game.home().furnish.state.items));

@@ -19,10 +19,11 @@
 // STILLS=1: stills of the pitch, a song, the crowd, the door, the wings, each song's shots, the bow, the big screen.
 //   xvfb-run -a node tools/stage_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
-const { worldWait } = require('./world_wait');
+const { worldWait, pageWait, pageT } = require('./world_wait');
 const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const { skip, whole } = require('./draw_skip');
 const fs = require('fs');
+const front = require('./drawn_front');
 const [,, out = '/tmp/stage-play', size = '1440x900', hour = '19:20'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
 const phone = VW < 600;
@@ -36,6 +37,7 @@ const ok = m => console.log('ok  ', m);
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('st-once')) { sessionStorage.setItem('st-once', '1'); for (const k of ['bh.stage.v1', 'bh.purse.v1', 'bh-feed']) localStorage.removeItem(k); } } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   const p = await ctx.newPage();
+  await front.install(p); // (the rays that find a door's front read only what stands: tools/drawn_front.js)
   // (one frame in DRAW drawn, the rest run without their draws: this reads the game's state, not its pictures, and a
   // software page drawing every frame of the busk's close shot with its listeners took 3 to 7 s a frame on a desktop,
   // so song 2 played through before the harness got a word in (December 2026); stills are of frames drawn whole)
@@ -64,8 +66,7 @@ const ok = m => console.log('ok  ', m);
   const tapBtn = async i => { // (a button tapped once it is there to see, in the middle of its box)
     const el = i < 0 ? p.locator('#gp-acts .btn').last() : p.locator('#gp-acts .btn').nth(i); // (-1: the last, the way out)
     if (!(await el.waitFor({ state: 'visible', timeout: 20000 }).then(() => true).catch(() => false))) { console.log('the bar:', await G(() => { const a = document.getElementById('gp-acts'); return a ? `${a.children.length} buttons, ${a.offsetParent ? 'shown' : 'not shown'}: ${a.textContent.slice(0, 80)}` : 'no #gp-acts'; })); return false; }
-    const bb = await el.boundingBox().catch(() => null); if (!bb) return false;
-    await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
+    return !!(await require('./press').press(p, el, { touch: true }).catch(() => null)); }; // (once on top where it is pressed: tools/press.js)
   const press = async (key, btn) => { if (phone && btn != null) { if (!(await tapBtn(btn))) fail(`no button ${btn} to tap for ${key}`); } else await p.keyboard.press(key); await frames(2); };
   // (on a phone the prompt is tapped once it says what it offers: a person reads it first)
   // (the street speaks unbidden: Haru at his pitch, a passer-by asking the way, locals.js and happen.js; the action's
@@ -75,7 +76,7 @@ const ok = m => console.log('ok  ', m);
   // it the action, a talk, what you are in)
   let tapSeen = null;
   const tapLook = (x, y) => G(([x, y]) => { const g = window.__game, e = document.elementFromPoint(x, y), t = document.getElementById('gp-text'); let a = null; try { a = g.currentAction(); } catch (er) { a = null; } return { text: t ? t.textContent : null, under: e ? `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''}` : null, act: a ? a.text : null, dlg: !!(g.dlg && g.dlg.open), who: g.dlg && g.dlg.open ? (document.getElementById('gd-name') || {}).textContent : null, mode: g.player.mode, pastime: !!(g.pastimes && g.pastimes.on), toasts: [...document.querySelectorAll('#g-toasts .g-toast')].map(q => q.textContent.slice(0, 60)) }; }, [x, y]).catch(e => ({ err: e.message }));
-  const prompt = async () => { if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) { const x = pr.x + pr.width / 2, y = pr.y + pr.height / 2; const before = await tapLook(x, y); await p.touchscreen.tap(x, y); await frames(2); tapSeen = { before, after: await tapLook(x, y) }; return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
+  const prompt = async () => { if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) { const x = pr.x + pr.width / 2, y = pr.y + pr.height / 2; const before = await tapLook(x, y); await require('./press').pressAt(p, x, y, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null); await frames(2); tapSeen = { before, after: await tapLook(x, y) }; return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
   const ready = () => worldWait(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, { seconds: 90, why: REST_WHY }).then(r => r.met || fail(`the walk never came to rest (a talk or a shot still up) in ${r.s} s of the world's time (${r.wall} s of the wall${r.stopped ? ', the world stopped' : ''}): ${r.why}`));
   const offerAt = (x, y, h) => G(async ([x, y, h]) => {
     const g = window.__game; Object.assign(g.player, { mode: 'foot', x, y, h, speed: 0, auto: null });
@@ -153,7 +154,7 @@ const ok = m => console.log('ok  ', m);
       for (let i = 0; i < 40 && !(st && st.phase === 'choose'); i++) { await p.waitForTimeout(250); st = await B(); }
       if (!st || st.phase !== 'choose') fail(`playing at the pitch did not offer the instruments (${JSON.stringify(st)}); the tap: ${JSON.stringify(tapSeen)}`);
       await press('Digit1', 0); // the guitar
-      for (let i = 0; i < 60 && (st = await B()) && st.phase !== 'menu'; i++) { await frames(2); await p.waitForTimeout(200); }
+      for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 10 && Date.now() - w0 < 300000 && (st = await B()) && st.phase !== 'menu'; i++) { await frames(2); await p.waitForTimeout(200); }
       if (!st || st.phase !== 'menu' || !st.kit.includes('inst')) fail(`the guitar chosen, the kit is not set out (${JSON.stringify(st)})`); else ok(`the kit set out: ${st.kit.join(', ')}; your figure ${st.figure ? 'copied' : 'missing'}`);
       // the guitar in your hands: the fretting hand at the neck, the strumming hand at the sound hole (once your own model is
       // in, as a player sees it: until then you are a stand-in with no bones, and the guitar stands against the amp)
@@ -176,10 +177,10 @@ const ok = m => console.log('ok  ', m);
       // two songs: the first, then the second (Haru comes in on it if he is out beside you)
       const tally = { pressed: 0, sung: 0 };
       for (const [n, key] of [[1, 'Digit1'], [2, 'Digit3']]) {
-        for (let i = 0; i < 80 && (st = await B()) && st.phase !== 'menu'; i++) { await frames(2); await p.waitForTimeout(200); }
+        for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 10 && Date.now() - w0 < 300000 && (st = await B()) && st.phase !== 'menu'; i++) { await frames(2); await p.waitForTimeout(200); }
         await p.waitForFunction(() => document.querySelectorAll('#gp-acts .btn').length >= 3, null, { timeout: 30000 }).catch(() => {});
         await press(key, +key.slice(5) - 1);
-        let sg = null; for (let i = 0; i < 160 && !(sg = await G(() => window.__game.pastimes.busk.song)); i++) { await frames(2); await p.waitForTimeout(250); }
+        const sg = (await pageWait(p, () => window.__game.pastimes.busk.song, { seconds: 30, step: 0.05 })).value || null;
         if (!sg) { fail(`song ${n} did not start (at ${JSON.stringify(await B())})`); break; }
         ok(`song ${n} started at its ${sg.T.toFixed(1)} s: "${sg.id}", ${sg.n} notes, its music ${sg.audio ? `played as a ${sg.audio}` : 'not heard (no sound in this browser)'}`);
         let prof = null; if (n === 2 && process.env.PROFILE) { prof = await p.context().newCDPSession(p); await prof.send('Profiler.enable'); await prof.send('Profiler.setSamplingInterval', { interval: 2000 }); await prof.send('Profiler.start'); await p.waitForTimeout(25000); } // (PROFILE=1: where song 2's frames go)
@@ -187,7 +188,7 @@ const ok = m => console.log('ok  ', m);
         const hp = n === 2 ? await heldPress() : null;
         const r = await sing(() => { const B = window.__game.pastimes.busk; return B.phase === 'play' ? B.song : null; }, `busk-2-song${n}`, n === 1 ? [1, 4] : null);
         if (n === 1) { if (!r.words || !/[぀-ヿ一-鿿]/.test(r.words.jp) || !r.words.tr) fail(`the busk's words are not on the screen (${JSON.stringify(r.words)})`); else ok(`the words: "${r.words.jp}" / "${r.words.tr}"`); }
-        for (let i = 0; i < 60 && (st = await B()) && st.phase === 'play'; i++) { await frames(4); await p.waitForTimeout(200); }
+        for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 12 && Date.now() - w0 < 300000 && (st = await B()) && st.phase === 'play'; i++) { await frames(4); await p.waitForTimeout(200); }
         for (let i = 0; i < 8 && !(await B()).there; i++) await frames(10, 0.1); // (a moment between songs, as a player would take: those coming reach their places)
         const L = st && st.last;
         if (hp) r.pressed += hp.pressed; // (the press made while held is one of the song's)
@@ -201,12 +202,12 @@ const ok = m => console.log('ok  ', m);
       if (!(st && st.peak >= 1)) fail(`nobody stopped to listen (${JSON.stringify(st)})`); else ok(`${st.peak} stopped to listen; ${st.coins} coins thrown`);
       await still('busk-3-crowd');
       await press('Escape', -1); // pack up
-      for (let i = 0; i < 30 && (st = await B()) && st.phase !== 'pack'; i++) { await frames(2); await p.waitForTimeout(200); }
+      for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 10 && Date.now() - w0 < 300000 && (st = await B()) && st.phase !== 'pack'; i++) { await frames(2); await p.waitForTimeout(200); }
       await frames(6);
       const after = await G(() => { const g = window.__game, f = g.voice() && g.voice().feed, b = window.OEPerform.book(), say = document.getElementById('gp-say'); return { posts: f ? f.posts().filter(q => q.kind === 'clip').length : -1, fans: b.fans, clips: b.clips.length, say: say ? say.textContent : '' }; });
       if (!(after.posts >= 1) || !(after.fans > 0)) fail(`packing up did not post the clip or bring followers (${JSON.stringify(after)})`); else ok(`packed up: "${after.say}"; the clip on the feed, ${after.fans} following tonight`);
       await press('KeyE', 0);
-      for (let i = 0; i < 40 && await G(() => window.__game.pastimes.on); i++) { await frames(4); await p.waitForTimeout(150); }
+      await pageWait(p, () => !window.__game.pastimes.on, { seconds: 10, step: 0.05 });
       await frames(30);
       const back = await G(() => { const g = window.__game; let kit = 0; g.world.traverse(o => { if (o.name === 'busk') kit++; }); return { on: g.pastimes.on, rig: g.player.rig.root.visible, kit, bar: !document.getElementById('g-pastime').hidden }; });
       if (back.on || !back.rig || back.kit || back.bar) fail(`after the busk the walk was not handed back (${JSON.stringify(back)})`); else ok('the walk handed back: the kit gone, your own figure there');
@@ -221,28 +222,29 @@ const ok = m => console.log('ok  ', m);
   }
 
   // ================================================================ the live house
-  const site = await G(async () => { const g = window.__game, P = g.pastimes; for (let i = 0; i < 300 && !(P.sites().find(q => q.id === 'live') || {}).at; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); } return P.sites().find(q => q.id === 'live') || null; });
+  const site = await G(async () => { const g = window.__game, P = g.pastimes; for (let i = 0; i < 300 && !(P.sites().find(q => q.id === 'live') || {}).at; i++) { g.frame(0.05); /* wall-clock: loading (the places' file fetched) */ await new Promise(r => setTimeout(r, 100)); } return P.sites().find(q => q.id === 'live') || null; });
   if (!site || !site.at) fail('the live house has no place');
   else {
     await G(q => window.__game.spawn([q.at[0] + q.n[0] * 5, q.at[1] + q.n[1] * 5]), site);
-    let q = null; for (let i = 0; i < 300 && !(q = await G(() => window.__game.pastimes.sites().find(s => s.id === 'live'))).built; i++) { await frames(1); await p.waitForTimeout(100); }
+    let q = null; await pageWait(p, () => (window.__game.pastimes.sites().find(s => s.id === 'live') || {}).built, { seconds: 20, step: 0.05 }); q = await G(() => window.__game.pastimes.sites().find(s => s.id === 'live'));
     if (!q.built) fail('the live house\'s door was not built');
     else {
       ok('the live house\'s door built as you came near');
       const d = await G(q => { const g = window.__game, fl = g.nav.floorAt(q.at[0] + q.n[0] * 0.6, q.at[1] + q.n[1] * 0.6, q.z + 0.5), behind = g.nav.walk(q.at[0] - q.n[0] * 0.15, q.at[1] - q.n[1] * 0.15, q.z, true);
         let walkable = null; for (let k = 0; k <= 30 && walkable == null; k++) { const w = g.nav.walk(q.at[0] + q.n[0] * k * 0.1, q.at[1] + q.n[1] * k * 0.1, q.z, true); if (w && w.ok) walkable = +(k * 0.1).toFixed(1); }
         // the drawn front: rays level with the paving from 6 m out, along -n through the city's meshes (not the door's own)
-        const T = window.THREE, rc = new T.Raycaster(), mine = new Set(), meshes = [], hits = [];
+        // (what stands only: a car or a body that goes by between the ray's start and the front is not its front)
+        const T = window.THREE, F = window.__front, rc = new T.Raycaster(), mine = new Set(), hits = [], names = [];
         g.world.traverse(m => { if (/^pastime_/.test(m.name)) m.traverse(c => mine.add(c)); });
-        g.world.traverse(m => { if (!m.isMesh || mine.has(m) || m.isSkinnedMesh || (m.material && m.material.transparent) || !m.geometry || !m.geometry.attributes.position || !m.geometry.attributes.position.array) return; for (let o = m; o; o = o.parent) if (!o.visible) return; meshes.push(m); });
-        for (const [along, h] of [[-0.6, 0.6], [0, 1.6], [0.6, 0.6], [0, 2.4]]) { rc.set(new T.Vector3(q.at[0] + q.n[0] * 6 + q.d[0] * along, q.z + h, -(q.at[1] + q.n[1] * 6 + q.d[1] * along)), new T.Vector3(-q.n[0], 0, q.n[1])); rc.far = 9; const hit = rc.intersectObjects(meshes, false)[0]; hits.push(hit ? +(6 - hit.distance).toFixed(2) : null); }
-        return { foot: fl ? +(q.z - fl.z).toFixed(3) : null, behind: !(behind && behind.ok), walkable, drawn: hits };
+        const { meshes } = F.collect(g, mine);
+        for (const [along, h] of [[-0.6, 0.6], [0, 1.6], [0.6, 0.6], [0, 2.4]]) { rc.set(new T.Vector3(q.at[0] + q.n[0] * 6 + q.d[0] * along, q.z + h, -(q.at[1] + q.n[1] * 6 + q.d[1] * along)), new T.Vector3(-q.n[0], 0, q.n[1])); rc.far = 9; const hit = rc.intersectObjects(meshes, false)[0]; hits.push(hit ? +(6 - hit.distance).toFixed(2) : null); if (hit && !names.includes(F.chain(hit.object))) names.push(F.chain(hit.object)); }
+        return { foot: fl ? +(q.z - fl.z).toFixed(3) : null, behind: !(behind && behind.ok), walkable, drawn: hits, names };
       }, q);
       if (d.foot == null || Math.abs(d.foot) > 0.04) fail(`the live house's door stands off the ground (${d.foot} m)`); else ok(`its threshold on the paving (${d.foot} m)`);
       if (!d.behind || !(d.walkable != null && d.walkable <= 0.9)) fail(`the live house's door is not against its building as walked (${JSON.stringify(d)})`); else ok(`against its building as walked: the solid behind it, the paving from ${d.walkable} m out`);
       const near = d.drawn.filter(v => typeof v === 'number');
       if (!near.length) ok('its front drawn by the city\'s shader from the footprint the walking grid has (no mesh to ray)');
-      else if (near.some(v => v > 0.25) || near.every(v => v < -0.25)) fail(`the live house's door is not on its building's front as drawn (${JSON.stringify(d.drawn)})`); else ok(`on its front as drawn (${near.join(', ')} m)`);
+      else if (near.some(v => v > 0.25) || near.every(v => v < -0.25)) fail(`the live house's door is not on its building's front as drawn (${JSON.stringify(d.drawn)}: ${d.names.join(', ')})`); else ok(`on its front as drawn (${near.join(', ')} m: ${d.names.join(', ')})`);
       // (the still of the door: from where a person stands in the lane, 2.5 m off it, through the walk's own camera)
       await G(q => { const g = window.__game; Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 2.5 + q.d[0] * 0.6, y: q.at[1] + q.n[1] * 2.5 + q.d[1] * 0.6, h: Math.atan2(-q.n[0], -q.n[1]) - 0.2, speed: 0 }); g.cam.yaw = g.player.h; g.cam.snap = true; }, q);
       await frames(30); await still('live-1-door'); await ready(); await G(() => window.__game.cine.skip && window.__game.cine.skip()); await ready();
@@ -251,18 +253,18 @@ const ok = m => console.log('ok  ', m);
       else {
         ok(`before its door: "${offer}"`);
         await promptFor(/live|ライブ|演出/i);
-        let inside = false; for (let i = 0; i < 60 && !(inside = await G(() => window.__game.pastimes.covers)); i++) { await frames(2); await p.waitForTimeout(250); }
+        const inside = (await pageWait(p, () => window.__game.pastimes.covers, { seconds: 15, step: 0.05 })).value || false;
         if (!inside) fail('pressed at the live house\'s door, its room is not drawn');
         else {
           ok('down the stair: the live house drawn in the street\'s place');
           const Lv = () => G(() => window.__game.pastimes.live.state);
-          let st = null; for (let i = 0; i < 40 && (st = await Lv()) && st.phase !== 'wings'; i++) { await frames(2); await p.waitForTimeout(200); }
+          let st = null; for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 10 && Date.now() - w0 < 300000 && (st = await Lv()) && st.phase !== 'wings'; i++) { await frames(2); await p.waitForTimeout(200); }
           { const plate = await G(() => { const P = window.__game.purse(); return !!(P && P.shown); }); if (plate) fail('the purse\'s plate is left on the screen in the live house (put up at the busk\'s pack-up)'); else ok('nothing left over on the screen from the busk'); }
           await press('Digit2', 1); // a colour: pink
           await frames(6); await still('live-2-wings');
           await press('KeyE', 0); // go on
           for (let n = 1; n <= 3; n++) {
-            let sg = null; for (let i = 0; i < 120 && !(sg = await G(() => window.__game.pastimes.live.song)); i++) { await frames(2); await p.waitForTimeout(250); }
+            const sg = (await pageWait(p, () => window.__game.pastimes.live.song, { seconds: 30, step: 0.05 })).value || null;
             if (!sg) { fail(`the live's song ${n} did not start (${JSON.stringify(await Lv())})`); break; }
             ok(`the live's song ${n}: "${sg.id}", ${sg.n} notes, ${sg.audio ? `played as a ${sg.audio}` : 'not heard'}`);
             if (n === 3) { // (the figure dancing: its hands moved between two beats; the room's sticks up)
@@ -276,16 +278,16 @@ const ok = m => console.log('ok  ', m);
             }
             const r = await sing(() => { const L = window.__game.pastimes.live; return L.phase === 'song' ? L.song : null; }, `live-3-song${n}`, [0, 2, 4, 5]);
             if (!r.pressed) fail(`the live's song ${n}: nothing pressed for`);
-            for (let i = 0; i < 60 && (st = await Lv()) && st.phase === 'song'; i++) { await frames(4); await p.waitForTimeout(200); }
+            for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 12 && Date.now() - w0 < 300000 && (st = await Lv()) && st.phase === 'song'; i++) { await frames(4); await p.waitForTimeout(200); }
             if (n < 3) { if (st.phase !== 'mc') fail(`after song ${n} the live is at "${st.phase}"`); await press('KeyE', 0); }
           }
-          for (let i = 0; i < 40 && (st = await Lv()) && st.phase !== 'bow'; i++) { await frames(2); await p.waitForTimeout(200); }
+          for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 10 && Date.now() - w0 < 300000 && (st = await Lv()) && st.phase !== 'bow'; i++) { await frames(2); await p.waitForTimeout(200); }
           await frames(30); await still('live-4-bow');
           const L = st && st.last;
           if (!st || st.phase !== 'bow' || !L || !(L.fans > 0) || !(L.yen > 0)) fail(`the live did not end in a bow with followers and the door's share (${JSON.stringify(st)})`); else ok(`the bow: ${L.crowd} in the room, ${L.fans} new followers, ¥${L.yen} from the door, ${L.shots} pictures for the clip`);
           if (!(L && L.shots >= 1)) fail('no picture was taken for the live\'s clip');
           await press('KeyE', 0);
-          for (let i = 0; i < 40 && await G(() => window.__game.pastimes.on); i++) { await frames(4); await p.waitForTimeout(150); }
+          await pageWait(p, () => !window.__game.pastimes.on, { seconds: 10, step: 0.05 });
           await frames(30);
           const back = await G(q => { const g = window.__game; return { on: g.pastimes.on, d: +Math.hypot(g.player.x - q.at[0], g.player.y - q.at[1]).toFixed(1) }; }, q);
           if (back.on || back.d > 3) fail(`out of the live house, the walk was not handed back by the door (${JSON.stringify(back)})`); else ok(`back up on Center Gai, ${back.d} m from the door`);

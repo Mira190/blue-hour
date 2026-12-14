@@ -293,8 +293,8 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
   // the light falling off with depth, and the exposure. After dark the lit saloon is the brightest thing on a car's side,
   // brighter than its steel under the platform's lights (litBody), as a photograph from the platform has it. At 0.62 the
   // windows had come down to the steel's grey once the platform's light was on the steel, and a standing train read as
-  // unlit. At 1.35 they are 2.7 times the steel on a desktop and 1.8 times on a phone's lean tier, seen along the cars;
-  // tools/saloon_window.sh fails under 1.5
+  // unlit. At 1.35 they are 4.7 times the steel on a desktop and 2.75 times on a phone's lean tier, seen along the cars of
+  // a train standing at Shibuya; tools/saloon_window.sh fails under 3.0 and 2.0 (at 0.62: 2.19 and 1.27)
   return c * exp( -sN * 0.06 ) * S_EXPO;
 }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -907,6 +907,10 @@ const vec2 PF_S[${PF.length}] = vec2[${PF.length}](${B});`).replace('#include <e
         for (const [src, c] of AO) if (src.emissive) c.emissiveIntensity = src.emissiveIntensity; }
       for (const k of Object.values(kinds)) for (const L of k.lods) L.n = 0;
       if (pools) for (const p of pools.values()) p.begin();
+      // (drawn: for a check, the middles of the cars drawn this frame, x, y, z on the map, wherever they are drawn (a kind's
+      // own meshes or a material's pool, which since the cars were drawn a draw a material hold most of them): set by the
+      // check that asks. tools/trains_step.js read a kind's own meshes, empty since then, and counted no train for weeks)
+      if (api.drawn) api.drawn.length = 0;
       const eye = o.listener ? o.listener() : null;
       let lamps = 0;
       for (const tr of live) {
@@ -928,6 +932,7 @@ const vec2 PF_S[${PF.length}] = vec2[${PF.length}](${B});`).replace('#include <e
             for (const m of L.meshes) m.setMatrixAt(L.n, dummy.matrix);
             if (L.parts) for (const [p, k] of L.parts) p.put(k, dummy.matrix);
             L.n++;
+            if (api.drawn) api.drawn.push(cx, cy, (fwd.z + aft.z) / 2);
           }
           if (o.listener) { const l = o.listener(), dd = Math.hypot((fwd.x + aft.x) / 2 - l.x, (fwd.y + aft.y) / 2 - l.y, fwd.z + 1.5 - l.z); if (dd < tr.near) { tr.near = dd; tr.nd = d; tr.nx = (fwd.x + aft.x) / 2; tr.ny = (fwd.y + aft.y) / 2; tr.nz = (fwd.z + aft.z) / 2; } }
           // (and every third car and the last, their bodies' middles: a train is heard from the length of it that is in the

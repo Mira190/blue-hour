@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const { skip, whole } = require('./draw_skip');
 const [,, out = '/tmp/arms.png', size = '1440x900'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const AT = (process.env.AT || '3,6,12').split(',').map(Number), N = +(process.env.N || 6), GAP = +(process.env.GAP || 150);
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });

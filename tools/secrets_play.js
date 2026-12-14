@@ -20,6 +20,7 @@
 const { chromium } = require('playwright');
 const { worldFor } = require('./world_wait');
 const fs = require('fs');
+const front = require('./drawn_front');
 const [,, out = '/tmp/secrets-play', size = '1440x900', hour = 'blue'] = process.argv; // (hour: the walk's, blue, night or live)
 const [VW, VH] = size.split('x').map(Number);
 const phone = VW < 600;
@@ -35,6 +36,7 @@ const ok = m => console.log('ok  ', m);
   // (stills at the desktop tier: a software renderer picks the low one for itself)
   if (process.env.STILLS && !phone) await ctx.addInitScript(() => { try { localStorage.setItem('bh-quality', 'high'); } catch (e) { /* storage blocked */ } });
   const p = await ctx.newPage();
+  await front.install(p); // (the rays that find a door's front read only what stands: tools/drawn_front.js)
   p.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error' || /hidden places/i.test(m.text())) console.log('console:', m.text().slice(0, 300)); });
   const URL = `http://localhost:${process.env.PORT || 8800}/?overture=0&lang=en`;
@@ -50,7 +52,7 @@ const ok = m => console.log('ok  ', m);
   const ready = () => worldFor(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => {});
   const frames = (n = 8, dt = 0.05) => G(([n, dt]) => { for (let i = 0; i < n; i++) window.__game.frame(dt); }, [n, dt]);
   const still = async name => { if (!process.env.STILLS) return; await frames(12); await p.waitForTimeout(700); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 86 }); console.log('still', name); };
-  await G(async () => { const g = window.__game; for (let i = 0; i < 300 && !(g.secrets && g.secrets.data); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); } });
+  await G(async () => { const g = window.__game; for (let i = 0; i < 300 && !(g.secrets && g.secrets.data); i++) { g.frame(0.05); /* wall-clock: loading (the secrets' file) */ await new Promise(r => setTimeout(r, 100)); } });
   const D = await G(() => window.__game.secrets.data && window.__game.secrets.data.places);
   // (the walk's ways are built while the title shows, and finished once you play: route.js)
   await worldFor(p, () => { const g = window.__game; g.frame(0.05); return g.ways && g.ways.ready; }, null, { timeout: 600000, polling: 500 });
@@ -188,8 +190,9 @@ const ok = m => console.log('ok  ', m);
   const floatBad = down.map((h, i) => ({ h, at: pts[i].map(v => +v.toFixed(1)) })).filter(({ h }) => !h.length || !/secret_nonbei_floor/.test(h[0].name) || (h[1] && h[0].z - h[1].z > 0.06));
   if (floatBad.length) fail(`the lanes' floor is not the first thing drawn, or stands off the ground under it: ${JSON.stringify(floatBad.slice(0, 4))}`); else ok(`the lanes' floor drawn on the ground, nothing over it (${pts.length} bays)`);
   const fronts = await G(bars => {
-    const g = window.__game, T = window.THREE, rc = new T.Raycaster(), all = [], mine = [];
-    g.world.traverse(q => { if (q.isMesh && !q.isSkinnedMesh && q.geometry && q.geometry.attributes.position && q.geometry.attributes.position.array && q.material.colorWrite !== false) { all.push(q); if (/secret_nonbei_front/.test(q.name)) mine.push(q); } });
+    // (the city's wall: what stands only, a body in the lane between the ray's start and the front is not a wall)
+    const g = window.__game, T = window.THREE, F = window.__front, rc = new T.Raycaster(), all = [], mine = [];
+    g.world.traverse(q => { if (q.isMesh && !q.isSkinnedMesh && q.geometry && q.geometry.attributes.position && q.geometry.attributes.position.array && q.material.colorWrite !== false) { if (F.stands(q)) all.push(q); if (/secret_nonbei_front/.test(q.name)) mine.push(q); } });
     const bad = [];
     for (const b of bars) {
       const mx = (b.a[0] + b.b[0]) / 2, my = (b.a[1] + b.b[1]) / 2, z = Array.from(b.ground).reduce((m, v) => Math.min(m, v), Infinity) + 3.2;

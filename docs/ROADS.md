@@ -1184,6 +1184,29 @@ what comes up to them, not their discharge, now sets what they pass. What is lef
 it between the two junctions' lines, into junction 811, which has no signals), the long waits at a green for a walker still in
 the box and for room on an exit, and the demand round the Scramble (#204's ring).
 
+
+### The lane a car lands in (issue 306, the rest)
+
+With the zip, 49 lanes of 552 two-lane arms still had no way on, and 24 of those were on a stretch under 60 m.
+Most of them are deliberate: a second lane in another arm's way ends before its junction (`prepare`), and its cars
+are expected to move across in time. But 13 ways in from the junction before landed their cars in that lane, with 24
+to 55 m to move across in a queue. There were two causes.
+- **Order.** `oneLaneOn`, which lets a way onto such a stretch go from the one lane the next junction's ways on leave
+  from, read the next junction's exits before that junction had ended its second lane. So 1470 let its cars in from
+  both lanes onto the 24 m to 1471. The next junction is now prepared first. A junction still being worked out further
+  up the stack (two prepared each from the other, 1779 and 1776) answers "not yet". Such a way is answered, and its way
+  across redrawn, once that junction is done (`landLater`).
+- **The lane given back.** The arm's other lane, left with no way on, is given this way back by "every lane has a way
+  on", and kept the lane index it came by. So every car of such a way now lands in the stretch's one lane, whichever
+  it came from (`e.land`): its way across ends there (`wayOff`), it takes that lane coming out of the box (`actors.js`),
+  and the two lanes zip into it in the box (`zips`), as into a road narrowed to one lane.
+
+`tools/lane_strand.js`, in roads, reads the graph with every junction prepared, and fails on any way in that lands its
+cars in a lane with no way on at the next line of a stretch under 60 m: 0 of 24 now, 12 without `land`
+(`roads.lane_strand`). 803's arm 2, the issue's first case, was already flowing on train-5 with the zip: fork_flow,
+8 minutes at 17:57, put 22 cars onto 1649 from it on the base and 18 with this change, against 5 when the issue was
+opened. That difference is one play's spread. box_full, box_lanes, junction_flow and the four timed drives pass.
+
 ## Footways inside a carriageway (December 2026)
 
 The Scramble's cycle ran over 130 s on the runners, its arm 0's head held 55 s at its green by walkers in the road
@@ -1353,6 +1376,23 @@ and on main 803's piece to 800 had a second car standing in the box one run in t
 Every case passes in three runs on the roads check's list. Main's drive to 109 from start 4, which stood 101 s behind a
 car held at 803 by one stood in its box, arrives in 218 to 243 s on this branch. Its time is 803's own (next part).
 
+
+
+### Its lanes counted apart where nobody changes lane (December 2026)
+
+A way out too short for four cars (`room` in `web/game/actors.js`: two cars' room twice over) was counted lane-blind: a
+car let in for the empty lane could cross on it to the other for its next turn and stand with its tail in the box (1974
+to the Scramble's arm 3). Blind for everyone, it also held the cars that never change lane there. So a short way out is
+counted lane by lane where nobody changes lane on it: the car's next turn, at the line the way out ends at, is chosen as
+it is let in (`c.exN`, which it then takes there, as a driver picks the lane for the turn after next), and must go from
+the lane it comes in by; a car already in the other lane counts against it only where its own next turn takes it across
+into this lane, or is not yet known. A car whose next turn needs the other lane is still counted blind, which keeps
+box_full's case.
+
+`tools/box_lanes.js` stages it on the four short two-lane ways out nearest the Scramble that have such a turn: the next
+line held red, the first lane filled to its back, a car coming in the second lane with its next turn from that lane. It
+must be let in, waiting no more than 3 s for room. Counted blind (`roads.box_lanes_blind`), it waited 5 to 25 s on all
+four, or was never let in.
 
 ## Not done, and why
 

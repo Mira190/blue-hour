@@ -20,7 +20,7 @@ const { whole } = require('./draw_skip');
 const out = process.argv[2] && !/^\d+x\d+$/.test(process.argv[2]) ? process.argv[2] : null;
 const size = process.argv.find(a => /^\d+x\d+$/.test(a)) || '1440x900';
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   if (out) fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch(process.env.DISPLAY
     ? { headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] }

@@ -270,7 +270,7 @@ window.OEHappen = (function () {
         if (can.length && Math.random() < 0.06) { const k = can.includes('share') ? 'share' : can.includes('wake') ? 'wake' : pick(can); start(k); }
       }
       // the bubble over whoever said it
-      if (bt > 0) { bt -= dt; const p = bAt && !hide ? ctx.see(bAt[0], bAt[1], bAt[2], { pad: 40, key: 'happen' }) : null; const o = !p || p.why || bt <= 0 ? '0' : bt < 0.6 ? (bt / 0.6).toFixed(2) : '1'; if (o !== bo) { bo = o; bubble.style.opacity = o; } if (p && !p.why) bubble.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`; }
+      if (bt > 0) { bt -= dt; const p = bAt && !hide ? ctx.see(bAt[0], bAt[1], bAt[2], { pad: 40, key: 'happen' }) : null; const o = !p || p.why || bt <= 0 ? '0' : bt < 0.6 ? (bt / 0.6).toFixed(2) : '1'; if (o !== bo) { bo = o; bubble.style.opacity = o; } if (p && !p.why) { const x = window.OEEdges ? OEEdges.clampX(ctx.stage, p.x, bubble.offsetWidth / 2, p.y - bubble.offsetHeight, p.y) : p.x; bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`; } }
       else if (bo !== '0') { bo = '0'; bubble.style.opacity = '0'; }
     }
     let whyNot = '', want = null;

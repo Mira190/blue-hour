@@ -99,7 +99,7 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
   const rs = () => p.evaluate(() => window.__game.radio().state);
   // (the game's own frames, as a player's, while waited: a twentieth of a second each, the page's real time between)
   const until = async (want, ms = 30000) => { const t0 = Date.now(); let q = null; for (let n = 0; n < ms / 50 && Date.now() - t0 < Math.max(900000, 3 * ms); n++) { await p.evaluate(() => window.__game.frame(0.05)); q = await rs(); if (want(q)) return { ok: true, q }; await p.waitForTimeout(150); } return { ok: false, q }; };
-  const dial = async () => { if (phone) { const r = await p.locator('#gt-radio').boundingBox(); if (!r) return fail('at the wheel on a phone there is no Radio button'); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } else await p.keyboard.press('KeyZ'); };
+  const dial = async () => { if (phone) { if (!(await require('./press').press(p, '#gt-radio', { touch: true }).catch(() => null))) return fail('at the wheel on a phone there is no Radio button, on top where it is pressed'); } else await p.keyboard.press('KeyZ'); };
   const sounding = q => q.playing && (q.src || q.el_playing) && q.level > 0.5;
 
   // at the wheel of your own car, by the kerb
@@ -114,7 +114,10 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
     r = await until(q => q.id === want && q.cardOn && (want ? sounding(q) : !q.playing), 30000);
     if (!r.ok) { fail(`the dial at ${want || 'Off'}: ${JSON.stringify(r.q)}`); }
     else {
-      await p.evaluate(() => window.__game.radio().card(true)); await p.waitForTimeout(700); // (shown again for its still: on a software renderer its seconds can have run out by now)
+      // (shown again for its still: on a software renderer its seconds can have run out by now; and looked at once it is up,
+      // not after a fixed 700 ms of the wall's clock, which on a slow page caught the first card still fading in, at 0)
+      await p.evaluate(() => window.__game.radio().card(true));
+      await p.waitForFunction(() => +getComputedStyle(document.getElementById('g-radio')).opacity >= 0.9, null, { timeout: 5000, polling: 100 }).catch(() => {});
       const card = await p.evaluate(() => { const e = document.getElementById('g-radio'), b = e.getBoundingClientRect(); return { why: [document.getElementById('game-stage').className, ...[...document.querySelectorAll('.g-overlay:not([hidden])')].map(o => o.id), e.className].join(' | '), fq: e.querySelector('.g-radio-fq b').textContent, name: e.querySelector('.g-radio-name span').textContent, song: e.querySelector('.g-radio-np span').textContent, op: +getComputedStyle(e).opacity, box: [b.left, b.top, b.right, b.bottom].map(Math.round) }; });
       if (card.op < 0.9 || card.box[2] > W || card.box[3] > H || card.box[0] < 0) fail(`the card at ${want || 'Off'} is not wholly on the screen (${JSON.stringify(card)})`);
       if (want && (!card.fq || !card.song)) fail(`the card at ${want} has no frequency or no song (${JSON.stringify(card)})`);
@@ -132,9 +135,12 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
   // a song taken to its end: the next, with its name on the card
   const s0 = r.q.song;
   // (taken to its end again if it has not got there: an element's seek can wait on the file's bytes)
-  for (let k = 0; k < 4; k++) { await p.evaluate(() => window.__game.radio().toEnd()); r = await until(q => q.song !== s0 && q.cardOn && sounding(q), 10000); if (r.ok || r.q.song !== s0) break; }
-  if (!r.ok && r.q.song !== s0) r = await until(q => q.cardOn && sounding(q), 10000);
-  if (!r.ok) fail(`a song at its end is not followed by the next with its card (${JSON.stringify(r.q)})`); else ok(`a song at its end: the next (${s0 + 1} to ${r.q.song + 1}) with its name on the card`);
+  // (and waited for until a song has begun after it, pos under 5 s, whichever: the same one again fails at once, where
+  // waiting for a song other than s0 ran out the check's fifteen minutes on a radio that played its song over)
+  for (let k = 0; k < 4; k++) { await p.evaluate(() => window.__game.radio().toEnd()); r = await until(q => q.cardOn && sounding(q) && q.pos != null && q.pos < 5, 10000); if (r.ok) break; }
+  if (!r.ok) fail(`a song at its end is not followed by another with its card (${JSON.stringify(r.q)})`);
+  else if (r.q.song === s0) fail(`a song at its end is followed by itself, not the next (song ${s0 + 1} again)`);
+  else ok(`a song at its end: the next (${s0 + 1} to ${r.q.song + 1}) with its name on the card`);
   // the level by the camera: the cabin, the chase camera (with a mouse a little less and duller)
   await p.evaluate(() => { const g = window.__game; g.cam.mode = 'cabin'; });
   const cabin = (await until(q => q.level > 0.97, 20000)).q;

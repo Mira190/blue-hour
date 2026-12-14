@@ -242,6 +242,18 @@
   ]
  },
  {
+  "name": "static.press",
+  "check": "static/press",
+  "why": "a harness that presses at an element's box the moment it is laid out, under whatever the page put over it: the veil took ux_flow's tap on the pause (docs/LESSONS.md L40)",
+  "edits": [
+   {
+    "file": "tools/title_who.js",
+    "old": "  const press = async sel => { await require('./press').press(p, sel, { touch: phone }).catch(e => fail(e.message)); }; // (once on top where it is pressed: tools/press.js)",
+    "new": "  const press = async sel => { const r = await p.locator(sel).boundingBox(); if (!r) return fail(`${sel}: not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };"
+   }
+  ]
+ },
+ {
   "name": "static.preflight",
   "check": "static/reach",
   "why": "a script a target runs left out of its harness list, found only on the runners after a queue (hero_barred.js under ride2, ride_pass.js under ride1, 12 December 2026): the preflight before the push must refuse it",
@@ -525,6 +537,18 @@
   ]
  },
  {
+  "name": "static.phone_side",
+  "check": "static/phone_side",
+  "why": "a harness telling a phone by its width: a phone held sideways, 844 px wide, played as a desktop's window and its screens written down as a desktop's (issue 270)",
+  "edits": [
+   {
+    "file": "tools/walk_play.js",
+    "old": "phone = Math.min(w, h) < 500;",
+    "new": "phone = w < 500;"
+   }
+  ]
+ },
+ {
   "name": "static.far_band",
   "check": "static/far_band",
   "why": "the map's frame grown and the far city not built again: from the walk's opening flight the city ends on a line, a lit plain past it (December 2026)",
@@ -573,6 +597,30 @@
   ]
  },
  {
+  "name": "static.world_clock_page",
+  "check": "static/world_clock",
+  "why": "purse_play waited for the machine's can counted in 300 of the harness's steps and 150 ms sleeps: __game.frame does not play the machine, the page's own loop does, and on a slow runner's desktop the can was still falling when the count ran out (ride3, December 2026)",
+  "edits": [
+   {
+    "file": "tools/purse_play.js",
+    "old": "    await pageWait(p, () => window.__game.pastimes.vending.playing === 'wait', { seconds: 15, step: 0.05 });",
+    "new": "    for (let i = 0; i < 300 && (await G(() => window.__game.pastimes.vending.playing)) !== 'wait'; i++) { await frames(1); await p.waitForTimeout(150); }"
+   }
+  ]
+ },
+ {
+  "name": "static.world_clock_helper",
+  "check": "static/world_clock",
+  "why": "sitdown_play waited for the ramen's bowl through its helper R(), counted in 120 harness steps: the counter is played by the page's own loop, and two checks side by side starved it (the bowl did not come, ride1 and ride4 played here, December 2026)",
+  "edits": [
+   {
+    "file": "tools/sitdown_play.js",
+    "old": "for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 24 && Date.now() - w0 < 300000 && ((r = await R()) || {}).phase !== 'served'; i++)",
+    "new": "for (let i = 0; i < 120 && ((r = await R()) || {}).phase !== 'served'; i++)"
+   }
+  ]
+ },
+ {
   "name": "static.offer_wait",
   "check": "static/offer_wait",
   "why": "the purse's machine waited for by any offer the walk answers: a snatch's \"Give chase\" pressed for the machine (train-4's ride3)",
@@ -581,6 +629,158 @@
     "file": "tools/purse_play.js",
     "old": "!((a = g.currentAction()) && !chase(a) && new RegExp(w, 'i').test(a.text)",
     "new": "!((a = g.currentAction()) && new RegExp(w, 'i').test(a.text)"
+   }
+  ]
+ },
+ {
+  "name": "static.hero_albedo",
+  "check": "static/hero_albedo",
+  "why": "the crossings' paint tinted back to 0.92: 0.75 of the light back, and at dusk the bars glow peach under the street lamps against a blue street (issue 320)",
+  "edits": [
+   {
+    "file": "cities/shibuya/hero.py",
+    "old": "\"ground_paint\": {\"tex\": \"paint\", \"tint\": (0.73, 0.73, 0.715)}",
+    "new": "\"ground_paint\": {\"tex\": \"paint\", \"tint\": (0.92, 0.92, 0.9)}"
+   }
+  ]
+ },
+ {
+  "name": "static.hero_fleck",
+  "check": "static/hero_albedo",
+  "why": "the planters' top by the Scramble brought back to the lawn's green picture tinted to a grey: 2.7 / 2.1 / 8.1, and its blades read as pink, green and blue flecks (issue 326)",
+  "expect": "FAIL the hero ground's albedo: cities/shibuya/hero.py ground_bed: Grass004 brought to",
+  "edits": [
+   {
+    "file": "cities/shibuya/hero.py",
+    "old": "(\"ground_bed\", \"gravel\", (146, 147, 142))",
+    "new": "(\"ground_bed\", \"grass\", (146, 147, 142))"
+   }
+  ]
+ },
+ {
+  "name": "static.hero_street_paint",
+  "check": "static/hero_albedo",
+  "why": "the streets' drawn paint outside the hero levels made white again: 0.70 of the light back on the road after the ground's knee, and at dusk the bars glow with the lamps' warmth (issue 320)",
+  "expect": "FAIL the hero ground's albedo: web/game/game.js ZEBRA_PAINT",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "#define ZEBRA_PAINT vec3(0.776, 0.753, 0.686)",
+    "new": "#define ZEBRA_PAINT vec3(1.0, 1.0, 1.0)"
+   }
+  ]
+ },
+ {
+  "name": "static.unrun",
+  "check": "static/unrun",
+  "why": "a harness that no target plays and nobody said why: ui_fit.js, face_check.js and talk_check.js held nothing for days (December 2026)",
+  "expect": "FAIL unrun tools/arena_probe.js: no target plays it",
+  "edits": [
+   {
+    "file": "tools/unrun.json",
+    "old": "\"arena_probe.js\": {",
+    "new": "\"arena_probe_gone.js\": {"
+   }
+  ]
+ },
+ {
+  "name": "static.reach_sh",
+  "check": "static/reach",
+  "why": "a shell harness a target runs left out of its list: look's tools/saloon_window.sh and the measure it joins into the page, so a change to the measure kept look's pass and was never played (December 2026)",
+  "expect": "FAIL look runs tools/saloon_window.sh",
+  "edits": [
+   {
+    "file": "tools/check_cache.py",
+    "old": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/saloon_window.sh', 'tools/far_bands.js']",
+    "new": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/far_bands.js']"
+   }
+  ]
+ },
+ {
+  "name": "static.defer",
+  "check": "static/defer",
+  "why": "a run that defers to any other run of its commit, a newer one too: two branches pushed at one commit each defer to the other and nothing is checked",
+  "expect": "FAIL defer defer, only a newer run",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "select(.id < $GITHUB_RUN_ID and .head_branch",
+    "new": "select(.id != $GITHUB_RUN_ID and .head_branch"
+   }
+  ]
+ },
+ {
+  "name": "static.passruns",
+  "check": "static/defer",
+  "why": "a shard that takes its pass from the branch's last run that passed whole only: a pass from a run later failed or cancelled thrown away, the target played again (7,700 runner-minutes of passes in cancelled runs over 9 to 13 December)",
+  "expect": "FAIL defer checks.yml's shard does not take its pass from the run plan's passruns",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "LASTRUN: ${{ fromJSON(needs.plan.outputs.passruns || '{}')[matrix.target] || needs.plan.outputs.lastrun }}",
+    "new": "LASTRUN: ${{ needs.plan.outputs.lastrun }}"
+   }
+  ]
+ },
+ {
+  "name": "static.asked_pass",
+  "check": "static/defer",
+  "why": "a run that played nothing (a plain push, or one that deferred) ends success, and the next asked run took it for the branch's last pass and played static alone (phone-side, runs 49221490793 and 49221690727, December 2026)",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "--jq '[.jobs[] | select(.name == \"result\" and .conclusion == \"success\")] | length'",
+    "new": "--jq '[.jobs[] | select(.conclusion == \"success\")] | length'"
+   }
+  ]
+ },
+ {
+  "name": "static.asked",
+  "check": "static/defer",
+  "why": "tools/check.sh pushing a branch for its checks without asking for them: the plan, which plays a branch's push only when asked, plays nothing, and the session waits on a result that never comes",
+  "expect": "FAIL defer tools/check.sh does not ask for the checks",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "    for d in 2 4 8 16 0; do git push -q origin \"HEAD:refs/heads/check-asks/$sha\" 2>\"$OUT/push.log\" && break",
+    "new": "    for d in 2 4 8 16 0; do true && break"
+   }
+  ]
+ },
+ {
+  "name": "static.steps",
+  "check": "static/steps",
+  "why": "a step's time not written against its limit: the margins ledger cannot see how near a step runs to its timeout (hero_barred's 900 s, reached on a slow runner, December 2026)",
+  "expect": "FAIL steps a step under a 5 s limit",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "    [ -n \"$name\" ] && echo \"MEASURE step.$name $(( $(date +%s) - t0 )) $lim max\" >>\"$OUT/steps-${k:-x}.log\"",
+    "new": "    [ -n \"$name\" ] && true"
+   }
+  ]
+ },
+ {
+  "name": "static.under_on",
+  "check": "static/under",
+  "why": "the corner measured only when marked .on: at a Stop the goal is .again and a notice falls on its words (budget2, frame 6's print)",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "    for (const c of TOP.map(q => st.querySelector(q)).filter(drawn)) {",
+    "new": "    for (const c of TOP.map(q => st.querySelector(`${q}.on`)).filter(Boolean)) {"
+   }
+  ]
+ },
+ {
+  "name": "static.clouds_bake",
+  "check": "static/clouds_bake",
+  "why": "the clouds' noise changed in clouds.js and not baked again: the page would draw the old noise from clouds.bin",
+  "edits": [
+   {
+    "file": "web/clouds.js",
+    "old": "lattice(P, 11 + i)",
+    "new": "lattice(P, 12 + i)"
    }
   ]
  }

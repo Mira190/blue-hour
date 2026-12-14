@@ -609,10 +609,14 @@
         {"id": "last", "who": "A salaryman the worse for drink, on the square from ten past eleven; at 00:28 he makes for the station, misses the 00:33, and comes slowly back to stand facing it.", "wear": {"cast": "R_Male_Adult_06", "dress": 2}, "rows": [{"t": "23:10", "at": [380.0, -1030.0], "face": [408.0, -1030.0]}, {"t": "00:28", "at": [380.0, -1030.0], "face": [408.0, -1030.0]}, {"t": "00:29", "at": [407.0, -1026.0], "pace": 1.6}, {"t": "00:36", "at": [407.0, -1026.0], "face": [420.0, -1026.0]}, {"t": "00:38", "at": [383.0, -1031.0], "pace": 0.6}, {"t": "01:40", "at": [383.0, -1031.0], "face": [408.0, -1030.0], "off": true}]}
       ]
     },
+    "hours": {
+      "note": "The map's real places' opening hours, as the places keep them, for anything that keeps a place's hours to read (visitors.js: a place's people there only while it is open). open, last (the last entry) and close: the wall clock in the city's time zone, HH:MM; src: where they were read.",
+      "shibuya-sky": {"name": "SHIBUYA SKY", "open": "10:00", "last": "21:20", "close": "22:30", "src": "https://www.shibuya-scramble-square.com/sky/"}
+    },
     "visitors": {
       "note": "The people a place keeps (web/game/visitors.js; issues 112 and 171): a few anonymous people where the place puts them, standing or seated, each drawn as one of the crowd's own cast (game.crowd.cast, loaded for the near crowd: no model or texture is added), made only when the camera comes within r of the place (counted in height too) and drawn only while it is, on a phone only those marked phone. An overheard line of the place is said by them (game.js speakers). at: [x, y, z], z naming the floor (found again there); face: a point they look toward; sit: a seat's rake (perch.js; 0.15 a bench at chair height, 0.7 the wall's stone), the root on the floor before the seat; seat: the drawn seat's top over that floor (the thighs slope down until the hip joint stands 9 cm over it; tools/drawn_seat.js checks it against what is drawn, never the walking grid, which round Hachiko's bed is a metre wider than the stone); clip: one of the cast's clips (people.json npcs.clips), what they do while they stay; why: who they are. walk: the group on the walk only. tools/visitors_check.js stands each on its floor, clear of what is solid and of each other, and gives each line its speakers.",
       "groups": [
-        {"id": "sky-stage", "name": "SHIBUYA SKY's roof", "at": [518.45, -1124.31, 241.8], "r": 100, "people": [
+        {"id": "sky-stage", "name": "SHIBUYA SKY's roof", "at": [518.45, -1124.31, 241.8], "r": 100, "hours": "shibuya-sky", "people": [
           {"at": [489.02, -1111.24, 241.8], "face": [368.0, -1004.0], "sex": "f", "clip": "Photo", "phone": true, "why": "at the west glass, photographing the scramble 230 m down"},
           {"at": [489.36, -1111.96, 241.8], "face": [368.0, -1004.0], "sex": "m", "clip": "Idle_Neutral", "phone": true, "why": "beside her, looking where she points"},
           {"at": [490.0, -1119.0, 237.3], "face": [488.0, -1119.1], "sex": "f", "clip": "Photo", "phone": true, "why": "SKY EDGE: on the stair's landing, framing her friend against the corner"},

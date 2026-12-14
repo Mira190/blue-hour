@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const [,, out = '/tmp/talk-end', size = '1440x900'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500, MASH = !!process.env.MASH;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, MASH = !!process.env.MASH;
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
@@ -30,7 +30,14 @@ const [,, out = '/tmp/talk-end', size = '1440x900'] = process.argv;
   const goTo = (at, d) => p.evaluate(([at, d]) => { const g = window.__game, pl = g.player; let dx = pl.x - at[0], dy = pl.y - at[1], l = Math.hypot(dx, dy); if (l < 0.5) { dx = 1; dy = 0; l = 1; } pl.x = at[0] + dx / l * d; pl.y = at[1] + dy / l * d; pl.h = Math.atan2(-dx, -dy); if (g.cam) g.cam.yaw = pl.h; }, [at, d]);
   let tapAt = null; // (where the last tap on the words was: an impatient thumb taps there again)
   const press = async () => {
-    if (phone) { const r = await p.evaluate(() => { const q = document.getElementById('gd-text').getBoundingClientRect(); return q.width ? [q.left + q.width / 2, q.top + q.height / 2] : null; }); if (r) tapAt = r; const q = tapAt || [w / 2, h * 0.8]; await p.touchscreen.tap(q[0], q[1]); }
+    if (phone) {
+      // (the dialogue's words, once on top where they are pressed (tools/press.js); once they are gone, the same point again,
+      // which is what this probe asks of the talk's end)
+      const r = await require('./press').onTop(p, '#gd-text', { timeout: 3000 }).catch(() => null);
+      if (r) tapAt = [r.x, r.y];
+      const q = tapAt || [w / 2, h * 0.8];
+      await p.touchscreen.tap(q[0], q[1]); // press: the talk's own point, kept after its words are gone (the probe's question)
+    }
     else await p.keyboard.press(MASH ? 'KeyF' : 'KeyE');
   };
   const t0 = Date.now();
@@ -39,7 +46,7 @@ const [,, out = '/tmp/talk-end', size = '1440x900'] = process.argv;
     const s = await state(), k = `${s.phase}/${s.beat}/${s.dlg}`;
     if (k !== last) { console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s ${k} t ${s.t} at ${s.at} cam ${s.cam} finder ${s.finder} · ${s.goal.slice(0, 90)}`); last = k; }
     if (s.phase === 'stop' && s.beat === 'shoot') break;
-    if (s.phase === 'go' && s.beat === 'order') { if (phone) await p.touchscreen.tap(w / 2, h * 0.83); else await p.keyboard.press('KeyE'); await p.waitForTimeout(1500); continue; }
+    if (s.phase === 'go' && s.beat === 'order') { if (phone) await require('./press').press(p, '#gp-main', { touch: true }); else await p.keyboard.press('KeyE'); await p.waitForTimeout(1500); continue; }
     if (s.phase === 'go' && s.beat === 'job') { if (s.dlg) await p.keyboard.press('KeyE'); else await p.evaluate(() => { const g = window.__game, st = g.story.state, J = st.fr.job; if (!st.jobReady) return; const pl = g.player; g.cam.yaw = Math.atan2(J.at[0] - pl.x, J.at[1] - pl.y); g.cam.pitch = 0.3; g.story.raise(true); }); await p.waitForTimeout(600); continue; } // (the opening's job: the office passed by E, your own camera raised to her corner)
     if (s.dlg) {
       if (s.phase === 'stop' && s.beat === 'talk' && !presses) await snap('1-talk');

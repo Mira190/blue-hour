@@ -28,17 +28,23 @@ const V_MAX = +(process.env.V_MAX || 1.5); // m/s abeam of you, a metre clear of
   const r = await p.evaluate(V_MAX => {
     const g = window.__game, out = { tries: [] };
     for (let t = 0; g.arriving() && t < 10; t += 0.25) g.advance(0.25);
-    // (a few tries: a ride that comes slowly the whole way, or along a way with no carriageway beside it, is ordered again)
-    for (let attempt = 0; attempt < 4; attempt++) {
+    // (tries: a ride that comes slowly the whole way, or along a way with no carriageway beside it, is ordered again. The
+    // ride is the nearest car that can come in time (rides.js rideFromAround), most often 60 to 75 m of way from you, so
+    // the way with 70 m left of it at 5 m/s is there in one ride of two or three: four tries found none on a runner
+    // (train-3, December 2026). Ten, and no more than fifteen minutes of the game's time in all)
+    const t0 = g.t ? g.t() : 0;
+    for (let attempt = 0; attempt < 10 && (!g.t || g.t() - t0 < 900); attempt++) {
       const pl = g.player, home = [pl.x, pl.y, pl.z], dest = g.destinations(pl.x, pl.y)[attempt % 3];
       let o = null;
       for (let i = 0; i < 4 && !o; i++) { if (dest && g.orderRide(dest) && g.ride() && g.ride().phase === 'coming') o = g.ride(); else g.advance(5); }
       if (!o) { out.tries.push({ why: 'no ride came' }); continue; }
       // (on its way at speed, far enough from where it pulls in for you that it is not braking for that)
-      let set = null;
+      let set = null; const seen = { len0: null, vmax: 0, why: {} };
       for (let t = 0; t < 150 && !set && g.ride() === o && o.phase === 'coming'; t += 0.5) {
         g.advance(0.5);
         const st = o.drv.st;
+        if (seen.len0 == null) seen.len0 = Math.round(st.end - st.s);
+        if (st.end - st.s >= 70) { seen.vmax = Math.max(seen.vmax, +st.v.toFixed(1)); if (st.v < 5) { const w = String(st.why || '?').replace(/[0-9.]+/g, 'n'); seen.why[w] = (seen.why[w] || 0) + 1; } }
         if (st.v < 5 || st.end - st.s < 70 || st.np < 14) continue;
         const k = 10, x = st.ps[2 * k], y = st.ps[2 * k + 1], x1 = st.ps[2 * k + 2], y1 = st.ps[2 * k + 3], l = Math.hypot(x1 - x, y1 - y) || 1, nx = -(y1 - y) / l, ny = (x1 - x) / l;
         const off = o.C.hw + 0.25 + 0.8; // (a metre short of a metre clear of its side: passed at a walk, PASS_WALK)
@@ -50,7 +56,7 @@ const V_MAX = +(process.env.V_MAX || 1.5); // m/s abeam of you, a metre clear of
           break;
         }
       }
-      if (!set) { out.tries.push({ why: 'no ride at speed with the carriageway beside its way', phase: o.phase }); g.cancelRide && g.cancelRide(); pl.x = home[0]; pl.y = home[1]; pl.z = home[2]; g.advance(2); continue; }
+      if (!set) { out.tries.push({ why: 'no ride at speed with the carriageway beside its way', phase: o.phase, ...seen }); g.cancelRide && g.cancelRide(); pl.x = home[0]; pl.y = home[1]; pl.z = home[2]; g.advance(2); continue; }
       // stepped on: its speed while its body is abeam of you, and whether it was ever in you
       let vAbeam = -1, inYou = 0, passed = false, why = '', loose = 0, looseAt = null;
       const fp = [pl.x, pl.y];

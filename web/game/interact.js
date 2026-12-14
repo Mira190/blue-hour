@@ -71,6 +71,10 @@ window.OEGameInteract = function (g) {
     // the frame or not, as someone beside you on a phone held upright is out of its narrow frame. A ray through the solids
     // was tried too, and took the talk from Riko at 1.6 m: a post between your chest and hers is not a wall)
     for (const n of g.npcs) { const d = Math.hypot(n.x - g.player.x, n.y - g.player.y); if (!n.away && d < bd && Math.abs(n.z - g.player.z) < 2) { bd = d; bn = n; } }
+    // (no talk is offered while a talk's box is up: someone stopped you to ask the way, and the prompt to talk to whoever
+    // else stood near stayed under the box's head and words on a phone, the review of issue 318. A call said hands-free,
+    // .free or .cut, is a subtitle, and leaves the offer as it is)
+    { const box = document.getElementById('gd'); if (bn && box && !box.hidden && !box.classList.contains('free') && !box.classList.contains('cut')) bn = null; }
     // (not on the story's page, which offers no talk of the old game's: there it stood first and was then put away, and
     // so hid what comes after it, your car beside someone on the walk, a lift with its attendant beside it)
     if (bn && !(g.story && (g.story.on || g.walk))) return { key: 'E', text: OEI18n.t('game.act.talk', { name: bn.name }), act: () => g.talkTo(bn) };
