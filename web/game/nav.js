@@ -17,7 +17,7 @@ window.OENav = (function () {
   const PROBE = 0.25;    // camera probe radius (m), a little under the near plane
   const BUILDING = 1, LANDMARK = 2, LFINE = 3; // LFINE: a landmark's fine cells, near the floor
 
-  function create(D, DSM) {
+  function create(D, DSM, { cells = null } = {}) { // (cells: the landmarks' cells as the set-up's bake has them, cellsOut)
     const G = D.G, T = D.quays ? D.quays.raise(D.T) : D.T; // the ground as drawn: level up to a quay's wall
     let roomFloors = [], roomCol = null; // rooms inside a building (setRooms, below)
     const roomBids = new Set();
@@ -431,6 +431,7 @@ window.OENav = (function () {
     };
     const TNX = Math.ceil(DSM.nx * DSM.cell / TILE), TNY = Math.ceil(DSM.ny * DSM.cell / TILE);
     const tileTris = new Map(); // tile index -> [[A, B, C], ...]: the triangles (or their parts) the tile's fine cells take
+    let landmarkCoarse = null; // (the 2 m cells as landmarkCells made them, for the bake: cellsOut)
     const tileDone = new Uint8Array(TNX * TNY); // 0 not built, 1 being built, 2 built
     const pool = [];
     const tileFloor = new Map(); // tile index -> the highest landmark floor within FOOT of each fine cell, lowest and highest ([2 * cell])
@@ -556,6 +557,23 @@ window.OENav = (function () {
     }
     const fan = Q => Q.length < 3 ? [] : Q.slice(1, -1).map((_, i) => [Q[0], Q[i + 1], Q[i + 2]]);
     const cpush = (M, k, lo, hi) => { const l = M.get(k); if (l) l.push(lo, hi); else M.set(k, [lo, hi]); };
+    // the landmarks' cells for the bake, and back from it: the coarse cells, each triangle once (its points and what it is),
+    // and each tile's triangles by their numbers (one triangle is in every tile its apron touches)
+    // (a coordinate in whole centimetres, as the packs' points are (an integer over 100, which reads back to the same number),
+    // written as that integer, in a third of the characters; one that is not (a piece cut from a triangle, a floor's height)
+    // written in full as a string, so that it is not taken for one)
+    const cm = v => { const k = Math.round(v * 100); return k / 100 === v ? k : String(v); };
+    const unCm = v => (typeof v === 'string' ? +v : v / 100);
+    function cellsOut() {
+      const ids = new Map(), tris = [];
+      for (const l of tileTris.values()) for (const T of l) if (!ids.has(T)) { ids.set(T, tris.length); tris.push([...T[0], ...T[1], ...T[2]].map(cm).concat([T.edges ? 1 : 0, T.rl != null ? cm(T.rl) : null, T.under || 0, T.check ? 1 : 0])); }
+      return { coarse: [...landmarkCoarse], tris, tiles: [...tileTris].map(([k, l]) => [k, l.map(T => ids.get(T))]) };
+    }
+    function cellsIn(b) {
+      const tris = b.tris.map(q => { q = q.slice(0, 9).map(unCm).concat([q[9], q[10] == null ? null : unCm(q[10]), q[11], q[12]]); const T = [q.slice(0, 3), q.slice(3, 6), q.slice(6, 9)]; if (q[9]) T.edges = true; if (q[10] != null) T.rl = q[10]; if (q[11]) T.under = q[11]; if (q[12]) T.check = true; return T; });
+      for (const [k, l] of b.tiles) tileTris.set(k, l.map(i => tris[i]));
+      return new Map(b.coarse);
+    }
     function landmarkCells(meshes, slabs) {
       const coarse = new Map(slabs);
       // a triangle within reach of a strip on a roof, cut into pieces no longer than 2 m (a coarse cell), each read on its own: a long
@@ -1041,8 +1059,12 @@ window.OENav = (function () {
       if (top > z1) col.add(box(0, len), z1, top, LFINE, -1);
     }
     const tFine = performance.now();
-    const coarse = landmarkCells(solidMeshes, slabs);
+    // (from the set-up's bake where it has them: the 2 m cells and the triangles each fine tile is laid from, with what each
+    // triangle is, both of which landmarkCells makes; 1.3 s of a phone's set-up, #275. Baked without the triangles once, a page
+    // from the bake had no wall at the Hachiko gate's card machine: tools/bake_setup.js --compare holds both, by sig)
+    const coarse = cells ? cellsIn(cells) : landmarkCells(solidMeshes, slabs);
     startMs = performance.now() - tFine;
+    landmarkCoarse = coarse;
     for (const [k, l] of coarse) {
       const r = Math.floor(k / DSM.nx), c = k % DSM.nx, xa = x0 + c * DSM.cell, xb = xa + DSM.cell, yb = y1 - r * DSM.cell, ya = yb - DSM.cell;
       for (let i = 0; i < l.length; i += 2) col.addBox(xa, ya, xb, yb, l[i], l[i + 1], LANDMARK, k);
@@ -1746,10 +1768,10 @@ window.OENav = (function () {
     // values themselves compared alike, December 2026)
     const sig = () => {
       let n = 0, h = 0;
-      for (const k of [...tileTris.keys()].sort((a, b) => a - b)) for (const T of tileTris.get(k)) { n++; for (const P of T) for (const v of P) h = (Math.imul(h, 31) + Math.round(v * 100)) | 0; h = (Math.imul(h, 31) + k + (T.edges ? 1 : 0) + (T.under || 0) * 2 + (T.check ? 8 : 0)) | 0; }
+      for (const k of [...tileTris.keys()].sort((a, b) => a - b)) for (const T of tileTris.get(k)) { n++; for (const P of T) for (const v of P) h = (Math.imul(h, 31) + Math.round(v * 100)) | 0; h = (Math.imul(h, 31) + k + (T.edges ? 1 : 0) + (T.under || 0) * 2 + (T.check ? 8 : 0) + (T.rl != null ? Math.round(T.rl * 100) : 0)) | 0; }
       return { boxes: col.count, tiles: tileTris.size, tris: n, hash: h };
     };
-    const api = { sig, drawnGround, drawnAt, drawnTiles: () => [...drawnTiles.values()].map(D => [D.bytes, D.shown()]), placing(on) { placing = Math.max(0, placing + (on ? 1 : -1)); }, addFences, setCamSolids, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, eyeGround, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
+    const api = { sig, cellsOut, drawnGround, drawnAt, drawnTiles: () => [...drawnTiles.values()].map(D => [D.bytes, D.shown()]), placing(on) { placing = Math.max(0, placing + (on ? 1 : -1)); }, addFences, setCamSolids, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, eyeGround, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
     return api;
   }
   // a ceiling's cells from triangles [[x, y, z] x 3] (local metres) over the square (ax, ay) to + n * cell: each cell keeps the

@@ -253,7 +253,7 @@ window.OpenEarthGame = async function game(cityId) {
   // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
   // BAKE_V (bumped when what the set-up means by them changes); tools/check.sh fails on a bake stale against the packs, and
   // compares one with the page computing. ?bake=1: computed, and put on window.__bake (the tool's), ?bake=off: computed
-  const BAKE_V = 6, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
+  const BAKE_V = 7, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
   const bakeP = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
     : fetch(D.PACKS + 'setup.bin', { priority: 'low' }).then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
   let bakeMs = 0;
@@ -911,7 +911,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   D.dsm = null;
   if (Wd.farSun) Wd.farSun.init(DSM); // the sun's shadow past the shadow map, from this surface model (world.js, issue 358)
   if (D.navJob) { D.navCells = await D.navJob; D.navJob = null; } // (the landmarks on its grid, from the worker: world.js)
-  const tNav = performance.now(), nav = OENav.create(D, DSM);
+  if (!BK) BK = await bakeP; // (the set-up's bake, fetched from the start: the landmarks' cells are in it, nav.js cellsIn)
+  const tNav = performance.now(), nav = OENav.create(D, DSM, { cells: (BK && BK.cells) || null });
+  if (bakeOut) bakeOut.v.cells = nav.cellsOut();
   // (the walking model as the set-up made it, before anything is walked: tools/bake_setup.js --compare holds a page from the bake
   // to a page computing, here, as well as the baked values: ?bake=1 the page computing, ?bake=sig the page reading its bake)
   if (bakeOut || bakeQ === 'sig') window.__navSig = nav.sig();

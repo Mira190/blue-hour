@@ -4407,6 +4407,20 @@ title were 63 in every run of the change, 64 to 118 before. `tools/title_path.js
 against the walls on the page before the title, rather than read from the bake (counterexample `mem.title_tiles`: 215).
 The tile count itself is said, not held: it goes with how long the title takes, a tile under each walker placed.
 
+### The first load, split (#275, December 2026)
+
+`tools/title_path.js PROFILE=file` on train-5-next (a phone's CPU, Fast 4G, H2, llvmpipe), the title at 38 s, by window of the
+profile: the download, 0 to 7 s, 5.8 MB, mostly idle; world.js create, 7 to 11.5 s (the ground's tiles 0.6, the channels' mask
+and raster 1.0, the buildings 0.3); 2.5 s idle while the pack worker builds; the set-up, 15 to 26 s (nav.create 1.9 of which
+landmarkCells 1.3, the street lights' list 1.3, the junctions 0.85, the crowd's spawn 0.8, the rest thin); the warm-up, 26 to
+34 s, half of it the main thread waiting on the GPU; the first frame's window, 4 s (the crowd's first step 1.7, the sky 0.5,
+a getError 0.5). Not CPU work to move: the download and the waits on the GPU.
+
+- The crowd's first step behind the warm-up (branch `crowd-ahead`): tried, the same step (`tools/crowd_first.js`, the crowd's
+  first three steps hashed both ways), no gain under llvmpipe (title_path alternated, 36.1 s against 37.0 s, inside the
+  spread), whose GPU compiles on the same cores as the step; on a phone the driver's compile is CPU work in the GPU process
+  too. Not landed: waits on a measure on a real device.
+
 ## The minute after Play (December 2026)
 
 `tools/play_minute.js` plays a phone (the low tier, a phone's viewport and touch, Fast 4G, the CPU slowed to a phone's as
