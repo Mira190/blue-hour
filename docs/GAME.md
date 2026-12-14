@@ -2994,6 +2994,12 @@ in the city's Cycles renders where the game puts them.
   - About 27,000 triangles up close and 4,600 beyond 260 m.
 - **Cars:** a sedan, a taxi (the sedan with a roof sign), a hatchback, an SUV,
   a van and a 12 m low-floor bus; and the car you drive, a supercar.
+  - The driver's front door of the sedan, taxi, hatchback, SUV and van is a part
+    of its own (`<model>_Door`, under the car's node), cut from the skin along
+    its outline as the helicopter's is, its window split from the rear one at
+    the B-pillar, a door card inside, hinged on its front edge. The traffic
+    draws it shut; a car someone gets into or out of opens it (`cars.js`
+    `doorFor`; issue 288).
   - **The supercar** (`Car_Super`) is a mid-engined two-seater of our own
     design, 4.70 m long, 2.04 m wide and 1.16 m high. It was drawn after a
     survey of what the fastest road cars and single-seaters have in common (a

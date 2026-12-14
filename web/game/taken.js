@@ -63,8 +63,10 @@ window.OETaken = (function () {
 
     function out(rig, C, car, { door, away = null, n = 1, deep = false } = {}) {
       clearDriver();
-      // (from where the seat is, on the ground beside it, to the road beside the door: through the door's place in the
-      // body, as the model has no door of its own to open: blender/build_vehicles.py, issue in the report)
+      // (from where the seat is, on the ground beside it, to the road beside the door, through the driver's door: it opens
+      // as they get up, a third of a second, and is shut again once they are out, issue 288; cars.js doorFor. A model
+      // with none of its own, they pass through its place in the body as before)
+      if (C.doorFor) C.doorFor(OUT_S + 0.25);
       C.body.updateWorldMatrix(true, true);
       const s = C.body.localToWorld(V.copy(C.seats.driver || C.seats[Object.keys(C.seats)[0]]));
       if (rig.root.parent) rig.root.parent.remove(rig.root);

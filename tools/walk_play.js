@@ -1417,12 +1417,20 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           // the prompt's frame and the press's, and E found nothing, issue 315; cardrive.js carOffer. In one step, no frame between)
           const reach = await p.evaluate(() => { const g = window.__game, a = g.currentAction(), c = a && a.car; if (!c) return null; const v0 = c.v; c.v = 1.2; const b = g.currentAction(); c.v = v0; return { kept: !!(b && b.car === c), text: b ? b.text : null }; });
           if (reach && !reach.kept) fail(`a car offered and starting off (1.2 m/s) as you reach for it is offered no more ("${reach.text}"): E would find nothing (cardrive.js carOffer)`);
+          await p.evaluate(() => { window.__doorMax = 0; const f = () => { const m = window.__game.myCar(); if (m && m.taken && m.C.door) window.__doorMax = Math.max(window.__doorMax, m.C.door()); if (window.__doorMax < 0.99) requestAnimationFrame(f); }; requestAnimationFrame(f); });
           await act();
           const at = await p.evaluate(() => { const g = window.__game, m = g.myCar(); return { mode: g.player.mode, taken: !!(m && m.taken), k: g.koban() && { ...g.koban().state }, kd: g.koban() && m ? Math.hypot(g.koban().at[0] - m.D.st.x, g.koban().at[1] - m.D.st.y) : null }; });
           if (at.mode !== 'car' || !at.taken) fail(`E (or a tap) beside a car of the traffic: not at its wheel at once (${at.mode}; the car offered ${offer.car} at ${offer.v} m/s, the one made ready ${tk.key}; made: ${JSON.stringify(offer.preps)})`);
           else {
             const said = await p.waitForFunction(() => { const e = document.querySelector('.g-taken-say'); return e && e.style.opacity === '1' && /[぀-ヿ]/.test(e.textContent) ? e.textContent : null; }, null, { timeout: 60000, polling: 250 }).then(h => h.jsonValue(), () => null);
             const st = await p.evaluate(() => ({ ...window.__game.taken().state }));
+            // (its driver out through its door: open as they got out, and shut again behind them; cars.js doorFor, taken.js,
+            // issue 288. Read in the frames as they run: it is open about a second of the world's)
+            const door = await p.evaluate(() => { const C = window.__game.myCar().C; return { has: !!C.hasDoor, now: C.door(), max: window.__doorMax || 0 }; });
+            const shut = door.has ? await p.waitForFunction(() => window.__game.myCar().C.door() < 0.05, null, { timeout: 60000, polling: 100 }).then(() => true, () => false) : false;
+            if (!door.has) fail(`the ${offer.car} taken has no door of its own (cars.js: its model's door node; blender/build_vehicles.py)`);
+            else if (door.max < 0.9) fail(`taken, its driver's door never opened as they got out (at most ${door.max.toFixed(2)} open)`);
+            else if (!shut) fail('taken, its driver\'s door was not shut again behind them');
             if (!said) fail(`taken, its driver does not call after you in Japanese with the words under it (${JSON.stringify(st)})`);
             else ok(`a car of the traffic taken: at its wheel at once, its driver calling "${said}"; ${st.heads} turned to it, ${st.honks} horns behind`);
             if (at.kd != null && at.kd < 90 && !(at.k && at.k.stage >= 1)) fail(`taken ${at.kd.toFixed(0)} m from the koban, its officer did not notice`);

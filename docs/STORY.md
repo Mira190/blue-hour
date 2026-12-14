@@ -1810,8 +1810,13 @@ stop a moment; the cars queued behind it in its lane give a short double toot. W
 notices too (a whistle, the officer's word, the mark under the hour), and the mark fades as any does, sooner once you
 are out of the car, and not while the car is driven over 45 km/h in sight of the box. Nobody is hurt and nothing is
 chased (`web/game/taken.js`, `koban.js` `note('take')`; `tools/take_car.js`, and its beat in `tools/walk_play.js`). The
-cars have no door of their own to open (blender/build_vehicles.py makes the body one surface, the side glass one pane
-across both doors); until a door is cut, the driver passes through where it is.
+driver gets out through their door (issue 288): the traffic's cars (sedan, taxi, hatchback, SUV, van) each have the
+driver's front door as a part of their own (`<model>_Door` under the car's node in `cars.glb`, its origin on the hinge at
+the front edge; `blender/build_vehicles.py` `build_car` cuts it from the skin along its outline, splits the side glass at
+the B-pillar so its window goes with it, and gives it a door card inside). The traffic draws it shut as part of the car;
+a car someone gets into turns it (`cars.js` `doorFor`, a third of a second each way, 68°, mirrored with the cabin where
+the traffic keeps right): open as the driver gets up, shut behind them, and the same for you in and out. Your own car,
+the supercar, has none yet. `tools/door_film.js` films it from beside the car.
 
 **Fares (December 2026).** A taxi taken from the traffic is a taxi you can work. At its wheel its roof light is lit for
 hire and the walk's corner shows its meter under the speed: 空車 in a vacancy light's soft red with tonight's count. Now

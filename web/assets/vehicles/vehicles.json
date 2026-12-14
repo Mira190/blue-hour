@@ -368,10 +368,19 @@
       -1.08
      ]
     },
+    "door": {
+     "hinge": [
+      -0.761,
+      0.949,
+      0.92
+     ],
+     "open_deg": 68,
+     "node": "Car_Sedan_Door"
+    },
     "cabin": "Car_Sedan_Cabin",
-    "triangles": 24654,
-    "lod1_triangles": 5396,
-    "lod2_triangles": 1052,
+    "triangles": 25776,
+    "lod1_triangles": 5644,
+    "lod2_triangles": 1103,
     "cabin_triangles": 2312
    },
    "Car_Hatch": {
@@ -413,10 +422,19 @@
       -1.18
      ]
     },
+    "door": {
+     "hinge": [
+      -0.746,
+      0.944,
+      0.82
+     ],
+     "open_deg": 68,
+     "node": "Car_Hatch_Door"
+    },
     "cabin": "Car_Hatch_Cabin",
-    "triangles": 22497,
-    "lod1_triangles": 4939,
-    "lod2_triangles": 948,
+    "triangles": 23716,
+    "lod1_triangles": 5207,
+    "lod2_triangles": 1004,
     "cabin_triangles": 2312
    },
    "Car_SUV": {
@@ -458,10 +476,19 @@
       -1.13
      ]
     },
+    "door": {
+     "hinge": [
+      -0.786,
+      1.125,
+      0.86
+     ],
+     "open_deg": 68,
+     "node": "Car_SUV_Door"
+    },
     "cabin": "Car_SUV_Cabin",
-    "triangles": 24790,
-    "lod1_triangles": 5443,
-    "lod2_triangles": 1054,
+    "triangles": 25723,
+    "lod1_triangles": 5649,
+    "lod2_triangles": 1097,
     "cabin_triangles": 2312
    },
    "Car_Van": {
@@ -493,10 +520,19 @@
       0.77
      ]
     },
+    "door": {
+     "hinge": [
+      -0.975,
+      1.16,
+      1.48
+     ],
+     "open_deg": 68,
+     "node": "Car_Van_Door"
+    },
     "cabin": "Car_Van_Cabin",
-    "triangles": 25078,
-    "lod1_triangles": 5517,
-    "lod2_triangles": 1073,
+    "triangles": 25661,
+    "lod1_triangles": 5645,
+    "lod2_triangles": 1100,
     "cabin_triangles": 1772
    },
    "Car_Taxi": {
@@ -538,10 +574,19 @@
       -1.08
      ]
     },
+    "door": {
+     "hinge": [
+      -0.761,
+      0.949,
+      0.92
+     ],
+     "open_deg": 68,
+     "node": "Car_Taxi_Door"
+    },
     "cabin": "Car_Taxi_Cabin",
-    "triangles": 25018,
-    "lod1_triangles": 5476,
-    "lod2_triangles": 1063,
+    "triangles": 26140,
+    "lod1_triangles": 5724,
+    "lod2_triangles": 1116,
     "cabin_triangles": 2312
    },
    "Bus": {

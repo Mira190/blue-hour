@@ -1886,10 +1886,39 @@ def build_car(kind, taxi=False):
     # edge in (x, theta) would leave a sliver under the roof)
     f0, f1, r1, r0 = c["dlo"]
     sill = [(x, theta_at(F, x, belt(x) + 0.03)) for x in np.linspace(r0, f0, 16)]
+    # The driver's door (front right: the traffic keeps left; mirrored with the cabin where it keeps right) is a part of
+    # its own, hinged at its front edge, so that a driver can get out through it (issue 288): from the B-pillar (a van's,
+    # behind its cab's window) forward to the A-pillar's foot, from the sill up into the roof's edge, stepped up over the
+    # front wheel's arch where it reaches back that far. Its share of the side glass goes with it
+    xr = c["bpillar"] if c.get("bpillar") is not None else min(r0, r1) - 0.08
+    xf, zb = f0 + 0.08, c["floor"] + 0.16
+    ar, za = c["axles"][0] - (r + 0.05) - 0.04, 2 * r + 0.09
+    dtop = corner - 0.03
+    B = lambda x, z: theta_at(F, x, z)
+    door_poly = [(xr, B(xr, zb)), (xr, dtop), (f1 + 0.03, dtop), (f0 + 0.05, B(f0 + 0.05, belt(f0) + 0.03)), (xf, B(xf, belt(xf) - 0.06))]
+    door_poly += [(xf, B(xf, za)), (ar, B(ar, za)), (ar, B(ar, zb))] if ar < xf else [(xf, B(xf, zb))]
+    door_poly = chaikin(door_poly, 1)
+    door_panes = []
     for side in (1, -1):
         dlo = [sill[-1], (f1, corner - 0.08), (r1, corner - 0.08)] + sill[:-1]
-        panes.append(dlo if side > 0 else mirror(dlo)[::-1])
+        if side < 0:
+            panes.append(mirror(dlo)[::-1])
+            continue
+        if xr <= min(r0, r1) + 0.05:  # (a van's: all its side window is the door's)
+            door_panes.append(len(panes))
+            panes.append(dlo)
+            continue
+        g = 0.03  # (each pane's edge this far from the door's, under the B-pillar's band)
+        low = lambda x0, x1: [(x, B(x, belt(x) + 0.03)) for x in np.linspace(x0, x1, 8)]
+        front = [(f0, B(f0, belt(f0) + 0.03)), (f1, corner - 0.08), (xr + g, corner - 0.08)] + low(xr + g, f0)[:-1]
+        rear = [(xr - g, corner - 0.08), (r1, corner - 0.08)] + low(r0, xr - g)
+        door_panes.append(len(panes))
+        panes += [front, rear]
     panes = [chaikin(p, 2) for p in panes]
+    wrap = lambda th: (th + math.pi) % TAU - math.pi
+
+    def in_door(x, th):
+        return inside(door_poly, x, wrap(th))
     # the body is open behind the glass (a cell wholly inside a pane), so the cabin shows through
     # it; a cell under the edge of a pane is black, as the ceramic band round real glass is, and
     # what is left of the steps hides under the frame
@@ -1911,7 +1940,37 @@ def build_car(kind, taxi=False):
     xs = [x for x in xs if -half <= x <= half]
     xs[0], xs[-1] = -half + 1e-3, half - 1e-3
     ths = list(np.linspace(0, TAU, 72, endpoint=False))
-    F.grid(body, xs, ths, cut, period=TAU)
+    door, door_trim = Mesh(), Mesh()
+    nt = len(ths)
+    cell = lambda i, j: ((xs[i] + xs[i + 1]) / 2, (ths[j] + (ths[j + 1] if j + 1 < nt else ths[0] + TAU)) / 2)
+    in_d = {(i, j) for i in range(len(xs) - 1) for j in range(nt) if in_door(*cell(i, j))}
+    snap = {}
+    for i in range(len(xs)):
+        for j in range(nt):
+            near = [(i + di, (j + dj) % nt) for di in (-1, 0) for dj in (-1, 0) if 0 <= i + di < len(xs) - 1]
+            if 0 < sum(q in in_d for q in near) < len(near):
+                qx, qth = nearest_on(door_poly, xs[i], wrap(ths[j]), 0.8)
+                snap[(i, j)] = (qx, qth if abs(qth - ths[j]) < math.pi else qth + TAU)
+    F.grid(body, xs, ths, lambda x, th: None if in_door(x, th) else cut(x, th), period=TAU, at=snap)
+    F.grid(door, xs, ths, lambda x, th: cut(x, th) if in_door(x, th) else None, period=TAU, at=snap)
+    # its inside, a door card 4 cm in, and its edges: the door's own skin round to the card, and the opening's frame
+    Fin = Surface(lambda x, th: F(x, th) - F.normal(x, th) * 0.04, F.out)
+    Fin.grid(door, xs, ths, lambda x, th: ("Seat" if cut(x, th) == "Paint" else None) if in_door(x, th) else None, period=TAU, flip=True, at=snap)
+    at = lambda i, j: snap.get((i, j % nt), (xs[i], ths[j % nt]))
+
+    def rim(mesh, a, b, mat, facing):
+        quad = [F(*at(*a)), F(*at(*b)), Fin(*at(*b)), Fin(*at(*a))]
+        q = [mesh.vert(p) for p in quad]
+        mesh.face(q if (quad[1] - quad[0]).cross(quad[3] - quad[0]).dot(facing) > 0 else q[::-1], mat, False)
+    for (i, j) in in_d:
+        for (ni, nj), ab in (((i - 1, j), ((i, j), (i, j + 1))), ((i + 1, j), ((i + 1, j), (i + 1, j + 1))),
+                             ((i, j - 1), ((i, j), (i + 1, j))), ((i, j + 1), ((i, j + 1), (i + 1, j + 1)))):
+            if 0 <= ni < len(xs) - 1 and (ni, nj % nt) not in in_d:
+                cc, co = F(*cell(i, j)), F(*cell(ni, nj % nt))
+                rim(door, *ab, "Paint", co - cc)
+                rim(body, *ab, "Trim", cc - co)
+    # the hinge: the door's front edge at the belt, its axis upright
+    hinge = F(xf, B(xf, belt(xf)))
     # floor pan under the car, so it reads solid from low angles
     box(body, "Trim", (L - 0.7, c["W"] - 0.25, 0.04), T((0, 0, c["floor"] + 0.06)))
     # wheel arches: a black liner, a trim lip, and the wheels
@@ -1932,10 +1991,11 @@ def build_car(kind, taxi=False):
 
     # the glass in the openings, each pane framed in black outside and in (the inner frame covers
     # the steps the cut leaves, seen from a seat)
-    for pane in panes:
-        outline = patch(trim, F, pane, "Glass", offset=0.005)
-        F.band(trim, outline, 0.022, "Trim", offset=0.007, across=2, closed=True, step=0.03)
-        F.band(trim, outline, 0.06, "Trim", offset=-0.012, across=2, closed=True, step=0.03)
+    for k, pane in enumerate(panes):
+        m = door_trim if k in door_panes else trim
+        outline = patch(m, F, pane, "Glass", offset=0.005)
+        F.band(m, outline, 0.022, "Trim", offset=0.007, across=2, closed=True, step=0.03)
+        F.band(m, outline, 0.06, "Trim", offset=-0.012, across=2, closed=True, step=0.03)
     if c.get("bpillar") is not None:
         for side in (1, -1):
             x = c["bpillar"]
@@ -1954,13 +2014,14 @@ def build_car(kind, taxi=False):
         ty = side * (hw_at(-half + 0.06) - 0.22)
         box(body, "Light_Tail", (0.07, 0.36, 0.12), T((-half + 0.04, ty, zt_r - 0.12), (0, 0, -side * 0.28)), bevel=0.015)
         x = c["dlo"][0] - 0.05
-        box(body, "Paint", (0.10, 0.10, 0.10), T((x, side * (c["W"] / 2 + 0.06), belt(x) + 0.06)), bevel=0.02)
-        box(body, "Trim", (0.06, 0.14, 0.03), T((x, side * (c["W"] / 2 + 0.01), belt(x) + 0.02)))
+        on = door_trim if side > 0 else body  # (the driver's mirror is on the driver's door)
+        box(on, "Paint", (0.10, 0.10, 0.10), T((x, side * (c["W"] / 2 + 0.06), belt(x) + 0.06)), bevel=0.02)
+        box(on, "Trim", (0.06, 0.14, 0.03), T((x, side * (c["W"] / 2 + 0.01), belt(x) + 0.02)))
         sill = [(xx, theta_at(F, xx, c["floor"] + 0.14)) for xx in np.linspace(c["axles"][0] - r - 0.12, c["axles"][1] + r + 0.12, 8)]
         F.band(trim, sill if sgn > 0 else mirror(sill), 0.035, "Trim", offset=0.005, across=2)
         for xh in ((0.30, -0.80) if c.get("bpillar") is not None else (0.6,)):
             p = F(xh, theta_at(F, xh, belt(xh) - 0.07) if sgn > 0 else math.pi - theta_at(F, xh, belt(xh) - 0.07))
-            box(body, "Chrome", (0.16, 0.025, 0.03), T(p + Vector((0, 0.01 * sgn, 0))))
+            box(door_trim if sgn > 0 and xr < xh < xf else body, "Chrome", (0.16, 0.025, 0.03), T(p + Vector((0, 0.01 * sgn, 0))))
     # grille, lower intake and plates on the blunt ends
     box(body, "Trim", (0.06, c["W"] * 0.42, 0.16), T((half - 0.03, 0, zt_f - 0.14)), bevel=0.02)
     box(body, "Chrome", (0.02, c["W"] * 0.40, 0.012), T((half + 0.002, 0, zt_f - 0.09)))
@@ -1980,7 +2041,9 @@ def build_car(kind, taxi=False):
     dims = {"length_m": L, "width_m": c["W"], "height_m": round(max(z for _, z in c["roof"]) + (0.17 if taxi else 0), 2),
             "axles_m": list(c["axles"]), "wheel_r_m": r, "track_m": track, "steering": gl(hub), "steering_tilt": STEER_TILT,
             "seats": {k: gl(p) for k, p in seats.items()}}
-    return body, trim, cabin, wheel, dims
+    door.merge(door_trim)
+    dims["door"] = {"hinge": gl(hinge), "open_deg": 68}
+    return body, trim, cabin, wheel, dims, door, hinge
 
 
 STEER_TILT = 0.42  # the steering column's rake, radians from horizontal
@@ -2565,14 +2628,21 @@ def super_cabin():
     return cab, wheel, hub, seats
 
 
+DOORS = {}  # the cars' drivers' doors, by car (build_cars), for the bake, the far copies and the export
+
+
 def build_cars():
     car_materials()
     objs, cabins, dims = {}, {}, {}
     for name, kind, taxi in (("Car_Sedan", "sedan", False), ("Car_Taxi", "sedan", True), ("Car_Hatch", "hatch", False),
                              ("Car_SUV", "suv", False), ("Car_Van", "van", False)):
-        b, t, cab, wheel, dims[name] = build_car(kind, taxi)
+        b, t, cab, wheel, dims[name], door, hinge = build_car(kind, taxi)
         b.merge(t)
         objs[name] = b.build(name)
+        # the driver's door, a node of its own under the car, its origin on the hinge (cars.js turns it; the traffic draws
+        # it shut, as part of the car: actors.js carGeometry takes the node's children)
+        DOORS[name] = door.build(f"{name}_Door", origin=hinge, parent=objs[name])
+        dims[name]["door"]["node"] = f"{name}_Door"
         # the cabin is its own node beside the car (<name>_Cabin), with the wheel under it (<name>_Steering)
         cabins[name] = cab.build(f"{name}_Cabin")
         hub = [dims[name]["steering"][k] for k in (2, 0, 1)]  # back to the vehicle frame
@@ -2589,7 +2659,7 @@ def build_cars():
     b.merge(t)
     objs["Bus"] = b.build("Bus")
     # the end sections close to a point: weld those rings
-    for ob in objs.values():
+    for ob in list(objs.values()) + list(DOORS.values()):
         bm = bmesh.new()
         bm.from_mesh(ob.data)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
@@ -2939,14 +3009,19 @@ def main():
             # ambient occlusion per vertex, two decimated copies of each body for distance (the cabins are
             # only seen close to), one file for all
             inner = [o for cab in cabins.values() for o in (cab, *cab.children)]
-            bake_vertex_ao(list(objs.values()) + inner, 0.6, a.bake_samples)
+            bake_vertex_ao(list(objs.values()) + inner + list(DOORS.values()), 0.6, a.bake_samples)
             for name in list(objs):
                 if info["models"][name].get("player"):
                     info["models"][name].update({"triangles": triangles([objs[name]]),
                                                  "cabin_triangles": triangles([o for o in inner if o.name.startswith(name + "_")])})
                     continue
-                lo, far = lod_copy(objs[name], f"{name}_LOD1", 0.22), lod_copy(objs[name], f"{name}_LOD2", 0.045)
-                info["models"][name].update({"triangles": triangles([objs[name]]), "lod1_triangles": triangles([lo]),
+                # (the far copies from the car with its door shut, one mesh: joined, as the helicopter's)
+                whole = joined([objs[name], DOORS[name]], f"{name}_Whole") if name in DOORS else objs[name]
+                lo, far = lod_copy(whole, f"{name}_LOD1", 0.22), lod_copy(whole, f"{name}_LOD2", 0.045)
+                if whole is not objs[name]:
+                    lo.location = far.location = objs[name].location
+                    bpy.data.objects.remove(whole)
+                info["models"][name].update({"triangles": triangles([objs[name]] + ([DOORS[name]] if name in DOORS else [])), "lod1_triangles": triangles([lo]),
                                              "lod2_triangles": triangles([far])})
                 if name in cabins:
                     info["models"][name]["cabin_triangles"] = triangles([o for o in inner if o.name.startswith(name + "_")])
@@ -2954,7 +3029,7 @@ def main():
             for ob in list(objs.values()) + list(cabins.values()):
                 ob.location = (0, 0, 0)
             path = os.path.join(OUT, "cars.glb")
-            select(list(objs.values()) + inner)
+            select(list(objs.values()) + inner + list(DOORS.values()))
             bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_vertex_color="ACTIVE",
                                       export_materials="EXPORT", export_cameras=False, export_lights=False, export_animations=False)
             compress(path)

@@ -299,6 +299,7 @@ window.OEGameCarDrive = function (g) {
     g.player.auto = null; g.player.speed = 0;
     g.player.mode = 'car'; g.player.vehicle = g.myCar;
     g.myCar.C.sit(g.player.rig, 'driver');
+    if (g.myCar.C.doorFor) g.myCar.C.doorFor(0.6); // (its door open as you get in, and shut behind you: issue 288)
     if (headlamp) g.myCar.C.carry(headlamp);
     const turn = Math.abs(g.angDiff(g.myCar.D.st.h, g.cam.yaw));
     g.cam.mode = 'chase'; g.cam.dist = 7.5; g.cam.pitch = 0.2; g.cam.yaw = g.myCar.D.st.h;
@@ -313,6 +314,7 @@ window.OEGameCarDrive = function (g) {
   function stepOut(o, seat, at = null) {
     const st = stOf(o), d = !at && doorAt(o, seat), p = at || g.placeNear(d.x, d.y, st.z + 0.5, carBoxes(st.x, st.y, 12));
     if (!p) return false;
+    if (seat === 'driver' && o.C && o.C.doorFor) o.C.doorFor(0.6); // (out through its door: open, and shut after you)
     o.C.body.remove(g.player.rig.root); g.world.add(g.player.rig.root);
     g.player.rig.root.scale.setScalar(1); // (a seat too low for you made you a little smaller: cars.js sit)
     g.player.rig.legRake = g.player.rig.reach = null;
@@ -372,7 +374,8 @@ window.OEGameCarDrive = function (g) {
     const st = o.D.st;
     Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0, r: 0, steer: 0 });
     o.C.place(st.x, st.y, st.z, st.h, st.pitch || 0, st.roll || 0);
-    o.C.animate(0, { v: 0, h: st.h, steer: 0, brake: false, signal: 0, night: 0, on: false, inside: false });
+    if (o.C.doorTo) o.C.doorTo(0); // (and its door shut: a car left is animated no more, and one left open stayed open)
+    o.C.animate(o.C.hasDoor ? 1 : 0, { v: 0, h: st.h, steer: 0, brake: false, signal: 0, night: 0, on: false, inside: false });
     if (!g.leftCars.includes(o)) g.leftCars.push(o);
   }
   // No wait at E. The whole car, with its driver at the wheel, is made out of sight and its shaders compiled and its

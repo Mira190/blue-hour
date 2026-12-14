@@ -2189,6 +2189,28 @@
   ]
  },
  {
+  "name": "walk.door_never",
+  "check": "walk",
+  "part": "walk4",
+  "why": "a taken car's driver out through a door that never opens: through the body where its door is, as before the cars had doors of their own (issue 288)",
+  "serve": true,
+  "timeout": 2400,
+  "env": {
+   "WALK_PART": "3",
+   "STILLS": "0",
+   "DRAW": "20"
+  },
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "expect": "its driver's door never opened as they got out",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "      doorFor(s) { api.doorWant = 1; api.doorHold = Math.max(api.doorHold, s); },",
+    "new": "      doorFor(s) { },"
+   }
+  ]
+ },
+ {
   "name": "flat.arrange_unseen",
   "check": "flat",
   "why": "the prompt's second button never shown, the flat's 'Arrange the room' with it: furnish_play waits for the page to draw it, in the world's seconds, and fails when it does not come",

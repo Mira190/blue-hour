@@ -245,12 +245,13 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     });
   }
   // the meshes under a node, as (geometry in the node's frame, material name)
-  function meshesOf(node) {
+  function meshesOf(node, skip = null) { // (skip: a node whose meshes are left out, a car's door: its own, below)
     const out = [], inv = new THREE.Matrix4();
     node.updateMatrixWorld(true);
     inv.copy(node.matrixWorld).invert();
     node.traverse(o => {
       if (!o.isMesh) return;
+      if (skip) for (let q = o; q; q = q.parent) if (q === skip) return;
       const g = o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
       out.push({ geo: g, name: o.material.name.replace(/\.\d+$/, ''), mesh: o });
     });
@@ -288,7 +289,23 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       return { at, steer, spin, front: q.front };
     });
     const lampAt = {}, own = [], shell = []; // centroids of the lamps, each side, for the glows; this car's own geometry; its body
-    for (const { geo, name: mn } of meshesOf(node)) {
+    // the driver's door (issue 288): a node of its own in the model, its origin on its hinge, turned about it here; on the
+    // cabin's side, mirrored with it where the traffic keeps right. The traffic's cars draw it shut, part of the car
+    const doorNode = M.door && node.getObjectByName(M.door.node);
+    let doorHinge = null, doorK = 0;
+    if (doorNode) {
+      doorHinge = new THREE.Group();
+      doorHinge.position.set(M.door.hinge[0] * mirror, M.door.hinge[1], M.door.hinge[2]);
+      doorHinge.scale.x = mirror;
+      body.add(doorHinge);
+      for (const { geo, name: mn } of meshesOf(doorNode)) {
+        own.push(geo);
+        const mat = mats[mn] || mats.Trim, mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = !mat.transparent; mesh.receiveShadow = true;
+        doorHinge.add(mesh);
+      }
+    }
+    for (const { geo, name: mn } of meshesOf(node, doorNode)) {
       const parts = split(geo, hubs), mat = mats[mn] || mats.Trim;
       parts.forEach((pg, p) => {
         if (!pg) return;
@@ -517,6 +534,14 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       restyle: o => restyle(o),
       far: () => ({ far: isFar, triangles: farMesh.map(m => (m ? m.geometry.index.count / 3 : 0)), ms: Math.round(farMs) }), // (for the harnesses)
       group: g, body, name, info: M, half, hw, top: M.height_m, wheelbase: wb, seats, mats, lamp: null,
+      // the driver's door: doorTo(1) opens it, doorTo(0) shuts it, a third of a second each way (as the helicopter's,
+      // vehicles.js); door() how far open it is, 0..1. A model with no door of its own: nothing to open (0)
+      hasDoor: !!doorHinge, doorWant: 0, doorHold: 0,
+      doorTo(t) { api.doorWant = clamp(t, 0, 1); api.doorHold = 0; },
+      doorFor(s) { api.doorWant = 1; api.doorHold = Math.max(api.doorHold, s); }, // (open, held s seconds of the world's, and shut again: a person through it)
+      door: () => doorK,
+      // the door's place now, to stand a person beside it: its rear edge's foot, in the world (null: none)
+      doorSide() { if (!doorHinge) return null; body.updateWorldMatrix(true, true); return doorHinge.localToWorld(new THREE.Vector3(0, -M.door.hinge[1] + 0.05, -0.9)); },
       // put it at (x, y, z) heading h, tilted by the ground under it (pitch: nose down, roll: left side up)
       place(x, y, z, h, gp = 0, gr = 0) {
         g.position.copy(W(x, y, z));
@@ -529,6 +554,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       // night (0..1), on (lights allowed), lights (by day too), sign (a taxi's, for hire), inside (the
       // camera is in the cabin) }: wheels, the body on its springs, the lamps
       animate(dt, s) {
+        if (doorHinge) { if (api.doorHold > 0 && (api.doorHold -= dt) <= 0) api.doorWant = 0; doorK += clamp(api.doorWant - doorK, -dt / 0.33, dt / 0.33); const e = doorK * doorK * (3 - 2 * doorK); doorHinge.rotation.y = mirror * e * (M.door.open_deg || 68) * Math.PI / 180; }
         spin += (s.v || 0) / r * dt;
         const sa = clamp(s.steer || 0, -0.6, 0.6);
         for (const w of wheels) { w.spin.rotation.x = spin; w.steer.rotation.y = w.front ? -sa : 0; }

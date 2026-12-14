@@ -93,6 +93,9 @@ const [,, out = '/tmp/take-car', size = '1440x900', hour = 'blue'] = process.arg
   else ok(`at the wheel of the ${took.model} at once (${took.meshes} meshes shown, in the world ${took.inWorld}, visible ${took.vis})`);
   if (took.street) console.log(`     (the street: ${took.street.heads} turned to it, ${took.street.honks} horns behind; the koban ${took.kd != null ? took.kd.toFixed(0) + ' m off' : 'none'})`);
   if (took.kd != null && took.kd < 90) { if (!(took.koban && took.koban.stage >= 1 && took.koban.took)) fail(`taken ${took.kd.toFixed(0)} m from the koban, its officer did not notice (${JSON.stringify(took.koban)})`); else ok('the koban\'s officer noticed'); }
+  // its driver's door open as they get out (cars.js doorFor, taken.js; issue 288), a still of it, and shut once they are out
+  const door0 = await p.evaluate(() => { const g = window.__game, C = g.myCar().C; g.advance(0.45); return { has: !!C.hasDoor, open: +C.door().toFixed(2), model: C.name }; });
+  if (door0.has) { await p.waitForTimeout(1500); await p.screenshot({ path: `${out}/${tag}-door.png`, timeout: 180000 }).catch(() => console.log('(no still door)')); }
   // its driver: out of the seat, calling after you, then on the pavement turned to the car (taken.js)
   const drv = await p.evaluate(() => {
     const g = window.__game, T = g.taken(), out = [];
@@ -103,6 +106,10 @@ const [,, out = '/tmp/take-car', size = '1440x900', hour = 'blue'] = process.arg
   if (!drv.said || !/[\u3040-\u30ff]/.test(drv.said)) fail(`its driver did not call after you in Japanese (${JSON.stringify(drv)})`);
   else if (!drv.bubble || drv.bubble.op !== '1' || !drv.bubble.sub) fail(`no bubble over the driver with its subtitle (${JSON.stringify(drv.bubble)})`);
   else ok(`its driver out of the seat (${drv.out.map(o => o && o.phase).join(' > ')}), calling "${drv.bubble.ja}" / "${drv.bubble.sub}"`);
+  const door1 = await p.evaluate(() => +window.__game.myCar().C.door().toFixed(2));
+  if (!door0.has) fail(`the ${door0.model} you took has no door of its own to open (cars.js: its model's door node, blender/build_vehicles.py)`);
+  else if (door0.open < 0.9 || door1 > 0.05) fail(`its driver's door: ${door0.open} open as they got out (want 1), ${door1} two seconds on (want shut)`);
+  else ok(`its driver's door open as they got out (${door0.open}), shut again two seconds on (${door1})`);
   await shot('taken');
   const later = await p.evaluate(() => { const g = window.__game, T = g.taken(), d = T.driver, m = g.myCar().D.st; for (let i = 0; i < 30; i++) g.advance(0.1); return d ? { phase: T.state.phase, fromCar: Math.hypot(T.driver.x - m.x, T.driver.y - m.y) } : null; });
   if (!later || later.fromCar < 1.4) fail(`its driver did not step back from the car (${JSON.stringify(later)})`); else ok(`its driver back on the pavement, ${later.fromCar.toFixed(1)} m from the car (${later.phase})`);
