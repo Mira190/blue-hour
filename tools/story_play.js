@@ -110,6 +110,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     });
     p.fpsRead = read;
   }
+  await require('./phase_sweep').install(p); // (every clip in view stepped through its phases where time is held: tools/phase_sweep.js)
   if (process.env.GOV === 'free') await p.addInitScript(() => { const id = setInterval(() => { const g = window.__game && window.__game.governor; if (g) { g.auto = true; clearInterval(id); } }, 200); });
   if (process.env.PHONE && process.env.ENGINE && process.env.ENGINE !== 'chromium') await require('./engine').phone(p);
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
@@ -822,6 +823,16 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   const MARKWAIT = +(process.env.MARKWAIT ?? 1200);
   // (one light standing in the street at a time: at every beat's still, the story's own and no other; the free game's
   // objective column stood beside it over the Center Gai arch and SHIBUYA SKY's door)
+  // (every pose the held moment can show, by construction: each clip in view stepped through fixed phases, the feet against
+  // the drawn ground and the heads against their own chests, once at each Stop's beat and each approach; tools/phase_sweep.js, L49)
+  const sweepAt = async (s, name) => {
+    if (!(s.phase === 'stop' || (s.phase === 'go' && s.beat === 'approach')) || seen.has(`sweep-${s.fi}-${s.phase}-${s.beat}`)) return;
+    seen.add(`sweep-${s.fi}-${s.phase}-${s.beat}`);
+    const sw = await require('./phase_sweep').sweep(p, `frame ${s.fi + 1} ${s.phase} ${s.beat || ''}`.trim()).catch(e => ({ err: String(e).slice(0, 160), cases: [] }));
+    if (sw.err) console.log(`(phase sweep ${name}: ${sw.err})`);
+    for (const line of require('./phase_sweep').say(sw)) { errors.push(line); console.log(line); }
+    if (process.env.SWEEP_SAY) console.log(`  phase sweep ${name}: you [phase, lowest sole over the drawn ground, over the grid's floor] ${JSON.stringify(sw.you || [])}`);
+  };
   const mark = async (s, name) => { const k = `${s.fi}-${name}`; if (seen.has(k)) return; seen.add(k); console.log(k, JSON.stringify(s)); await p.waitForTimeout(MARKWAIT); await snap(`${s.fi + 1}-${name}`);
     // (the guide beside you in a Stop: once met in the first Stop he walks in every one, ahead of you to whoever is still
     // moving. Frame 3's Stop was played with no dog anywhere in its stills, issue 157; story.js seek, game.js guideMade)
@@ -860,6 +871,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         if (!ok) errors.push(`${s.fi + 1}-${name}: the guide is not drawn ${film ? 'in his film' : 'beside you in the Stop'} (${JSON.stringify(G)})`);
       }
     }
+    // (every pose the held moment can show, by construction: each clip in view stepped through fixed phases, the feet against
+    // the drawn ground and the heads against their own chests; tools/phase_sweep.js, L49)
+    await sweepAt(s, name);
     if (s.phase === 'stop' && !seen.has(`heads-${s.fi}`)) { seen.add(`heads-${s.fi}`); // (time held: no head turns by itself; a look laid over a look wound Aoi's head round by the Center Gai arch)
       const hs = await p.evaluate(() => new Promise(r => { const g = window.__game, T = window.THREE, rigs = (g.npcs || []).filter(n => n.rig && n.rig.head && n.rig.root.visible).map(n => [n.id, n.rig]).concat(g.player && g.player.rig && g.player.rig.head ? [['player', g.player.rig]] : []);
         const was = rigs.map(([, q]) => q.head.getWorldQuaternion(new T.Quaternion())), worst = rigs.map(() => 0); let n = 12;
@@ -1256,7 +1270,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       }
       const at = await p.evaluate(() => { const t = window.__game.story.state.target; return t ? [t[0], t[1], t[3]] : null; }); if (at) await goTo(at, 1.8);
     }
-    else if (s.phase === 'go' && s.beat === 'approach') { const at = await p.evaluate(() => { const st = window.__game.story.state, fr = st.fr, a = fr.stop_at || (fr.afterimage && fr.afterimage.at); if (fr.find && !st.lit && st.target) window.__findMarked = st.fi + 1; return fr.lead_s != null && !st.late ? null : a; }); if (at) await goTo(at, 4); }
+    else if (s.phase === 'go' && s.beat === 'approach') { await sweepAt(s, `${s.fi + 1}-approach`); const at = await p.evaluate(() => { const st = window.__game.story.state, fr = st.fr, a = fr.stop_at || (fr.afterimage && fr.afterimage.at); if (fr.find && !st.lit && st.target) window.__findMarked = st.fi + 1; return fr.lead_s != null && !st.late ? null : a; }); if (at) await goTo(at, 4); }
     // the guide's film, the first time the world stops (story.js meetGuide): a still as he is first seen and as he sits by
     // you; it plays itself out, and must end with him at your side (tools/guide_meet.js checks his way through the crowd)
     else if (s.phase === 'stop' && s.beat === 'guide') {
