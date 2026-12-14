@@ -93,6 +93,11 @@ const [w, h] = size.split('x').map(Number);
       { const pl = g.player, st = window.__buildings && window.__buildings.stream, b0 = st ? st.builds : 0, moved = st && Math.hypot(st.at[0] - v.x, st.at[1] - v.y) >= 1;
         pl.x = v.x; pl.y = v.y; pl.z = g.nav.terrain(v.x, v.y);
         if (st && st.near && moved) for (let k = 0; k < 600 && st.builds === b0; k++) { const pr = st.near(v.x, v.y, 1); if (pr) await pr; else await new Promise(r => setTimeout(r, 100)); }
+        // (and the ground round it: its tiles come in round the player as well, and through ground not yet in, a stop looked under the
+        // world at what the sweep had rightly hidden behind the hill, issue 280. Down from above at the stop and 50 m and 120 m round it)
+        const down = new THREE.Raycaster(), pts = [[0, 0]]; for (let a = 0; a < 8; a++) for (const rr of [50, 120]) pts.push([Math.cos(a * Math.PI / 4) * rr, Math.sin(a * Math.PI / 4) * rr]);
+        const groundIn = () => pts.every(([dx, dy]) => { down.set(new THREE.Vector3(v.x + dx, 2000, -(v.y + dy)), new THREE.Vector3(0, -1, 0)); down.far = 4000; return (g.Wd.groundMeshes || []).some(m => down.intersectObject(m, false).length); });
+        for (let k = 0; k < 300 && !groundIn(); k++) await new Promise(r => setTimeout(r, 100));
         for (let k = 0; k < 20; k++) await new Promise(r => requestAnimationFrame(r)); }
       const z = Math.max(v.z, g.nav.terrain(v.x, v.y) + 1.2);
       const pose = (ox, oy, turn) => { const a = Math.atan2(v.dy, v.dx) + turn; cam.position.copy(W(v.x + ox, v.y + oy, z)); cam.lookAt(W(v.x + ox + 50 * Math.cos(a), v.y + oy + 50 * Math.sin(a), z + 2)); cam.updateMatrixWorld(); };
