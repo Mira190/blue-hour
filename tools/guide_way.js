@@ -109,6 +109,32 @@ const LEADS = [
   await p.waitForTimeout(3000);
   await shoot(`${out}/f4-start-as-given.png`);
   let fails = 0;
+  // A walked line never climbs onto a raised top (route.js segOK RISE), and may step down off one: judged on the raised tops
+  // the walking surface has round Hachiko Square as it is now. The planters' tops by the f4 way were the case that showed the
+  // rule (a way along them, 0.13 m from their edges), and stopped being ground a walker can stand on; with no lead going near a
+  // raised top, the rule's counterexample passed every lead (December 2026). So the rule is asked directly, of the tops there are
+  {
+    const rise = await p.evaluate(() => {
+      const g = window.__game, n = g.nav, seg = g.ways && g.ways.debug && g.ways.debug.segOK, pz = g.player.z, tops = [];
+      if (!seg) return { none: 'no route network to ask' };
+      for (let x = 320; x <= 440 && tops.length < 40; x += 0.5) for (let y = -1100; y <= -960 && tops.length < 40; y += 0.5) {
+        const lo = n.walk(x, y, pz + 0.2), hi = n.walk(x, y, pz + 1.1);
+        if (!(lo.ok && hi.ok) || hi.z - lo.z < 0.45 || hi.z - lo.z > 1.2) continue;
+        // (ground beside it, a metre and a half off in one of four directions, at the low floor's height)
+        for (const [dx, dy] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) {
+          const b = n.walk(x + dx, y + dy, lo.z + 0.3);
+          if (b.ok && Math.abs(b.z - lo.z) < 0.15 && n.walk(x + dx, y + dy, hi.z + 0.3).z < hi.z - 0.4) { tops.push({ top: [x, y, hi.z], foot: [x + dx, y + dy, b.z] }); break; }
+        }
+      }
+      if (!tops.length) return { none: 'no raised top a walker stands on within the square' };
+      const up = tops.filter(t => seg(t.foot[0], t.foot[1], t.foot[2], t.top[0], t.top[1], t.top[2], 0.25));
+      const down = tops.filter(t => !seg(t.top[0], t.top[1], t.top[2], t.foot[0], t.foot[1], t.foot[2], 0.25));
+      return { n: tops.length, up: up.length, down: down.length, eg: (up[0] || tops[0]) };
+    });
+    const ok = !rise.none && !rise.up;
+    if (!ok) fails++;
+    console.log(ok ? 'ok  ' : 'FAIL', rise.none ? `a walked line's rise: ${rise.none}` : `a walked line climbs onto none of the ${rise.n} raised tops round Hachiko Square (${rise.up} climbed; ${rise.n - rise.down} of them stepped down off)`, JSON.stringify(rise.eg || {}));
+  }
   // Frame 4 first with a player who does not follow him: they run their own way to the lift (the way on foot from where
   // they stand) from the west side of Hachiko Square's north planter, where the owner's iPhone found him walking on the
   // spot against its rail (issue 207). He never stands at an obstacle with a step asked for and not gone, never waits

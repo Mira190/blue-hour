@@ -478,7 +478,7 @@
   "name": "guide.planter_top",
   "check": "guide",
   "part": "guide4",
-  "why": "a walked line's floor let jump the 0.7 m side of a planter as if a slope (route.js segOK RISE): the way from Hachiko to SKY's lift along the stone-blossom planters' top, 0.13 m from their edges, \"edge\" on the runners (December 2026)",
+  "why": "a walked line's floor let climb the side of a raised top as if a slope (route.js segOK RISE): the way from Hachiko to SKY's lift went along the stone-blossom planters' top, 0.13 m from their edges (December 2026). The planters' tops are no longer ground to stand on and no lead goes near a raised top, so guide_way asks the rule of the raised tops round the square",
   "edits": [
    {
     "file": "web/game/route.js",
@@ -488,8 +488,8 @@
   ],
   "serve": true,
   "timeout": 1200,
-  "run": "LEADS=f4-hachiko xvfb-run -a node tools/guide_way.js /tmp/mut-planter 1440x900",
-  "expect": "FAIL f4-hachiko-to-lift"
+  "run": "LEADS=rise-only xvfb-run -a node tools/guide_way.js /tmp/mut-planter 1440x900",
+  "expect": "FAIL a walked line climbs onto none"
  },
  {
   "name": "clip.posts",
@@ -516,16 +516,20 @@
   ]
  },
  {
-  "name": "game.framed",
+  "name": "game.arrival",
   "check": "game",
-  "why": "the stand a frame asks for never met: no photograph can be taken",
+  "why": "the free game's arrival held long: the crane down to the player not handed over to the chase camera, nothing to play for seconds (game_check's opening steps; its earlier counterexample, game.framed, changed the story's frames, which the free game never runs, and ran out of time)",
   "edits": [
    {
-    "file": "web/game/story.js",
-    "old": "const T = st.fr.task, placed = !T.stand || near(T.stand, T.within_m || 4);",
-    "new": "const T = st.fr.task, placed = false;"
+    "file": "web/game/game.js",
+    "old": "    const shot = openingHere(), dur = shot ? OPENING.dur : ARRIVE.dur;",
+    "new": "    const shot = openingHere(), dur = 14;"
    }
-  ]
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "UNTIL=start xvfb-run -a node tools/game_check.js shibuya /tmp/mut-game",
+  "expect": "FAIL the arrival hands over to the chase camera"
  },
  {
   "name": "static.mutants",
@@ -884,8 +888,18 @@
  {
   "name": "mem.title_far_chain",
   "check": "mem",
-  "why": "the far land's files fetched one after another again: the last came in seconds after the build reached it, and a phone's build stood on the download (4.6 s at Fast 4G, December 2026)",
+  "why": "the far land's files asked for late, when the build reaches them, and one after another: a phone's build stood on the download (4.6 s at Fast 4G, December 2026). Asked for at the build's start since 11 December, the chain alone no longer reaches the build: the counterexample asks late too",
   "edits": [
+   {
+    "file": "web/world.js",
+    "old": "    const farLoad = farOn ? OEFarLand.load(D.DATA) : Promise.resolve(null);",
+    "new": "    const farLoad = null;"
+   },
+   {
+    "file": "web/world.js",
+    "old": "    const farData = await onWay(farLoad, 0.48);",
+    "new": "    const farData = await onWay(farOn ? OEFarLand.load(D.DATA) : Promise.resolve(null), 0.48);"
+   },
    {
     "file": "web/farland.js",
     "old": "blobP = fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null)), colP = img('far.jpg');",
