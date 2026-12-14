@@ -314,3 +314,4 @@
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-switch > span { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-switch button { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-measure .cr-measure-state { font-size: 14px; }
+@media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-story-shutter { font-size: 0; } }
