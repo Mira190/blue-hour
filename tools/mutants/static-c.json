@@ -523,5 +523,17 @@
     "new": "localStorage.setItem('bh-onboard', '1');"
    }
   ]
+ },
+ {
+  "name": "static.phone_side",
+  "check": "static/phone_side",
+  "why": "a harness telling a phone by its width: a phone held sideways, 844 px wide, played as a desktop's window and its screens written down as a desktop's (issue 270)",
+  "edits": [
+   {
+    "file": "tools/walk_play.js",
+    "old": "phone = Math.min(w, h) < 500;",
+    "new": "phone = w < 500;"
+   }
+  ]
  }
 ]

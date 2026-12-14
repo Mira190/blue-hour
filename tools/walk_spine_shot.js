@@ -10,7 +10,7 @@ const [,, out = '/tmp/walk-spine', size = '1440x900'] = process.argv;
 const PORT = process.env.PORT || 8800;
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500, tag = phone ? 'phone' : 'desk';
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, tag = phone ? 'phone' : 'desk';
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
   const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone })).newPage();
   let bad = 0;

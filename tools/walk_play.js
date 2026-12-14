@@ -116,7 +116,7 @@ const { measure: umbrellaHeld } = require('./umbrella_held'); // (in the rain: e
 const { dump: uiDump } = require('./ui_dump'); // (UI_DUMP=dir: the interface at each still, for tools/ui_fit.js)
 const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--disable-gpu-watchdog'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args, logger: browserLog() });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
@@ -198,7 +198,9 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
   // (a button seen a moment ago and gone at the press is waited for once more, and said: the corner lays itself out again as
   // the player gets out of the car, seconds on a software renderer, and the button was seen and then laid out away, walk1 on
   // the branch routes-yield)
-  const press = async sel => { let r = await p.locator(sel).first().boundingBox(); if (!r && (await shown(sel, 10000))) { console.log(`(${sel} gone at the press and back)`); r = await p.locator(sel).first().boundingBox(); } if (!r) return fail(`${sel}: not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
+  // (a button down a sheet that scrolls is brought into view first, as a thumb scrolls to it: on a phone held sideways
+  // the menu's Bring your car stood under the screen's foot, and a tap at its middle fell off the screen, issue 270)
+  const press = async sel => { await p.locator(sel).first().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); let r = await p.locator(sel).first().boundingBox(); if (!r && (await shown(sel, 10000))) { console.log(`(${sel} gone at the press and back)`); r = await p.locator(sel).first().boundingBox(); } if (!r) return fail(`${sel}: not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
   const shot = async n => { if (process.env.STILLS !== '0') await whole(p, () => p.screenshot({ path: `${out}/${phone ? 'phone' : 'desk'}-${n}.png`, timeout: 120000 })).catch(() => console.log(`(no still ${n})`)); if (process.env.UI_DUMP) await uiDump(p, `${process.env.UI_DUMP}/walk-${n}.json`, { ctx: phone ? 'touch' : 'desk' }).catch(() => {}); if (process.env.UX) { const r = await p.evaluate(() => window.__ux && window.__ux()).catch(() => null); if (r) fs.appendFileSync(process.env.UX, JSON.stringify({ still: n, ...r }) + '\n'); } };
   const state = () => p.evaluate(() => {
     const g = window.__game, c = g.clock, wx = g.weather ? g.weather.state : {};

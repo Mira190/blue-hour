@@ -16,7 +16,7 @@ const PORT = process.env.PORT || 8800, SETS = (process.env.SET || 'open').split(
 const SECS = +(process.env.SECS || 14), EVERY = +(process.env.EVERY || 2);
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500, tag = phone ? 'phone' : 'desk';
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, tag = phone ? 'phone' : 'desk';
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
@@ -76,7 +76,7 @@ const SECS = +(process.env.SECS || 14), EVERY = +(process.env.EVERY || 2);
     }
     await L(() => { const e = document.querySelector('#g-walk-where .q'); return e && !e.hidden && /Photograph/.test(e.textContent); }, null, 60000); await shot('8-asked');
     // the photograph: the camera up, her in it, the crossing behind
-    await p.evaluate(() => { const g = window.__game, n = g.npcById('nagi'); g.photoMode(true); const me = document.getElementById('ph-me'); if (me && me.getAttribute('aria-pressed') === 'true') me.click(); g.photo.anchor.set(n.x, n.z + 1.25, -n.y); g.photo.focus.copy(g.photo.anchor); Object.assign(g.photo, { dist: innerWidth < 500 ? 3.6 : 3.0, pitch: 0.06 }); });
+    await p.evaluate(() => { const g = window.__game, n = g.npcById('nagi'); g.photoMode(true); const me = document.getElementById('ph-me'); if (me && me.getAttribute('aria-pressed') === 'true') me.click(); g.photo.anchor.set(n.x, n.z + 1.25, -n.y); g.photo.focus.copy(g.photo.anchor); Object.assign(g.photo, { dist: Math.min(innerWidth, innerHeight) < 500 ? 3.6 : 3.0, pitch: 0.06 }); });
     await p.waitForTimeout(2500); await shot('9-finder');
     const took = await p.evaluate(() => { const g = window.__game; g.snapPhoto(); g.photoMode(false); const e = g.walkTalk().errand(); return e ? e.text : ''; });
     console.log(`the photograph taken: the corner says "${took}"`);

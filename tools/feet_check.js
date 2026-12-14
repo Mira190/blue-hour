@@ -19,7 +19,7 @@ const [,, out = '/tmp/feet-check', size = '390x844'] = process.argv;
 // (HERO=off: the city's own Scramble, its paving read between half-metre cells, its edges eased over one: 4 and 6 cm)
 const OFF = process.env.HERO === 'off', SINK_M = +(process.env.SINK_M || (OFF ? 0.04 : 0.025)), FLOAT_M = +(process.env.FLOAT_M || (OFF ? 0.06 : 0.05));
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const args = process.env.GPU === 'metal' ? ['--ignore-gpu-blocklist', '--use-angle=metal', '--enable-gpu']
     : process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });

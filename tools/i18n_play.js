@@ -57,7 +57,7 @@ const english = rootSel => {
   const fails = [];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   for (const lang of langs.split(',')) for (const size of sizes.split(',')) {
-    const [w, h] = size.split('x').map(Number), touch = w < 500, tag = `${lang}-${touch ? 'phone' : 'desk'}`;
+    const [w, h] = size.split('x').map(Number), touch = Math.min(w, h) < 500, tag = `${lang}-${touch ? 'phone' : 'desk'}`;
     const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
     await p.addInitScript(face.hook);
     const fail = m => { fails.push(`${tag}: ${m}`); console.log(`FAIL ${tag}: ${m}`); fs.appendFileSync(`${out}/fails.txt`, `${tag}: ${m}\n`); };

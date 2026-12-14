@@ -29,7 +29,7 @@ const fs = require('fs');
 const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
   const PORT = process.env.PORT || 8800, URL0 = `http://localhost:${PORT}/${phone ? '?tier=low' : ''}`;

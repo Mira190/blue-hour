@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
 const [,, out = '/tmp/lift-top', size = '1440x900'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), lean = w < 500;
+  const [w, h] = size.split('x').map(Number), lean = Math.min(w, h) < 500;
   const b = await chromium.launch(process.env.DISPLAY
     ? { headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] }
     : { args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

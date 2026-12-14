@@ -21,7 +21,7 @@ const PITCH = (process.env.PITCH || '-0.1,0.15,0.45').split(',').map(Number);
 const REACH = { walk: { story: 18, event: 18, chat: 10, place: 12 }, free: 18, story: 12 };
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500, HOURS = hour.split(','), dev = `${mode}-${phone ? 'phone' : 'desk'}`;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, HOURS = hour.split(','), dev = `${mode}-${phone ? 'phone' : 'desk'}`;
   let tag = `${dev}-${HOURS[0]}`;
   const b = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });

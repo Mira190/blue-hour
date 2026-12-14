@@ -15,7 +15,7 @@ const fs = require('fs');
 const { skip } = require('./draw_skip');
 const [,, size = '1440x900', secs = '60'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   let collect = false, t0 = 0;
   const lines = [], pend = new Map(); // (a verbose deopt is several lines: its head, then where it was)
   const take = msg => {
