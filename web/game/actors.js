@@ -705,13 +705,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   const umbGap = (p, x, y, o, u, room) => Math.hypot(o.x + (o.umbR > 0 ? o.ucx : 0) - x - (p.umbR > 0 ? p.ucx : 0), o.y + (o.umbR > 0 ? o.ucy : 0) - y - (p.umbR > 0 ? p.ucy : 0)) - u + room;
   const HOT_MIN = 45;  // how near the player a walker may be put where the crowd gathers (m: lost in the crowd there)
   // A kerb's crowd's first step on the green (docs/STORY.md, "The Scramble's green as a set piece"): its own start-up,
-  // 0.3 to 1.1 s, and one walker in nine on a phone, looking up 2 to 6 s late (drawn under the sources' centres, since
+  // 0.35 to 1.35 s, and one walker in nine on a phone, looking up 2 to 7 s late (drawn under the sources' centres, since
   // the wave and whoever stands ahead add to them as measured: tools/green_wave.js) (a mean start-up of 1.55 s with a long
   // tail, FHWA/TX-1296-2F; NYC DOT's one in eight distracted); each metre back from the kerb a second later, as a start
   // travels back through a packed crowd at about 1 m/s (Bain and Bartolo, Science 2019): a walker steps off at the later
   // of its own start-up and the wave's reaching it, WAVE_S a metre back from the kerb and its own FOLLOW after; one still
   // standing just ahead (looking at a phone) is stepped round after STEP_S. Held to it by tools/green_wave.js
-  const REACT = () => 0.3 + rnd() * 0.8 + (rnd() < 0.11 ? 2 + rnd() * 4 : 0), FOLLOW = () => 0.3 + rnd() * 0.5, WAVE_S = 1.0, STEP_S = 1.5;
+  const REACT = () => 0.35 + rnd() + (rnd() < 0.11 ? 2 + rnd() * 5 : 0), FOLLOW = () => 0.3 + rnd() * 0.5, WAVE_S = 1.0, STEP_S = 1.5;
   const SCR_HW = 3.4;  // the half-width of a scramble's crosswalk the crowd spreads across (m: Shibuya's are about 8 m wide)
   // a number from 0 to 1 for walker i's trait k, the same on every visit and drawing nothing from rnd
   const h01 = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
