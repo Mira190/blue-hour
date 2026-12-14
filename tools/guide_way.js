@@ -32,6 +32,9 @@ const picked = n => (!process.env.LEADS || process.env.LEADS.split(',').some(k =
 const LEADS = [
   { name: 'f2-kerb-to-shun', from: [362.3, -988.6], to: [342.1, -978.4] },
   { name: 'f3-centergai-to-hachiko', from: [342.1, -978.4], to: [374.79, -1046.45] },
+  // (the same way begun inside a knot of the crowd waiting at the kerb for the walk, as the runners met it: he stood at
+  // Center-gai's mouth for 240 s turning on the spot, guide4 on train-5, December 2026. muster: game.js musterScramble)
+  { name: 'f3-centergai-knot', from: [342.1, -978.4], to: [374.79, -1046.45], muster: true },
   { name: 'f6-lift-to-tanaka', from: [521.87, -1074.06], to: [378.79, -1030.7] },
   { name: 'f7-hachiko-to-kerb', from: [377.0, -1013.2], to: [359.4, -983.0] },
   // (last: it ends at Yuna, and the story starts her talk and calls him to heel)
@@ -192,6 +195,7 @@ const LEADS = [
         st.kind = 'go'; document.getElementById('g-story-mark').dataset.kind = 'go';
         const free = dog.free(pl.x + 1.5 * Math.sin(pl.h || 0), pl.y + 1.5 * Math.cos(pl.h || 0), 2) || [pl.x, pl.y];
         dog.place(free[0], free[1], 0); dog.met();
+        if (L.muster && g.musterScramble) L.mustered = g.musterScramble(); // (the kerb's crowd packed round him before he sets off)
       }
       const to = st.target, HOLD = L.hold || null; let heldAt = null;
       // the way as the dog plans it from where he is, measured every metre (each stretch's own level)
@@ -333,7 +337,8 @@ const LEADS = [
         if (heldAt && heldAt.went < 4) { const d0 = Math.hypot(dog.x - heldAt.lx, dog.y - heldAt.ly); heldAt.went += d0; heldAt.lx = dog.x; heldAt.ly = dog.y; const off = Math.abs(((dog.h - heldAt.h0) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * 180 / Math.PI; if (off > heldAt.off) heldAt.off = +off.toFixed(0);  if (heldAt.went >= 4 && heldAt.gain == null) heldAt.gain = +(heldAt.d0 - Math.hypot(to[0] - dog.x, to[1] - dog.y)).toFixed(1); }
         if (L.live && HOLD && !heldAt && Math.hypot(dog.x - HOLD[0], dog.y - HOLD[1]) < 5 && dog.heldUp) { heldAt = [+dog.x.toFixed(2), +dog.y.toFixed(2), +(dog.h * 180 / Math.PI).toFixed(0)]; Object.assign(heldAt, { h0: dog.h, lx: dog.x, ly: dog.y, went: 0, off: 0, gain: null }); heldAt.d0 = Math.hypot(to[0] - dog.x, to[1] - dog.y); dog.heldUp(); const W = dog.way || []; heldAt.push(W.slice(0, 6).map(q => q.map(v => +v.toFixed(1))), +W.reduce((L, q, i) => L + (i ? Math.hypot(q[0] - W[i - 1][0], q[1] - W[i - 1][1]) : Math.hypot(q[0] - dog.x, q[1] - dog.y)), 0).toFixed(1)); }
         frames++;
-        if (dog.state === 'sit' || t > 240) return done({ heldAt, heldOff: heldAt ? heldAt.off : null, heldGain: heldAt ? heldAt.gain : null, surf_ms: Math.round(surfMs), surfN, frames, wall_s: Math.round((performance.now() - wall0) / 1000), t: +t.toFixed(1), state: dog.state, at: [+dog.x.toFixed(2), +dog.y.toFixed(2), +dog.z.toFixed(2)], left: +Math.hypot(dog.x - to[0], dog.y - to[1]).toFixed(2), wayLen: way ? +way.len.toFixed(1) : null, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), float: bad.slice(0, 8), nfloat: bad.length, edge: side, wayEdge: wayBad, arrows });
+        if (dog.state === 'sit' || t > 240) return done({ mustered: L.mustered, heldAt, heldOff: heldAt ? heldAt.off : null, heldGain: heldAt ? heldAt.gain : null, surf_ms: Math.round(surfMs), surfN, frames, wall_s: Math.round((performance.now() - wall0) / 1000), t: +t.toFixed(1), state: dog.state, at: [+dog.x.toFixed(2), +dog.y.toFixed(2), +dog.z.toFixed(2)], player: [+pl.x.toFixed(2), +pl.y.toFixed(2), +pl.z.toFixed(2)], gapToPlayer: +Math.hypot(dog.x - pl.x, dog.y - pl.y).toFixed(2), speed: +(dog.speed || 0).toFixed(2), hasWay: !!dog.way, wayAt: dog.wayAt, // (where the player stood: a guide that leads waits, turned to them, for a player held back; the runner's f3 stood 240 s at its start, unrecorded, train-5)
+           left: +Math.hypot(dog.x - to[0], dog.y - to[1]).toFixed(2), wayLen: way ? +way.len.toFixed(1) : null, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), float: bad.slice(0, 8), nfloat: bad.length, edge: side, wayEdge: wayBad, arrows });
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
