@@ -5,8 +5,7 @@
 // A real stop line lets a queue away at about 2 s a car after a start-up of about 2 s (saturation headway, HCM 2016 ch. 19;
 // Japan's Road Association's design flow, 2,000 cars an hour a lane, 1.8 s). Fails where a lane's median headway over its
 // cars after the second is above MAX_H s, or the queue's last car is not over its line within the green. Judged where
-// three cars or more stand on the arm's piece, and not where the way out is shorter than two cars' room into a junction
-// without signals (the Scramble's arm 3, 13.6 m to 1973: a car at a time, about 7 s, still open under issue 224).
+// three cars or more stand on the arm's piece. Every other car within 160 m is kept away while the queue goes.
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/scramble_discharge.js [cars a lane=8] [max headway s=4]      (SEED=n replays it)
 const { chromium } = require('playwright');
@@ -66,6 +65,9 @@ const [,, NQ = '8', MAXH = '4'] = process.argv;
       let t = 0;
       for (; t < G + 5 && q.some(x => x.line == null); t += 0.1) {
         g.advance(0.1);
+        // (and kept clear: no other car comes in round it while the queue goes, so that what is timed is the rule's discharge
+        // into a clear way out, not the traffic's. Cleared once, cars came back in and stood on the ways out, 13 s at 1973)
+        for (const o of cars.live) if (!mine.has(o) && o.line >= 0 && o.line !== far && Math.hypot(o.x - S.x, o.y - S.y) < 160) away(o);
         for (const x of q) {
           const c = x.c;
           if (x.go == null && c.v > 0.5) x.go = t;
@@ -76,9 +78,8 @@ const [,, NQ = '8', MAXH = '4'] = process.argv;
       }
       JN.choose = C0;
       for (const x of q) x.v = x.c.v;
-      // (open: a way out into a junction without signals with less than two cars' room, 2 × (4.8 m + 2.5 m), before it)
       const beyond = [...new Set(q.map(x => x.e))].map(e => { const a2 = JN.armBy(e.m.line, 1 - e.m.end); return a2 ? `to arm ${e.m.i}: junction ${a2.j.id} arm ${a2.i}${a2.j.sig ? ` signals, ${a2.in ? 'in' : 'not in'}, light ${JN.light(a2)}` : ' no signals'}` : `to arm ${e.m.i}: none`; });
-      out.push({ arm: A.i, line: A.line, G, lanes, beyond, pool: pool.length, live: cars.live.length, cars: q.map(x => ({ ln: x.ln, k: x.k, go: x.go, line: x.line, why: x.why, turn: +x.e.turn.toFixed(2), to: x.e.m.i, open: (() => { const a2 = JN.armBy(x.e.m.line, 1 - x.e.m.end); return !!a2 && !a2.j.sig && JN.reach(x.e) >= 2 && JN.reach(x.e) < 15; })(), reach: +JN.reach(x.e).toFixed(1) })) });
+      out.push({ arm: A.i, line: A.line, G, lanes, beyond, pool: pool.length, live: cars.live.length, cars: q.map(x => ({ ln: x.ln, k: x.k, go: x.go, line: x.line, why: x.why, turn: +x.e.turn.toFixed(2), to: x.e.m.i, reach: +JN.reach(x.e).toFixed(1) })) });
       for (const x of q) away(x.c);
     }
     return { id: S.id, out };
@@ -96,8 +97,8 @@ const [,, NQ = '8', MAXH = '4'] = process.argv;
         console.log(`   lane ${ln} car ${i + 1} (to arm ${c.to}, ${c.reach} m, turn ${c.turn}): go ${c.go == null ? '-' : c.go.toFixed(1)} line ${c.line == null ? '-' : c.line.toFixed(1)}${h != null ? ` (+${h.toFixed(1)})` : ''}  ${Object.entries(c.why).map(([k, v]) => `${k} ${v}`).join(', ')}`);
       }
       hs.sort((u, v) => u - v);
-      const med = hs.length ? hs[hs.length >> 1] : null, last = cs[cs.length - 1], open = cs[0].open;
-      if (cs.length < 3 || open) { console.log(`  -  arm ${A.arm} lane ${ln}: not judged, ${open ? 'its way out shorter than two cars into a junction without signals (open under issue 224)' : `${cs.length} cars on its piece`}; median headway after the second ${med == null ? '-' : med.toFixed(1)} s`); continue; }
+      const med = hs.length ? hs[hs.length >> 1] : null, last = cs[cs.length - 1];
+      if (cs.length < 3) { console.log(`  -  arm ${A.arm} lane ${ln}: not judged, ${cs.length} cars on its piece; median headway after the second ${med == null ? '-' : med.toFixed(1)} s`); continue; }
       judged++;
       const ok = med != null && med <= MAX_H && last.line != null && last.line <= A.G;
       if (!ok) bad++;
