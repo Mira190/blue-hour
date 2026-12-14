@@ -1466,6 +1466,22 @@
   ]
  },
  {
+  "name": "roads.lane_strand",
+  "check": "roads",
+  "why": "a way into a short stretch lands its cars in the lane they came from, though that lane has no way on at the stretch's next line: 13 ways in on the map, 1470's onto the 24 m to 1471 and 1779's onto the 47 m to 1776 among them (issue 306, December 2026)",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/lane_strand.js",
+  "expect": "FAIL lane_strand",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "e.land = s2 != null && lanesOf(L[e.m.line]) > 1 ? s2 : null; if (s2 === undefined)",
+    "new": "e.land = null; if (s2 === undefined)"
+   }
+  ]
+ },
+ {
   "name": "mem.late_buffers",
   "check": "mem",
   "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",

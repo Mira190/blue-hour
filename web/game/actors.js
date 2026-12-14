@@ -5362,7 +5362,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const onto = line !== c.line, nx2 = c.plan && c.plan.length ? [c.plan[0][0], c.plan[0][1] === 0 ? 1 : -1] : null;
         // (across to its lane a little at a time, slowly while it is barely moving, nosing that way)
         // (in a junction it keeps the lane it went in by: its way across is that lane's)
-        const back = line === c.line && dir !== c.dir, keepIt = c.mv && !back && inBoxOf(c.mv, line, s), lnNow = keepIt ? c.ln : !back && JN.lanesOf(net.L[line]) > 1 ? c.ln : 0,
+        // (out of the box onto a way whose cars all land in one lane, the lane the stretch beyond has a way on from: that lane,
+        // whichever it came in by; junctions.js exits, land)
+        const landIn = c.mv && c.mv.e && c.mv.e.m.line === line && c.mv.e.land != null ? c.mv.e.land : null;
+        const back = line === c.line && dir !== c.dir, keepIt = c.mv && !back && inBoxOf(c.mv, line, s), lnNow = keepIt ? c.ln : !back && JN.lanesOf(net.L[line]) > 1 ? (landIn != null ? landIn : c.ln) : 0,
           laneLo = side * JN.shiftOf(net.L[line], lnNow), toPark = c.parking && line === c.line && !back ? (c.parking.s - s) * dir : Infinity,
           // (pulling in: across to the kerb over its last 12 m, as far across as its distance from the place says, the
           // way wayIn found clear. Let across at the rate its speed allows, it was at the kerb 9 m short and swept into

@@ -559,6 +559,7 @@ window.OEJunctions = (function () {
     // either lane, half the cars came to the line of the next in the lane that ends and waited there for a gap in a
     // queue that stood. Shibuya's one-way street north of Hachiko, 48 m from 813 to 812, whose one way on goes from
     // its second lane: a car stood 60 to 100 s at 812's line so, a bus 337 s, and the street behind them (issue 276's notes)
+    const landLater = []; // ([arm, exit] whose landing lane is not known yet: exits, prepare)
     function oneLaneOn(e, la) {
       let li = e.m.line, end = 1 - e.m.end, run = L[li].len - e.m.back;
       const same = l => lanesOf(l) > 1 && !l.ow === !la.ow;
@@ -566,8 +567,14 @@ window.OEJunctions = (function () {
       for (let k = 0; k < 4 && !armOf.get(li * 2 + end); k++) { const o = through(li, end); if (!o || !same(L[o[0]])) return null; li = o[0]; end = 1 - o[1]; run += L[li].len; }
       const b = armOf.get(li * 2 + end);
       if (!b || !b.in || b === e.m || run - b.back >= 60) return null;
+      // (its junction prepared first: the second lane that ends before a junction (prepare, a lane in another arm's way) is
+      // taken away from its ways on there, and read before that, both lanes still had them. So Shibuya's 1470 let its cars
+      // in from both lanes onto the 24 m to 1471, whose second lane ends: half of them came to 1471's line in a lane with no
+      // way on and moved across, or stood, in a queue; 19 such ways in on the map, issue 306)
+      if (!b.j.ready) prepare(b.j);
+      if (b.j.making) return undefined; // (still being worked out, further up the stack: its lanes not final yet)
       const ex = exits(b), on = new Set();
-      for (const x of ex) { if (!x.lanes) return null; for (const ln of x.lanes) on.add(ln); } // (one still being worked out, round a loop: no answer)
+      for (const x of ex) { if (!x.lanes) return undefined; for (const ln of x.lanes) on.add(ln); } // (one still being worked out, round a loop: no answer yet, exits' landLater)
       return on.size === 1 ? on.values().next().value : null;
     }
     function exits(a) {
@@ -631,6 +638,12 @@ window.OEJunctions = (function () {
         if (!ls.length) ls = !two ? [0] : Math.abs(e.turn) < 0.5 ? [0, 1] : e.across ? [inner] : [1 - inner]; // (and where arrows leave this way out: a gap in the data) // (arrows that leave this way out: a gap in the data)
         if (ls.length > 1 && !room) ls = Math.abs(e.turn) < 0.5 ? [0] : [e.across ? inner : 1 - inner];
         if (ls.length > 1) { const s1 = oneLaneOn(e, la); if (s1 != null && ls.includes(s1)) ls = [s1]; }
+        // (and the lane every car of this way lands in, whichever it comes from, where the stretch beyond has one lane with a
+        // way on at its next line, too short to move across on: oneLaneOn. Where that lane alone is let in, the other lane of
+        // this arm, left with no way on, is given this way back below, and its cars came onto the stretch in the lane that
+        // ends: so they land in the one lane, the two lanes zipping into it in the box (zips), as into a road narrowed to
+        // one lane. 13 ways in on the map fed a lane that ends so, 1470's onto the 24 m to 1471 among them, issue 306)
+        { const s2 = oneLaneOn(e, L[e.m.line]); e.land = s2 != null && lanesOf(L[e.m.line]) > 1 ? s2 : null; if (s2 === undefined) landLater.push([a, e]); }
         e.lanes = ls;
       }
       // (every lane has a way on: where the arrows leave one with none, the way nearest straight ahead)
@@ -782,7 +795,7 @@ window.OEJunctions = (function () {
     // Scramble's box the way out of a one-way street ran up the middle of the two-way road it left by, read as crossing
     // the cars from the north (issue 175)
     function wayOff(a, e, ln, f) {
-      const lm = L[e.m.line], off0 = (lane + shiftOf(L[a.line], ln)) * side, off1 = (lane + shiftOf(lm, lanesOf(lm) > 1 ? ln : 0)) * side, sm = u => u * u * (3 - 2 * u);
+      const lm = L[e.m.line], off0 = (lane + shiftOf(L[a.line], ln)) * side, off1 = (lane + shiftOf(lm, lanesOf(lm) > 1 ? (e.land != null ? e.land : ln) : 0)) * side, sm = u => u * u * (3 - 2 * u);
       if (!a.j.scramble) return off0 + (off1 - off0) * sm(f);
       // (across a scramble's wide box it keeps to its own side of the box: out to the keep side early, back towards the
       // middle late. Eased evenly over the whole way, a car out of a one-way street (its lane in the middle) turning into a
@@ -819,7 +832,7 @@ window.OEJunctions = (function () {
     }
     function prepare(j) {
       if (j.ready) return;
-      j.ready = true;
+      j.ready = true; j.making = true;
       const ins = j.arms.filter(a => a.in);
       for (const a of ins) exits(a);
       const ways = () => { for (const a of ins) for (const e of a.exits) { e.ways = e.lanes.map(ln => wayOf(a, e, ln)); e.way = e.ways[0]; } };
@@ -847,6 +860,17 @@ window.OEJunctions = (function () {
         if (crossed(a, waiting(a, 1)) || j.arms.some(b => b !== a && b.line !== a.line && (close(P, upTo(b, 0), 3.2) || (b.lanes > 1 && close(P, upTo(b, 1), 3.2))))) { a.lanes = 1; for (const e of a.exits) e.lanes = [0]; }
       }
       ways();
+      // (and the ways whose landing lane waited on a junction being worked out round a loop, this one among them: answered
+      // now, and their way across drawn to it. 1779's onto the 47 m to 1776, prepared each from the other)
+      j.making = false;
+      for (let i = landLater.length - 1; i >= 0; i--) {
+        const [a2, e2] = landLater[i], s2 = oneLaneOn(e2, L[e2.m.line]);
+        if (s2 === undefined) continue;
+        landLater.splice(i, 1);
+        if (s2 == null || lanesOf(L[e2.m.line]) < 2) continue;
+        e2.land = s2;
+        if (e2.ways) { e2.ways = e2.lanes.map(ln => wayOf(a2, e2, ln)); e2.way = e2.ways[0]; }
+      }
       j.cx = new Map();
       // (a box with a way across over 30 m, as a scramble's: there a long vehicle sweeps its own way, 4.4 m wide, not the
       // whole junction (may). Route 246's junction under the expressway, with a bus in it on most of its greens, held the
@@ -946,7 +970,7 @@ window.OEJunctions = (function () {
     }
     // two lanes of arm k going into one road with one lane between here and its next junction (exits: no lane left with no
     // way on): they zip, one car at a time from either, as a road narrowed to one lane is driven
-    const zips = (j, k, m) => { const e = wayFor(j, k, m); return !!e && e.lanes.length > 1 && lanesOf(L[e.m.line]) < 2; };
+    const zips = (j, k, m) => { const e = wayFor(j, k, m); return !!e && e.lanes.length > 1 && (lanesOf(L[e.m.line]) < 2 || e.land != null); }; // (or into the one lane it lands in: exits, land)
     // a movement is its exit's arm and its lane: m + 16 * lane (mv() gives a car's)
     const wayFor = (j, k, m) => (j.arms[k].exits || []).find(e => e.m.i === (m & 15));
     const mv = (c, e) => e.m.i + (c.ln && e.lanes && e.lanes.includes(c.ln) ? 16 * c.ln : 0);
