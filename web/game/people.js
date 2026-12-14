@@ -1747,7 +1747,7 @@ ${PAT_GLSL}`)
       for (const pt of soleAt) {
         const sk = pt.o.skeleton; sv.set(0, 0, 0);
         for (const [j, w] of pt.on) sv.addScaledVector(soleP.copy(pt.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);
-        sv.applyMatrix4(pt.o.bindMatrixInverse).applyMatrix4(pt.o.matrixWorld);
+        if (pt.o.bindMode === 'detached') sv.applyMatrix4(pt.o.bindMatrixInverse).applyMatrix4(pt.o.matrixWorld); // (attached, the two cancel once fresh and are left out: a stale one put the sole where the body stood a frame back, tools/skin_fresh_check.py)
         if (sv.y < low) low = sv.y;
       }
       const under = root.matrixWorld.elements[13] - low;
