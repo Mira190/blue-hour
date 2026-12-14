@@ -259,6 +259,13 @@ Dogenzaka-shita (OpenStreetMap's `landuse=grass`, confirmed in outline on the or
 grows in them (issue 213). Views: `tools/views/doors-213.json`, `tools/views/beds-213.json`; `tools/osm_square.py`
 lists and draws OpenStreetMap's small things over the orthophoto.
 
+**The planters' top (issue 326).** Until that photograph, a bed's top is grey stone chippings (Gravel023) a shade under
+the paving, of its family. It was the lawn's picture brought to the orthophoto's grey-yellow: a green picture tinted
+2.7 / 2.1 / 8.1 throws its blades' own colour noise up as pink, green and blue flecks, read as speckled gravel from a
+foot's height. `hero_kit.tint_to` refuses a tint that speckles its picture (its colour noise over 0.06, `fleck`), and
+`tools/hero_albedo.py` holds every tinted picture of every built level to the same, and the Scramble's tint loop as its
+source has it. Stills: `tools/views/planter-326.json` (`tools/game_shot.js`).
+
 **QFRONT against its photograph.** The landmark drew the building as navy glass under a white grid with a plain
 band for a street floor. From the 2025 photograph of it across the crosswalk: the outer skin is now glass that
 mirrors the sky over a dark pane (`x_qf_glass`), each floor's edge a silver band 0.8 m deep behind the fins

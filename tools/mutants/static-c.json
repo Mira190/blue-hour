@@ -609,6 +609,19 @@
   ]
  },
  {
+  "name": "static.hero_fleck",
+  "check": "static/hero_albedo",
+  "why": "the planters' top by the Scramble brought back to the lawn's green picture tinted to a grey: 2.7 / 2.1 / 8.1, and its blades read as pink, green and blue flecks (issue 326)",
+  "expect": "FAIL the hero ground's albedo: cities/shibuya/hero.py ground_bed: Grass004 brought to",
+  "edits": [
+   {
+    "file": "cities/shibuya/hero.py",
+    "old": "(\"ground_bed\", \"gravel\", (146, 147, 142))",
+    "new": "(\"ground_bed\", \"grass\", (146, 147, 142))"
+   }
+  ]
+ },
+ {
   "name": "static.unrun",
   "check": "static/unrun",
   "why": "a harness that no target plays and nobody said why: ui_fit.js, face_check.js and talk_check.js held nothing for days (December 2026)",
