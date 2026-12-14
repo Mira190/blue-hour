@@ -200,6 +200,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   const tight = (r, what) => {
     if (!r || !r.spots) { check(true, `no tight spot for the chase camera ${what}`); return; }
     check(r.pitch < 5 && r.move < 0.6, `the chase camera eases round walls ${what} (${r.spots} spots, lift up to ${r.lifted.toFixed(2)} rad; worst frame ${r.pitch.toFixed(1)}° of pitch, a ${r.move.toFixed(2)} m jolt)`);
+    if (!(r.pitch < 5 && r.move < 0.6) && r.worst) console.log(`  the worst frame ${what}: ${JSON.stringify(r.worst)}`); // (what the camera was doing then: tools/chase_jolt.js)
   };
 
   // the arrival (#89): the calm move from the title shot hands over to the chase camera within 4.5 s, then the

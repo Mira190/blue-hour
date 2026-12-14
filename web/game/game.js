@@ -6737,15 +6737,23 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // the lift it climbs to is clear, under the canopies south-west of the Scramble, 0.7 m in a frame, issue 328)
     const rise = cam.lastLift == null || jumped || !(dt > 0) ? 0 : (cam.lift - cam.lastLift) / dt;
     cam.lastLift = cam.lift;
-    if (!air && !jumped && (Math.abs(turn) > 0.15 || Math.abs(rise) > 0.05)) {
+    // (and as you go: the look and the lens carried on with you over the same 0.4 s. With you held still in it, a wall that a
+    // run brought between your head and the lens was met only when it was there, and the snap below pulled the lens in 6.2 m
+    // in a frame, the lift sinking and the view hardly turning: the free game's swing round walls on foot, issue 328 items 1-2)
+    const moved = cam.lastLook != null && !jumped && dt > 0;
+    const lvx = moved ? (camTarget.x - cam.lastLook[0]) / dt : 0, lvy = moved ? (camTarget.y - cam.lastLook[1]) / dt : 0, lvz = moved ? (camTarget.z - cam.lastLook[2]) / dt : 0;
+    cam.lastLook = [camTarget.x, camTarget.y, camTarget.z];
+    const going = Math.hypot(lvx, lvz) > 0.5 && Math.hypot(lvx, lvy, lvz) < 40; // (not a teleport, which jumped already sees)
+    if (!air && !jumped && (Math.abs(turn) > 0.15 || Math.abs(rise) > 0.05 || going)) {
       // (at four points of the way ahead, not one: a corner stands in the line for a moment of a swing, and the lens a
       // third of a second on may be past it already, clear again)
       const y0 = cam.yaw;
       let fa = 1;
       for (const k of [0.1, 0.2, 0.3, 0.4]) {
         cam.yaw = y0 + Math.max(-0.6, Math.min(0.6, turn * k)); orbit(Math.max(0, cam.lift + rise * k), aheadP);
+        const mk = going ? k : 0; aheadT.set(camTarget.x + lvx * mk, camTarget.y + lvy * mk, camTarget.z + lvz * mk); aheadP.x += lvx * mk; aheadP.y += lvy * mk; aheadP.z += lvz * mk;
         // (what the snaps below ask too: the walls, and on foot every solid on the line, wallCut and solidCut)
-        fa = Math.min(fa, clear(camTarget, aheadP), wallCut(camTarget, aheadP), close ? solidCut(camTarget, aheadP) : 1);
+        fa = Math.min(fa, clear(aheadT, aheadP), wallCut(aheadT, aheadP), close ? solidCut(aheadT, aheadP) : 1);
       }
       cam.yaw = y0;
       if (fa < 1) pullAhead = Math.min(pullAhead, Math.max(close ? 0.06 / dist : 0.15, fa - 0.04));

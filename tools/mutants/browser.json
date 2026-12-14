@@ -2334,5 +2334,26 @@
   "timeout": 2400,
   "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 390x844",
   "expect": "after the office's line had passed"
+ },
+ {
+  "name": "game.cam_going",
+  "check": "game",
+  "why": "the chase camera's look ahead on the street holds you still in it: a wall a run brings between your head and the lens is met only when it is there, and the snap pulls the lens in 6 m in a frame (issue 328, items 1-2)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "Math.abs(rise) > 0.05 || going)) {",
+    "new": "Math.abs(rise) > 0.05)) {"
+   },
+   {
+    "file": "web/game/game.js",
+    "old": "const mk = going ? k : 0;",
+    "new": "const mk = 0;"
+   }
+  ],
+  "serve": true,
+  "timeout": 5400,
+  "run": "UNTIL=spacing xvfb-run -a node tools/game_check.js shibuya /tmp/mut-cam",
+  "expect": "FAIL the chase camera eases round walls on foot"
  }
 ]
