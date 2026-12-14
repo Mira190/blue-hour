@@ -583,5 +583,17 @@
     "new": "!((a = g.currentAction()) && new RegExp(w, 'i').test(a.text)"
    }
   ]
+ },
+ {
+  "name": "static.people_kerb",
+  "check": "static/people_kerb",
+  "why": "the second patrol's turn at the Scramble's north-west corner put back where it was laid before the roads were widened to the surveyed carriageway: 0.4 m into Bunkamura-dori (issue 325)",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"at\":[367.0,-953.4]",
+    "new": "\"at\":[369.0,-953.4]"
+   }
+  ]
  }
 ]
