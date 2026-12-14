@@ -11,6 +11,7 @@ const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock');
 const [,, CASES = '4', SECS = '25'] = process.argv;
+const RED_MAX = 180; // (s: the most of a red the window is lengthened by)
 const ROOM_S = 3; // (s: the most it may wait for room it has in its own lane; with the lanes counted blind, 8 to 25 s)
 (async () => {
   process.env.GAME_TIME = process.env.GAME_TIME || '17:20';
@@ -72,15 +73,18 @@ const ROOM_S = 3; // (s: the most it may wait for room it has in its own lane; w
       const s0 = inDir > 0 ? al.len - a.back - 20 - T.half : a.back + 20 + T.half;
       cars.putOn(T, a.line, s0, inDir, 1, 4);
       T.ex = e; T.plan = e.steps.slice(1); T.nx = e.steps[0];
-      let t = 0, inT = null, why = '', roomS = 0;
-      for (; t < SECS && inT == null; t += 0.25) {
+      let t = 0, inT = null, why = '', roomS = 0, redS = 0;
+      // (its window: SECS of the time its movement may go, the junction's own red not counted, up to RED_MAX more. A fixed 25 s
+      // failed a car waiting lawfully at 867's red (SEED 7): the window is the light's, then room's)
+      for (; t < SECS + redS && t < SECS + RED_MAX && inT == null; t += 0.25) {
         g.advance(0.25);
+        if (JN.light(a, e) && JN.light(a, e) !== 'g') redS += 0.25;
         if (T.line === e.m.line && Math.sign(T.dir) === out1) inT = t;
         else if (T.mv && T.mv.j === j && T.mv.e !== e) { why = `sent another way out, by its arm ${T.mv.e.m.i}`; break; } // (given up on this one: another way out after 5 s)
         why = T.why || '';
         if (why === 'room') roomS += 0.25;
       }
-      const r = { id: j.id, arm: a.i, to: `${a2.j.id} arm ${a2.i}`, reach: +JN.reach(e).toFixed(1), filled: fill.length, inT, why, ln: T.ln, roomBy: T.roomBy && T.roomBy.ln != null ? `a car in lane ${T.roomBy.ln}${fill.includes(T.roomBy) ? ' (one put there)' : ' (of the traffic)'}, its next turn ${T.roomBy.ex ? `from lanes [${T.roomBy.ex.lanes}]` : 'not known'}${T.roomBy.line === e.m.line ? '' : `, on ${T.roomBy.line}`}` : '', roomS };
+      const r = { id: j.id, arm: a.i, to: `${a2.j.id} arm ${a2.i}`, reach: +JN.reach(e).toFixed(1), filled: fill.length, inT, why, ln: T.ln, roomBy: T.roomBy && T.roomBy.ln != null ? `a car in lane ${T.roomBy.ln}${fill.includes(T.roomBy) ? ' (one put there)' : ' (of the traffic)'}, its next turn ${T.roomBy.ex ? `from lanes [${T.roomBy.ex.lanes}]` : 'not known'}${T.roomBy.line === e.m.line ? '' : `, on ${T.roomBy.line}`}` : '', roomS, redS };
       JN.light = L0; JN.choose = C0;
       for (const o of [...fill, T]) away(o);
       out.push(r);
@@ -93,7 +97,7 @@ const ROOM_S = 3; // (s: the most it may wait for room it has in its own lane; w
     judged++;
     const ok = o.inT != null && o.roomS <= ROOM_S;
     if (!ok) bad++;
-    const what = o.inT == null ? `not let in in ${SECS} s (${o.why}${o.roomBy ? `, room waits on ${o.roomBy}` : ''}; it was in lane ${o.ln})` : `let in after ${o.inT} s, ${o.roomS} s of it waiting for room${o.roomS > ROOM_S ? ` (over ${ROOM_S} s: the full lane counted against it)` : ''}`;
+    const what = o.inT == null ? `not let in in ${SECS} s of its movement's green, ${o.redS} s of red besides (${o.why}${o.roomBy ? `, room waits on ${o.roomBy}` : ''}; it was in lane ${o.ln})` : `let in after ${o.inT} s, ${o.roomS} s of it waiting for room${o.roomS > ROOM_S ? ` (over ${ROOM_S} s: the full lane counted against it)` : ''}`;
     console.log(`${ok ? 'ok  ' : 'FAIL'} junction ${o.id} arm ${o.arm} onto the ${o.reach} m to ${o.to} (its first lane held full, ${o.filled} cars): a car in the second lane, its next turn from it, ${what}`);
   }
   if (!bad && !judged) { bad++; console.log('FAIL no way out judged: no short two-lane piece found to stage'); }
