@@ -287,9 +287,8 @@ normal maps, has the colour alone. Before, the lawn's green Grass004 tinted 2.7 
 own colour noise up as pink, green and blue flecks, read as speckled gravel from a foot's height. A bed with real relief,
 a low clipped mass, waits on that photograph too. For a while it was grey
 stone chippings (38e42f38), a stand-in with no photograph behind it; with tone the speckle's cause is gone, and the
-coordinator's call (14 December 2026) put the ground cover back. Stills at day, dusk and night, desktop then phone, at eye level, from 7 m and from the air, beside a
-photograph of Hachiko Square: `docs/images/bed-cover.jpg` (`tools/views/bed-cover.json`). At the orthophoto's tone the beds
-read pale, near sand from a foot's height; a photograph of them sets their green. `hero_kit.tint_to` refuses a tint that speckles its picture (its colour noise over 0.06, `fleck`), and
+coordinator's call (14 December 2026) put the ground cover back. Stills at dusk (above) and night, each row led by the photograph of Hachiko Square, then the desktop's eye level and
+7 m, then the phone's: `docs/images/bed-cover.jpg` (`tools/views/bed-cover.json`). `hero_kit.tint_to` refuses a tint that speckles its picture (its colour noise over 0.06, `fleck`), and
 `tools/hero_albedo.py` holds every tinted picture of every built level to the same, and the Scramble's tint loop as its
 source has it. Stills at dusk, before and after: `docs/images/planter-326-desk.jpg`, `planter-326-phone.jpg` (`tools/views/planter-326.json`, `tools/game_shot.js`).
 
