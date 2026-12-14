@@ -2200,6 +2200,23 @@
   ]
  },
  {
+  "name": "walk.fit_navy",
+  "check": "walk",
+  "part": "walk2",
+  "why": "an outer colour chosen at the fitting not kept or put on (wardrobe.js set): the fitting's step read the outer slot's uOn, 1 for any colour but its grey dye, and passed on the coat's first oatmeal with no navy at all (walk2, run 49332407587)",
+  "serve": true,
+  "timeout": 2400,
+  "run": "WALK_ONLY=fit STILLS=0 DRAW=20 xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 390x844 night rain",
+  "expect": "FAIL the fitting: navy chosen for the outer layer is not on it",
+  "edits": [
+   {
+    "file": "web/game/wardrobe.js",
+    "old": "else if (SLOT_COLOURS[k] && CLOTH[v]) o.col[o.outfit][k] = v;",
+    "new": "else if (SLOT_COLOURS[k] && CLOTH[v] && k !== 'outer') o.col[o.outfit][k] = v;"
+   }
+  ]
+ },
+ {
   "name": "walk.car_no_throttle",
   "check": "walk",
   "part": "walk4",
