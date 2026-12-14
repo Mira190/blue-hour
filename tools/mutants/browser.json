@@ -2179,7 +2179,7 @@
   "name": "budget.sweep_soles",
   "check": "budget",
   "part": "budget1",
-  "why": "the crowd's soles not held to their floor (people.js rig.soles): a walker frozen by a Stop with a toe in the paving, every walker of a character at the same phase of its stride (December 2026)",
+  "why": "the crowd's soles not held to their floor (people.js rig.soles lifts nothing): a walker frozen by a Stop with a toe in the paving, every walker of a character at the same phase of its stride (December 2026)",
   "serve": true,
   "timeout": 1800,
   "env": {
@@ -2196,7 +2196,7 @@
   "edits": [
    {
     "file": "web/game/people.js",
-    "old": "        if (how === 'ground' && r.soles) r.soles(); // (the soles on the floor the walker stands on: rig.soles)\n",
+    "old": "      if (under > 0.003) { root.position.y += Math.min(under, 0.1); root.updateMatrixWorld(false); }\n",
     "new": ""
    }
   ]

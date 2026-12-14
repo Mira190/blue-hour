@@ -1754,6 +1754,9 @@ ${PAT_GLSL}`)
     // walking): its clip, its look, its cycle and its timers, every clip's time, weight and fade, and every bone. Without it
     // the sweep's walk left the walk as the rig's clip, and the next frames faded back to the idle: your head turned 0.08
     // with time held (December 2026). For tools only; the game never calls it.
+    // (and reached from the model the mixer poses, by a tool that poses it from outside: tools/phase_sweep.js lays the soles as
+    // place() lays them after every pose. Not enumerable: nothing that copies or writes out the model carries it)
+    Object.defineProperty(model, 'soles', { value: () => rig.soles(), configurable: true });
     rig.held = () => {
       const s = { cur, cycles, lastT, waveUntil, lookW, talked, convoT, glanceUntil, glanceNext, headLaid, headQ: headQ.clone(), phase: rig.phase };
       const acts = mixer._actions.map(a => ({ a, on: mixer._isActiveAction(a), time: a.time, weight: a.weight, enabled: a.enabled, timeScale: a.timeScale, paused: a.paused, wi: a._weightInterpolant, ti: a._timeScaleInterpolant }));
