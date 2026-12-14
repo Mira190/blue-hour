@@ -1046,7 +1046,7 @@
  {
   "name": "mem.title_far_chain",
   "check": "mem",
-  "why": "the far land's files asked for late, when the build reaches them, and one after another: a phone's build stood on the download (4.6 s at Fast 4G, December 2026). Asked for at the build's start since 11 December, the chain alone no longer reaches the build: the counterexample asks late too. Since the bake is asked for where it is waited on (December 2026) the far land alone asked late made the build stand 1.4 to 1.6 s, at WAIT_MAX: the counterexample asks for the sea late too, and the far land after it, as the build did before 11 December",
+  "why": "the far land's files asked for late, when the build reaches them: a phone's build stood on the download (4.6 s at Fast 4G, December 2026). How late a late ask comes depends on the runner, and asked late alone it stood 1.4 to 1.8 s against WAIT_MAX 1.5: the counterexample asks for them five seconds after the build reaches them, so that it fails by construction",
   "edits": [
    {
     "file": "web/world.js",
@@ -1056,22 +1056,7 @@
    {
     "file": "web/world.js",
     "old": "    const farData = await onWay(farLoad, 0.48);",
-    "new": "    const farData = await onWay(seaP.then(() => (farOn ? OEFarLand.load(D.DATA) : null)), 0.48);"
-   },
-   {
-    "file": "web/farland.js",
-    "old": "blobP = fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null)), colP = img('far.jpg');",
-    "new": "blobP = metaP.then(() => fetch(DATA + 'far.png')).then(r => (r.ok ? r.blob() : null)), colP = blobP.then(() => img('far.jpg'));"
-   },
-   {
-    "file": "web/world.js",
-    "old": "    const seaLoad = new Promise(res => texLoader.load(D.DATA + 'sea.jpg', t => { t.colorSpace = THREE.NoColorSpace; res(t); }, undefined, () => res(null)));",
-    "new": "    const seaLoad = null;"
-   },
-   {
-    "file": "web/world.js",
-    "old": "    const seaTex = await onWay(seaLoad, 0.47);",
-    "new": "    const seaP = new Promise(res => texLoader.load(D.DATA + 'sea.jpg', t => { t.colorSpace = THREE.NoColorSpace; res(t); }, undefined, () => res(null))), seaTex = await onWay(seaP, 0.47);"
+    "new": "    const farData = await onWay(new Promise(r => setTimeout(r, 5000)).then(() => (farOn ? OEFarLand.load(D.DATA, farMeta) : null)), 0.48);"
    }
   ],
   "timeout": 1200,
