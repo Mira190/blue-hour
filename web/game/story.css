@@ -443,7 +443,10 @@
 #g-story-print.on { animation: g-story-print 6.4s cubic-bezier(0.5, 0, 0.2, 1) both; }
 #g-story-print.on .pm { animation: g-story-pm 6.4s both; }
 /* (up out of the developer; held; then down and away to the film strip at the foot of the frame) */
-@keyframes g-story-print { 0% { opacity: 0; transform: translateY(26px) scale(0.94); } 6%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(-34vw, 38vh) scale(0.16) rotate(-8deg); } }
+/* (the print gone by 90 %, its flight to the roll's tally begun and seen going, above the band a line is said in: run to the
+   end it crossed Sumiko's words at a third of its light on a phone, budget1's ui_fit on train-5 at frame 1's print. One
+   animation for every print: one swapped in as a line comes up would start again from the beginning) */
+@keyframes g-story-print { 0% { opacity: 0; transform: translateY(26px) scale(0.94); } 6%, 82% { opacity: 1; transform: none; } 90% { opacity: 0; transform: translate(-15vw, 17vh) scale(0.6) rotate(-3.5deg); } 100% { opacity: 0; transform: translate(-34vw, 38vh) scale(0.16) rotate(-8deg); } }
 /* (the strike: it comes down hard, a little too big, and settles) */
 @keyframes g-story-pm { 0%, 46% { opacity: 0; transform: rotate(-11deg) scale(2.4); } 49% { opacity: 0.95; transform: rotate(-11deg) scale(0.94); } 52%, 100% { opacity: 0.82; transform: rotate(-11deg) scale(1); } }
 @media (prefers-reduced-motion: reduce) { #g-story-print.on, #g-story-print.on .pm { animation-duration: 6.4s; animation-timing-function: step-end; } #g-story-print.on .dev img { animation: none; } }

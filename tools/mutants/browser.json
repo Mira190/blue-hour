@@ -2290,5 +2290,49 @@
   "timeout": 2400,
   "run": "xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
   "expect": "walkers left out can be seen"
+ },
+ {
+  "name": "walk.plant_low_ask",
+  "check": "walk",
+  "part": "walk1",
+  "why": "plant() asks for the floor from 5 cm over the body: a body under its floor finds none and leaves the soles in it (budget1 on train-5's runner, frame 3's approach)",
+  "expect": "the soles",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "const PLANT_UP = 0.15;",
+    "new": "const PLANT_UP = 0.05;"
+   }
+  ]
+ },
+ {
+  "name": "budget.chip_after",
+  "check": "budget",
+  "part": "budget1",
+  "why": "the chip yields to the card in the Stop alone: as the story's name falls after the first print, on a phone its words lie over TIME RUNS AGAIN",
+  "expect": "words against a card",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "      if (st.phase !== 'stop' && chip.classList.contains('on')) chipYield();\n",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "launch.drop_late",
+  "check": "launch",
+  "why": "the office's call back on the line does not tell the story it has passed: the story's name waits for its fallback, long after the line has gone (hud.js show replacing a call, launch on train-5)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "ctx.say(officeOf(P0), back, () => { if (dropDue) soon(0.5, dropNow); }, { free: true })",
+    "new": "ctx.say(officeOf(P0), back, () => {}, { free: true })"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 390x844",
+  "expect": "after the office's line had passed"
  }
 ]

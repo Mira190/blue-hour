@@ -5239,6 +5239,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the clip has posed you, the lowest of each foot's skin (as the GPU skins it) is held against the floor under it, and
   // the body is lifted by what it is under, never lowered: a sole on the floor, the other foot as the clip has it.
   const soleV = new THREE.Vector3(), soleQ = new THREE.Vector3();
+  const PLANT_UP = 0.15; // (m: the floor a sole is held to, at most this far over or under the body's height)
   function plant(rig, z) {
     if (rig.soleAt === undefined) {
       rig.soleAt = [];
@@ -5276,7 +5277,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }
     let lift = 0;
     for (const v of [...low.L, ...low.R]) {
-      const f = nav.floorAt(v.x, -v.z, z + 0.05), h = f && Math.abs(f.z - z) < 0.12 ? f.z : z;
+      // (asked from as high as it is trusted: a body under its floor, set at the ground's height or still easing up a rise,
+      // asked from 5 cm over itself saw no floor 8 cm above and left the soles in the ground, budget1 on train-5's runner at
+      // frame 3's approach, 4.4 cm; tools/plant_floor.js)
+      const f = nav.floorAt(v.x, -v.z, z + PLANT_UP), h = f && Math.abs(f.z - z) < PLANT_UP ? f.z : z;
       lift = Math.max(lift, h - v.y);
     }
     if (lift > 0.003) rig.root.position.y += Math.min(lift, 0.1);

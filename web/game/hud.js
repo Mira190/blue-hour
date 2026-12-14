@@ -314,6 +314,10 @@ window.OEHud = (function () {
       return out.length ? out : [text];
     }
     function show(npc, lines, choices, done, opts = {}) {
+      // (a call said hands-free that another line takes the place of has ended: its end is told, as when its last line
+      // passes. Replaced without it, the office's call back on the line after the first print never told the story it had
+      // passed, and the story's name waited for its fallback, 24 s after the line had gone: launch on train-5)
+      const was = cur && cur.free && cur.done ? cur.done : null;
       cur = { npc, lines, choices: choices || [], done, i: 0, typed: 0, full: '', t: 0, free: !!opts.free && !(choices || []).length };
       view = 0; box.hidden = false; box.classList.remove('back', 'cut'); box.classList.toggle('free', cur.free);
       head(npc);
@@ -322,6 +326,7 @@ window.OEHud = (function () {
       for (const l of lines) { const ps = pages(l); ps.forEach((t, k) => { pg.push(t); whole.push(k ? null : l); }); }
       cur.lines = pg; cur.whole = whole;
       next(true);
+      if (was) was(undefined, false);
     }
     const hintFor = () => (cur.free ? '' : cur.i < cur.lines.length - 1 || !cur.choices.length ? OEI18n.t(touchy() ? 'hud.talk.next_touch' : 'hud.talk.next_key') : ''); // (a call's lines pass by themselves)
     const readS = t => Math.max(2.4, Math.min(7.5, 1.6 + 0.045 * OEI18n.weight(t))); // (a line held for as long as it takes to read, after it is typed)
