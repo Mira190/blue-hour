@@ -18,4 +18,6 @@ async function seedPage(p, seed = 1) {
 // (what the load ran in real time is washed out by a reseed at each case's start: stray_clear, box_lanes)
 async function stillFrames(p) { await p.evaluate(() => { window.requestAnimationFrame = () => 0; }); }
 async function reseed(p, n) { await p.evaluate(n => { if (window.__reseed) window.__reseed(n); }, n >>> 0); }
+// (a loop playing a seeded check over seeds reads its closing 'ok' line, never the absence of a FAIL one: a check that
+// throws prints neither, and 30 of box_lanes' seeds were read as passes so)
 module.exports = { seedPage, reseed, stillFrames };
