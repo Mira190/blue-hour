@@ -5276,22 +5276,23 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (!rig.soleBones) { const s = new Set(); for (const p of rig.soleAt) for (const [j] of p.on) s.add(p.o.skeleton.bones[j]); rig.soleBones = [...s]; }
     rig.root.updateMatrix();
     for (const b of rig.soleBones) b.updateWorldMatrix(true, false);
-    // (each foot's three lowest points after skinning, the floor asked under those: at a lip the deepest under its floor is
-    // not always the lowest, a toe a little higher over a floor higher still, story2 at frame 6's approach, 3.4 cm)
-    const low = { L: [], R: [] };
+    // (every point of the sole against the floor under it. At a lip the deepest under its floor is not the lowest: a toe a
+    // little higher over a floor higher still. The three lowest of each foot were asked (story2 at frame 6's approach, 3.4 cm,
+    // had them asked rather than the one lowest), and at Hachiko's setts a toe 3.9 cm in its floor was the fourteenth lowest,
+    // over a strip a few centimetres wide that stands 4 cm over the setts: plant lifted nothing (story1 on train-5's runner at
+    // frame 3's approach). The lowest of each 4 cm of the sole missed the strip too, and a floor kept from frame to frame went
+    // stale as a level was shown. Some 200 floors a frame, under a millisecond on a slow machine's software page;
+    // tools/plant_floor.js holds it there)
+    let lift = 0;
     for (const p of rig.soleAt) {
       const sk = p.o.skeleton; soleV.set(0, 0, 0);
       for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);
       if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)
-      const L = low[p.side]; L.push(soleV.clone()); L.sort((a, b) => a.y - b.y); if (L.length > 3) L.pop();
-    }
-    let lift = 0;
-    for (const v of [...low.L, ...low.R]) {
       // (asked from as high as it is trusted: a body under its floor, set at the ground's height or still easing up a rise,
       // asked from 5 cm over itself saw no floor 8 cm above and left the soles in the ground, budget1 on train-5's runner at
       // frame 3's approach, 4.4 cm; tools/plant_floor.js)
-      const f = nav.floorAt(v.x, -v.z, z + PLANT_UP), h = f && Math.abs(f.z - z) < PLANT_UP ? f.z : z;
-      lift = Math.max(lift, h - v.y);
+      const f = nav.floorAt(soleV.x, -soleV.z, z + PLANT_UP), h = f && Math.abs(f.z - z) < PLANT_UP ? f.z : z;
+      lift = Math.max(lift, h - soleV.y);
     }
     if (lift > 0.003) rig.root.position.y += Math.min(lift, 0.1);
     // (its trail, for the clip probe to say beside a foot it finds in the floor whether plant ran since its last frame, what
