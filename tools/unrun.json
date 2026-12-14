@@ -243,10 +243,6 @@
   "kind": "manual",
   "why": "its step (tools/promenade_walk.js) runs in tools/game_check.js (game); this plays it alone, for a map with a sunken promenade (kyoto, archived)"
  },
- "radio_check.js": {
-  "kind": "unwired",
-  "why": "holds the car radio on the walk (radio.js, docs/SOUND.md 'The radio'), and no target plays it: wire it into a target, or cut it"
- },
  "rail_clip_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
