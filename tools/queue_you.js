@@ -21,7 +21,7 @@ const { startPlay } = require('./start_play');
     for (let k = 0; k < 80; k++) g.advance(0.25); // (the traffic made round you)
     // (the one-way piece nearest you, long enough for a queue of four, no crossing on it)
     let line = -1, bd = Infinity;
-    L.forEach((l, i) => { if (!l.ow || l.len < 70 || (g.junctions.midsOn(i) || []).length) return; const q = {}; g.roadNet.at(i, l.len / 2, q); const d = Math.hypot(q.x - me.x, q.y - me.y); if (d < bd) { bd = d; line = i; } });
+    L.forEach((l, i) => { if (!l.ow || l.len < 70 || (g.junctions.midsOn(i) || []).length || g.junctions.lanesOf(l) !== 1) return;  const q = {}; g.roadNet.at(i, l.len / 2, q); const d = Math.hypot(q.x - me.x, q.y - me.y); if (d < bd) { bd = d; line = i; } });
     if (line < 0) return { err: 'no one-way piece' };
     const l = L[line], dir = l.ow > 0 ? 1 : -1, s0 = dir > 0 ? l.len - 15 : 15;
     const cars = A.live.filter(c => c.line >= 0 && !c.bus && !c.park && !c.rev);
@@ -33,10 +33,11 @@ const { startPlay } = require('./start_play');
     const q = {}; g.roadNet.at(line, s0, q);
     // (you there to see it: the player stood beside the piece, so that the queue is in sight and not sent elsewhere)
     me.x = q.x + 6 * q.hy; me.y = q.y - 6 * q.hx;
-    const H = Q[0], ahead = () => { const fx = Math.sin(H.h), fy = Math.cos(H.h), d = H.half + 2.3 + 1.5; return { id: 'ride', x: H.x + fx * d, y: H.y + fy * d, z: H.z, h: H.h, half: 2.3, hw: 0.9, v: 0, line: 0, top: 1.5, soft: false, ps: null, np: 0, mv: null, live: true }; }; // (as game.js gives a ride stood on its way)
+    const H = Q[0], ahead0 = (() => { const fx = Math.sin(H.h), fy = Math.cos(H.h), d = H.half + 2.3 + 4; return { id: 'ride', x: H.x + fx * d, y: H.y + fy * d, z: H.z, h: H.h, half: 2.3, hw: 0.9, v: 0, line: 0, top: 1.5, soft: false, ps: null, np: 0, mv: null, live: true }; })(), ahead = () => ahead0; // (as game.js gives a ride stood on its way, laid once where it stands)
     // (yours put in each frame as game.js puts its own: after it has made the list again, before the traffic reads it)
     const up = A.update; A.update = function (...a) { A.extra.push(ahead()); return up.apply(this, a); };
     (A.revLog || []).splice(0);
+    const at0 = Q.map(c => `line ${c.line} s ${(+c.s).toFixed(1)} dir ${c.dir} ln ${c.ln}`).join('; '), lenL = l.len;
     let you = 0;
     for (let t = 0; t < 45; t += 0.25) {
       g.advance(0.25);
@@ -44,13 +45,14 @@ const { startPlay } = require('./start_play');
     }
     A.update = up;
     const revs = (A.revLog || []).filter(e => Q.some(c => A.C.indexOf(c) === e.i));
-    return { line, you, revs: revs.map(e => `car ${e.i} ${e.tag}`), whys: Q.map(c => `${c.why || '-'} v${c.v.toFixed(1)}${c.rev ? ' reversing' : ''}`) };
+    return { line, you, revs: revs.map(e => `car ${e.i} ${e.tag}`), whys: Q.map(c => `${c.why || '-'} v${c.v.toFixed(1)} line ${c.line} s ${(+c.s).toFixed(1)}${c.rev ? ' reversing' : ''}`), at0 };
   });
   let bad = 0;
   if (r.err) { console.log(`FAIL ${r.err}`); await b.close(); process.exit(1); }
   if (r.you < 30) { bad++; console.log(`FAIL the first of the queue on one-way ${r.line} waited on you ${r.you} s of 45 (${r.whys.join('; ')}): the case is not made`); }
   if (r.revs.length) { bad++; console.log(`FAIL a queue whose head waits on you backed out of, on one-way ${r.line}: ${r.revs.join('; ')}`); }
   if (!bad) console.log(`ok   a queue of four on one-way ${r.line}, its head waiting on you 45 s: none backed out (${r.whys.join('; ')})`);
+  if (process.env.TRACE) console.log(`  laid: ${r.at0}`);
   await b.close();
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
