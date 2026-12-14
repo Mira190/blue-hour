@@ -105,9 +105,10 @@ const at = co.reduce((s, q) => [s[0] + q[0] / co.length, s[1] + q[1] / co.length
         for (const [id, st] of W.stood) { const c = g.cars.C[id]; if (!st.left && (!c || c.line !== st.line)) st.left = true; else if (!st.left) { if (c.dwell > 0) st.over = null; else if (st.over == null) st.over = W.frames / 30; } }
       }
       const stood = [...W.stood.values()];
-      return { t: W.frames / 30, stood: stood.length, left: stood.filter(q => q.left).length, occ0: W.occ0 ?? 0, held: stood.filter(q => !q.left && q.over != null && W.frames / 30 - q.over > 60).length, out: W.out.length, two: W.two.length, lay: (g.cars.layovers || 0) - W.l0, occ: W.samples ? W.occ / W.samples : 0 };
+      return { t: W.frames / 30, stood: stood.length, left: stood.filter(q => q.left).length, occ0: W.occ0 ?? 0, made: g.cars.arrivals || 0, came: (g.cars.arriveTimes || []).slice(), trace: JSON.stringify(g.cars.live.filter(c => c.arriving != null).map(c => [c.arriving, Math.round(c.x), Math.round(c.y), +c.v.toFixed(1), c.why, c.heldBy, c.ln, c.ex && c.ex.m.line])), held: stood.filter(q => !q.left && q.over != null && W.frames / 30 - q.over > 60).length, out: W.out.length, two: W.two.length, lay: (g.cars.layovers || 0) - W.l0, occ: W.samples ? W.occ / W.samples : 0 };
     }, [Math.min(chunk, steps - s), OVER]);
-    console.log(`${r.t.toFixed(0)} s: ${r.stood} buses stood in a berth (${r.lay} layovers), ${r.left} came out again, the berths ${(r.occ0 * 100).toFixed(0)} % full as you came, ${(r.occ * 100).toFixed(0)} % over the watch; outside the paint ${r.out}, two in one berth ${r.two}`);
+    if (process.env.TRACE) console.log('TRACE ' + r.trace);
+    console.log(`${r.t.toFixed(0)} s: ${r.stood} buses stood in a berth (${r.lay} layovers; arrivals made ${r.made}, came in ${JSON.stringify(r.came)} s), ${r.left} came out again, the berths ${(r.occ0 * 100).toFixed(0)} % full as you came, ${(r.occ * 100).toFixed(0)} % over the watch; outside the paint ${r.out}, two in one berth ${r.two}`);
     if (s + chunk >= steps) {
       const W = await p.evaluate(() => ({ out: window.__bp.out, two: window.__bp.two }));
       const bad = [];
