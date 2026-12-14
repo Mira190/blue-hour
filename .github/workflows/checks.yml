@@ -16,7 +16,7 @@ on:
     # (main: the full tier after landing. Any other branch: its checks before landing, the fast tier tools/check.sh
     # routes for it, a runner a target, so that a session's machine does not play them two at a time; docs/CHECKS.md,
     # "Before landing, on the runners")
-    branches: ['**', '!live', '!check-passes', '!check-metrics', '!check-digest', '!mutants/**']
+    branches: ['**', '!live', '!check-passes', '!check-metrics', '!check-digest', '!mutants/**', '!check-asks/**']
   workflow_dispatch:
     inputs:
       targets:
@@ -47,6 +47,7 @@ jobs:
       lastrun: ${{ steps.plan.outputs.lastrun }}
       since: ${{ steps.plan.outputs.since }}
       defer: ${{ steps.plan.outputs.defer }}
+      asked: ${{ steps.plan.outputs.asked }}
       passruns: ${{ steps.plan.outputs.passruns }}
     steps:
       - uses: actions/checkout@v4
@@ -64,9 +65,20 @@ jobs:
           # (stray-ln and train-4 at 28089280, runs 49169123103 and 49169220263). The older run is the one kept, so two
           # pushed together do not both defer; main is not deferred, and a run is not deferred to main's, which writes no
           # result of a branch's; tools/defer_check.py)
+          # (a branch's push is checked only when tools/check.sh asked for it: it pushes a branch check-asks/<commit> before the
+          # branch (a session may push branches only). A push to keep a branch, or of work not done, started a run of some 45 jobs all the same, and on one
+          # afternoon of December 2026 fifteen runs held the runners while a train's waited with 27 jobs queued. A plain
+          # push plays nothing now, writes no result, and says how to ask; main and a run by hand are played as before;
+          # tools/defer_check.py)
+          if [ "$GITHUB_REF" != refs/heads/main ] && [ "$GITHUB_EVENT_NAME" = push ] && ! git ls-remote --exit-code origin "refs/heads/check-asks/$GITHUB_SHA" >/dev/null 2>&1; then
+            echo "no check asked for ${GITHUB_SHA:0:8}: a push of $GITHUB_REF_NAME that keeps the branch plays nothing; tools/check.sh asks for its checks (docs/CHECKS.md, 'A check asked for')"
+            echo "asked=no" >>"$GITHUB_OUTPUT"; echo "shards=[]" >>"$GITHUB_OUTPUT"; exit 0
+          fi
           if [ "$GITHUB_REF" != refs/heads/main ] && [ "$GITHUB_EVENT_NAME" = push ]; then
             defer=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=30" \
               --jq "[.workflow_runs[] | select(.id < $GITHUB_RUN_ID and .head_branch != \"main\" and (.status != \"completed\" or .conclusion == \"success\"))] | sort_by(.id) | .[0] // empty | \"\(.id) \(.head_branch) \(.status)\"" 2>/dev/null || true)
+            # (and only to a run that plays: one whose push nobody asked a check of plays nothing and writes no result)
+            if [ -n "$defer" ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${defer%% *}/jobs?per_page=100" --jq '[.jobs[] | select(.name != "plan" and .conclusion != "skipped")] | length' 2>/dev/null || echo 0)" = 0 ]; then defer=; fi
             if [ -n "$defer" ]; then
               read -r did dbr dst <<<"$defer"
               echo "the same commit, ${GITHUB_SHA:0:8}, is checked by run $did on $dbr ($dst): this run defers to it, and plays nothing ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$did)"
@@ -424,7 +436,7 @@ jobs:
   prune:
     needs: [plan, shard]
     # (not for a run that deferred to another of the same commit: it found no pass of its branch's to keep, and would drop them all)
-    if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push' && needs.shard.result != 'cancelled' && needs.plan.outputs.defer == ''
+    if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push' && needs.shard.result != 'cancelled' && needs.plan.outputs.defer == '' && needs.plan.outputs.asked != 'no'
     runs-on: ubuntu-latest
     continue-on-error: true
     permissions:
@@ -462,7 +474,7 @@ jobs:
   result:
     needs: [plan, shard]
     # (not for a run that deferred to another of the same commit: that one writes the commit's result)
-    if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push' && needs.plan.outputs.defer == ''
+    if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push' && needs.plan.outputs.defer == '' && needs.plan.outputs.asked != 'no'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -502,6 +514,8 @@ jobs:
           git -c user.name=Mira190 -c user.email=163523387+Mira190@users.noreply.github.com commit -q \
             -m "Checks of ${GITHUB_SHA:0:8}: $verdict" -m "$run"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" "HEAD:refs/checks/$GITHUB_SHA"
+          # (and the ask for it taken away, read: its branch, check-asks/<commit>, held no more than the asking)
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" ":refs/heads/check-asks/$GITHUB_SHA" 2>/dev/null || true
 
   report:
     needs: [plan, shard]

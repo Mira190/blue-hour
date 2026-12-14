@@ -62,6 +62,19 @@ def main():
     jm = re.search(r'^  prune:\n(.*?)(?=^  [a-z]+:\n|\Z)', wf, re.S | re.M)
     if not jm or '$PASSRUNS' not in jm.group(1):
         bad.append("checks.yml's prune drops the passes plan's passruns names")
+    # (a branch's push checked only when tools/check.sh asked: refs/check-asks/<commit> pushed before the branch, the
+    # plan playing nothing without it, and its result and prune skipped)
+    if 'git ls-remote --exit-code origin "refs/heads/check-asks/$GITHUB_SHA"' not in wf or 'echo "asked=no"' not in wf:
+        bad.append("checks.yml's plan plays a branch's push that no tools/check.sh asked a check of (the branch check-asks/<commit>)")
+    for job in ('result', 'prune'):
+        jm = re.search(r'^  %s:\n(.*?)(?=^  [a-z]+:\n|\Z)' % job, wf, re.S | re.M)
+        if not jm or "needs.plan.outputs.asked != 'no'" not in jm.group(1):
+            bad.append(f"checks.yml's {job} job does not skip a run no check was asked of: an unchecked commit's result written as a pass")
+    ia, ib = sh.find('git push -q origin "HEAD:refs/heads/check-asks/$sha"'), sh.find('git push -q origin "HEAD:refs/heads/$br"')
+    if ia < 0 or ib < 0 or ia > ib:
+        bad.append("tools/check.sh does not ask for the checks (the branch check-asks/<commit>) before it pushes the branch")
+    if '/rerun"' not in sh:
+        bad.append("tools/check.sh does not run again a branch's run that played nothing, pushed at the commit before the checks were asked")
     if 'deferred = c["status"] == "completed"' not in sh:
         bad.append("tools/check.sh's wait does not pass over a run that deferred")
     for b in bad:
