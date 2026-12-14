@@ -767,6 +767,16 @@ both boxes. `tools/drive_repeat.sh n` plays the check's drives n times (`TIMES=`
 differ little, ten at 17:57 gave five outcomes). `DUMP=1 node tools/junction_flow.js` prints a
 junction as built: arms, stop lines, ways across, which cross and where, and where footways cross its arms.
 
+`tools/queue_you.js` stages a queue whose head waits on you, and fails if any car of it backs out (a queue that waits on
+you is not backed out of: `actors.js` `youAhead`; the drive from the north on one-way 4267). Its counterexample, the
+rule taken out, passed three times before the staging held the case, each for a reason a staged check can meet again:
+- laid 15 m from the piece's far end, no junction lay within a back-out's reach behind the queue, so nothing could back
+  out with the rule or without it; laid 40 m from the start, as on 4267, two of the four back out without the rule;
+- on a piece of two lanes the cars behind went round the head in the other lane instead of standing behind it; on one
+  lane they stand, as on 4267;
+- with you within a few metres of the queue its head waited on you on foot, not on your car; you stand 14 m off the
+  piece and the ride is laid once, 4 m ahead of the head, as `game.js` gives one, so the head reads `you` as car 136 did.
+
 **A queue held one junction back is the next one's** (issue 204). Junction 807, without signals, lies too close to the
 Scramble to wait between, and a car at its line crosses both together. It was counted in the Scramble's arm 1 queue
 only while the Scramble's light was red. On its green the head car turned right across the oncoming arm and gave way
