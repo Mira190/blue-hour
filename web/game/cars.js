@@ -1377,6 +1377,11 @@ if (uWeave > 0.0 && gl_FrontFacing) {
   // junction, room beyond: a queue, not a car broken down to go round; a ride swung out round one in a queue behind
   // someone crossing mid-block, Queenstown's queue step, #283)
   const RULED = /^(person|zebra|walk|light|amber|stop|cross|turn|room|give|narrow|lane)$/;
+  // a car of the traffic stood there for good, to a driver deciding to pull in behind it (chauffeur: still, a car's stay):
+  // one parked (actors.js parkNow), or one in a queue whose head is parked. How long a car has stood is not it: one stood
+  // 10 s behind a queue's head waiting for room or for someone in its way was taken for parked, and the autopilot ended
+  // its drive behind it 30 to 38 m short of 109 in 5 of 48 plays (issue 286); that queue goes on
+  const forGood = o => { for (let x = o, k = 0; x && k < 40; x = x.front, k++) { if (x.park || x.why === 'parked') return true; if ((x.v || 0) >= 0.5) return false; } return false; };
   const queueing = (o, ruled = true) => { for (let x = o, k = 0; x && k < 40; x = x.front, k++) { if (x.q) return true; if ((x.v || 0) >= 2.5) return k > 0 && o.still !== true; if (ruled && (!x.front || x.front.line == null)) return RULED.test(x.why || ''); } return false; }; // (ruled false: only a queue at a junction, as before)
 
   // ------------------------------------------------------------ the chauffeur
@@ -1464,7 +1469,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     return changed ? Object.assign({}, route, { pts, nodes, mids, len: pts.reduce((s, q, i) => s + (i ? Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0) }) : route;
   }
   const WALKER = { walker: true, x: 0, y: 0, v: 0 }; // (what a chauffeur stops for when it is a person on its way)
-  function chauffeur(C, route, { keep = 1, from = 'lane', v = 0, cruise = 15, hurry = null, solid = null, makeWay = null, wedge = WEDGE_GIVE, lights = null, priority = false, now = null, strict = false, id = 'ride', people = null, callFrom = 0, pace = 1, kerbFit = null, at = null } = {}) {
+  function chauffeur(C, route, { keep = 1, from = 'lane', v = 0, cruise = 15, hurry = null, solid = null, makeWay = null, wedge = WEDGE_GIVE, lights = null, priority = false, now = null, strict = false, id = 'ride', people = null, callFrom = 0, pace = 1, fare = true, kerbFit = null, at = null } = {}) {
     // (strict: the autopilot of your own car, always in your sight: its guard against stepping into a car reads its
     // body as it is turned, not only as its way is, so that creeping on out of a tangle it never clips one on a bend.
     // id: its name among the traffic's blockers, game.js: a car that stands for it is not one stopped for good)
@@ -1584,8 +1589,21 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     // it (st.pass, eased into st.shift) instead of waiting behind it for good, but not while a car
     // is coming along the side of the road it would swing out into: it waits behind until that has
     // gone by.
-    const c = {}, passing = [], passed = [], rounding = new Set();
+    const c = {}, passing = [], passed = [], rounding = new Set(), ex2 = [0, 0];
     let still = false, queued = false;
+    // how far car o reaches along the way and across it, the way heading (hx, hy) there: its box turned as it stands,
+    // not its half width alone. A car stood across the way (out of a junction's box, at an angle at the kerb) reaches
+    // into it by half its length: read by its width, it was clear of a driver's lane and of the line out round the car
+    // before it, and the autopilot drove its nose into its flank at junction 938's way out and stood there 40 to 114 s,
+    // the body's guard (solid) holding it and nothing ahead to wait on, the way ahead "clear" (issue 286). The records a
+    // ride's guard makes of a stopped car carry its heading in their car (of); one with no heading is read as before
+    function reach(o, hx, hy, wDef = 0.4) {
+      const h = o.h != null ? o.h : o.of && o.of.h != null ? o.of.h : null, half = o.half || 0.4, hw = o.hw || wDef;
+      if (h == null) { ex2[0] = half; ex2[1] = hw; return ex2; }
+      const cs = Math.min(1, Math.abs(Math.sin(h) * hx + Math.cos(h) * hy)), sn = Math.sqrt(1 - cs * cs);
+      ex2[0] = cs * half + sn * hw; ex2[1] = sn * half + cs * hw;
+      return ex2;
+    }
     function gapAhead(others, dt = 0) {
       let gap = Infinity, pass = 0;
       still = queued = false; passing.length = 0; passed.length = 0; st.passNo = '';
@@ -1600,14 +1618,17 @@ if (uWeave > 0.0 && gl_FrontFacing) {
         const dx = o.x - st.x, dy = o.y - st.y, a = dx * fx + dy * fy;
         if (a <= 0 || a > 100) continue;
         P.at(Math.min(P.len, st.s + a), c);
-        const w = (o.x - c.x) * -c.hy + (o.y - c.y) * c.hx, lane = lat(st.s + a) * keep;
-        if (Math.abs(w - lane - st.shift) < Math.max(1.5, (o.hw || 0.4) + C.hw + 0.1)) qBack = Math.min(qBack, a - (o.half || 0.4));
+        const w = (o.x - c.x) * -c.hy + (o.y - c.y) * c.hx, lane = lat(st.s + a) * keep, [along, across] = reach(o, c.hx, c.hy);
+        if (Math.abs(w - lane - st.shift) < Math.max(1.5, across + C.hw + 0.1)) qBack = Math.min(qBack, a - along);
       }
       for (const o of others) {
-        const dx = o.x - st.x, dy = o.y - st.y, a = dx * fx + dy * fy;
-        if (a <= 0 || a > 60) continue;
-        P.at(Math.min(P.len, st.s + a), c);
-        const w = (o.x - c.x) * -c.hy + (o.y - c.y) * c.hx, lane = lat(st.s + a) * keep, half = o.half || 0.4, room = Math.max(1.5, (o.hw || 0.4) + C.hw + 0.1);
+        const dx = o.x - st.x, dy = o.y - st.y, a = dx * fx + dy * fy, oc0 = o.of || o;
+        // (one it is going round stays one until its back is past that car's reach along the way, not only its centre:
+        // dropped as its centre went by, the line came back in while the car stood alongside, a car across the way's nose
+        // at its flank, and the body's guard held it there, its way read as clear, issue 286)
+        if (a > 60 || (a <= 0 && !(rounding.has(oc0) && (P.at(st.s, c), a + reach(o, c.hx, c.hy)[0] + C.half > 0.3)))) continue;
+        P.at(Math.min(P.len, st.s + Math.max(0, a)), c);
+        const w = (o.x - c.x) * -c.hy + (o.y - c.y) * c.hx, lane = lat(st.s + Math.max(0, a)) * keep, [half, across] = reach(o, c.hx, c.hy), room = Math.max(1.5, across + C.hw + 0.1);
         // (and it is there, at that place along the way, not far before or beyond it: `a` is measured along the bonnet's
         // line and the place across it along the way, and just before a sharp turn the two part. Leaving Route 246's
         // junction for the street north, the autopilot read a car 31 m off at the next junction's line as 2.8 m ahead
@@ -1625,15 +1646,16 @@ if (uWeave > 0.0 && gl_FrontFacing) {
         // (nor one whose car ahead is moving off: a queue that has begun to move, its tail not yet off)
         const oq = queueing(o, ruledQ), oc = o.of || o;
         // (nor one that stands waiting on this very ride: it is not stopped for good, and the ride backs off for it instead, game.js)
-        const stopped = !oq && !(oc.why === 'you' && (oc.youBy || '').startsWith(id)) && !(o.front && (o.front.v || 0) >= 0.5) && qBack - (a + half) > 2 * C.half + 4 && (o.still === true || o.still > 6 || (st.held > 6 && (o.v || 0) < 0.1) || (rounding.has(o) && (o.v || 0) < 0.5)) && a < 40 && (!end || st.end - st.s - (a + half) > 2 * C.half + 8 || !o.stay); // (not one parked where it is to pull in: one parked short of it, with room past it to pull back in to the kerb, it goes round, and pulls in beside you, not 20 m back behind it)
+        const stopped = !oq && !(oc.why === 'you' && (oc.youBy || '').startsWith(id)) && !(o.front && (o.front.v || 0) >= 0.5) && qBack - (a + half) > 2 * C.half + 4 && (o.still === true || o.still > 6 || (st.held > 6 && (o.v || 0) < 0.1) || (rounding.has(oc0) && (o.v || 0) < 0.5)) && a < 40 && (!end || st.end - st.s - (a + half) > 2 * C.half + 8 || !o.stay); // (not one parked where it is to pull in: one parked short of it, with room past it to pull back in to the kerb, it goes round, and pulls in beside you, not 20 m back behind it)
         // (side by side, clear; a stopped car in its lane is judged by the lane, not by where it has
         // swung out to: else, once out, it would count as clear, swing back in, and so on every frame)
         if (!stopped && o.still === true && !st.passNo && Math.abs(w - lane) < room) st.passNo = oq ? 'queueing' : qBack - (a + half) <= 2 * C.half + 4 ? `no room before the queue (${(qBack - a - half).toFixed(1)} m)` : 'not stopped'; // (why one flagged still is not gone round, for the game check)
         if (Math.abs(w - lane - (stopped ? 0 : st.shift)) >= room) continue;
         if (stopped) {
-          const by = w - keep * ((o.hw || 0.9) + C.hw + 0.4) - lane; // its centre-line side, a hand's width clear
-          if (Math.abs(by) < 4.5) { if (Math.abs(by) > Math.abs(pass)) pass = by; passing.push([a - half - C.half, !!o.stay]); passed.push(o); o.whyRound = (o.still === true ? 'flagged still' : o.still > 6 ? `stood ${o.still.toFixed(0)} s` : st.held > 6 && (o.v || 0) < 0.1 ? `held ${st.held.toFixed(0)} s` : 'went round already') + (o.why != null ? ` as ${o.why || '-'}${o.youBy ? ' (' + o.youBy + ')' : ''}${o.front ? ' behind ' + (o.front.why || '-') + (o.front.q ? ' q' : '') : ''}` : ''); continue; } // (and what it stood for, for the checks)
+          const by = w - keep * ((o.hw ? across : 0.9) + C.hw + 0.4) - lane; // its centre-line side, a hand's width clear (of its reach across the way, as it stands)
+          if (Math.abs(by) < 4.5) { if (Math.abs(by) > Math.abs(pass)) pass = by; if (a > 0) passing.push([a - half - C.half, !!o.stay]); passed.push(o); o.whyRound = (o.still === true ? 'flagged still' : o.still > 6 ? `stood ${o.still.toFixed(0)} s` : st.held > 6 && (o.v || 0) < 0.1 ? `held ${st.held.toFixed(0)} s` : 'went round already') + (o.why != null ? ` as ${o.why || '-'}${o.youBy ? ' (' + o.youBy + ')' : ''}${o.front ? ' behind ' + (o.front.why || '-') + (o.front.q ? ' q' : '') : ''}` : ''); continue; } // (and what it stood for, for the checks)
         }
+        if (a <= 0) continue; // (alongside already: gone round, or out of the line; never a gap behind its bonnet)
         if (a - half - C.half < gap) { gap = a - half - C.half; still = !!o.stay; st.block = o; queued = oq; }
       }
       if (pass && Math.abs(st.shift) < 0.2) for (const o of others) { // (a car coming the other way)
@@ -1646,7 +1668,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
         if (o.h != null && a > C.half && (o.v || 0) > 1 && Math.sin(o.h) * fx + Math.cos(o.h) * fy > 0.5) continue;
         P.at(Math.min(P.len, st.s + Math.max(0, a)), c);
         const w = (o.x - c.x) * -c.hy + (o.y - c.y) * c.hx, lane = lat(st.s + Math.max(0, a)) * keep;
-        if (Math.abs(w - lane - pass) < (o.hw || 0.4) + C.hw + 0.4) { pass = 0; st.passNo = `a car coming (${a.toFixed(0)} m ahead, v ${(+o.v || 0).toFixed(1)}, ${o.h != null ? `heading ${(Math.sin(o.h) * fx + Math.cos(o.h) * fy).toFixed(2)} of its own` : 'no heading'})`; break; }
+        if (Math.abs(w - lane - pass) < reach(o, c.hx, c.hy)[1] + C.hw + 0.4) { pass = 0; st.passNo = `a car coming (${a.toFixed(0)} m ahead, v ${(+o.v || 0).toFixed(1)}, ${o.h != null ? `heading ${(Math.sin(o.h) * fx + Math.cos(o.h) * fy).toFixed(2)} of its own` : 'no heading'})`; break; }
       }
       // (a driver pulls out only once the way round has looked clear for a second, not on a frame's glimpse
       // of it: one queueing that reads for a moment as stopped for good is never swung out round)
@@ -1656,7 +1678,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       // not taken for the place to pull in at, which would end the ride behind it for good)
       if (!pass) for (const [g, stay] of passing) if (g < gap) { gap = g; still = stay && !end; }
       rounding.clear();
-      if (pass) for (const o of passed) rounding.add(o);
+      if (pass) for (const o of passed) rounding.add(o.of || o);
       st.pass = pass; st.passed = passed; // (what it goes round, for the game check)
       if (pass) st.rounded = { cars: passed.slice(), held: st.held }; // (and what it last went round, kept: the game check samples it between steps)
       return gap;
@@ -1942,14 +1964,18 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       // and the ride check stood 40 minutes, #235. It waits out there what it would wait out anywhere, and pulls in after)
       const inBox = !!st.mv && outAt < Infinity && st.s <= outAt;
       st.stall = st.v < 0.2 && room < 0.1 && carGap < line && !waiting ? st.stall + dt : 0; // (not in a queue for the lights)
-      if (end && !inBox && st.stall > (atSignal(st.block) ? 25 : 8) && left < 45 && !(st.block && st.block.walker)) { endAt(st.s); left = 0; }
+      // (fare false: nobody waits at its end, your car on the autopilot. Stood there short of it, it would hand you the car
+      // in a queue that goes on, 30 m short of 109 in the drives of issue 286: a queue that is not there for good it waits
+      // out as it does one at a signal, up to 25 s, and one stood there for good it stops behind at once, as any driver)
+      const patient = atSignal(st.block) || (!fare && !still);
+      if (end && !inBox && st.stall > (patient ? 25 : 8) && left < 45 && !(st.block && st.block.walker)) { endAt(st.s); left = 0; }
       // (held 4 s by people on its way within 30 m of the end, the pavement's edge where it pulls in: it stops there)
       else if (end && !inBox && !dry && forPerson && st.v < 0.2 && st.stall > 4 && left < 30) { endAt(st.s); left = 0; }
       // and queued 8 s behind cars within 45 m of the end (a jam between it and you), it stops where
       // it is, as a driver picking you up does, and you walk the last few metres
       // (a queue held at a signal is waited out, not taken for a jam, unless it stands 25 s: Kyoto's taxi stopped 39 m
       // from you behind a car waiting for its green, #243)
-      else if (end && !inBox && !dry && st.held > (atSignal(st.block) ? 25 : left < 30 ? 4 : 8) && left < 45 && carGap < line && carGap < 12 && !(st.block && st.block.walker)) { endAt(st.s); left = 0; } // (not for a crowd crossing in front: that is waited out)
+      else if (end && !inBox && !dry && st.held > (patient ? 25 : left < 30 ? 4 : 8) && left < 45 && carGap < line && carGap < 12 && !(st.block && st.block.walker)) { endAt(st.s); left = 0; } // (not for a crowd crossing in front: that is waited out)
       // (and within 30 m of the end, after 4 s: a driver that close to the fare stops where it is, rather than wait to go
       // round a car standing in the lane, Fushimi-inari's phoned ride 8 s late so, #264)
       // out round something stopped in the lane, and back in after it, at a crawl
@@ -2049,5 +2075,5 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     return { st, update, finish, jump, leave, poseAt, path: P, box: () => boxOf(st, C.half, C.hw, C.top), remaining: () => st.end - st.s, timeLeft, total: () => timed().total };
   }
 
-  return { car, headlamp, beam: BEAM, drive, router, path, chauffeur, queueing, pushOut, sweep, boxOf, kerbOf, ledgesUnder, decksIn, bodyStands, CAR_STEP, ROADW, LANE, PERF, weather: WX, setWeather, sprayStep, sprayState: () => SPRAY };
+  return { car, headlamp, beam: BEAM, drive, router, path, chauffeur, queueing, forGood, pushOut, sweep, boxOf, kerbOf, ledgesUnder, decksIn, bodyStands, CAR_STEP, ROADW, LANE, PERF, weather: WX, setWeather, sprayStep, sprayState: () => SPRAY };
 })();

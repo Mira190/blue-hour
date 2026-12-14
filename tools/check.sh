@@ -917,6 +917,10 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (the west exit's bus pool: buses lay over in its berths, inside its paint, one a berth, and come out by its mouth; the
   # pool not empty when a player comes to it from the Scramble. pipeline/bus_ways.py berths, tools/berth_play.js)
   if ! GAME_TIME=17:20 timeout 1200 $X node tools/berth_play.js "$MAP" 6 >"$OUT/roads-berth.log" 2>&1; then ok=0; echo "FAIL roads  the bus pool's berths: $(grep '^FAIL\|pageerror' "$OUT/roads-berth.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-berth.log)"; fi
+  # (your car on the autopilot to 109, issue 286: a car stood across its way, its nose in the lane, gone by or waited on,
+  # never driven into nor stood against with the way read as clear; and behind a queue that is not parked it waits, and
+  # pulls in at 109, not behind the queue: tools/pilot_knot.js, docs/ROADS.md)
+  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/pilot_knot.js >"$OUT/roads-knot.log" 2>&1; then ok=0; echo "FAIL roads  the autopilot to 109 by a stood car: $(grep '^FAIL\|pageerror' "$OUT/roads-knot.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-knot.log)"; fi
   # (the drives with the traffic running, as the clip and the game check are: a second run when one fails, and a failure
   # only where the same start fails both times; else FLAKY, which main lists under check-flaky. Issue 175: the autopilot
   # and a bus in Dogenzaka-shita's junction under the expressway can still stand each waiting on the other)

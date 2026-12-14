@@ -1447,6 +1447,42 @@ line held red, the first lane filled to its back, a car coming in the second lan
 must be let in, waiting no more than 3 s for room. Counted blind (`roads.box_lanes_blind`), it waited 5 to 25 s on all
 four, or was never let in.
 
+## A car across the way, and a queue that is not parked (issue 286, December 2026)
+
+Two faults of the autopilot's drive to 109, each from a rule that judged a car by less than the car.
+
+- **A car stood across the way was read by its width.** The driver's look ahead (`web/game/cars.js` `gapAhead`) asked
+  whether a car was in its line by the car's centre and half its width, and the line out round a stood car kept a
+  hand's width clear of that width. A car standing across the way (on its way out of a junction's box, at an angle at
+  the kerb) reaches across by half its length. At junction 938's way out the autopilot swung out round two stood cars on
+  a line that ran into the nose of a third, saw nothing ahead ("12 m/s ahead"), and the body's guard (`solid`: never a
+  step further into a car) held it there 40 to 114 s, the car it was against itself held in a queue: in 5 of 40 plays,
+  one handed back as blocked. Now a car's reach along the way and across it is its box turned as it stands (`reach`), in
+  the lane check, the queue's back, the line out round it and the check for a car coming. And a car being gone round
+  stays one until the driver's back is past its reach, not only its centre: dropped as the centres passed, the line came
+  back in while the car stood alongside, with the same stand.
+- **A car stood 10 s was taken for parked.** A ride's guard (`web/game/rides.js` `inTheWay`) marked a car of the traffic
+  that had stood over 10 s as there for good (`stay`), and a driver near the end of its way pulls in behind such a car.
+  Near 109 that was a car behind a queue's head waiting for room or for someone in its way, and the drive ended 30 to 38
+  m short in 5 of 48 plays. Now a car is there for good only when it is parked, or the queue it stands in has a parked
+  car at its head (`OECars.forGood`).
+- **And a driver held 4 s near its end stopped there.** Within 30 m of the end, a driver held 4 s in a queue stops where
+  it is (#264): one picking you up does, and you walk the last metres. With the car no longer taken for parked, the
+  drive ended 30 m short by this rule instead. Your car on the autopilot has nobody waiting at its end (`chauffeur`
+  `fare: false`, `web/game/pilot.js`): a queue near its end that is not there for good it waits out up to 25 s, as one at
+  a signal, and behind a car there for good it stops at once. The rides keep #264.
+
+`tools/pilot_knot.js` (the `roads` check) stages both: a car stood across the way 16 m ahead, its centre 2.9 m off the
+line and its nose 0.5 m into the lane, on each side, which the autopilot goes by or waits on, never into it nor standing
+against it with its way read as clear (read by its width, `roads.reach_width`, or dropped by its centre,
+`roads.round_centre`, it stood against it on both sides); and two cars queued 15 and 22 m short of where it drives to, on
+the drive to 109's stretch furthest from any junction's line (a queue at 109's fork is a queue for its light, waited in
+already), the front one held by a car in its way and the one behind stood in the queue, both held in the traffic's own
+step (out of your sight a car stood a few seconds turns round), the parked cars round the place taken away; the
+autopilot waits, and pulls in within 12 m of the place (stood time read as parked, `roads.queue_for_good`, or the
+4 s stop of a driver picking someone up, `roads.pilot_fare`: 30 to 34 m short). `CRAWL=1 tools/drive_six.sh` now also prints, at a stand's 40th and 80th
+second, the last answers of the body's guard (`cars.footprint`): the pose asked, the depth, and the car.
+
 ## Not done, and why
 
 - **The mounds beside the streets at the embankment** are the survey's ground, left as it is by `street_ground.py`
