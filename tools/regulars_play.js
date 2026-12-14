@@ -3,9 +3,11 @@
 //   - every place a routine stands at is ground a body can stand on, off the carriageway, and every leg between two
 //     places can be walked in a straight line every half metre, off the carriageway (a routine walks straight: it does
 //     not know a crossing's lights);
-//   - just after each row's minute and just before the next, under a clear sky and in the rain, you are stood 75 m
-//     off and then ten, your back to the place and then facing it, the world stepped: the person is lent a walker of
-//     the crowd and stands (or walks) where the clock puts them, and no more than `cap` are lent at once; a row that is off, or not for that sky, has nobody there;
+//   - just after each row's minute and just before the next, under a clear sky and in the rain, you walk in as a player
+//     does, from just beyond reach to ten metres off, facing the place, the camera behind you: nobody is lent where the
+//     camera sees them (a regular whose place is in sight is lent out of sight on the pavement round it and walks in),
+//     and within a minute of the world the person stands (or walks) where the clock puts them, and no more than `cap`
+//     are lent at once; a row that is off, or not for that sky, has nobody there;
 //   - beyond reach they are given back (nobody lent with you 400 m away);
 //   - with an out_dir, a still of each from ten metres at each of their hours: an evening of each, side by side
 //     (tools/contact_sheet.py).
@@ -93,34 +95,51 @@ const size = process.argv.find(a => /^\d+x\d+$/.test(a)) || '1440x900';
           for (let k = 0; k < 10; k++) g.advance(0.2); // (the rain eased on)
           const pl = reg.plan(id, g.clock.min, sky === 'rain');
           if (!pl) return { none, gone: true, wet: g.weather ? g.weather.state.rain : 0 };
-          // a place to stand 75 m off, then 10 m off: the first of eight ways round with ground under it
+          // a place to stand 115 m off (just beyond reach), then 10 m off: the first of sixteen ways round with ground under it
           const spot = d => { for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8 + 0.4, x = pl.x + Math.sin(a) * d, y = pl.y + Math.cos(a) * d, q = g.nav.walk(x, y, g.nav.terrain(x, y) + 0.6, true); if (q.ok && Math.abs(q.z - g.nav.terrain(pl.x, pl.y)) < 3) return [x, y]; } return [pl.x + d, pl.y]; };
-          const far = spot(75), near = spot(10);
-          put(far[0], far[1]);
-          for (let k = 0; k < 40; k++) { g.advance(0.2); put(far[0], far[1]); }
-          const live = reg.live(), who = live.find(q => q.id === id), now = reg.plan(id, g.clock.min, sky === 'rain');
-          // (ten metres off with your back to them first: of all the routines in reach the nearest are lent, where the
-          // camera is not looking; then you turn round)
-          put(near[0], near[1]);
-          const hTo = Math.atan2(pl.x - near[0], pl.y - near[1]);
-          me.h = hTo + Math.PI;
-          Object.assign(g.cam, { mode: 'chase', yaw: me.h, pitch: 0.1, dist: 3.2, distTo: 0, yawTo: null, lastInput: -10 });
-          for (let k = 0; k < 30; k++) { g.advance(0.2); put(near[0], near[1]); }
-          const now1 = reg.plan(id, g.clock.min, sky === 'rain') || pl;
-          me.h = Math.atan2(now1.x - near[0], now1.y - near[1]);
-          Object.assign(g.cam, { yaw: me.h, yawTo: null, lastInput: -10 });
-          for (let k = 0; k < 6; k++) { g.advance(0.2); put(near[0], near[1]); }
-          const who2 = reg.live().find(q => q.id === id), now2 = reg.plan(id, g.clock.min, sky === 'rain');
-          return { why: reg.whyNot ? reg.whyNot(id) : null, none, n: live.length, lent: !!who, off: who && now ? Math.hypot(who.x - now.x, who.y - now.y) : null, off2: who2 && now2 ? Math.hypot(who2.x - now2.x, who2.y - now2.y) : null, walking: !!(now && now.to), wet: g.weather ? g.weather.state.rain : 0 };
+          const far = spot(reg.IN + 5), near = spot(10);
+          // (you walk in as a player does, at a walker's pace, facing where they will be, the camera behind you: whoever is
+          // lent on the way is first seen where they were put, and that must be out of the camera's sight)
+          const aim = () => { const q = reg.plan(id, g.clock.min, sky === 'rain') || pl; me.h = Math.atan2(q.x - me.x, q.y - me.y); Object.assign(g.cam, { mode: 'chase', yaw: me.h, pitch: 0.1, dist: 3.2, distTo: 0, yawTo: null, lastInput: -10 }); };
+          put(far[0], far[1]); aim(); g.advance(0.5);
+          const len = Math.hypot(near[0] - far[0], near[1] - far[1]), step = 0.5, pace = 1.4;
+          let popped = null, lentAt = null, seenLent = 0;
+          const seen0 = new Set(reg.live().map(q => q.id));
+          for (let s = 0; s <= len; s += pace * step) {
+            const f = s / len; put(far[0] + (near[0] - far[0]) * f, far[1] + (near[1] - far[1]) * f); aim();
+            g.advance(step);
+            for (const q of reg.live()) {
+              if (seen0.has(q.id)) continue;
+              seen0.add(q.id);
+              // (where they were put: the entry they were lent at, or where they stand now if lent at their place)
+              const at = q.from || q, z = at.z != null ? at.z : g.nav.terrain(at.x, at.y);
+              // (one of the crowd taken where it walked was put nowhere)
+              if (!(q.from && q.from.walker) && g.crowd.seen(at.x, at.y, z)) { seenLent++; if (q.id === id) popped = { x: at.x, y: at.y, d: Math.hypot(at.x - me.x, at.y - me.y) }; }
+              if (q.id === id) lentAt = { d: Math.hypot(q.x - me.x, q.y - me.y), from: q.from ? (q.from.walker ? 'taken from the crowd' : 'walked in') : null };
+            }
+          }
+          const live = reg.live(), who = live.find(q => q.id === id);
+          // (then you stand ten metres off, facing them, up to a minute of the world while they walk in)
+          put(near[0], near[1]); aim();
+          let waited = 0, who2 = null, now2 = null;
+          for (; waited < 60; waited += 0.5) {
+            g.advance(0.5); put(near[0], near[1]); aim();
+            who2 = reg.live().find(q => q.id === id); now2 = reg.plan(id, g.clock.min, sky === 'rain');
+            if (who2 && now2 && Math.hypot(who2.x - now2.x, who2.y - now2.y) < (now2.to ? 12 : 1.5)) break;
+          }
+          const now = now2;
+          return { why: reg.whyNot ? reg.whyNot(id) : null, none, n: live.length, lent: !!who, popped, lentAt, seenLent, waited, off2: who2 && now2 ? Math.hypot(who2.x - now2.x, who2.y - now2.y) : null, walking: !!(now && now.to), wet: g.weather ? g.weather.state.rain : 0 };
         }, [r.id, t, sky]);
         const at = `${r.id} at ${hm(t)} (${sky})`;
         if (res.none) fail(`${at}: ${res.none} still lent with you two kilometres away`);
         if (res.gone) { ok(`${at}: indoors, nobody there`); continue; }
         most = Math.max(most, res.n);
         if (res.n > R.cap) fail(`${at}: ${res.n} lent at once (the cap is ${R.cap})`);
+        if (res.popped) fail(`${at}: lent where the camera sees them, ${res.popped.d.toFixed(0)} m off at (${res.popped.x.toFixed(1)}, ${res.popped.y.toFixed(1)})`);
+        if (res.seenLent > (res.popped ? 1 : 0)) fail(`${at}: ${res.seenLent - (res.popped ? 1 : 0)} other routine(s) lent where the camera sees them on the way in`);
         if (res.off2 == null) fail(`${at}: nobody is lent to the routine with you ten metres from where the clock puts them${res.why ? ` (${res.why})` : ''}${res.lent ? ', though one was lent with your back to them' : ''}`);
         else if (res.off2 > (res.walking ? 12 : 1.5)) fail(`${at}: ${res.off2.toFixed(1)} m from where the clock puts them`);
-        else ok(`${at}: ${res.walking ? 'on the way' : 'standing'}, ${res.off2.toFixed(1)} m from where the clock puts them (${res.n} lent)`);
+        else ok(`${at}: ${res.walking ? 'on the way' : 'standing'}, ${res.off2.toFixed(1)} m from where the clock puts them after ${res.waited.toFixed(0)} s (${res.n} lent; lent ${res.lentAt ? `${res.lentAt.d.toFixed(0)} m off${res.lentAt.from ? `, ${res.lentAt.from}` : ''}` : 'before'}, out of sight)`);
         if (out && res.off2 != null) {
           // (the still through the game's photo mode, from where you stand, a little to the side, at eye height, on
           // the person: the one you play out of the picture, as tools/game_shot.js takes its eye views)
