@@ -2097,6 +2097,22 @@
   "expect": "FAIL after the last entry"
  },
  {
+  "name": "story.sky_lift_late",
+  "check": "story",
+  "why": "SHIBUYA SKY's lift refusing the story's own way up after the deck's last entry: a slow player, or one who waits on a bench, comes to it after 21:20 and the story has a dead end (issue 327)",
+  "edits": [
+   {
+    "file": "web/game/interact.js",
+    "old": "const shut_ = ls_ && ls_.i === 0 && !(g.story && g.story.at) && Object.values",
+    "new": "const shut_ = ls_ && ls_.i === 0 && Object.values"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "mkdir -p /tmp/mut-skylift && FROM=3 UPTO=3 DRAW=30 xvfb-run -a node tools/story_play.js /tmp/mut-skylift 960x600",
+  "expect": "the story's lift is refused"
+ },
+ {
   "name": "mem.sky.hours",
   "check": "mem",
   "why": "a place's people kept whatever its hours: SHIBUYA SKY's visitors on the deck at midnight, after it closed (issue 327)",
