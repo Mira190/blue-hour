@@ -5,12 +5,20 @@
 // same train at the same moment. EVAL for tools/scramble_shot.js (g: the game); its value, the time held.
 const T = g.trains;
 let f = null;
-// (from 30 s on: a stop under way as the page starts, a phone's clock at 24 s, had no car placed at it)
+// (from a fixed time of the trains' clock, which starts at nought when the page makes them, not from the clock as it is:
+// searched from 'now', the train held was whichever stop came after the page had loaded, so a run held another departure
+// of the line from the last, its cars and its passengers' seats other, and saloon_window's ratio moved by a tenth between
+// runs of the same code, 1.47 on a runner and 1.61 here (train-4, December 2026). Ten minutes in: past a phone's load,
+// and a stop under way as the page starts, a phone's clock at 24 s, had no car placed at it)
+const T0 = 1800;
 let f0 = window.__salHeld;
-if (f0 != null) f = f0; else for (let t = T.t + 30; t < T.t + 3600 && f == null; t += 0.5) {
+if (f0 != null) f = f0; else for (let t = T0; t < T0 + 3600 && f == null; t += 0.5) {
   for (const o of T.at(t)) {
-    if (o.s.track !== 'yamanote-n' || Math.abs(o.v) > 0.01 || o.tau < 5 || o.t3 == null) continue;
-    if (!(o.tau > o.t2 + 4 && o.tau < (o.t2 + o.t3) / 2)) continue;
+    // (its stop at Shibuya by name: t2 and t3 are a run's halt at the trains' first station, which on a phone's district
+    // is Harajuku, so a phone held a train there, out of the view, and measured whichever train went by at Shibuya)
+    const L = o.legs && o.legs.find(l => l.h && l.h.st && /^Shibuya/.test(l.h.st.name || ''));
+    if (o.s.track !== 'yamanote-n' || Math.abs(o.v) > 0.01 || o.tau < 5 || !L || L.t3 == null) continue;
+    if (!(o.tau > L.t2 + 4 && o.tau < (L.t2 + L.t3) / 2)) continue;
     f = t; break;
   }
 }

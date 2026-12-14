@@ -37,6 +37,9 @@ This repository is Blue Hour by itself, split from the Open Earth 3D repository 
   runners"), 15 to 25 minutes for a change to the page. Don't play them on the session's machine as well
   (`CHECK_REMOTE=0`) unless the runners cannot be reached; to look into one failed check, run it by name here
   (`tools/check.sh walk3`).
+- A plain `git push` of a branch plays nothing on the runners: a branch's checks run only when `tools/check.sh` asks
+  for them (it pushes `check-asks/<commit>` first; docs/CHECKS.md, "A check asked for"). Push to keep a branch as often
+  as you like; to have it checked, run `tools/check.sh`, and a train too.
 - Never rewrite `main`. Publishing (a remote, GitHub Pages, any host) waits for the owner's word.
 - Main is published only where its checks pass: `.github/workflows/pages.yml` runs after
   `.github/workflows/checks.yml` passes on main and publishes that commit (GitHub Pages, and Vercel through the
@@ -314,7 +317,7 @@ thirty is drawn). So:
   which outlives the turn, and check that it answers before each run. `tools/check.sh` starts its own.
 - Wait on a job with `tools/job.sh wait <name>` (`tools/check.sh --wait` for the checks), not with a loop of your own
   or `pgrep -f`, which matches its own command line.
-- `git push -u origin <branch>`, so that the branch has an upstream.
+- `git push -u origin <branch>`, so that the branch has an upstream. It plays no checks: `tools/check.sh` asks for those.
 - `web/index.html` loads three.js as a module and sets `window.THREE` when it is ready (the
   `three-ready` event). A classic script must not use `THREE` at load time; use it inside
   functions that run later.

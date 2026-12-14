@@ -48,6 +48,7 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
     const [x, y] = L.h.at, f = g.nav.floorAt(x, y, (L.h.z ?? g.nav.terrain(x, y)) + 1);
     pl.x = x; pl.y = y; pl.z = f ? f.z : g.nav.terrain(x, y); pl.mode = 'foot';
     const t0 = Date.now();
+    // (wall-clock: a level's model coming in: a load)
     while (Date.now() - t0 < 300000 && !(L.root && L.root.visible)) { g.frame(1 / 30); await new Promise(r => setTimeout(r, 200)); }
     const tLevel = Date.now() - t0;
     for (let t = 0; !g.myCar() && t < 120; t++) { await new Promise(r => setTimeout(r, 500)); g.frame(1 / 30); }

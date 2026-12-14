@@ -45,7 +45,7 @@ const LEADS = [
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: w < 500, isMobile: w < 500 });
   watchPage(p);
   const errors = [];
-  p.on('pageerror', e => { errors.push(String(e)); console.log('pageerror:', String(e).slice(0, 300)); });
+  p.on('pageerror', e => { errors.push(String(e)); console.log('pageerror:', String(e).slice(0, 300), (e.stack || '').split('\n').slice(1, 12).join(' | ').slice(0, 1600)); }); // (and where: a phone's lead threw from the page with no place named)
   fs.mkdirSync(out, { recursive: true });
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   const lost = await require('./gl_lost').watch(p); // (a lost WebGL context said in the failure after it)
@@ -88,7 +88,9 @@ const LEADS = [
   // GAPS=m: every half-metre sample of his feet more than m off what is drawn, printed with the floor he stood on
   // (NEAR=x,y,r: and every sample within r m of (x, y), whatever its gap)
   if (process.env.GAPS) { await p.addInitScript(([m, near]) => { window.__gaps = m; window.__near = near; }, [+process.env.GAPS, process.env.NEAR ? process.env.NEAR.split(',').map(Number) : null]); p.on('console', m => { if (/^gap /.test(m.text())) console.log(m.text()); }); }
-  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0${process.env.QUERY || ""}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  // (on a phone's page the geometry the GPU has is let go of on the CPU's side, and the feet's rays at the drawn ground met
+  // a mesh with no arrays: keepgeo keeps them, the picture as a phone draws it)
+  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0${w < 500 ? '&keepgeo=1' : ''}${process.env.QUERY || ""}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
   await p.evaluate(() => document.getElementById('gt-play').click());
   const t0 = Date.now();

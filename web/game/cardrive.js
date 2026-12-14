@@ -34,7 +34,12 @@ window.OEGameCarDrive = function (g) {
   const carCfg = Object.assign({ model: 'Car_Super', colour: '#0b0d11', accent: '#d9a441', seat: '#6e4228' }, (g.G.vehicles || {}).car);
   if (g.vlib && g.vlib.info.cars && !g.vlib.info.cars.models[carCfg.model]) carCfg.model = 'Car_Hatch';
   // the ways you can actually go, on foot, by road and in the air (route.js), worked out in slices behind the title
-  const ways = OERoute.create({ nav: g.nav, footNet: g.footNet, roadNet: g.roadNet, DSM: g.DSM, helipads: g.G.helipads, lifts: g.G.lifts || [], ground: g.lineGround, gentle: () => !g.playing }); // (built gently behind the title, at full pace once the player is in: route.js slice)
+  // (gentle, a quarter of the main thread by its slices, while nothing reads the routes and something else wants the thread: behind
+  // the title, through the way in (the crane down, the arrival, a shot, a talk up) when the player cannot walk yet, and while a
+  // picture asked for now waits to be sent (world.js uploadUrgent: your car's, made at the walk's start). At full pace in 10 ms
+  // slices one after another, the build held those pictures' slots, and your car's were sent 20 s after they were asked for
+  // on a slow runner, walk4 on train-3, December 2026)
+  const ways = OERoute.create({ nav: g.nav, footNet: g.footNet, roadNet: g.roadNet, DSM: g.DSM, helipads: g.G.helipads, lifts: g.G.lifts || [], ground: g.lineGround, gentle: () => !g.playing || !!g.arriving || !!(g.cine && g.cine.active) || !!(g.dlg && g.dlg.open) || !!(OEWorld.uploadUrgent && OEWorld.uploadUrgent()) }); // (built gently behind the title, at full pace once the player is in: route.js slice)
   g.roadNet.avoid = ways.drive;
   // (a street whose lane has room for no vehicle anywhere along it, by the width pass above, is one a car can't
   // get along, as one the data runs through a building is: kept off by the traffic and the routes alike, #202)
@@ -217,7 +222,7 @@ window.OEGameCarDrive = function (g) {
   // your car's model comes after the game can be played (issue 335): parked where it was to be as soon as it has
   // come, fetched then (afterPlayable) or at once when asked for later
   const sprayCars = [];
-  const parkLater = () => g.vlib.loadCars().then(() => {
+  const parkLater = () => g.vlib.loadCars().then(() => OEWorld.turn()).then(() => { // (in a frame's turn of its own, not beside the cars' upgrade: world.js turn)
     const p = g.parkWait; g.parkWait = null;
     if (!(p && g.vlib.carsFull) || g.myCar) return;
     parkMyCar(p);
@@ -273,7 +278,7 @@ window.OEGameCarDrive = function (g) {
       if (but === g.myCar && g.handGhost && g.handGhost.has(c)) { if (boxesMeet(b, g.myCar)) continue; g.handGhost.delete(c); } // (handed back into it: passed through until apart)
       out.push(b);
     }
-    for (const o of [g.myCar, g.ride, ...g.leftCars, ...(g.pursuit ? g.pursuit.cars() : [])]) if (o && o !== but && Math.hypot(stOf(o).x - x, stOf(o).y - y) < r + 5) { const b = (o.D || o.drv).box(); if (o.chase) b.onHit = () => g.pursuit.touch(o); out.push(b); } // (and a pursued taxi or bicycle: solid to your car, a bump into it, and only into it, the chase's end: pursuit.js touch, jolt)
+    for (const o of [g.myCar, g.ride, ...g.leftCars, ...(g.pursuit ? g.pursuit.cars() : [])]) if (o && o !== but && Math.hypot(stOf(o).x - x, stOf(o).y - y) < r + 5) { const b = (o.D || o.drv).box(); if (o.chase) b.onHit = by => g.pursuit.touch(o, by); out.push(b); } // (and a pursued taxi or bicycle: solid to your car, a bump into it, and only into it, the chase's end: pursuit.js touch, jolt)
     // (and the helicopter's hull, cabin and tail boom, wherever it stands or hovers within reach, unless you are in it: a
     // walker, a guide dog and a car are kept out of it as out of a car; nothing kept anyone out of it before)
     if ((g.heli.group.visible || g.heliOnRoad()) && g.player.mode !== 'heli' && Math.hypot(g.heli.st.x - x, g.heli.st.y - y) < r + 8) for (const b of g.heli.boxes()) out.push(b);

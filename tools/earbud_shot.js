@@ -8,6 +8,7 @@
 //   xvfb-run -a node tools/earbud_shot.js [out_dir] [WxH]        (1440x900 a desktop, 390x844 a phone; HOUR=night|blue)
 'use strict';
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const fs = require('fs');
 const path = require('path');
 const [,, OUT = '/tmp/earbuds', size = '1440x900'] = process.argv;
@@ -39,9 +40,9 @@ const [W, H] = size.split('x').map(Number), phone = W < 600, HOUR = process.env.
     if ((await buds()) !== 0) fail(`Kagami ${who}: buds hung before the earphones were put in`);
     // put in: Z, as a player does, and the gesture's moments from the walk's own camera
     // (after the walk's own camera moves have ended, and with the stations' list in: a camera move or a film takes them out)
-    await p.waitForFunction(() => { const g = window.__game; g.frame(0.05); return !g.cine.active && !(g.overture && g.overture() && g.overture().active); }, null, { timeout: 120000, polling: 300 }).catch(() => fail('the walk\'s camera never settled'));
+    await worldFor(p, () => { const g = window.__game; g.frame(0.05); return !g.cine.active && !(g.overture && g.overture() && g.overture().active); }, null, { timeout: 120000, polling: 300 }).catch(() => fail('the walk\'s camera never settled'));
     await p.evaluate(() => window.__game.radio().foot(1));
-    await p.waitForFunction(() => { const g = window.__game; g.frame(0); return g.radio().ears; }, null, { timeout: 30000, polling: 100 }).catch(() => fail(`Kagami ${who}: the dial on foot did not put the earphones in`));
+    await worldFor(p, () => { const g = window.__game; g.frame(0); return g.radio().ears; }, null, { timeout: 30000, polling: 100 }).catch(() => fail(`Kagami ${who}: the dial on foot did not put the earphones in`));
     let near = 9;
     await p.evaluate(() => window.__game.hold(true)); // (the page's own frames hold still: only these step the gesture)
     let tAt = 0;

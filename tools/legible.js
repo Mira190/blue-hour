@@ -94,6 +94,23 @@ const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
           s.classList.remove('words-1', 'words-2'); if (n) s.classList.add(`words-${n}`);
           let st = document.getElementById('legible-off'); if (st) st.remove();
         }, [G, words]);
+        // (a fade in or out is not how the words rest: a still taken in the chip's 2.6 s laid it in at 0.85 of itself, 4.2:1
+        // on the paving where at rest it is over 4.5, and failed by the still's timing alone, train-3 at 023cd1a1. Each of
+        // the words' own fades (and their boxes') is set where it is fullest, as the words are read)
+        await p.evaluate(sels => {
+          for (const e of document.querySelectorAll(sels.join(','))) for (let x = e; x && x.id !== 'game-stage'; x = x.parentElement) for (const a of x.getAnimations()) {
+            try {
+              const k = a.effect.getKeyframes().filter(f => f.opacity != null), top = k.reduce((m, f) => Math.max(m, +f.opacity), -1);
+              if (!k.length || !(top > 0)) continue;
+              const f = k.find(q => +q.opacity === top), T = a.effect.getComputedTiming(), dur = +T.duration || 0;
+              // (a fade that has run its course rests where it ended: the chip's 2.6 s come and gone, at nought. Set back to
+              // its fullest, a chip gone before the print came up was measured over the print's pale card, 2.9:1, at frame
+              // 4's print on train-4 at 44d5b174: a picture no player sees)
+              if (T.endTime !== Infinity && a.currentTime != null && a.currentTime >= T.endTime - 1) continue;
+              a.currentTime = (+a.effect.getTiming().delay || 0) + (f.computedOffset ?? f.offset ?? 0) * dur; a.pause();
+            } catch (err) { /* not seekable */ }
+          }
+        }, TEXT);
         const L = await p.evaluate(lines, TEXT);
         const tag = `${touch ? 'touch' : 'desk'}-${name}${words ? `-w${words}` : ''}-${G.name}`;
         if (!L.length) continue;

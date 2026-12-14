@@ -118,6 +118,7 @@ if (require.main === module) (async () => {
     if (+process.env.PAN) {
       const T0 = Date.now(), n0 = await p.evaluate(() => { const L = window.__game.peopleLib; return [L.letGoN || 0, L.backN || 0]; });
       let samples = 0, waits = 0, worst = 0, midWaits = 0;
+      // (wall-clock: a pan filmed for PAN seconds of the wall, by design)
       while (Date.now() - T0 < +process.env.PAN * 1000) {
         await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 10; i++) { g.player.speed = 0; g.cam.yaw += (2 * Math.PI / 40) / 30; g.cam.yawTo = null; g.cam.lastInput = g.t ? g.t() : 0; g.frame(1 / 30); } });
         await p.waitForTimeout(100);

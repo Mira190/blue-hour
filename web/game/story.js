@@ -1549,8 +1549,10 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       };
       if (back.length) { st.cutCall = false; soon(0.9, () => ctx.say(officeOf(P0), back, () => { if (dropDue) soon(0.5, dropNow); }, { free: true })); }
       // (by the story's own clock, not the wall's: on a slow machine the line read at its pace outlasted fifteen seconds of
-      // the wall, and the name fell over it; back on the line, it falls when the line has passed, or by twenty seconds)
-      if (dropDue) { st.dropFn = dropNow; st.dropBy = st.t + (back.length ? 20 : 1.4); st.wait = 60; }
+      // the wall, and the name fell over it; back on the line, it falls when the line has passed, or by the time the call takes
+      // and a quarter more. A fixed twenty seconds was shorter than the call when the Stop cut it early, and the name fell over
+      // its fourth line, "And your sister rang again", issue 325's first play of tools/opening_play.js)
+      if (dropDue) { st.dropFn = dropNow; st.dropBy = st.t + (back.length ? Math.max(20, 0.9 + 1.25 * (ctx.lasts ? ctx.lasts(back) : 16) + 2) : 1.4); st.wait = 60; }
       else {
         st.wait = late ? 7 : st.fi === 0 && rings() ? 1.6 + said.length * 4.2 : 2.2;
         if (said.length) st.wait = Math.max(st.wait, sayAfter(1400 + (back.length ? 3200 : 0))); // (the next goal once what is said after the picture is said, the last of it due and gone, afterSaid: never two frames' words at once)
@@ -1755,9 +1757,10 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         // the subject in its middle, story.css "a toast while the finder is up". A phone's 30 s step-help toast stood in the
         // finder's middle, over the very thing it turned the lens to, December 2026)
         // (below the lines where there is room above the shutter, as on a phone held upright, whose finder stands in the
-        // middle of a tall screen; else in their lower band, as on a desktop, whose lines come down near the bottom row)
+        // middle of a tall screen; else in their lower band, as on a desktop, whose lines come down near the bottom row; the floor
+        // is the top of what stands under the lines, the shutter, the camera and the roll's tally, issue 318)
         if (finder.classList.contains('on')) {
-          const r = finder.getBoundingClientRect(), g = ctx.stage.getBoundingClientRect(), sh = [shutter, camBtn].map(e => e.getBoundingClientRect()).filter(q => q.height > 4 && q.top > r.bottom - 40), floor = Math.min(g.bottom - 24, ...sh.map(q => q.top)), room = floor - r.bottom;
+          const r = finder.getBoundingClientRect(), g = ctx.stage.getBoundingClientRect(), sh = [shutter, camBtn, frames].map(e => e.getBoundingClientRect()).filter(q => q.height > 4 && q.top > r.bottom - 40), floor = Math.min(g.bottom - 24, ...sh.map(q => q.top)), room = floor - r.bottom;
           const top = room >= 90 ? `${Math.round(r.bottom - g.top + 10)}px` : 'auto', bottom = room >= 90 ? 'auto' : `${Math.round(g.bottom - r.bottom + 12)}px`, wide = `${Math.round(r.width)}px`, k = top + bottom + wide;
           if (k !== st.finderAt) { st.finderAt = k; ctx.stage.style.setProperty('--finder-toast-top', top); ctx.stage.style.setProperty('--finder-toast-bottom', bottom); ctx.stage.style.setProperty('--finder-w', wide); }
         }
