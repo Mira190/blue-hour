@@ -3348,5 +3348,7 @@
   "loader.count": "Loading the roll · frame {n} of {of}",
   "loader.quote": "“Hachiko corner, from the north-west kerb, 17:14.”",
   "sys.boot.webgl2": "Blue Hour needs WebGL 2, which this browser has turned off or does not support.",
-  "sys.boot.nomap": "The map could not be loaded."
+  "sys.boot.nomap": "The map could not be loaded.",
+  "loader.sound_tap": "Tap for sound",
+  "loader.sound_click": "Click for sound"
 }

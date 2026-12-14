@@ -87,6 +87,15 @@ const english = rootSel => {
     const tap = sel => (touch ? p.tap(sel, { timeout: 20000 }).catch(() => p.evaluate(s => document.querySelector(s).click(), sel)) : p.evaluate(s => document.querySelector(s).click(), sel));
     const vis = q => p.evaluate(q => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return !!e && !e.hidden && r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden'; }, q);
     await p.goto(`http://localhost:${PORT}/?lang=${lang}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    // (the loader's plate, the first thing a player reads: it was English for every player, the episode's name, the
+    // survey order, the roll's count and its quote, issue 337)
+    if (await p.waitForSelector('#g-loader .roll-title span', { state: 'attached', timeout: 120000 }).then(() => true, () => false)) {
+      await p.waitForTimeout(1200);
+      const plate = await p.evaluate(() => [...document.querySelectorAll('#g-loader .roll-title span, #g-loader .roll-bar, #g-load-native')].map(e => e.textContent).join(' | '));
+      const en = (plate.replace(/Shibuya|SHIBUYA|Blue Hour|BLUE HOUR|LIVE HOUSE/g, '').match(/[A-Za-z]{3,}(?:\s+[A-Za-z]{2,})*/g) || []);
+      if (en.length) fail(`the loader's plate says in English: ${en.slice(0, 6).join(', ')} ("${plate.slice(0, 160)}")`);
+      await snap('loader');
+    } else fail('no loader plate');
     await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
     await p.waitForTimeout(2500);
     const got = await p.evaluate(() => [OEI18n.lang, document.documentElement.lang]);

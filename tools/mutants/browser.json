@@ -2386,5 +2386,17 @@
     "new": ":root:lang(ja) body { }"
    }
   ]
+ },
+ {
+  "name": "i18n.loader_english",
+  "check": "i18n",
+  "why": "the loader's plate written in English whatever the player's language: Survey order over the crossing in a Chinese or Japanese page (issue 337)",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "<span>${esc(tr('loader.order', null, 'Survey order'))} · <b>Shibuya 渋谷</b></span>",
+    "new": "<span>Survey order · <b>Shibuya 渋谷</b></span>"
+   }
+  ]
  }
 ]

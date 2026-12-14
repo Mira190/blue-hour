@@ -3319,5 +3319,7 @@
   "loader.count": "フィルム装填中 · {of}コマ中{n}コマ目",
   "loader.quote": "「ハチ公前、北西の縁石から、17:14。」",
   "sys.boot.webgl2": "Blue Hour には WebGL 2 が必要です。このブラウザでは無効になっているか、対応していません。",
-  "sys.boot.nomap": "地図を読み込めませんでした。"
+  "sys.boot.nomap": "地図を読み込めませんでした。",
+  "loader.sound_tap": "タップで音声オン",
+  "loader.sound_click": "クリックで音声オン"
 }

@@ -3319,5 +3319,7 @@
   "loader.count": "正在装入胶卷 · 第{n}格，共{of}格",
   "loader.quote": "“八公口，从西北角的路缘拍，17:14。”",
   "sys.boot.webgl2": "Blue Hour 需要 WebGL 2，这个浏览器关闭了它，或者不支持。",
-  "sys.boot.nomap": "地图无法载入。"
+  "sys.boot.nomap": "地图无法载入。",
+  "loader.sound_tap": "轻点开启声音",
+  "loader.sound_click": "点击开启声音"
 }
