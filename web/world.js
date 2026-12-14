@@ -1535,7 +1535,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
       // the ground as drawn without a copy of its triangles, nav.js drawnGround)
       g.userData.lod = { cols, rows, blocks: Int32Array.from(blocks), used };
     }
-    const SKIRT_M = 10; // (tileGeometry's skirt: deeper than the most a coarse and a fine tile part at an edge, 6.7 m in Shibuya: tools/ground_seam.js)
+    const SKIRT_M = /[?&]skirt=off\b/.test(location.search) ? 0 : 10; // (tileGeometry's skirt: deeper than the most a coarse and a fine tile part at an edge, 6.7 m in Shibuya: tools/ground_seam.js; ?skirt=off: none, to see what it closes)
     function tileGeometry(t, Tg, eps = 0) {
       const F = scene.worldFrame, x0 = Math.max(t.x0, F.x[0]), x1 = Math.min(t.x1, F.x[1]), y0 = Math.max(t.y0, F.y[0]), y1 = Math.min(t.y1, F.y[1]);
       if (x1 <= x0 || y1 <= y0) { // wholly outside: nothing to draw (kept, so groundMeshes stays one to a tile)

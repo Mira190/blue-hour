@@ -2425,8 +2425,8 @@
    },
    {
     "file": "web/world.js",
-    "old": "    const SKIRT_M = 10;",
-    "new": "    const SKIRT_M = 0;"
+    "old": "? 0 : 10; // (tileGeometry's skirt",
+    "new": "? 0 : 0; // (tileGeometry's skirt"
    }
   ],
   "serve": true,
@@ -2441,8 +2441,8 @@
   "edits": [
    {
     "file": "web/world.js",
-    "old": "    const SKIRT_M = 10;",
-    "new": "    const SKIRT_M = 0;"
+    "old": "? 0 : 10; // (tileGeometry's skirt",
+    "new": "? 0 : 0; // (tileGeometry's skirt"
    }
   ],
   "serve": true,

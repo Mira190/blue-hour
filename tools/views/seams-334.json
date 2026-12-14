@@ -1,0 +1,13 @@
+{
+ "_": "Issue 334: the ground's seams where a fine tile (game.js groundLod, within 260 m of the player) meets a coarse one, from the helicopter, each from the fine side, the player standing at the eye 300 m from the seam. The deepest step in Shibuya, 6.73 m, is on the edge x = 1300 at y -2635; the gates' stop 10 looked across the edge x = -700 at y -1100. With ?skirt=off (QUERY) the same views without the skirts.",
+ "times": {
+  "dusk": "sunset+15",
+  "night": "21:00"
+ },
+ "views": [
+  { "name": "deep-west", "eye": [1000, -2635, 150], "look": [1300, -2635, 0], "fov": 50 },
+  { "name": "deep-east", "eye": [1600, -2635, 150], "look": [1300, -2635, 0], "fov": 50 },
+  { "name": "stop10-west", "eye": [-1000, -1100, 150], "look": [-700, -1100, 0], "fov": 50 },
+  { "name": "stop10-east", "eye": [-400, -1100, 150], "look": [-700, -1100, 0], "fov": 50 }
+ ]
+}
