@@ -607,8 +607,8 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "      if (d0 <= d1) ease(k - 1, d0); else ease(k + 1, d1);",
-    "new": "      void d0; void d1;"
+    "old": "        if (cl > 0.05) { out.hx = cx / cl; out.hy = cy / cl; }",
+    "new": "        if (false) { out.hx = cx / cl; out.hy = cy / cl; }"
    }
   ],
   "serve": true,
