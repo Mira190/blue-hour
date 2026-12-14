@@ -2063,6 +2063,22 @@
   ]
  },
  {
+  "name": "audio.radio_no_cut",
+  "check": "audio",
+  "why": "the harness's toEnd() made nothing on a phone's element, and the song after it was read as the cut one (train-5 run 49332407587): a cut that never lands must fail, not pass or call the next song the same",
+  "serve": false,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/radio_check.js /tmp/radio-mutant 390x844",
+  "expect": "FAIL",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "if (EL) { const e = P.t && P.t.el; if (!e ||",
+    "new": "if (EL) { return null; const e = P.t && P.t.el; if (!e ||"
+   }
+  ]
+ },
+ {
   "name": "ride.locals_back",
   "check": "ride",
   "part": "ride4",
