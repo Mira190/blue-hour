@@ -2756,8 +2756,9 @@ Once in each frame of the story, standing on foot within 45 m of the Scramble's 
 - **The green**: the sound back in a quarter of a second under the walk's own calls, and the crowd's wave off the kerbs
   (above). No swell of the score: the calls are the cue the place itself gives, and a swell on a phone would be a
   second media element started late against the green (a media element does not start on a sample).
-- **The ride**: 3.5 s of a long lens, begun 0.55 s before the green so that its middle meets the front row's first
-  steps (begun on the green it was over before the wave reached its view, a crowd standing still), (17 degrees high on a desktop; 30 across on a phone held upright, which keeps the
+- **The ride**: 3.5 s of a long lens, begun on the green, its middle 1.75 s after it as the front row steps off (a
+  mean start-up of 1.5 s). Not begun on a guess of the green: into the walk the signal holds its all red until the box
+  is clear of cars, up to 20 s more, and a ride begun early ran out in the red. The lens is long (17 degrees high on a desktop; 30 across on a phone held upright, which keeps the
   width) from 12 m out on the crossing and a little to one side (nearer on an upright screen, 6.5 m on a phone, so that
   people fill its narrow frame), 1 m up, looking back at you as you step off with the
   kerb's crowd stacked behind you. It is laid over the chase view, which runs on beneath, and eased back into over 1.6 s

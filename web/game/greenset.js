@@ -16,8 +16,6 @@
 window.OEGreenSet = (function () {
   const NEAR_M = 45;   // (m from the Scramble's middle: within its kerbs and the pavement round them)
   const RIDE_S = 3.5;  // (s of the ride)
-  const RIDE_WAIT = 6;   // (s past its own length a ride begun before the green waits for it, at most)
-  const RIDE_LEAD = 0.55; // (s before the green the ride begins: its middle 1.2 s after it, the front row's first steps)
   const HAND_S = 1.6;  // (s over which the chase view is eased back: the lens comes some 16 m, from out on the crossing)
   const FOV = 17;      // (degrees high: a long lens, about 75 mm on a full frame's height)
   const FOV_W = 30;    // (degrees across, at least: a phone held upright keeps the lens's width, not its height)
@@ -43,17 +41,15 @@ window.OEGreenSet = (function () {
       if (ride) {
         ride.t += dt;
         const i = o.input(), moved = Math.hypot(i[0] - ride.in0[0], i[1] - ride.in0[1]) > 0.5;
-        // (its end counted from the green, not from its start: a red held past its time, the crowd and the box still
-        // clearing, ran a ride begun before it out in the red, and the wave came after it, then a second ride)
-        const over = ride.green != null ? ride.t - ride.green > RIDE_S - RIDE_LEAD : ride.t > RIDE_S + RIDE_WAIT;
+        const over = ride.t > RIDE_S;
         if (!f || moved || over) stop(!f ? 'staged no more' : moved ? 'you steered' : 'its time');
       }
       if (st === 'breath') {
         if (!near) { stop('walked away'); return; }
-        // (the ride begins RIDE_LEAD before the green, so that its middle meets the front row's first steps, about 1.2 s after
-        // it: begun on the green, the ride was over before the wave reached the lens's view, a crowd standing still)
-        const toGreen = j.st === 'r' && j.nxt === 3 ? (j.allred || 2) - j.t : j.ph === 3 && j.st === 'g' ? 0 : Infinity;
-        if (!ride && !tried.has(f) && toGreen <= RIDE_LEAD) {
+        // (the ride begins on the green itself: its middle, RIDE_S / 2 after it, meets the front row's first steps (a mean
+        // start-up of 1.5 s, actors.js REACT). Not before it: into the walk the signal holds its all red until the box is
+        // clear of cars, up to 20 s more (junctions.js), and a ride begun on a guess of the green ran out in the red)
+        if (!ride && !tried.has(f) && j.ph === 3 && j.st === 'g') {
           tried.add(f);
           dir = [j.x - P.x, j.y - P.y];
           const d = Math.hypot(dir[0], dir[1]) || 1; dir = [dir[0] / d, dir[1] / d];
@@ -64,7 +60,6 @@ window.OEGreenSet = (function () {
           else { ride = { t: 0, side, in0: o.input() }; say('ride', { side }); }
         }
         if (j.ph === 3 && j.st === 'g') { // (the green)
-          if (ride && ride.green == null) ride.green = ride.t;
           o.breath(false); o.hush(false); st = 'idle'; done.add(fr);
           say('green', { frame: fr && fr.id });
         }
@@ -99,7 +94,7 @@ window.OEGreenSet = (function () {
     // where the lens stands while it rides, for the crowd to keep clear of it and of its view of you (game.js crowdKeep),
     // as a street's crowd parts round a camera stood in the crossing
     function lens() { if (!ride) return null; const q = place(o.player, ride.side); return q.pos; }
-    return { tick, shot, lens, stop, log, scramble: () => o.scramble(), get state() { return ride ? 'ride' : st; }, get rideT() { return ride ? ride.t : -1; }, get rideGreenT() { return ride && ride.green != null ? ride.t - ride.green : -1; }, get done() { return done; } };
+    return { tick, shot, lens, stop, log, scramble: () => o.scramble(), get state() { return ride ? 'ride' : st; }, get rideT() { return ride ? ride.t : -1; },  get done() { return done; } };
   }
   return { create, NEAR_M, RIDE_S };
 })();
