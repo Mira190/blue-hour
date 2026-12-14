@@ -3716,7 +3716,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         api.putOn(c, at.line, at.s, 1, 0, net.L[at.line].v * 0.6);
         c.bl = at.k; c.berthStood = null; c.dwell = 0;
         JN.holdBerth(b, c); c.berth = b; c.arriving = b; c.arrivedT = arriveClock;
-        arriveAt.delete(b); api.arrivals = (api.arrivals || 0) + 1;
+        arriveAt.delete(b); api.arrivals = (api.arrivals || 0) + 1; api.arriveMade = [b, at.d, Math.round(Math.hypot(c.x - cx, c.y - cy))]; // (for a check: the berth, how far up its way in, how far from you)
       }
     }
     function respawn(c, cx, cy, rMin) {
