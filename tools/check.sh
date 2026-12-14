@@ -858,6 +858,10 @@ run_ride1() {   # frame 6's ride, on a small page: no car in a person on any ste
   # the Scramble's crossers on its kerbs' edge; abeam of you it is down to the traffic's walk, actors.js passPerson)
   if GAME_TIME=17:57 timeout 900 $X node tools/ride_pass.js "$MAP" >"$OUT/ride-pass.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/ride-pass.log" | sed 's/^ok   //' | head -1)"
   else echo "FAIL ride   a person beside its way: $(grep '^FAIL\|pageerror' "$OUT/ride-pass.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ride-pass.log)"; fi
+  # (and the crowd's first step on the Scramble's green as it was measured: the front row's start-up, its late on their
+  # phones, the wave back through the rows behind; docs/STORY.md "The Scramble's green as a set piece", headless)
+  if timeout 900 $X node tools/green_wave.js 6 >"$OUT/green-wave.log" 2>&1; then echo "ok   ride   $(grep '^timed' "$OUT/green-wave.log" | cut -c1-230)"
+  else echo "FAIL ride   the green's wave: $(grep '^FAIL\|pageerror' "$OUT/green-wave.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/green-wave.log)"; fi
   # (and the ramen counter's closing rush, ramen.js: tickets off the machine faster than one cook keeps up with, played
   # through at half past ten by the bench's keys on a desktop and its buttons on a phone; the wage into the purse)
   for sz in 1440x900 390x844; do

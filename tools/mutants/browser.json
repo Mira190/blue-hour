@@ -1090,5 +1090,37 @@
     "new": "  --halo-small: none; --halo-off: 0 0 1px rgb(4, 8, 18), "
    }
   ]
+ },
+ {
+  "name": "ride.green_even_react",
+  "check": "ride1",
+  "why": "the crowd's reaction drawn evenly from 0.2 to 2.4 s as before: no long tail of walkers late on their phones",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "const REACT = () => 0.4 + rnd() + (rnd() < 0.125 ? 2 + rnd() * 5 : 0),",
+    "new": "const REACT = () => 0.2 + rnd() * 2.2,"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/green_wave.js 6",
+  "expect": "step off late, not about one in eight"
+ },
+ {
+  "name": "ride.green_wave_half",
+  "check": "ride1",
+  "why": "the start travels back through the crowd at 2 m/s, half a second a metre as before",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "WAVE_S = 1.0, STEP_S = 1.5;",
+    "new": "WAVE_S = 0.5, STEP_S = 1.5;"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/green_wave.js 6",
+  "expect": "the start travels back at"
  }
 ]

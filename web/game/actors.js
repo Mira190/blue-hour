@@ -691,11 +691,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   }
   const umbGap = (p, x, y, o, u, room) => Math.hypot(o.x + (o.umbR > 0 ? o.ucx : 0) - x - (p.umbR > 0 ? p.ucx : 0), o.y + (o.umbR > 0 ? o.ucy : 0) - y - (p.umbR > 0 ? p.ucy : 0)) - u + room;
   const HOT_MIN = 45;  // how near the player a walker may be put where the crowd gathers (m: lost in the crowd there)
-  // A kerb's crowd's first step on the green (docs/STORY.md, "The Scramble's green as a set piece"): its own reaction,
-  // 0.2 to 0.6 s, and one walker in eight on a phone, looking up 1.5 to 4 s late (a mean start-up of 1.55 s with a long
+  // A kerb's crowd's first step on the green (docs/STORY.md, "The Scramble's green as a set piece"): its own start-up,
+  // 0.4 to 1.4 s, and one walker in eight on a phone, looking up 2 to 7 s late (a mean start-up of 1.55 s with a long
   // tail, FHWA/TX-1296-2F; NYC DOT's one in eight distracted); each metre back from the kerb a second later, as a start
-  // travels back through a packed crowd at about 1 m/s (Bain and Bartolo, Science 2019)
-  const REACT = () => 0.2 + rnd() * 0.4 + (rnd() < 0.125 ? 1.5 + rnd() * 2.5 : 0), WAVE_S = 1.0;
+  // travels back through a packed crowd at about 1 m/s (Bain and Bartolo, Science 2019): a walker steps off at the later
+  // of its own start-up and the wave's reaching it, WAVE_S a metre back from the kerb and its own FOLLOW after; one still
+  // standing just ahead (looking at a phone) is stepped round after STEP_S. Held to it by tools/green_wave.js
+  const REACT = () => 0.4 + rnd() + (rnd() < 0.125 ? 2 + rnd() * 5 : 0), FOLLOW = () => 0.3 + rnd() * 0.5, WAVE_S = 1.0, STEP_S = 1.5;
   const SCR_HW = 3.4;  // the half-width of a scramble's crosswalk the crowd spreads across (m: Shibuya's are about 8 m wide)
   // a number from 0 to 1 for walker i's trait k, the same on every visit and drawing nothing from rnd
   const h01 = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
@@ -865,7 +867,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return false;
     }
     let opened = false, stepNo = 0; // (stepNo: the update under way, for the neighbours' hash) // (has the crowd taken its first step: update)
-    const api = { R, P, active: n, want: null, benches: BN, cars: null, sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, bodies: null,
+    const api = { R, P, active: n, want: null, benches: BN, cars: null, sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, bodies: null, stepLog: null, // (stepLog: an array a probe sets, each kerb walker's step-off on a green: tools/green_wave.js)
+     
       // which footways are shut (shutLine), every line's at once: the set-up bakes the list (game.js bakeIn 'shut'), since
       // walking each line against the walls laid the fine cells of every footway in the crowd's reach before the title, and
       // shutFrom hands a baked list in before the crowd is placed
@@ -1487,7 +1490,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return spotAt(g, q.spread, 0.7 + rnd() * 1.6, out, road); // (no room left behind that kerb: in among them)
     }
     function toGate(q, g) { // to wait at gate g
-      q.g = g; count(q, g); q.ph = 'stroll'; q.lst = false; q.react = REACT();
+      q.g = g; count(q, g); q.ph = 'stroll'; q.lst = false; q.react = q.r0 = REACT(), q.heldT = q.gt = q.wt = 0, q.f0 = FOLLOW();
       const T = q.T || (q.T = {}), road = q.pz && q.pz.road;
       if (slotAt(g, q, T, road, false)) return true;
       // (no room left behind that kerb, a narrow corner's pavement between a wall and the road: a kerb of that corner
@@ -1707,7 +1710,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     function mateIn(q, L) { // mate q joins its leader L's crowd at a scramble, as L is there
       release(q);
       q.pz = L.pz; q.state = 'scr'; q.mode = 'ground'; q.kerbNext = null; q.kerbBack = false; q.stop = null; q.stopFace = null; q.pause = 0;
-      q.g = L.g; q.T = q.T || {}; q.lst = false; q.lface = null; q.react = REACT(); q.lt = 25 + rnd() * 70; // (and its own reaction and while, should it be left alone there)
+      q.g = L.g; q.T = q.T || {}; q.lst = false; q.lface = null; q.react = q.r0 = REACT(), q.heldT = q.gt = q.wt = 0, q.f0 = FOLLOW(); q.lt = 25 + rnd() * 70; // (and its own reaction and while, should it be left alone there)
       q.ph = L.ph === 'cross' ? 'cross' : L.ph === 'linger' ? 'linger' : 'stroll';
       if (q.ph === 'stroll' && L.g) count(q, L.g);
       mateSpot(L, q, q.T); q.lTx = L.T.x; q.lTy = L.T.y; q.lph = L.ph;
@@ -1944,6 +1947,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       let sp = 0;
       if (q.ph === 'wait' && !(q.lead >= 0)) { // (a mate goes when its leader does: groupSync)
+        q.wt += dt; // (how long it has stood at the kerb: tools/green_wave.js times only those who stood through the red)
+        if (!pz.walk()) q.gt = q.heldT = 0; // (its time on the green counted from this green: not one it let go by)
         // the walk on, and time enough to make the far kerb: out, after a moment's reaction
         const far = g.len + 1; // (the crosswalk's length: the deepest of the crowd at the kerb a little behind the front rows)
         if (pz.walk() && pz.left() > far / (xSpeed(q) * 0.85)) { // (with time in hand for a crowd in the way)
@@ -1959,12 +1964,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           // to its left: aimed by a number drawn for it, the whole kerb's crowd funnelled into a lane 5 m wide and crossed
           // as a column three people a square metre dense, issue 56; and each row at the back a second a metre later, WAVE_S)
           const lat = Math.max(-1.35, Math.min(1.35, ((q.x - g.x) * -g.oy + (q.y - g.y) * g.ox) / SCR_HW));
-          if ((q.react -= dt) <= -WAVE_S * depth && (q.react < -4 - WAVE_S * depth || !aheadWaits(i, q, g))) { q.ph = 'cross'; spotAt(g.partner, -(lat * 0.8 - 0.3) + (rnd() - 0.5) * 0.4, 0.6 + rnd() * 1.4, q.T, pz.road); uncount(q); }
+          q.gt += dt;
+          const ready = q.gt >= Math.max(q.r0, WAVE_S * depth + q.f0), held = ready && aheadWaits(i, q, g); // (its own time, and the wave's)
+          if (held) q.heldT += dt;
+          if (ready && (!held || q.heldT > STEP_S)) { if (api.stepLog && api.stepLog.length < 4000) api.stepLog.push({ pz: pz.j && pz.j.id, left: pz.left(), depth, r0: q.r0, held: q.heldT > 0, wt: q.wt }); q.ph = 'cross'; spotAt(g.partner, -(lat * 0.8 - 0.3) + (rnd() - 0.5) * 0.4, 0.6 + rnd() * 1.4, q.T, pz.road); uncount(q); }
         }
       }
       else if (q.ph === 'cross' && !(q.lead >= 0)) { // (still behind the kerb as the walk ends, or with too little of it left: back to wait)
         const P2 = g.partner, ex = P2.x - g.x, ey = P2.y - g.y, t = ((q.x - g.x) * ex + (q.y - g.y) * ey) / (ex * ex + ey * ey);
-        if (t < 0.03 && (!pz.walk() || pz.left() < g.len / (xSpeed(q) * 0.85))) { q.ph = 'wait'; count(q, g); slotAt(g, q, q.T, pz.road); q.react = REACT(); }
+        if (t < 0.03 && (!pz.walk() || pz.left() < g.len / (xSpeed(q) * 0.85))) { q.ph = 'wait'; count(q, g); slotAt(g, q, q.T, pz.road); q.react = q.r0 = REACT(), q.heldT = q.gt = q.wt = 0, q.f0 = FOLLOW(); }
       }
       // (its place to wait or stand about now on one of those not of the crowd, who came and stood there: another, issue 65)
       if (K.length && q.g && (q.ph === 'wait' || q.ph === 'stroll' || q.ph === 'linger') && (frame + i) % 15 === 0 && keepRoom(q.T.x, q.T.y, SLOT) < SLOT - 0.2) {
