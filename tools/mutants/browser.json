@@ -425,6 +425,22 @@
   "expect": "the floor not shown [0-9.]+ mm from the floor shown"
  },
  {
+  "name": "finds.hero_gap_lost",
+  "check": "finds",
+  "why": "a shown hero level's drawn ground not read for the floor (nav.js lift without h.height): the walk on the level's configured lift alone, a constant, off its paving wherever the builder laid it higher or lower (issues 258 and 339)",
+  "edits": [
+   {
+    "file": "web/game/nav.js",
+    "old": "          if (h.height) { drawn = true; const z = h.height(x, y), t0 = tri;",
+    "new": "          if (false && h.height) { drawn = true; const z = h.height(x, y), t0 = tri;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1800,
+  "run": "xvfb-run -a node tools/hero_gap.js",
+  "expect": "the floor stood on is [-0-9.]+ cm off the drawn ground|stood on by its configured lift alone"
+ },
+ {
   "name": "secrets.where",
   "check": "secrets",
   "why": "a lane's width read short: a walker in Nonbei's lanes not counted as in them (the game does not know where you are, the lane's sound not played)",

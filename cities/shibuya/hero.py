@@ -66,6 +66,17 @@ TEX = {
 }
 
 
+def _stone_tint(hexrgb):
+    """The tint that takes scramble_tex.stone (a neutral grey of 200) to a stone's colour, in the page's linear light."""
+    lin = lambda c: (c / 255) / 12.92 if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4
+    g = lin(200.0)
+    return tuple(round(lin(int(hexrgb[k:k + 2], 16)) / g, 4) for k in (1, 3, 5))
+
+
+# what the level draws again of the landmark's Hachiko Square, and hides (city.json hero[].hide; tools/hero_hide.py)
+HK_PAVE = ("p5_hk_setts", "p5_hk_band", "p5_hk_rim", "p5_hk_joint", "p5_hk_inlay")
+
+
 def materials():
     return {
         "ground_asphalt": {"tex": "road", "tint": (0.5, 0.5, 0.5), "bump": 0.9},
@@ -79,6 +90,14 @@ def materials():
         "ground_paver": {"tex": "paver", "tint": (0.7, 0.7, 0.7)},
         "ground_bed": {"tex": "gravel"},  # a planter's top, grey chippings (its tone below; issue 326)
         "ground_sett": {"tex": "plaza"},                 # Hachiko Square's blocks, drawn in their own colour (scramble_tex.plaza)
+        # Hachiko Square's granite round him and out to the planters, as the landmark designed it (city.py hachiko_square),
+        # drawn here on the level's floor (Scramble.hachiko): the setts in their own grey, and the bands, the blossoms' rims,
+        # seams and inlays in honed granite tinted to each stone's colour there (city.py hk_band, hk_rim, hk_joint, hk_inlay)
+        "ground_hk_setts": {"tex": "setts"},
+        "ground_hk_band": {"tex": "stone", "tint": _stone_tint("#2f3133"), "rough": 0.8},
+        "ground_hk_rim": {"tex": "stone", "tint": _stone_tint("#55575a"), "rough": 0.8},
+        "ground_hk_joint": {"tex": "stone", "tint": _stone_tint("#6a665f"), "rough": 0.9},
+        "ground_hk_inlay": {"tex": "stone", "tint": _stone_tint("#a59e92"), "rough": 0.75},
         "ground_tact_bar": {"tex": "tact_bar", "maps": "cn", "rough": 0.7},
         "ground_tact_dot": {"tex": "tact_dot", "maps": "cn", "rough": 0.7},
         "ground_iron": {"map": "atlas", "rough": 0.5, "metal": 0.7},
@@ -666,6 +685,9 @@ class Level:
         plaza = self.box(PLAZA[0], PLAZA[1], PLAZA[2], PLAZA[3])
         bed = self.beds()
         pave = self.pave.difference(bed).buffer(0) if bed is not None else self.pave
+        hk = self.hachiko(bed)                       # (Hachiko Square's granite, drawn here: its footprint out of the pavers)
+        if hk is not None:
+            pave = pave.difference(hk).buffer(0)
         X.cover("ground_sett", pave.intersection(plaza).buffer(0), LIFT + 0.01, cell=2.0, uvk=1.0 / self.K.TEXTURES["plaza"][1])
         X.cover("ground_paver", pave.difference(plaza).buffer(0), LIFT + 0.01, cell=2.0, uvk=1.0 / TEX["paver"][1])
         self.geo.walls += [(np.asarray(a), np.asarray(b), self.T(*a), self.T(*a) + 4.0) for poly in getattr(self.solids, "geoms", [self.solids])
@@ -675,6 +697,67 @@ class Level:
         for n in self.D.nodes:
             if n["tags"].get("natural") == "tree" and self.pave.contains(Point(*n["xy"]).buffer(0.8)):
                 X.decal("ground_iron", self.Gp(*n["xy"]), (1, 0), 1.3, 1.3, uv=A.uv("tree_grate"), h=LIFT + 0.02)
+
+    def _ring(self, mat, c, r0, r1, h, uvk, polar=True, seg_deg=5.0):
+        """An annulus round c on the level's floor (h over the ground), in quads seg_deg apart as city.py ring_top lays it:
+        uv in metres along the arcs and out from the centre (polar), or of the map."""
+        n = max(2, int(360.0 / seg_deg))
+        a = np.linspace(0.0, 2 * np.pi, n + 1)
+        for k in range(n):
+            pts = [(r0, a[k]), (r1, a[k]), (r1, a[k + 1]), (r0, a[k + 1])]          # (counter-clockwise from above)
+            P = [self.Gp(c[0] + r * np.cos(t), c[1] + r * np.sin(t), h) for r, t in pts]
+            uv = [(r * t * uvk, r * uvk) for r, t in pts] if polar else [(q[0] * uvk, q[1] * uvk) for q in P]
+            self.geo.quad(mat, *P, uv=uv, n=UP)
+
+    def hachiko(self, bed):
+        """Hachiko Square's granite as the landmark designed it from the photographs (city.py hachiko_square): setts in
+        arcs round him out to 5 m, two bands of darker stone in them, setts in rows on out round the planters, and the
+        cherry-blossom inlays, drawn here flush with the level's pavers on its own floor. The landmark's (HK_PAVE) lay
+        1 to 9 cm over the level's own paving, two pavings in one place, and the walk stood on the higher (issue 339);
+        the level hides them now (city.json hero[].hide). The rings and the field are laid again here from the design's
+        numbers, the bands cut out of the rings (the landmark's lay over them); the blossoms are the landmark's own
+        triangles laid on this floor. Returns what they cover, which the level's pavers leave out."""
+        from shapely.geometry import Point, Polygon
+        from shapely.ops import unary_union
+        C = _city()
+        L = json.load(open(os.path.join(ROOT, "web", "data", "shibuya", "landmarks.json")))
+        M = {m["name"]: m for m in L["meshes"] if m["name"] in HK_PAVE}
+        if "p5_hk_band" not in M:
+            return None
+        c = np.asarray(M["p5_hk_band"]["position"], float).reshape(-1, 3)[:, :2].mean(0)   # (him: the bands' middle)
+        R, h = C.HK_DISC_M, LIFT + 0.01
+        bands = [(r - 0.08, r + 0.08) for r in (3.1, R - 0.15)]                            # (city.py: the bands' radii)
+        ks, kt = 1.0 / self.K.TEXTURES["setts"][1], 1.0 / self.K.TEXTURES["stone"][1]
+        edges = sorted({round(R * k / 12, 4) for k in range(13)} | {round(e, 4) for b in bands for e in b})
+        for r0, r1 in zip(edges[:-1], edges[1:]):
+            band = any(b0 - 1e-6 <= r0 and r1 <= b1 + 1e-6 for b0, b1 in bands)
+            self._ring("ground_hk_band" if band else "ground_hk_setts", c, r0, r1, h, kt if band else ks, polar=not band)
+        a = np.linspace(0.0, 2 * np.pi, 73)
+        disc = Polygon([(c[0] + R * np.cos(t), c[1] + R * np.sin(t)) for t in a[:-1]])   # (the rings' own outline)
+        field = unary_union([Point(*q).buffer(C.HK_PLANTER["r"] + 2.6, 24) for q in C.HK_PLANTERS] + [disc]).convex_hull
+        field = field.intersection(Polygon(C.HACHIKO_SQUARE).buffer(-0.3)).difference(disc).intersection(self.pave)
+        if bed is not None:
+            field = field.difference(bed)
+        # the blossoms: the landmark's triangles, each corner on this floor, uv as it had them (metres) or of the map
+        bloom = []
+        for name in ("p5_hk_rim", "p5_hk_joint", "p5_hk_inlay"):
+            m = M.get(name)
+            if not m:
+                continue
+            V = np.asarray(m["position"], float).reshape(-1, 3)
+            I = np.asarray(m["index"], int).reshape(-1, 3)
+            U = np.asarray(m["uv"], float).reshape(-1, 2) * kt if m.get("uv") else V[:, :2] * kt
+            ar = (V[I[:, 1], 0] - V[I[:, 0], 0]) * (V[I[:, 2], 1] - V[I[:, 0], 1]) - (V[I[:, 2], 0] - V[I[:, 0], 0]) * (V[I[:, 1], 1] - V[I[:, 0], 1])
+            I = np.where((ar < 0)[:, None], I[:, [0, 2, 1]], I)                                # (counter-clockwise from above)
+            I = I[np.abs(ar) > 1e-9]
+            P = np.array([self.Gp(x, y, h) for x, y in V[:, :2]])
+            self.geo.mesh("ground_hk_" + name[6:], P, I.tolist(), n=UP, uv=U)
+            bloom += [Polygon(V[t, :2]) for t in I]
+        bloom = unary_union(bloom).buffer(0) if bloom else None
+        if bloom is not None:
+            field = field.difference(bloom)
+        self.X.cover("ground_hk_setts", field.buffer(0), h, cell=1.0, uvk=ks)
+        return unary_union([disc, field] + ([bloom] if bloom is not None else [])).buffer(0)
 
     def tactile(self):
         """The yellow blocks as Japan lays them (scramble.tactile_layout, from the footways OpenStreetMap tags
