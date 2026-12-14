@@ -135,6 +135,18 @@
         if (o) { const top = z0 + (o - 1) * q, s = (top - z) / (top > z ? r / ca : r); if (s > m) m = s; }
         rp = r; r += Math.max(1, r * dth);
       }
+      // (and past where the occluders end, or past the tallest of them, on to the grid's edge: the shadow as it stands, not
+      // Infinity. Left at Infinity, every cell past the raster's edge read as unseen at any height, and what stands there,
+      // the river 2 km off at the horizon, the land past the map, was left out of a frame it was in, issue 280)
+      for (;;) {
+        const mid = 0.5 * (rp + r), hx = 0.5 * (r - rp) + r * ta + 0.01, mx = X0 + cx * mid + gx, my = Y0 + cy * mid + gy;
+        if (mx + hx < 0 || my + hx < 0 || mx - hx >= nx * G.cell || my - hx >= ny * G.cell) break;
+        const sh = m === -Infinity ? -Infinity : z + Math.min(m * rp, m * r);
+        let ia = Math.floor((mx - hx) * ic), ib = Math.floor((mx + hx) * ic), ja = Math.floor((my - hx) * ic), jb = Math.floor((my + hx) * ic);
+        if (ia < 0) ia = 0; if (ja < 0) ja = 0; if (ib >= nx) ib = nx - 1; if (jb >= ny) jb = ny - 1;
+        for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) { const k = j * nx + i; if (sh < S[k]) S[k] = sh; }
+        rp = r; r += Math.max(1, r * dth);
+      }
     }
     return S;
   }
