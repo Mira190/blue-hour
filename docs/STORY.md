@@ -2720,10 +2720,14 @@ Strasbourg). In a packed crowd a start travels back at a little over 1 m/s witho
 2019). About one walker in eight is on a phone (NYC DOT); a phone adds little to a reaction in the laboratory (about
 0.13 s, Larue et al. 2020) but its walker looks up late.
 
-**What the game takes.** The crowd at a kerb already sets off as a wave from the front (`actors.js`, each row behind
-the first later by its depth and only once whoever stands ahead has stepped off). For the set piece: the front row on
-its own reaction, 0.2 to 0.6 s; each metre back a second later (the wave at 1 m/s); one walker in eight on a phone,
-stepping off 1.5 to 4 s late. Before it, the held breath: the cars stopped on every arm, the street's sound let down by
+**What the game takes.** A walker at a kerb steps off at the later of its own start-up and the wave's reaching it
+(`actors.js` `REACT`, `WAVE_S`): its start-up 0.4 to 1.4 s, one walker in eight on a phone 2 to 7 s late; the wave a
+second for each metre it stands back, and its own 0.3 to 0.8 s after; one still standing just ahead stepped round after
+1.5 s. `tools/green_wave.js` (in `ride1`) times every walker who stood through the red and fails unless the front row's
+mean start-up is 1.55 ± 0.4 s, about one in eight of it is late, and the wave goes back at about 1 m/s: measured
+1.81 s, 18 per cent and 0.98 s a metre over 741 walkers. Its first plays found the wave as it was built not what its
+comment said: a depth timer added to a reaction and a wait on the one ahead compounded to a mean of 3.4 s, and the
+kerb's crowd, wide rather than deep, carried no wave back by the wait alone. Before it, the held breath: the cars stopped on every arm, the street's sound let down by
 a gain ramp on nodes that already exist, the goal line stepped back; the screens left as they are. The call on the
 green is the walk's own (the bird calls), and the score's swell is part of the frame's music, never a sound made on a
 phone's context at that moment (docs/SOUND.md).
