@@ -25,6 +25,9 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
   const p = await ctx.newPage();
+  // (CPU=n: the page's machine n times slower, as a runner's is beside its other work: the pursuit is played in advance()'s
+  // steps on a held page, so it plays the same however slow the machine is, issue 317)
+  if (+process.env.CPU > 1) { const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU }); }
   let bad = 0;
   const fail = m => { bad++; console.log(`FAIL ${m}`); };
   const ok = m => console.log(`ok   ${m}`);
@@ -288,6 +291,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     // ends, and the check above says so; a pursuit stuck so on a runner went 403 s and failed as never ended, which this
     // keeps true of the check whatever else changes. Played only for 40 s of the world)
     const s = play('never') && await tailStart('tail, its taxi held (the check\'s counterexample)');
+    await p.evaluate(() => { window.__heldAt = null; window.__behind = null; });
     if (s) {
       // (held as the game holds a caught or waiting car, its driver's own stop: put back each step instead, it slid through
       // the people walking past and its count ran on into the snatches. Your car kept 20 m behind it, a tailing distance
@@ -300,9 +304,21 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       // (and the camera behind your car, as driving there brings it round: set down, never driven, your car turned and the
       // chase camera, which does not swing round behind a car standing still, still faced the street before, the taxi
       // 20 m ahead of your bonnet off the side of a phone's frame, gone in 21 s, a runner's 12 December)
-      const r = await playOn('never', "{ const D = S.job.o.drv, q = {}; D.path.at(Math.max(0, D.st.s - 20), q); if (!S.job.o.hold && D.st.s > 22 && Math.cos(Math.atan2(q.hx, q.hy) - D.st.h) > 0.95) S.job.o.hold = true; window.__pp.follow(20); g.cam.yaw = g.myCar().D.st.h; }", 40);
-      if (r.never) ok(`the check's counterexample: a tail whose taxi is held where it stands is caught as never ended (${r.t} s, ${r.phase})`);
-      else fail(`the check's counterexample: a tail whose taxi was held where it stands ended ${r.result}:${r.reason} in ${r.t} s, not caught as never ended`);
+      // (and held at once, wherever it stands, your car set behind it along its own heading, 20 m or the nearest of 17 and 14 m
+      // with nothing solid between, on its floor: held only once 22 m along a way running straight behind it, in the play of
+      // 14 December it stood 13 m along in a junction's queue for all 40 s, was never held, and passed only because the queue
+      // kept it in sight; driven on instead, a runner's phone lost it in 9 s and the case failed (issue 317). Whether it
+      // queued or drove was the traffic the cases before it left, not the machine: on a held page the case plays in
+      // advance()'s steps, the same at CPU=6 as at CPU=1)
+      const r = await playOn('never', "{ const D = S.job.o.drv, s = D.st, m = g.myCar(), st = m.D.st; if (!S.job.o.hold) { S.job.o.hold = true; window.__heldAt = { s: +s.s.toFixed(1), t: +S.state.t.toFixed(1) }; } if (window.__behind === null) { window.__behind = false; for (const b of [20, 17, 14]) { const x = s.x - Math.sin(s.h) * b, y = s.y - Math.cos(s.h) * b, f = g.nav.floorAt(x, y, s.z + 2); if (f && Math.abs(f.z - s.z) < 1.5 && !g.nav.col.pick(x, y, f.z + 1.25, s.x, s.y, s.z + 1.2)) { window.__behind = [x, y, f.z, b]; break; } } } const B = window.__behind; if (B) { Object.assign(st, { x: B[0], y: B[1], z: B[2], h: s.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0, steer: 0 }); m.C.place(B[0], B[1], B[2], s.h); Object.assign(g.player, { x: B[0], y: B[1], z: B[2], h: s.h }); } else window.__pp.follow(20); g.cam.yaw = s.h; }", 40);
+      if (r.never) { const h = await p.evaluate(() => window.__heldAt || null); const b = await p.evaluate(() => window.__behind); ok(`the check's counterexample: a tail whose taxi is held where it stands is caught as never ended (${r.t} s, ${r.phase}; held ${h ? `${h.s} m along its way at ${h.t} s` : 'never'}, your car ${b ? `${b[3]} m behind it` : 'following its way'})`); }
+      else {
+        // (and why, in the case's own terms: its taxi never held, no 20 m of its way running straight behind it in 40 s, is the
+        // set-up that failed, not the check; held and then lost, the check itself counted a taxi in sight as out of it. The
+        // case plays in advance()'s steps on a held page, the same on any machine: CPU=6 played it as CPU=1, issue 317)
+        const h = await p.evaluate(() => window.__heldAt || null);
+        fail(`the check's counterexample: a tail whose taxi ${h ? `was held ${h.s} m along its way at ${h.t} s` : 'was never held (no straight 20 m of its way behind it)'} ended ${r.result}:${r.reason} in ${r.t} s, not caught as never ended`);
+      }
       await pp('clear');
     }
   }
