@@ -629,8 +629,8 @@
   "edits": [
    {
     "file": "tools/check_cache.py",
-    "old": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/saloon_window.sh']",
-    "new": "'look': ['tools/look_check.js', 'tools/stop_near.js']"
+    "old": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/saloon_window.sh', 'tools/far_bands.js']",
+    "new": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/far_bands.js']"
    }
   ]
  },
