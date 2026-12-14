@@ -36,7 +36,10 @@ const phone = !!process.env.PHONE;
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game && window.__game.flyover', null, { timeout: 900000 });
   await p.evaluate(() => window.__game.hold(true, true));
-  await startPlay(p);
+  // (as is: the evening it was pinned to. Started the harnesses' way, after dark the card's morning is picked and the day run
+  // thirty times fast (tools/start_play.js), so a phone stood on SHIBUYA SKY's roof at 09:02, before it opens at 10:00, and
+  // its people were rightly not there: walk2, December 2026)
+  await startPlay(p, { asIs: true });
   await p.evaluate(() => { const g = window.__game; g.advance(1); if (g.cine && g.cine.active && g.cine.skip) g.cine.skip(); g.advance(3); }); // (the arrival's shot over)
   const errors = [];
   const fail = m => { errors.push(m); console.log('FAIL ' + m); };
@@ -71,7 +74,10 @@ const phone = !!process.env.PHONE;
     // was 3 of 9 on walk1's runner, beside walk2's browser, December 2026: the loads are the wall's, not the world's)
     await p.evaluate(async ([gid, n]) => { const g = window.__game, cnt = () => g.visitors.shown().filter(v => v.group === gid).length, t0 = Date.now(); let last = cnt(), at = t0, k = 0; while (cnt() < n && k < 7200 && Date.now() - at < 90000 && Date.now() - t0 < 360000) { k++; g.frame(0.05); await new Promise(r => setTimeout(r, 200)); const c = cnt(); if (c > last) { last = c; at = Date.now(); } } }, [g.id, want(g)]);
     const S = (await shown()).filter(v => v.group === g.id);
-    if (S.length !== want(g)) fail(`${g.id}: ${S.length} drawn of ${want(g)}${phone ? ' (a phone)' : ''}`);
+    // (a place with hours, closed at the clock's minute, keeps nobody: said as that, not as people missing)
+    const shut = g.hours && await p.evaluate(h => { const g = window.__game, c = g.clock; return OEVisitors.openAt(h, c.min) ? null : `${String(Math.floor(c.min / 60)).padStart(2, '0')}:${String(Math.floor(c.min % 60)).padStart(2, '0')}`; }, (G.hours || {})[g.hours]);
+    if (shut) fail(`${g.id}: closed at ${shut} (game.hours ${g.hours}: ${(G.hours || {})[g.hours].open} to ${(G.hours || {})[g.hours].close}), so nobody to see: the harness stood there out of its hours`);
+    else if (S.length !== want(g)) fail(`${g.id}: ${S.length} drawn of ${want(g)}${phone ? ' (a phone)' : ''}`);
     else ok(`${g.id}: all ${S.length} drawn${phone ? ' on a phone' : ''} (${S.map(v => v.character.replace(/^R_/, '') + ':' + v.clip + (v.sit ? ':seated' : '')).join(', ')})`);
     // on their floor, clear of the solid things and of each other; the seated, their hips on the seat
     const res = await p.evaluate(gid => {

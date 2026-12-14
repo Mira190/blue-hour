@@ -1030,7 +1030,8 @@
     ],
     "OEEdges": [
      "clampX",
-     "span"
+     "span",
+     "under"
     ],
     "OEFx": [],
     "OEGameHeights": [],
