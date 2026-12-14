@@ -1482,6 +1482,25 @@
   ]
  },
  {
+  "name": "roads.box_way_held",
+  "check": "roads",
+  "why": "a car in a junction's box held to the place it went in at, not the way the junction worked out for its movement (JN.wayOff): turning from junction 1995's two-way side street into its one-way arm, whose one lane is set off the line, it came out of the box 1.87 m off the way, at the signal pole (issue 285)",
+  "serve": true,
+  "timeout": 900,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/box_way.js 90",
+  "expect": "FAIL",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "        if (keepIt && JN.wayOff) {",
+    "new": "        if (false && keepIt && JN.wayOff) {"
+   }
+  ]
+ },
+ {
   "name": "mem.late_buffers",
   "check": "mem",
   "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",
