@@ -368,7 +368,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   bar_play, pastime_play, purse_play, shift_play, sitdown_play, stage_play and walk_play. They wait in the page's own
   seconds (`__game.t()`, which only that loop's frames move): `pageWait` in `tools/world_wait.js`, or `g.t() - t0 < S` in a
   loop in the page. static `world_clock` fails a loop whose condition reads one of those systems and counts the harness's
-  steps or the wall's sleeps; a load says so (`wall-clock:`). Counterexample: `static.world_clock_page`.
+  steps or the wall's sleeps, or reads them through a helper (`R()`, the ramen's state: its bowl did not come under two
+  checks side by side); a load says so (`wall-clock:`). Counterexamples: `static.world_clock_page`, `static.world_clock_helper`.
 
 ### L43 A harness waiting for a place's offer took the walk's other offer for it
 - **Cause:** purse_play stood the player before a vending machine and stepped the world until the walk offered
