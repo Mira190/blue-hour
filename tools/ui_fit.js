@@ -118,7 +118,7 @@ function audit() {
   // not lain across, and the sheet's last row comes out over it at the scroll's end: the wardrobe's Done on a phone)
   // (a bar's ground is its strongest stop: a fade 'to top' has its solid part first, behind the buttons, the who's acts on a
   // phone held sideways)
-  const barOf = x => { for (let y = x; y && y !== stage; y = y.parentElement) { const c = getComputedStyle(y); if (c.position === 'sticky') { const alpha = t => { const m = /rgba?\(([^)]+)\)/.exec(t || ''); return m ? (m[1].split(',')[3] != null ? +m[1].split(',')[3] : 1) : 0; }; const stops = (c.backgroundImage.match(/rgba?\([^)]+\)/g) || []); return Math.max(alpha(c.backgroundColor), ...stops.map(alpha), 0) >= 0.9 ? y : null; } } return null; };
+  const barOf = x => { for (let y = x; y && y !== stage; y = y.parentElement) { const c = getComputedStyle(y); if (c.position === 'sticky') { const alpha = t => { const m = /rgba?\(([^)]+)\)/.exec(t || ''); return m ? (m[1].split(',')[3] != null ? +m[1].split(',')[3] : 1) : 0; }; const stops = (c.backgroundImage.match(/rgba?\([^)]+\)/g) || []); return stops.reduce((m, t) => Math.max(m, alpha(t)), alpha(c.backgroundColor)) >= 0.9 ? y : null; } } return null; };
   const scrollOf = x => { for (let y = x && x.parentElement; y && y !== stage; y = y.parentElement) if (/(auto|scroll)/.test(getComputedStyle(y).overflowY) && y.scrollHeight > y.clientHeight + 4) return y; return null; };
   const underBar = (a, b) => { for (const [p, q] of [[a, b], [b, a]]) { const bar = barOf(p); if (bar && !bar.contains(q) && scrollOf(bar) && scrollOf(bar) === scrollOf(q)) return true; } return false; };
   for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
