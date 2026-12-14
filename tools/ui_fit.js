@@ -164,7 +164,15 @@ function audit() {
     for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
       const A = lines[i], B = lines[j]; if (A.L === B.L || A.L.contains(B.L) || B.L.contains(A.L) || underBar(A.e, B.e)) continue;
       const ix = Math.min(A.tr.right, B.tr.right) - Math.max(A.tr.left, B.tr.left), iy = Math.min(A.tr.bottom, B.tr.bottom) - Math.max(A.tr.top, B.tr.top), k = `${A.L.id}|${B.L.id}`;
-      if (ix > 3 && iy > 3 && !told.has(k)) { told.add(k); bad.push(`words over words: "${words(A.e)}" (${where(A.e)}) across "${words(B.e)}" (${where(B.e)}) by ${Math.round(ix)}x${Math.round(iy)}`); }
+      if (ix > -GAP && iy > -GAP && !told.has(k)) { told.add(k); bad.push(`words ${ix > 0 && iy > 0 ? 'over' : 'against'} words: "${words(A.e)}" (${where(A.e)}) ${ix > 0 && iy > 0 ? `across "${words(B.e)}" (${where(B.e)}) by ${Math.round(ix)}x${Math.round(iy)}` : `${Math.round(-Math.max(ix, iy))} px from "${words(B.e)}" (${where(B.e)}), under ${GAP} px`}`); } // (touching is a fault as crossing is: the lesson's heading on the goal's last line, the review of issue 270)
+    }
+    // (a label pinned to the world over the screen's words: it is to have faded, edges.js data-yield. At the width recorded
+    // only, where it stands where the script put it)
+    if (!window.__recW || window.__recW === innerWidth) for (const e of shown) { if (!e.matches || !e.matches('#g-story-mark, .g-walk-mark, .g-walk-bark, .g-air-sight')) continue;
+      const b = e.getBoundingClientRect(); let op = 1; for (let y = e; y && y !== stage; y = y.parentElement) op *= +getComputedStyle(y).opacity;
+      if (op < 0.3 || !b.width) continue;
+      const hit = lines.find(l => !placed(l.e) && l.tr.left < b.right && l.tr.right > b.left && l.tr.top < b.bottom && l.tr.bottom > b.top);
+      if (hit) bad.push(`a world label over the screen's words: "${words(e)}" (${where(e)}) across "${words(hit.e)}" (${where(hit.e)}), not faded`);
     } }
   // photo mode (issue 147): the frame is the photograph's. What the camera's controls paint over is held to a share of
   // the frame (a fifth on a desktop, a quarter on a phone with the lens's settings out, a sixteenth with them put

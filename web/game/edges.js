@@ -29,5 +29,23 @@ window.OEEdges = (function () {
     if (s.r - s.l < 2 * half) return (s.l + s.r) / 2; // (wider than the room: in its middle)
     return Math.max(s.l + half, Math.min(s.r - half, x));
   }
-  return { span, clampX, GAP };
+  // A label pinned to the world (the way's mark, a word said in passing, an aerial sight) gives way under the screen's own
+  // words: where it lies over them it fades, every such label by one sweep, eight times a second. "Frame this" lay across
+  // the camera's lesson on a phone held sideways (the review of issue 270). Held by tools/ui_fit.js: a world label over
+  // the screen's words is a fault unless it has faded (data-yield)
+  const WORLD = '#g-story-mark, .g-walk-mark, .g-walk-bark, .g-air-sight';
+  const HUD = '#g-story-goal.on, #g-story-teach.on, #g-walk-where.on, #g-toasts .g-toast, .g-dialog:not([hidden]), #g-story-keys.on, #g-walk-keys.on, #g-story-chip.on, #g-walk-told.on';
+  let sweepAt = 0;
+  function sweep(t) {
+    requestAnimationFrame(sweep);
+    if (t - sweepAt < 120) return; sweepAt = t;
+    const labels = document.querySelectorAll(WORLD); if (!labels.length) return;
+    const words = []; for (const e of document.querySelectorAll(HUD)) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden') words.push(r); }
+    for (const el of labels) {
+      const b = el.getBoundingClientRect(), hit = b.width > 0 && words.some(r => r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4);
+      if (hit !== el.hasAttribute('data-yield')) el.toggleAttribute('data-yield', hit);
+    }
+  }
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(sweep);
+  return { span, clampX, GAP, WORLD };
 })();
