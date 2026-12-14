@@ -95,11 +95,14 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         // off on a narrow street, your car was in the far kerb's wall, its own step pushed it out onto the bicycle, and a
         // touch is a ram: one cut-off in five on a desktop in the rain, main's runs 1933 and 1950)
         if (side && back < 8) {
-          const fx = Math.sin(s.h), fy = Math.cos(s.h), C = m.C, rad = C.hw + 0.04, z = s.z;
+          const fx = Math.sin(s.h), fy = Math.cos(s.h), C = m.C, rad = C.hw + 0.04, z = s.z; // (the cyclist's floor: room looked for, and your car set, on it)
           const room = (cx, cy) => { for (const o of [C.half - C.hw, 0, -(C.half - C.hw)]) { const px = cx + fx * o, py = cy + fy * o, q = g.nav.push(px, py, z, rad, 1.6); if (Math.hypot(q.x - px, q.y - py) > 0.01) return false; for (const p of g.crowd.P) if ((p.line >= 0 || p.pz) && Math.abs(p.z - z) < 1.5 && Math.hypot(p.x - px, p.y - py) < rad + 0.6) return false; for (const w of [-C.hw, C.hw]) if (g.nav.carriageway && g.nav.carriageway(px + fy * w, py - fx * w) === false) return false; } return true; };
           let put = null;
           for (const sgn of [sg, -sg]) { for (let lat = side; lat >= 2 - 1e-6 && !put; lat -= 0.4) { const cx = s.x - fx * back + fy * sgn * lat, cy = s.y - fy * back - fx * sgn * lat; if (room(cx, cy) && room(cx + fx * Math.max(2, Math.abs(s.v) * 1.5), cy + fy * Math.max(2, Math.abs(s.v) * 1.5))) put = [cx, cy]; } if (put) break; }
           if (put) { x = put[0]; y = put[1]; h = s.h; } else { back = Math.max(back, 6); x = s.x - fx * back; y = s.y - fy * back; h = s.h; } // (no room beside it: held 6 m behind it, as a driver waits for the street to open)
+          // (on the floor under it nearest the cyclist's, and room looked for on that floor: set at the height of its way's point behind,
+          // by a deck's ramp it was a level up, among walls that shoved it onto the bicycle, walk-floor's run, 13 December)
+          q.z = (g.nav.floorAt(x, y, s.z + 1) || { z: s.z }).z;
         }
         Object.assign(st, { x, y, z: q.z, h, vx: Math.sin(h) * s.v, vy: Math.cos(h) * s.v, v: s.v, speed: s.v, r: 0, steer: 0 });
         m.C.place(x, y, q.z, h);
