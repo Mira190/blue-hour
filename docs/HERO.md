@@ -206,7 +206,9 @@ junction, and its first part is what fills most of the frame from eye level: the
   the recolour is drawn. The granite's single crystals are softened too (a phone draws the level without its normal map,
   so its grain is all colour, and the crystals a texel across read there as salt: 0.42 of the contrast, 0.10 to 0.05 of
   spread). Held by static `hero_albedo` (counterexamples `static.granite_raw`, `static.tint_recolour`,
-  `static.unstain_off`); before and after at a planter, desktop over phone, `docs/images/ground-tones.jpg`. The bars are drawn filtered to the pixel
+  `static.unstain_off`); before and after at a planter, desktop over phone, `docs/images/ground-tones.jpg`; with the beds' chippings, desktop
+  and phone at dusk and night, on foot and from the air, beside a photograph of Hachiko Square, `docs/images/ground-granite.jpg`
+  (`tools/views/ground-granite.json`, `ground-granite-air.json`). The bars are drawn filtered to the pixel
   (`streets.js` `zebraCells`, `oeZebra`; the owner's still, November 2026: from across the junction they bent into
   steps and broke into moiré, a 0.9 m pattern finer than a pixel there that no multisampling resolves): as the level
   loads, each bar is widened to the 0.9 m cell it repeats in and its paint's alpha is the share of the pixel the bar
