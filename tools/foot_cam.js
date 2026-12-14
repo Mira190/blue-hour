@@ -26,7 +26,7 @@ const WALKS = [
 ].filter(v => !process.env.ONLY || process.env.ONLY.split(',').some(k => v.name.startsWith(k)));
 const WAS = { dist: 7.5, pitch: 0.36 };
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const b = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');

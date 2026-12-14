@@ -245,7 +245,7 @@ window.OEStory = (function () {
     const sfx = name => { if (ctx.sfx) ctx.sfx(name); }, sting = kind => { if (ctx.sting) ctx.sting(kind); };
     const say = text => { sfx('word'); chip.textContent = text; chip.classList.remove('on'); void chip.offsetWidth; chip.classList.add('on'); };
     // The chip yields to the words that stand in its band when it is said: a notice (in the finder's band, under the lines)
-    // the card dropped at a frame's end, and the camera's lesson while it shows. It stands under them where there is room over the floor (the shutter, the
+    // the card dropped at a frame's end, the camera's lesson while it shows, a print developing, and the goal on a short screen. It stands under them where there is room over the floor (the shutter, the
     // camera, the roll's tally), over them where there is not, and steps aside where neither fits. Judged from its own
     // place, kept while nothing moves it: judged from where it was moved to, it went back and forth a frame at a time. A
     // notice lay over IN THE FRAME and the card's title over TIME RUNS AGAIN on a phone (the review of issue 318)
@@ -253,7 +253,7 @@ window.OEStory = (function () {
       if (!chip.textContent) return;
       if (!chip.style.top && !chip.style.visibility) st.chipAt = chip.getBoundingClientRect();
       const cq = st.chipAt, g = ctx.stage.getBoundingClientRect(), box = ctx.stage.querySelector('#g-toasts'), cd = card.classList.contains('on') && card.firstElementChild;
-      const by = [box && box.childElementCount ? box.getBoundingClientRect() : null, cd ? cd.getBoundingClientRect() : null, teachEl.classList.contains('on') && +getComputedStyle(teachEl).opacity > 0.05 ? teachEl.getBoundingClientRect() : null].filter(q => q && q.height > 4 && cq && cq.height > 4 && cq.bottom > q.top - 8 && cq.top < q.bottom + 8);
+      const by = [box && box.childElementCount ? box.getBoundingClientRect() : null, cd ? cd.getBoundingClientRect() : null, teachEl.classList.contains('on') && +getComputedStyle(teachEl).opacity > 0.05 ? teachEl.getBoundingClientRect() : null, printEl.classList.contains('on') && printEl.firstElementChild ? printEl.firstElementChild.getBoundingClientRect() : null, goalEl.classList.contains('on') ? goalEl.getBoundingClientRect() : null].filter(q => q && q.height > 4 && cq && cq.height > 4 && cq.bottom > q.top - 8 && cq.top < q.bottom + 8);
       let at = '', away = '';
       if (by.length) {
         const lo = Math.max(...by.map(q => q.bottom)), hi = Math.min(...by.map(q => q.top)), floor = Math.min(g.bottom - 24, ...[shutter, camBtn, frames].map(e => e.getBoundingClientRect()).filter(q => q.height > 4 && q.top > lo).map(q => q.top));
@@ -350,7 +350,7 @@ window.OEStory = (function () {
         if (st.jobIdle > 10 || Math.hypot(ctx.player.x - from[0], ctx.player.y - from[1]) > 4) {
           st.jobNudged = true; camBtn.classList.add('nudge');
           const pad = ctx.padOn && ctx.padOn();
-          ctx.toast(esc(tr(`dyn.story.job.${pad ? 'pad' : ctx.touch ? 'touch' : 'key'}`, { key: K('R') })));
+          ctx.toast(esc(tr(`dyn.story.job.${pad ? 'pad' : ctx.touch ? 'touch' : 'key'}`, { key: K('R') })), 'now'); // (now: how to do what is asked, said while shooting too, hud.js shootHold)
         }
       }
       if (st.cam) camBtn.classList.remove('nudge');
@@ -705,7 +705,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       if (st.seekIdle < SEEK_ASK_S * ((st.seekAsked || 0) + 1)) return;
       st.seekAsked = (st.seekAsked || 0) + 1;
       const pad = ctx.padOn && ctx.padOn(), who = st.ghost && (st.fr.afterimage || {}).name ? 'her' : 'them';
-      ctx.toast(esc(tr(`dyn.story.seek.${pad ? 'pad' : ctx.touch ? 'touch' : 'key'}_${who}`, { key: K('W') })));
+      ctx.toast(esc(tr(`dyn.story.seek.${pad ? 'pad' : ctx.touch ? 'touch' : 'key'}_${who}`, { key: K('W') })), 'now');
       keysHint(true); keys.classList.remove('ask'); void keys.offsetWidth; keys.classList.add('ask');
       ctx.stage.classList.add('story-walk-ask'); // (by touch: the stick itself, faint until it is used, comes up and beats: story.css)
     }
@@ -1353,8 +1353,9 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     let printAt = '';
     function fitFinder() {
       const P = printRect(), x = `${(P[0] * 100).toFixed(2)}%`, y = `${(P[1] * 100).toFixed(2)}%`;
+      { const h = goalEl.querySelector('small'); if (h) h.dataset.subject = ((st.fr && st.fr.task && st.fr.task.relic) || {}).name || ''; } // (what to frame, said in the goal's one line while shooting on a short screen, story.css)
       if (x + y === printAt) return;
-      printAt = x + y; finder.style.setProperty('--print-x', x); finder.style.setProperty('--print-y', y);
+      printAt = x + y; finder.style.setProperty('--print-x', x); finder.style.setProperty('--print-y', y); ctx.stage.style.setProperty('--print-x', x); ctx.stage.style.setProperty('--print-y', y);
     }
     // what the shot is of, as the mark points at it and the frame is judged on it: the relic itself when there is one
     // (a task's own subject point was left standing beside a relic, 21 m off and 14 m up, and the mark sent the player there)

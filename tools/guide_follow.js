@@ -35,12 +35,12 @@ const RUNS = [
   const args = process.env.GPU === 'metal' ? ['--ignore-gpu-blocklist', '--use-angle=metal', '--enable-gpu']
     : ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args, logger: browserLog() });
-  const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: w < 500, isMobile: w < 500 });
+  const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: Math.min(w, h) < 500, isMobile: Math.min(w, h) < 500 });
   watchPage(p);
   const errors = [];
   p.on('pageerror', e => { errors.push(String(e)); console.log('pageerror:', String(e).slice(0, 300)); });
   fs.mkdirSync(out, { recursive: true });
-  await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || (w < 500 ? 'low' : 'high'));
+  await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || (Math.min(w, h) < 500 ? 'low' : 'high'));
   const DRAW = +(process.env.DRAW ?? (process.env.GPU === 'metal' ? 0 : 20));
   await skip(p, DRAW); // (tools/draw_skip.js: the draws, the clears and the renders of the frames not drawn)
   const shoot = async path => {

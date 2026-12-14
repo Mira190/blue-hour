@@ -14,7 +14,7 @@ const { measure } = require('./umbrella_held');
   const { chromium } = require('playwright');
   const { startPlay } = require('./start_play');
   const [,, size = '390x844'] = process.argv;
-  const [w, h] = size.split('x').map(Number), phone = w < 500, DRY = +(process.env.DRY || 180), RUNS = +(process.env.RUNS || 3);
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, DRY = +(process.env.DRY || 180), RUNS = +(process.env.RUNS || 3);
   const b = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
   let fail = 0;
   for (let run = 0; run < RUNS; run++) {

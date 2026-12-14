@@ -10,7 +10,7 @@ const [,, size = '1440x900'] = process.argv;
 (async () => {
   const [w, h] = size.split('x').map(Number);
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: w < 500, isMobile: w < 500 });
+  const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: Math.min(w, h) < 500, isMobile: Math.min(w, h) < 500 });
   const errors = [];
   p.on('pageerror', e => errors.push(String(e)));
   await p.addInitScript(() => { try { localStorage.setItem('bh-quality', 'low'); } catch (e) { /* storage blocked */ } });

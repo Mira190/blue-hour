@@ -43,7 +43,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # each target's harness: the scripts tools/check.sh runs for it (their requires follow), and what else it reads itself
 HARNESS = {
     'story': ['tools/story_play.js'], 'story1': ['tools/story_play.js'], 'story2': ['tools/story_play.js'],
-    'story3': ['tools/story_play.js'], 'budget': ['tools/story_play.js'], 'budget1': ['tools/story_play.js', 'tools/ui_fit.js', 'tools/ui_dump.js'], 'budgetm': ['tools/story_play.js'], 'budgetm1': ['tools/story_play.js'], 'budgetm2': ['tools/story_play.js'], 'budgetm3': ['tools/story_play.js'],
+    'story3': ['tools/story_play.js'], 'budget': ['tools/story_play.js'], 'budget1': ['tools/story_play.js', 'tools/ui_fit.js', 'tools/ui_dump.js'], 'sidep': ['tools/story_play.js', 'tools/ui_fit.js', 'tools/ui_dump.js', 'tools/press.js'], 'budgetm': ['tools/story_play.js'], 'budgetm1': ['tools/story_play.js'], 'budgetm2': ['tools/story_play.js'], 'budgetm3': ['tools/story_play.js'],
     'budget2': ['tools/story_play.js', 'tools/ui_fit.js', 'tools/ui_dump.js'], 'budget3': ['tools/story_play.js', 'tools/ui_fit.js', 'tools/ui_dump.js'],
     'storyp': ['tools/story_play.js'], 'storyl': ['tools/story_play.js'],
     'guide': ['tools/guide_way.js', 'tools/guide_body.js', 'tools/route_check.js'], 'guide1': ['tools/guide_way.js'], 'guide3': ['tools/guide_way.js'], 'guide4': ['tools/guide_way.js'], 'guide5': ['tools/guide_way.js'],
@@ -58,7 +58,7 @@ HARNESS = {
     'flat': ['tools/furnish_play.js'],
     'i18n': ['tools/i18n_play.js', 'tools/talk_face.js'],
 }
-EXTRA = {k: ['cities/shibuya/city.json'] for k in ('story', 'story1', 'story2', 'story3', 'budget', 'budget1', 'budget2', 'budget3', 'budgetm', 'budgetm1', 'budgetm2', 'budgetm3', 'storyp', 'storyl')}  # (story_play.js reads it)
+EXTRA = {k: ['cities/shibuya/city.json'] for k in ('sidep', 'story', 'story1', 'story2', 'story3', 'budget', 'budget1', 'budget2', 'budget3', 'budgetm', 'budgetm1', 'budgetm2', 'budgetm3', 'storyp', 'storyl')}  # (story_play.js reads it)
 for k in ('story', 'story1', 'story2', 'story3', 'budget', 'budget1', 'budget2', 'budget3'):   # (their screens measured for legibility: tools/legible.js, and the screens it is held to, tools/legible_fixture)
     EXTRA[k] = EXTRA[k] + ['tools/legible.js', 'tools/legible_fixture/desk/fixture-4-print.json', 'tools/legible_fixture/desk/fixture-1-after.json']
 EXTRA['launch'] = ['vercel.json', 'web/index.html', 'web/fonts.css', 'web/game/story.css', 'web/game/story.js', 'web/data/shibuya/game.json']  # (read, and stamped, by the tool itself)
@@ -416,6 +416,7 @@ SOURCE = {'web/data/shibuya/game.bin': ('web/data/shibuya/game.json', ('story',)
           'cities/shibuya/city.json': ('cities/shibuya/city.json', ('game', 'story'))}
 FRAMES = {'story1': {0, 1, 2, 3}, 'story2': {4, 5}, 'story3': {0, 6},   # (the last card offers the first frame again)
           'budget1': {0, 1, 2, 3}, 'budget2': {4, 5}, 'budget3': {0, 6},
+          'sidep': {0},
           'story': set(range(7)), 'budget': set(range(7)), 'storyp': set(range(7)), 'storyl': set(range(7)), 'ride': {5}, 'ride1': {5}, 'ride2': {5}, 'ride3': {5}, 'ride4': {5}, 'ride5': {5}}
 
 

@@ -14,7 +14,7 @@ const [,, out = '/tmp/heli-night', size = '390x844', hour = 'night', qArg] = pro
 const PORT = process.env.PORT || 8800;
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500, Q = qArg || (phone ? 'low' : 'high');
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, Q = qArg || (phone ? 'low' : 'high');
   const b = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
   const p = await ctx.newPage();

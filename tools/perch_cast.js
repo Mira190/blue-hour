@@ -17,7 +17,7 @@ const { startPlay } = require('./start_play');
 const [,, out = 'perch-cast', size = '1440x900', time = '17:39',
   list = 'R_Female_Adult_05_f011:4,R_Male_Adult_02_m017:2,R_Male_Adult_05_m008:6,R_Male_Adult_20_m008:4'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const b = await chromium.launch(process.env.DISPLAY
     ? { headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] }
     : { args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

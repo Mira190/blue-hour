@@ -19,9 +19,12 @@ const fs = require('fs');
 const path = require('path');
 const [,, out = '/tmp/ui-fit', ...dirs] = process.argv;
 // (a tablet's page of its own: a phone's page made that large stays zoomed out in Chromium's emulation, in its stills)
-const ALL = { touch: ['320x568', '360x740', '390x844', '412x915', '844x390'], tablet: ['768x1024'], desk: ['1024x768', '1280x720', '1440x900', '1920x1080'] };
+const ALL = { touch: ['320x568', '360x740', '390x844', '412x915', '844x390', '932x430'], tablet: ['768x1024'], desk: ['1024x768', '1280x720', '1440x900', '1920x1080'] };
 const pick = process.env.SIZES ? process.env.SIZES.split(',') : null;
 const SIZES = Object.fromEntries(Object.entries(ALL).map(([k, v]) => [k, pick ? v.filter(s => pick.includes(s)) : v]));
+// (a size asked for that no list has is laid out by its short side, a phone's under 500 px: 932x430 was asked for and
+// left out without a word, so its screens were never laid out, issue 270)
+if (pick) for (const s of pick) if (!Object.values(ALL).some(v => v.includes(s))) { const [a, b] = s.split('x').map(Number); SIZES[Math.min(a, b) < 500 ? 'touch' : 'desk'].push(s); }
 const WORDS = process.env.WORDS != null ? process.env.WORDS.split(',').map(Number) : [0, 1, 2];
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 const STILLS = process.env.STILLS || 'some';
@@ -154,6 +157,23 @@ function audit() {
       if (dx < GAP && dy < GAP && (dx > -4 || dy > -4 || !ctl.includes(k))) { bad.push(`words against ${ctl.includes(k) ? 'a button' : 'a card'}: "${words(e)}" (${where(e)}) ${Math.max(dx, dy) < 0 ? 'over' : `${Math.round(Math.max(dx, dy))} px from`} "${words(k).slice(0, 40)}" (${where(k)}), under ${GAP} px`); break; }
     }
   }
+  // words over words: two lines of words from two layers of the screen that lie across each other, neither with a ground of
+  // its own to stand on (the camera's lesson and a notice on a phone held sideways, issue 270): the gap rule above sees a
+  // card or a button only. One report a pair; a word a script pins to the world is left out, as above
+  { const lines = [...shown].map(e => { const tr = textRect(e), L = tr && !pinned(e) && layerOf(e); return L ? { e, tr, L } : null; }).filter(Boolean), told = new Set();
+    for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+      const A = lines[i], B = lines[j]; if (A.L === B.L || A.L.contains(B.L) || B.L.contains(A.L) || underBar(A.e, B.e)) continue;
+      const ix = Math.min(A.tr.right, B.tr.right) - Math.max(A.tr.left, B.tr.left), iy = Math.min(A.tr.bottom, B.tr.bottom) - Math.max(A.tr.top, B.tr.top), k = `${A.L.id}|${B.L.id}`;
+      if (ix > -GAP && iy > -GAP && !told.has(k)) { told.add(k); bad.push(`words ${ix > 0 && iy > 0 ? 'over' : 'against'} words: "${words(A.e)}" (${where(A.e)}) ${ix > 0 && iy > 0 ? `across "${words(B.e)}" (${where(B.e)}) by ${Math.round(ix)}x${Math.round(iy)}` : `${Math.round(-Math.max(ix, iy))} px from "${words(B.e)}" (${where(B.e)}), under ${GAP} px`}`); } // (touching is a fault as crossing is: the lesson's heading on the goal's last line, the review of issue 270)
+    }
+    // (a label pinned to the world over the screen's words: it is to have faded, edges.js data-yield. At the width recorded
+    // only, where it stands where the script put it)
+    if (!window.__recW || window.__recW === innerWidth) for (const e of shown) { if (!e.matches || !e.matches('#g-story-mark, .g-walk-mark, .g-walk-bark, .g-air-sight')) continue;
+      const b = e.getBoundingClientRect(); let op = 1; for (let y = e; y && y !== stage; y = y.parentElement) op *= +getComputedStyle(y).opacity;
+      if (op < 0.3 || !b.width) continue;
+      const hit = lines.find(l => !placed(l.e) && l.tr.left < b.right && l.tr.right > b.left && l.tr.top < b.bottom && l.tr.bottom > b.top);
+      if (hit) bad.push(`a world label over the screen's words: "${words(e)}" (${where(e)}) across "${words(hit.e)}" (${where(hit.e)}), not faded`);
+    } }
   // photo mode (issue 147): the frame is the photograph's. What the camera's controls paint over is held to a share of
   // the frame (a fifth on a desktop, a quarter on a phone with the lens's settings out, a sixteenth with them put
   // away), and none of it lies over the middle of the frame (the centre cell of the thirds), where the subject stands

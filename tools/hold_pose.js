@@ -12,7 +12,7 @@ const H = require('./hold_depth');
 const [,, out = '/tmp/hold-pose', size = '1440x900'] = process.argv;
 const SECS = +process.env.SECS || 6, DT = 0.05;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
   p.on('pageerror', e => console.log('pageerror:', String(e).slice(0, 300)));

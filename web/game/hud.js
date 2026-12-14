@@ -428,10 +428,16 @@ window.OEHud = (function () {
   // (a talk is up: a notice waits until it closes, never over the face of whoever speaks: the walk's notice of the lift
   // up to SHIBUYA SKY lay over Taro's face as he spoke, tools/talk_face.js)
   const talkUp = () => { const st = $('#game-stage'); return !!st && st.classList.contains('talk-on'); };
+  // (and while the camera is up on a short screen, a phone held sideways: the frame has the screen's height and its words
+  // the edges, so a notice waits until the camera is lowered, unless it says how to do what is asked now (kind 'now': the
+  // story's how-to lines). Held: the audio guard's, the story's lines said in passing, a stir, the after lines. Issue 270)
+  const shortScreen = typeof matchMedia === 'function' ? matchMedia('(max-height: 520px) and (orientation: landscape)') : null;
+  const shootHold = kind => kind !== 'now' && !!shortScreen && shortScreen.matches && !!document.querySelector('#g-story-finder.on');
   const held = new Set();
   function toast(text, kind = '') {
-    if (talkUp()) {
-      if (!held.has(text)) { held.add(text); const t = setInterval(() => { if (talkUp()) return; clearInterval(t); held.delete(text); toast(text, kind); }, 400); }
+    const waits = () => talkUp() || shootHold(kind) || !!document.querySelector('#g-menu:not([hidden])'); // (and while the walk's menu is up: the game is paused under it, and a notice lay over its heading)
+    if (waits()) {
+      if (!held.has(text)) { held.add(text); const t = setInterval(() => { if (waits()) return; clearInterval(t); held.delete(text); toast(text, kind); }, 400); }
       return;
     }
     if (!oneAtATime()) return put(text, kind);
@@ -475,10 +481,12 @@ window.OEHud = (function () {
     const top = st.getBoundingClientRect().top; let h = 0;
     for (const c of TOP.map(q => st.querySelector(q)).filter(drawn)) { h = Math.max(h, c.getBoundingClientRect().bottom - top); for (const k of c.children) { const r = k.getBoundingClientRect(); if (r.height > 0) h = Math.max(h, r.bottom - top); } }
     if (h > 0) box.style.setProperty('--under', `${Math.round(h)}px`); else box.style.removeProperty('--under');
+    if (h > 0) st.style.setProperty('--goal-foot', `${Math.round(h)}px`); else st.style.removeProperty('--goal-foot'); // (the same foot, for what stands under the corner's words: the lesson on a short screen, story.css)
     if (typeof ResizeObserver === 'undefined') return;
     if (!underObs) underObs = new ResizeObserver(() => under());
     for (const q of TOP) { const e = st.querySelector(q); if (e && !underSeen.has(e)) { underSeen.add(e); underObs.observe(e); new MutationObserver(() => under()).observe(e, { attributes: true, attributeFilter: ['class'] }); } }
   }
+  { const t = setInterval(() => { under(); if (underSeen.size) clearInterval(t); }, 1000); } // (the foot measured before any notice too, once the corner's words exist: the lesson stands under it; then the observers keep it)
   function put(text, kind, stay = kind === 'stamp' ? 4200 : 2800, gone = null) {
     const el = document.createElement('div');
     el.className = `g-toast ${kind}`;
