@@ -1232,6 +1232,16 @@ phase times without the slot and with it (`setEarly`), and asserts each walk to 
 and 803, 15 at 767 and 799, 16 at 760. Its counterexample `roads.follow_no_slot` (follow without the slot): no staged
 car through in 360 s.
 
+**The arm from the scramble keeps its green in the slot.** First the slot stopped all of the shared road's turn at the
+follower, its arm coming from the scramble too (800's arm 2, the 7.6 m from 803 draining west). Held so, the 7.6 m
+filled, 803's ways onto it waited for room, its arm was counted full (`coordinate` leaves a full arm's queue out) and
+its turn could be passed over. The train's roads (train-5 ad78386a) stood 804's queue 150 s behind 803's arm 1, read
+red from 21.5 s to 151 s. That arm's cars cross nothing of the side road's turn into the scramble, so it keeps its green
+through the slot (`light`), and nobody walks across its road then (`walk`); the side road's turn crosses that crossing.
+follow_slot fails where the arm is held in a slot (`roads.follow_slot_drain`: held 50 s). The 150 s stand itself was
+not seen again in 8 plays of the street watch, 5 before the change and 3 after; it is rare, and this is the cause the
+logs and the rules point to, not one seen twice.
+
 **799's reds.** 799's reds came out longer in the run with the slot: 0r 2.7 to 7 s and 1r 4 to 17.3 s at the mean. Those
 are its all-red holding for cars still in its box, not its plan. The tool plays "without" first and "with" after it, in
 a fuller street, so the two runs differ by the clock as well as by the slot; this is recorded, not attributed.

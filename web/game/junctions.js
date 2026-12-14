@@ -1013,6 +1013,11 @@ window.OEJunctions = (function () {
       // (a follower's side road in its scramble's walk: its turn onto the road they share, toward the scramble, held, and its
       // lantern red, its turns away on their green arrow (arrow); that turn has its green in the side roads' early slot, follow)
       if (j.lead && j.lead.ph === 3 && a.phase !== j.leadPh && intoLead(a) && (!e || e.m === j.leadIn)) return 'r';
+      // (and in its early slot the arm on the road it shares, from its scramble, keeps its green: its cars drain the short
+      // road toward this junction, the way the side road's turn goes into, and they cross nothing of it. Held with the rest
+      // of the shared road's turn, the 7.6 m from 803 filled, 803's ways onto it waited for room, its arm was counted
+      // full and its turn passed over, and 804's queue behind 803's arm 1 stood 150 s: the train's roads, ad78386a)
+      if (j.lead && j.early && a === j.leadIn) return 'g';
       const turn = j.arrow && a.phase === 0 && e && e.across;
       if (j.ph === 2) return turn ? st : 'r';
       if (j.ph !== a.phase) return a.thru && j.ph < 2 ? st : 'r'; // (the arm from the greater scramble, green in both of that one's turns: coordinate)
@@ -1035,6 +1040,7 @@ window.OEJunctions = (function () {
       const j = a.j;
       if (j.rail) return false; // (a level crossing: no walk across the road is signalled there)
       if (!j.sig) return true;
+      if (j.lead && j.early && a === j.leadIn) return false; // (its cars keep their green in the early slot, light; and the side road's turn crosses its crossing)
       if (j.scramble) return j.ph === 3 && j.st === 'g' && j.t < j.green[3] - 6;
       return j.ph !== a.phase && j.ph !== 2 && j.st === 'g' && !(j.call && j.t > (j.gEnd != null ? j.gEnd : j.green[j.ph]) - FLASH);
     }

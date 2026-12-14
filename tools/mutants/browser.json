@@ -1673,6 +1673,25 @@
   ]
  },
  {
+  "name": "roads.follow_slot_drain",
+  "check": "roads",
+  "why": "a follower's arm from its scramble held with the rest of the shared road's turn in the side roads' early slot: the 7.6 m from 803 to 800 did not drain, 803's ways onto it waited for room, its arm was counted full and its turn passed over, and 804's queue stood 150 s (the train's roads, ad78386a, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/follow_slot.js 360",
+  "expect": "FAIL junction",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "      if (j.lead && j.early && a === j.leadIn) return 'g';\n",
+    "new": ""
+   }
+  ]
+ },
+ {
   "name": "mem.late_buffers",
   "check": "mem",
   "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",
