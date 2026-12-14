@@ -1752,7 +1752,7 @@ ${PAT_GLSL}`)
       }
       const under = root.matrixWorld.elements[13] - low;
       if (under > 0.003) { soleLift = Math.min(under, 0.1); root.position.y += soleLift; root.updateMatrixWorld(false); }
-      soleY = root.position.y;
+      soleY = root.position.y; rig.soled = rig.posed;
       return under;
     };
     // The rig as it stands, to be put back exactly (tools/phase_sweep.js, which stands you on the ground round a held moment
@@ -1762,6 +1762,7 @@ ${PAT_GLSL}`)
     // (and reached from the model the mixer poses, by a tool that poses it from outside: tools/phase_sweep.js lays the soles as
     // place() lays them after every pose. Not enumerable: nothing that copies or writes out the model carries it)
     Object.defineProperty(model, 'soles', { value: () => rig.soles(), configurable: true });
+    Object.defineProperty(model, 'rig', { value: rig, configurable: true });
     rig.held = () => {
       const s = { cur, cycles, lastT, waveUntil, lookW, talked, convoT, glanceUntil, glanceNext, headLaid, headQ: headQ.clone(), phase: rig.phase };
       const acts = mixer._actions.map(a => ({ a, on: mixer._isActiveAction(a), time: a.time, weight: a.weight, enabled: a.enabled, timeScale: a.timeScale, paused: a.paused, wi: a._weightInterpolant, ti: a._timeScaleInterpolant }));
@@ -2237,6 +2238,7 @@ ${PAT_GLSL}`)
     // speed in m/s, mode 'ground' | 'air' | 'sit' | 'talk'; t is the game clock. Seated, the
     // root is where the feet rest: thighs forward, shins down, the hips a chair's height above it
     rig.animate = (dt, speed, mode = 'ground', t = 0) => {
+      rig.posed = (rig.posed || 0) + 1; rig.posedHow = mode; rig.posedBy = rig.placing ? 'place' : 'other'; // (each pose counted, and by whom: rig.soles lays the one it saw, tools/phase_sweep.js)
       const s = look.scale || 1;
       model.position.y = 0;
       // (a conversation is talked in and listened to on your feet: walking, the gait)
@@ -2305,6 +2307,16 @@ ${PAT_GLSL}`)
         head.parent.getWorldQuaternion(tq2).invert();
         head.quaternion.copy(tq2.multiply(tq));
       }
+    };
+    // (every pose stood on the feet laid on its soles, whoever poses it: the crowd's place(), the map's people (game.js npcs),
+    // the story's figures, fares, locals, loose walkers, a bike's rider at rest, the konbini's clerk. Laid by place() alone,
+    // the rest stood as their clips left them, a toe 1.5 to 3 cm in the paving: the phase sweep counted two walkers posed
+    // 773 and 1715 times and never laid, December 2026. Not on a seat or in the air, and not a rig game.js plants itself
+    // against the real floor under each sole (yours: plant sets rig.planted))
+    const pose = rig.animate;
+    rig.animate = (dt, speed, mode = 'ground', t = 0) => {
+      pose(dt, speed, mode, t);
+      if (mode !== 'sit' && mode !== 'air' && !rig.planted) rig.soles();
     };
     return rig;
   }
@@ -3079,8 +3091,7 @@ transformed = crowdPose(transformed, false);`);
         // swap is not a hitch in the walk; the copy's angle as its shader had it in the last frame, CROWD_POSE)
         if (r.sync) { r.sync = false; if (moving && p.animF != null && r.walkAt) { r.animate(0, pace, how, tNow); r.walkAt(U.uTime.value * p.animF + p.animO); } }
         r.lookTarget = p.eye || null; // (turned to something the street has seen: a car taken, taken.js)
-        r.animate(dtNow, pace, how, tNow);
-        if (how === 'ground' && r.soles) r.soles(); // (the soles on the floor the walker stands on: rig.soles)
+        r.placing = true; r.animate(dtNow, pace, how, tNow); r.placing = false; // (its soles laid on the floor it stands on by animate: rig.soles)
         return;
       }
       p.wave = false; p.whole = false;

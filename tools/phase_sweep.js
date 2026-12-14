@@ -15,12 +15,12 @@
 //   await require('./phase_sweep').install(page)             // before the page loads (with tools/hold_depth.js's page side)
 //   const r = await require('./phase_sweep').sweep(page, '2-stop')  // -> { cases: [...], rigs, phases }
 'use strict';
-const PHASES = 8, SUNK = 0.03, WALKER_SUNK = 0.03, FLOAT = 0.08, HEAD = 0.012, NEAR = 30;
+const PHASES = 8, SUNK = 0.03, WALKER_SUNK = 0.03, FLOAT = 0.08, HEAD = 0.012, NEAR = 30, LEFT = 0.01; // (LEFT: m, a crowd sole under its own root as place() left it)
 // (WALKER_SUNK: a walker of the crowd is held as you are, now that the crowd's soles are held to their floor (people.js
 // rig.soles); before it, every walker's toe went 3 to 6 cm into the paving at the same phases of its stride.
 // HEAD: every head of these models, yours, Aoi's and the crowd's, reads 0.011 m in its own chest in every phase of every
 // beat: tools/hold_depth.js's floor for them, not a pose. A limit under it fails every body alike and tells nothing apart)
-exports.LIMITS = { PHASES, SUNK, WALKER_SUNK, FLOAT, HEAD, NEAR };
+exports.LIMITS = { PHASES, SUNK, WALKER_SUNK, FLOAT, HEAD, NEAR, LEFT };
 exports.install = async p => {
   await p.addInitScript(require('./hold_depth').script);
   await p.addInitScript(() => {
@@ -86,18 +86,13 @@ exports.sweep = (p, at, o = {}) => p.evaluate(([at, L]) => {
   const keep = rigs.map(q => q.acts.map(a => a.time));
   const worst = new Map(); // (each case once, at its worst phase)
   const note = (kind, who, what, depth, phase, clips, where) => { const k = `${kind}|${who}|${what}`, w = worst.get(k); if (!w || depth > w.depth) worst.set(k, { kind, who, what, depth: +depth.toFixed(3), phase, clips, where }); };
-  // (first the crowd as place() left them, before anything is laid: a toe under the drawn ground there is place()'s, which
-  // lays each walker's soles after its pose (people.js rig.soles). Laid by the sweep itself below, a place() that had lost
-  // its call went unseen)
+  // (first the crowd as place() left them, before anything is laid: place() lays each walker's soles after its pose (people.js
+  // rig.soles). Each pose is counted (rig.posed) and the soles say which one they laid (rig.soled): a walker whose last pose on
+  // the ground was never laid stands as its clip left it, its toes in the paving. Laid by the sweep itself below, a place()
+  // that had lost its call went unseen, and read by the depth of the toes, 1 to 3 cm, it passed one play in two)
   for (const q of rigs) {
-    if (!q.who.startsWith('walker') || /sit|seat|lean|perch|lie|crouch/i.test(q.acts.map(a => a.getClip().name).join('+'))) continue;
-    q.r.updateMatrixWorld(true);
-    for (const ft of q.feet) {
-      let best = null; for (const pt of ft.pts) { const w = skinned(pt); if (!best || w.y < best.y) best = w; }
-      if (!best) continue;
-      const top = groundAt(best); if (top == null) continue;
-      if (best.y - top < -L.WALKER_SUNK) note('sunk', `${q.who} as place() left it`, ft.name, top - best.y, 'as drawn', q.acts.map(a => a.getClip().name).join('+'), [+best.x.toFixed(2), +(-best.z).toFixed(2), +top.toFixed(2), hitName]);
-    }
+    const R = q.r.rig; if (!q.who.startsWith('walker') || !R || !R.posed) continue;
+    if (R.posedHow !== 'sit' && R.posedHow !== 'air' && !R.planted && R.soled !== R.posed) note('unlaid', `${q.who} as drawn`, `a pose on the ground not laid on its soles (posed by ${R.posedBy}, ${R.posed - (R.soled || 0)} since)`, 0, 'as drawn', q.acts.map(a => a.getClip().name).join('+'), null);
   }
   for (let i = 0; i < L.PHASES; i++) {
     const f = i / L.PHASES;

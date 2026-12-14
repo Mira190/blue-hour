@@ -5248,6 +5248,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const SOLE_M = 0.06; // (m: how far over the foot's lowest point as bound its sole is taken to reach)
   const PLANT_UP = 0.15; // (m: the floor a sole is held to, at most this far over or under the body's height)
   function plant(rig, z) {
+    rig.planted = true; // (held against the floor under each sole here, not by its own soles: people.js animate)
     if (rig.soleAt === undefined) {
       rig.soleAt = [];
       rig.root.traverse(o => {

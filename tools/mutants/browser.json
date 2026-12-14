@@ -2218,10 +2218,10 @@
   ]
  },
  {
-  "name": "budget.sweep_place",
+  "name": "budget.sweep_laid",
   "check": "budget",
   "part": "budget1",
-  "why": "place() poses a walker and does not lay its soles (people.js rig.soles): the crowd's toes in the paving as drawn. The sweep lays the soles itself after its own poses, so it reads the crowd as place() left them first (FEAV's review, December 2026)",
+  "why": "a pose stood on the feet not laid on its soles (people.js animate): the crowd and everyone else posed outside place() stood as their clips left them, a toe 1.5 to 3 cm in the paving. The sweep counts each pose and the soles laid, and the crowd's soles laid by the sweep itself after its own poses no longer hide it",
   "serve": true,
   "timeout": 1800,
   "env": {
@@ -2233,12 +2233,12 @@
    "STILLS": "0",
    "DRAW": "1000"
   },
-  "run": "xvfb-run -a node tools/story_play.js /tmp/sweepplace-mutant 390x844",
-  "expect": "as place() left it",
+  "run": "xvfb-run -a node tools/story_play.js /tmp/sweeplaid-mutant 390x844",
+  "expect": "not laid on its soles",
   "edits": [
    {
     "file": "web/game/people.js",
-    "old": "        if (how === 'ground' && r.soles) r.soles(); // (the soles on the floor the walker stands on: rig.soles)\n",
+    "old": "      if (mode !== 'sit' && mode !== 'air' && !rig.planted) rig.soles();\n",
     "new": ""
    }
   ]
