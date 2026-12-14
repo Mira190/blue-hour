@@ -2497,6 +2497,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (f.to) { const dx = f.to[0] - f.x, dy = f.to[1] - f.y, d = Math.hypot(dx, dy) || 1, a = Math.min(d, f.to[2] * 0.6); put(f.x, f.y, f.x + dx / d * a, f.y + dy / d * a, 0.15); }
     }
     for (const q of npcs) if (near(q.x, q.y)) put(q.x, q.y, q.x, q.y, sp === `npc:${q.id}` ? 1.0 : 0.15);
+    { const L = greenSet && greenSet.lens(); if (L) { put(L[0], L[1], L[0], L[1], 1.0); put(L[0], L[1], player.x, player.y, 0.45); } } // (the green's ride: its lens out on the crossing, and its view of you, greenset.js)
     const g = guideSeg();
     if (g && near(g[0], g[1])) {
       put(g[0], g[1], g[2], g[3], g[4] + 0.15); // (and a hand's width more: he moves among them, and they step aside after he has)
@@ -5850,7 +5851,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     } else camera.lookAt(live.look);
     // the Scramble's green (greenset.js): the ride's long lens over the chase view, which runs on beneath it and is eased
     // back into when the ride ends (its handBack, blendFrom)
-    { const gs = greenSet && greenSet.shot(); if (gs) { camera.up.set(0, 1, 0); camera.position.copy(W(gs.pos[0], gs.pos[1], gs.pos[2])); camera.lookAt(W(gs.look[0], gs.look[1], gs.look[2])); if (Math.abs(camera.fov - gs.fov) > 0.01) { camera.fov = gs.fov; camera.updateProjectionMatrix(); } } }
+    { const gs = greenSet && greenSet.shot(camera.aspect); if (gs) { camera.up.set(0, 1, 0); camera.position.copy(W(gs.pos[0], gs.pos[1], gs.pos[2])); camera.lookAt(W(gs.look[0], gs.look[1], gs.look[2])); if (Math.abs(camera.fov - gs.fov) > 0.01) { camera.fov = gs.fov; camera.updateProjectionMatrix(); } } }
     // a conversation of the story (talkcam.js): its shot over the chase view, cut to at each line, and the chase view
     // eased back over half a second when the talk is over
     if (stage && stage.classList.contains('talk-on') !== !!talkShot) stage.classList.toggle('talk-on', !!talkShot); // (the HUD gives way while a talk's shot frames a face: story.css; the last frame's shot)

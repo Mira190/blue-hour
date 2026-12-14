@@ -17,7 +17,8 @@ window.OEGreenSet = (function () {
   const NEAR_M = 45;   // (m from the Scramble's middle: within its kerbs and the pavement round them)
   const RIDE_S = 3.5;  // (s of the ride)
   const HAND_S = 1.6;  // (s over which the chase view is eased back: the lens comes some 16 m, from out on the crossing)
-  const FOV = 17;      // (degrees: a long lens, about 75 mm on a full frame's height)
+  const FOV = 17;      // (degrees high: a long lens, about 75 mm on a full frame's height)
+  const FOV_W = 30;    // (degrees across, at least: a phone held upright keeps the lens's width, not its height)
   const AHEAD_M = 12, SIDE_M = 2.2, LOW_M = 1.0; // (where the lens stands from you: out on the crossing ahead, a little
   // to one side, and how high: you in front, the kerb's crowd behind you stacked by the long lens into one body)
   function create(o) {
@@ -72,14 +73,18 @@ window.OEGreenSet = (function () {
       for (const s of [1, -1]) { const q = place(P, s); if (o.clear(q.pos, [P.x, P.y, P.z + 1.2]) > 0.97) return s; }
       return 0;
     }
-    // the ride's shot this frame, or null: { pos, look, fov }, tracking you
-    function shot() {
+    // the ride's shot this frame, or null: { pos, look, fov }, tracking you; aspect, the screen's width over its height
+    function shot(aspect = 1.6) {
       if (!ride) return null;
       const q = place(o.player, ride.side);
       if (o.clear(q.pos, [o.player.x, o.player.y, o.player.z + 1.2]) < 0.9) { stop('the view shut'); return null; }
-      return { pos: q.pos, look: q.look, fov: FOV };
+      const across = 2 * Math.atan(Math.tan(FOV_W * Math.PI / 360) / aspect) * 180 / Math.PI; // (the height that gives FOV_W across)
+      return { pos: q.pos, look: q.look, fov: Math.max(FOV, Math.min(across, 60)) };
     }
-    return { tick, shot, stop, log, scramble: () => o.scramble(), get state() { return ride ? 'ride' : st; }, get rideT() { return ride ? ride.t : -1; }, get done() { return done; } };
+    // where the lens stands while it rides, for the crowd to keep clear of it and of its view of you (game.js crowdKeep),
+    // as a street's crowd parts round a camera stood in the crossing
+    function lens() { if (!ride) return null; const q = place(o.player, ride.side); return q.pos; }
+    return { tick, shot, lens, stop, log, scramble: () => o.scramble(), get state() { return ride ? 'ride' : st; }, get rideT() { return ride ? ride.t : -1; }, get done() { return done; } };
   }
   return { create, NEAR_M, RIDE_S };
 })();
