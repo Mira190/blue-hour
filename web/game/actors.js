@@ -3326,7 +3326,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     // its front axle on the lane at s (fa ahead of its middle, the lane offset off); its rear axle drawn after it
     // along the body; its middle and heading set from the two
-    const pF = {};
+    const pF = {}, pR = {}, BERTH_IN = 4;
     function trail(c, reset, line, s, dir, off, prev, next) {
       const fa = c.half * 0.6, wb = c.half * 1.15;
       aheadOn(line, s, dir, fa - 3, prev, next, pA); aheadOn(line, s, dir, fa + 3, prev, next, pB); aheadOn(line, s, dir, fa, prev, next, pF);
@@ -3336,7 +3336,24 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const lane = LANE * side + off, fx = pF.x - hy * lane, fy = pF.y + hx * lane;
       const dx = fx - c.rx, dy = fy - c.ry, d = Math.hypot(dx, dy);
       if (reset || c.rx == null || !(d > 1e-3) || Math.abs(d - wb) > 1.5) { c.rx = c.x - Math.sin(c.h) * (wb - fa); c.ry = c.y - Math.cos(c.h) * (wb - fa); return; } // (placed, turned round, or moved a long way at once: straight behind)
-      let h = Math.atan2(dx, dy), dh = h - c.h;
+      let h = Math.atan2(dx, dy);
+      // (in a terminal's berth, pipeline/bus_ways.py by, its rear axle is brought onto the berth's line, as a driver
+      // swings a bus into a sawtooth bay to stand along its kerb, eased in over its first BERTH_IN m. Trailing, the rear
+      // cut the berth's swing, 115 degrees round 5.5 to 8 m, and the body stood half a radian off its line with a corner
+      // 1.9 m over the pool's paint; on its way in it ran into the bus standing in the next berth, which backed out of
+      // its stand onto its own swing and over the paint (tools/berth_play.js; step-times' run 49185304888, December 2026))
+      const LB = net.L[line];
+      if (LB.by) {
+        const u = fa - wb;
+        aheadOn(line, s, dir, u, prev, next, pR); aheadOn(line, s, dir, u - 1, prev, next, pA); aheadOn(line, s, dir, u + 1, prev, next, pB);
+        let tx = pB.x - pA.x, ty = pB.y - pA.y;
+        const tl = Math.hypot(tx, ty);
+        if (tl > 0.5) { tx /= tl; ty /= tl; } else { tx = hx; ty = hy; }
+        const qx = pR.x - ty * lane, qy = pR.y + tx * lane, rx0 = fx - Math.sin(h) * wb, ry0 = fy - Math.cos(h) * wb;
+        const a = Math.min(1, Math.max(0, (dir > 0 ? s : LB.len - s) / BERTH_IN)), w = a * a * (3 - 2 * a);
+        h = Math.atan2(fx - (rx0 + (qx - rx0) * w), fy - (ry0 + (qy - ry0) * w));
+      }
+      let dh = h - c.h;
       dh -= Math.round(dh / (2 * Math.PI)) * 2 * Math.PI;
       if (Math.abs(dh) > TRAIL_MAX) h = c.h + Math.sign(dh) * TRAIL_MAX; // (never more than this off the lane's own heading)
       c.h = h; c.rx = fx - Math.sin(h) * wb; c.ry = fy - Math.cos(h) * wb;
@@ -4150,7 +4167,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return C.indexOf(c) < C.indexOf(o);
     };
     function backOff(o, t) {
-      if (o.stuck === undefined || o.line < 0 || o.boSpent > 6) return false;
+      if (o.stuck === undefined || o.line < 0 || o.boSpent > 6 || (o.dwell > 0 && net.L[o.line].by)) return false; // (nor a bus in its bay: above)
       // (not with your car or a ride close behind it: it would back into a car that cannot be asked to move, be held by it,
       // and hold it in turn. A bus in Dogenzaka-shita's junction so stood with the autopilot's car 0.6 m behind it until
       // the car was handed back, issue 167)
@@ -4902,7 +4919,12 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             if (c.exA.e) { jArm = a2; jEx = c.exA.e; toLine = d2; }
           }
         }
-        if (jArm && jEx) {
+        // (not a bus on its way to its stand in a berth, or standing its layover there: the west exit's berths end inside the
+        // box of the junction at the pool's foot (802), and one standing in its berth held a way across it for all its
+        // minutes, so one coming into the next berth waited at that junction's line, 2 m short of its own stand, until the
+        // other left: 58 s in berth_play. It takes its way through once its layover is over)
+        const bayed = c.bus && !c.mv && net.L[c.line].by && (c.berthStood === c.line ? c.dwell > 0 : c.berth === c.line);
+        if (jArm && jEx && !bayed) {
           // the lane its movement needs, at the line: another way across from the lane it is in, if
           // it could not get across in time (also while it still holds its way through the junction
           // behind, as one pushed over a line there and out onto a short piece before this one: it
@@ -5368,7 +5390,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const moves = s !== c.s || h !== c.h || tmp.x !== c.x || tmp.y !== c.y; // (a swing out moves it sideways where it stands)
         if (turn) { const d1 = overlaps(c, tmp.x, tmp.y, hx1, hy1, tangled > 0 ? 0 : 0.5, tangled > 0 ? 0 : 0.2, null, cg); held = d1 > 0 && (!(d1 < tangled) || fresh > 0); holder = mostCar; }
         else if (moves) { // (close beside one, or caught up with one, a move that gets no closer will do; caught up, never into a third)
-          const d1 = overlaps(c, tmp.x, tmp.y, hx1, hy1, 0.15, 0.05, null, cg), o = mostCar, f1 = fresh, d0 = d1 > 0 ? overlaps(c, c.x, c.y, hx0, hy0, 0.15, 0.05, null, cg) : 0;
+          // (in a berth, a bus's body where it is drawn, along the berth's line (trail), not the lane's pose: on the swing
+          // that pose cut over the bus standing in the next berth, and held the one coming in until it gave up: berth_play)
+          let px = tmp.x, py = tmp.y, qx = hx1, qy = hy1;
+          if (c.half > LONG_V && !back && net.L[line].by) { const T = trailed(c, tmp.x, tmp.y, h, line, s, dir, c.off + lo1 + sw, pvA, null); px = T.x; py = T.y; qx = Math.sin(T.h); qy = Math.cos(T.h); }
+          const d1 = overlaps(c, px, py, qx, qy, 0.15, 0.05, null, cg), o = mostCar, f1 = fresh, d0 = d1 > 0 ? overlaps(c, c.x, c.y, hx0, hy0, 0.15, 0.05, null, cg) : 0;
           held = d1 > 0 && (tangled > 0 ? (d1 > d0 + 1e-4 && !free) || f1 > fresh + 1e-4 : d1 > d0 + 1e-3); holder = o;
         }
         // in a junction and held there by a car waiting at its line (a bus swinging wide, say): that one backs off a little
@@ -5458,7 +5484,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           else c.backoff -= dt;
           held = true;
         } else if (c.v > 2) c.boSpent = 0;
-        if (held && tangled > 0) { // can't get out ahead: try another road next (if it isn't in a junction yet), and back up a little
+        // (not a bus standing its layover in a berth: it stays in its bay, the paint round it, and the one come in beside it
+        // has the room it was laid out with (actors.js trail). Backed up, one went back onto its berth's swing and stood its
+        // time there with a corner over the pool's paint: step-times' run 49185304888, December 2026)
+        if (held && tangled > 0 && !(c.dwell > 0 && l.by)) { // can't get out ahead: try another road next (if it isn't in a junction yet), and back up a little
           if (!c.mv) { c.nx = undefined; c.plan = c.ex = null; }
           const sb = Math.max(0, Math.min(l.len, c.s - c.dir * 1.5 * dt));
           lanePos(c.line, sb, c.dir, tmp, c.off + c.lo, c.pv, c.nx ? [nl, nd] : null);
