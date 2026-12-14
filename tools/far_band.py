@@ -14,6 +14,7 @@ import struct
 import sys
 
 MIN_PER_SIDE, BAND_M, LOW_M = 300, 1500.0, 45.0
+PHONE_PER_SIDE, PHONE_BOXES = 200, 7000   # (a phone's band: boxes on each side of its district, and in all: about 10 triangles a box)
 
 
 def count_tall(buf, end):
@@ -23,6 +24,35 @@ def count_tall(buf, end):
         o += 6 + 4 * k
         n += 1
     return n
+
+
+def on_green(d, bb):
+    """A phone's band boxes inside the frame that stand on a wood or a park (scene.json woods: alpha, a wood or park, and a
+    canopy over it) with no solid of the map's under their middle"""
+    import numpy as np
+    from PIL import Image
+    W = json.load(open(os.path.join(d, "scene.json")))["woods"]
+    wd = np.asarray(Image.open(os.path.join(d, W["file"])).convert("RGBA"))
+    B = json.load(open(os.path.join(d, "buildings.json")))
+    grid = {}
+    for s in B["s"]:
+        xs, ys = s[4][0::2], s[4][1::2]
+        box = (min(xs) / 10, min(ys) / 10, max(xs) / 10, max(ys) / 10)
+        for i in range(int(box[0] // 50), int(box[2] // 50) + 1):
+            for j in range(int(box[1] // 50), int(box[3] // 50) + 1):
+                grid.setdefault((i, j), []).append(box)
+    (n,), o, out = struct.unpack_from("<I", bb, 0), 4, []
+    for _ in range(n):
+        k = bb[o]
+        pts = struct.unpack_from(f"<{2 * k}h", bb, o + 6)
+        o += 6 + 4 * k
+        cx, cy = sum(pts[0::2]) / k / 2, sum(pts[1::2]) / k / 2
+        i, j = int((cx - W["x0"]) / W["cell"]), int((W["y1"] - cy) / W["cell"])
+        if not (0 <= i < W["nx"] and 0 <= j < W["ny"]) or not (wd[j, i, 3] > 0 and wd[j, i, 1] > 0):
+            continue
+        if not any(b[0] <= cx <= b[2] and b[1] <= cy <= b[3] for b in grid.get((int(cx // 50), int(cy // 50)), ())):
+            out.append((round(cx), round(cy)))
+    return out
 
 
 def main():
@@ -62,6 +92,44 @@ def main():
     if thin:
         print(f"FAIL the land past the frame is not built as the city: blocks under {LOW_M:.0f} m within {BAND_M / 1000:.1f} km of it, {said} (fewer than {MIN_PER_SIDE} on {', '.join(thin)}); pipeline/far_city.py's near band")
         sys.exit(1)
+    # and a phone's: its district's band (pipeline/district.py cut_band, d/band.bin; issue 319), built on every side of the
+    # district within BAND_M of its edge, nothing over the district's own city, and no more boxes than a phone's beat holds
+    cfg = json.load(open(os.path.join(d, "..", "..", "..", "cities", city, "city.json")))
+    pd = cfg.get("phone_district")
+    if pd:
+        px0, px1, py0, py1 = pd["x"][0], pd["x"][1], pd["y"][0], pd["y"][1]
+        p = os.path.join(d, "d", "band.bin")
+        if not os.path.exists(p):
+            print("FAIL a phone's district has no band.bin: from the helicopter its city ends at the district's edge; run python pipeline/district.py")
+            sys.exit(1)
+        bb = open(p, "rb").read()
+        (bn,), o, ps, inside = struct.unpack_from("<I", bb, 0), 4, {"west": 0, "east": 0, "south": 0, "north": 0}, 0
+        for _ in range(bn):
+            k = bb[o]
+            pts = struct.unpack_from(f"<{2 * k}h", bb, o + 6)
+            o += 6 + 4 * k
+            cx, cy = sum(pts[0::2]) / k / 2, sum(pts[1::2]) / k / 2
+            ex, ey = max(px0 - cx, 0, cx - px1), max(py0 - cy, 0, cy - py1)
+            if ex == 0 and ey == 0:
+                inside += 1
+            elif max(ex, ey) <= BAND_M:
+                ps[("west" if cx < px0 else "east") if ex >= ey else ("south" if cy < py0 else "north")] += 1
+        psaid = ", ".join(f"{s} {c}" for s, c in ps.items())
+        green = on_green(d, bb)
+        if green:
+            print(f"FAIL a phone's band stands {len(green)} boxes on a wood or a park with no building under them (the first at {green[0]}): a merge spilled past its blocks; pipeline/district.py cut_band")
+            sys.exit(1)
+        if inside:
+            print(f"FAIL a phone's band stands {inside} boxes inside its district, over the district's own city: run python pipeline/district.py")
+            sys.exit(1)
+        if bn > PHONE_BOXES:
+            print(f"FAIL a phone's band is {bn} boxes, over the {PHONE_BOXES} a phone's beat holds from a height (pipeline/district.py BAND_*)")
+            sys.exit(1)
+        pthin = [s for s, c in ps.items() if c < PHONE_PER_SIDE]
+        if pthin:
+            print(f"FAIL a phone's city ends at its district: band boxes within {BAND_M / 1000:.1f} km of it, {psaid} (fewer than {PHONE_PER_SIDE} on {', '.join(pthin)}); pipeline/district.py cut_band")
+            sys.exit(1)
+        said += f"; a phone's band {bn} boxes, {psaid} within {BAND_M / 1000:.1f} km of its district"
     print(f"ok   the city goes on past the frame: blocks under {LOW_M:.0f} m within {BAND_M / 1000:.1f} km of it, {said}")
 
 

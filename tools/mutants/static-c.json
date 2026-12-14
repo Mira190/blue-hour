@@ -633,6 +633,32 @@
   ]
  },
  {
+  "name": "static.far_band_phone",
+  "check": "static/far_band",
+  "why": "a phone's district grown and its band not cut again: the band's boxes stand over the district's own streets, and on the side it grew toward a phone's city ends at its edge from the helicopter (issue 319)",
+  "expect": "FAIL a phone's band stands",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"phone_district\": {\"x\": [-350, 1250],",
+    "new": "\"phone_district\": {\"x\": [-350, 2250],"
+   }
+  ]
+ },
+ {
+  "name": "static.band_green",
+  "check": "static/pack",
+  "why": "a phone's band merged over a wood or a park like a city block: a box over two halls with the trees between them stood on the trees (Komaba's campus, Meiji Jingu; issue 319). The rule is in the district's fingerprint, so changing it without cutting again fails here, and cut again, far_band counts the boxes on green",
+  "expect": "phone's district",
+  "edits": [
+   {
+    "file": "pipeline/district.py",
+    "old": "if len(fs) > 1 and green(ax, ay, bx, by):",
+    "new": "if False and green(ax, ay, bx, by):"
+   }
+  ]
+ },
+ {
   "name": "static.hero_albedo",
   "check": "static/hero_albedo",
   "why": "the crossings' paint tinted back to 0.92: 0.75 of the light back, and at dusk the bars glow peach under the street lamps against a blue street (issue 320)",
