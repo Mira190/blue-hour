@@ -116,6 +116,8 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
     else {
       // (shown again for its still: on a software renderer its seconds can have run out by now; and looked at once it is up,
       // not after a fixed 700 ms of the wall's clock, which on a slow page caught the first card still fading in, at 0)
+      // (the dial's word and this one, said as it comes up: taken down and put up again at every word, the card stayed at 0
+      // past the 5 s wait at avenue, every play; counterexample audio.radio_blink)
       await p.evaluate(() => window.__game.radio().card(true));
       await p.waitForFunction(() => +getComputedStyle(document.getElementById('g-radio')).opacity >= 0.9, null, { timeout: 5000, polling: 100 }).catch(() => {});
       const card = await p.evaluate(() => { const e = document.getElementById('g-radio'), b = e.getBoundingClientRect(); return { why: [document.getElementById('game-stage').className, ...[...document.querySelectorAll('.g-overlay:not([hidden])')].map(o => o.id), e.className].join(' | '), fq: e.querySelector('.g-radio-fq b').textContent, name: e.querySelector('.g-radio-name span').textContent, song: e.querySelector('.g-radio-np span').textContent, op: +getComputedStyle(e).opacity, box: [b.left, b.top, b.right, b.bottom].map(Math.round) }; });
@@ -127,13 +129,6 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
     if (i < list.length) await dial();
   }
   ok(`round the dial: ${seen.join(' · ')}`);
-  // (the card stays up through a second word for it: with the card up, a song announced again at once, card(false), and its
-  // opacity read every frame for 700 ms never falls below where it stood. Taken down and put up again on every call, it
-  // blinked out and faded in afresh, which a player saw and the check above read at 0 by chance, issue 270's train)
-  { const dip = await p.evaluate(() => new Promise(done => { const e = document.getElementById('g-radio'), R = window.__game.radio(), o = () => +getComputedStyle(e).opacity;
-      e.classList.remove('on'); setTimeout(() => { R.card(true); setTimeout(() => { R.card(false); const t0 = performance.now(); let low = 1, last = 0, rising = 0;
-        const step = () => { const v = o(); if (v < last - 0.02) rising = Math.max(rising, last - v); low = Math.min(low, v); last = v; if (performance.now() - t0 < 900) requestAnimationFrame(step); else done({ end: v, fell: rising }); }; requestAnimationFrame(step); }, 60); }, 700); }));
-    if (dip.fell > 0.05 || dip.end < 0.9) fail(`the card blinked at a second word for it while it came up: it fell by ${dip.fell.toFixed(2)}, and stood at ${dip.end.toFixed(2)} after 0.9 s`); else ok(`the card comes up once through a second word for it (at ${dip.end.toFixed(2)} after 0.9 s, never falling)`); }
   // a station is live: joined where its clock has got to, not at its song's start
   await dial(); r = await until(q => sounding(q) && q.join, 45000);
   const J = r.q && r.q.join;
