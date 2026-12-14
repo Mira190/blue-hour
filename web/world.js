@@ -1535,6 +1535,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
       // the ground as drawn without a copy of its triangles, nav.js drawnGround)
       g.userData.lod = { cols, rows, blocks: Int32Array.from(blocks), used };
     }
+    const SKIRT_M = 10; // (tileGeometry's skirt: deeper than the most a coarse and a fine tile part at an edge, 6.7 m in Shibuya: tools/ground_seam.js)
     function tileGeometry(t, Tg, eps = 0) {
       const F = scene.worldFrame, x0 = Math.max(t.x0, F.x[0]), x1 = Math.min(t.x1, F.x[1]), y0 = Math.max(t.y0, F.y[0]), y1 = Math.min(t.y1, F.y[1]);
       if (x1 <= x0 || y1 <= y0) { // wholly outside: nothing to draw (kept, so groundMeshes stays one to a tile)
@@ -1552,6 +1553,19 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
       for (let i = 0; i < p.count; i++) p.setY(i, S.terrainAt(Tg, p.getX(i), -p.getZ(i)));
       if (!Tg.up) gridLod(g, Math.max(1, Math.round(w / Tg.cell)), Math.max(1, Math.round(h / Tg.cell)), eps || Math.max(0.05, Tg.cell * 0.006));
       g.computeVertexNormals();
+      // A skirt down from the tile's edges where another tile meets it (not the map's own edge): SKIRT_M straight down, both
+      // faces. A tile is drawn coarse or fine (game.js groundLod: the 5 m version within 260 m of the player), each from its
+      // own grid, and their shared edge stood a metre apart in places with nothing between: a low eye looked through the crack
+      // under the higher one to the ground beyond (issue 334). The skirt fills it, from either side; under the ground it hides
+      { const cols = Math.max(1, Math.round(w / Tg.cell)) + 1, rows = p.count / cols, at = [], tx = [], SK = SKIRT_M;
+        const edge = idx => { for (let k = 0; k + 1 < idx.length; k++) { const a = idx[k], b = idx[k + 1];
+          const ax = p.getX(a), ay = p.getY(a), az = p.getZ(a), bx = p.getX(b), by = p.getY(b), bz = p.getZ(b);
+          for (const [q, u] of [[[ax, ay, az], a], [[bx, by, bz], b], [[ax, ay - SK, az], a], [[bx, by, bz], b], [[bx, by - SK, bz], b], [[ax, ay - SK, az], a],
+                                [[ax, ay, az], a], [[ax, ay - SK, az], a], [[bx, by, bz], b], [[bx, by, bz], b], [[ax, ay - SK, az], a], [[bx, by - SK, bz], b]]) { at.push(...q); tx.push(uv.getX(u), uv.getY(u)); } } };
+        const row = r => Array.from({ length: cols }, (_, c) => r * cols + c), col = c => Array.from({ length: rows }, (_, r) => r * cols + c);
+        if (y1 < F.y[1]) edge(row(0)); if (y0 > F.y[0]) edge(row(rows - 1)); if (x0 > F.x[0]) edge(col(0)); if (x1 < F.x[1]) edge(col(cols - 1)); // (PlaneGeometry's first row is its north)
+        if (at.length) { const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); s.setAttribute('uv', new THREE.Float32BufferAttribute(tx, 2));
+          s.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(at.length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)); g.userData.skirt = s; } }
       // under the cells raised to a quay, which the ground shader leaves open above the water: the bottom
       if (Tg.up) {
         const cols = Math.max(1, Math.round(w / Tg.cell)) + 1, rows = p.count / cols, at = [];
@@ -1619,6 +1633,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
         const box = new THREE.Box3(), v = new THREE.Vector3();
         for (const n of l) box.expandByPoint(v.fromArray(p, n * 3));
         if (!n0 && g.userData.underlay) q.userData.underlay = g.userData.underlay; // (a quay's bed, once)
+        if (!n0 && g.userData.skirt) q.userData.skirt = g.userData.skirt; // (and the tile's skirt, once)
         q.userData.bounds = box; q.boundingBox = box; q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
         return q;
       });
@@ -1627,6 +1642,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
       const m = new THREE.Mesh(shed(g, remake), material);
       m.userData.oeStill = true; // (it never moves: the rain's cover map keeps it, weather.js occStill)
       if (g.userData.underlay) m.add(new THREE.Mesh(shed(g.userData.underlay, remake && (() => { const f = remake(); return f && f.userData.underlay; })), quayBed));
+      if (g.userData.skirt) { const s = new THREE.Mesh(shed(g.userData.skirt, remake && (() => { const f = remake(); return f && f.userData.skirt; })), material); s.receiveShadow = true; s.name = 'ground-skirt'; m.add(s); } // (tileGeometry: the crack between a tile's levels)
       return m;
     }
     const photoTex = img => {

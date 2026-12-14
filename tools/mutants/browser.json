@@ -2416,17 +2416,38 @@
  {
   "name": "vis.ground_lod",
   "check": "gates",
-  "why": "the ground's tiles not laid round a stop as the game lays them round the player: the stop's own tile coarse beside a fine one, the far ground seen through the crack along their edge read as a mesh the gates hid (issue 334)",
+  "why": "the ground's tiles not laid round a stop as the game lays them round the player, and no skirt between a coarse tile and a fine one: the far ground seen through the crack along their edge read as a mesh the gates hid (issue 334)",
   "edits": [
    {
     "file": "tools/vis_check.js",
     "old": "        if (g.groundLod) g.groundLod(v.x, v.y);",
     "new": "        if (false) g.groundLod(v.x, v.y);"
+   },
+   {
+    "file": "web/world.js",
+    "old": "    const SKIRT_M = 10;",
+    "new": "    const SKIRT_M = 0;"
    }
   ],
   "serve": true,
   "timeout": 2400,
   "run": "ONLY=10 xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
   "expect": "pixels differ"
+ },
+ {
+  "name": "gates.no_skirt",
+  "check": "gates",
+  "why": "no skirt down a ground tile's inner edges: where a coarse tile meets a fine one a step of up to 6.7 m stands open, and a low eye sees the ground beyond through it (issue 334)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "    const SKIRT_M = 10;",
+    "new": "    const SKIRT_M = 0;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/ground_seam.js",
+  "expect": "FAIL ground_seam"
  }
 ]
