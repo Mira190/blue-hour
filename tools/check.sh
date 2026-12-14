@@ -904,6 +904,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (and a junction run from a scramble lets its side roads' cars turn onto the road they share, toward it, through: its
   # early slot; and every scramble keeps its walk to the second: follow, tools/follow_slot.js)
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/follow_slot.js 360 >"$OUT/roads-follow.log" 2>&1; then ok=0; echo "FAIL roads  a side road's turn into its scramble, or a scramble's plan: $(grep '^FAIL\|pageerror' "$OUT/roads-follow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-follow.log)"; fi
+  # (a car is held for room past a level crossing's rails while it can still stop, the room read from the cars there: staged on
+  # line 4251, tools/rail_late.js)
+  if ! timeout 600 $X node tools/rail_late.js >"$OUT/roads-raillate.log" 2>&1; then ok=0; echo "FAIL roads  room past the rails: $(grep '^FAIL\|pageerror' "$OUT/roads-raillate.log" | head -2 | cut -c1-160 | paste -sd ';' -)   (see $OUT/roads-raillate.log)"; fi
   # (no signal pole or walk post in any road's lanes, at the heights the traffic drives them: tools/pole_lanes.js, issue 328)
   if ! timeout 600 $X node tools/pole_lanes.js "$MAP" >"$OUT/roads-poles.log" 2>&1; then ok=0; echo "FAIL roads  a signal pole or walk post in a road's lanes: $(grep 'in a road\|  walk\|  signal\|pageerror' "$OUT/roads-poles.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-poles.log)"; fi
   # (every lane of every arm has a way on: a lane none goes from stood its cars at the line, issue 306; tools/lanes_on.js)

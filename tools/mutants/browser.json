@@ -2412,5 +2412,37 @@
   "timeout": 3600,
   "run": "SCREENS=desk ONLY=cont PAUSE_THROTTLE=8 xvfb-run -a node tools/ux_flow.js /tmp/mut-pause",
   "expect": "FAIL desk pause: not open after 1 press"
+ },
+ {
+  "name": "roads.rail_late",
+  "check": "roads",
+  "why": "a car held for room past the rails though it could no longer stop: 11 m out at 15 m/s it braked and stood 4.6 m past their middle, first-minute's gc runs on line 4251 (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "(c.v * c.v / 8 < toStop + 0.5 || c.railHold === X) && gap < 39.5",
+    "new": "true && gap < 39.5"
+   }
+  ],
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/rail_late.js",
+  "expect": "though it could not stop"
+ },
+ {
+  "name": "roads.rail_room",
+  "check": "roads",
+  "why": "the room past the rails judged only within the car's own look ahead, some 20 m at a street's speed: the queue past them was seen once it could no longer stop, and it stood on the rails (tools/rail_late.js, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "if (room < 2 * c.half + RAIL_ROOM) { hold = true;",
+    "new": "if (false) { hold = true;"
+   }
+  ],
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/rail_late.js",
+  "expect": "not held for the rails"
  }
 ]

@@ -5169,7 +5169,19 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // (and none for a car creeping up in a queue itself, under 3 m/s: the one ahead pulling away makes its room in
             // a second, and then it goes; counted on, it crept onto the rails and stood there when the queue stopped again,
             // Tokyo's cars 5, 19 and 34, #432)
-            if (!hold && X.rail && toStop > -0.3 && gap < 39.5 && gap + (front && c.v > 3 && !front.q && front.v > 6 && !front.wantPark && !front.parking && !(front.dwell > 0) && !front.deliver && !(front.lineArm && front.toLine < 60 && JN.light(front.lineArm, front.lineEx) !== 'g') ? Math.min(front.v * front.v / 10, 6) : 0) < toStop + a.back + X.rail.w / 2 + 2 * c.half + RAIL_ROOM) { hold = true; c.clearRails = (c.clearRails || 0) + dt; } // (gap under its 40 m: something is there)
+            // (and held only while it can still stop at the line, braking as for a zebra, v²/8: no room past the rails found when
+            // it is nearer than that, it goes on through after the car ahead. Held 11 m out at 15 m/s when a car turned in
+            // beyond, one could not stop and stood 4.6 m past the rails' middle, first-minute's gc runs on line 4251)
+            if (!hold && X.rail && toStop > -0.3 && (c.v * c.v / 8 < toStop + 0.5 || c.railHold === X) && gap < 39.5 && gap + (front && c.v > 3 && !front.q && front.v > 6 && !front.wantPark && !front.parking && !(front.dwell > 0) && !front.deliver && !(front.lineArm && front.toLine < 60 && JN.light(front.lineArm, front.lineEx) !== 'g') ? Math.min(front.v * front.v / 10, 6) : 0) < toStop + a.back + X.rail.w / 2 + 2 * c.half + RAIL_ROOM) { hold = true; c.clearRails = (c.clearRails || 0) + dt; } // (gap under its 40 m: something is there)
+            // (and the room past the far rail read from the cars there, not from this car's look ahead, which reaches some 20 m
+            // at a street's speed: the queue past the rails was seen only once the car could no longer stop, held or not; it
+            // stood on them either way, tools/rail_late.js)
+            if (!hold && X.rail && toStop > -0.3 && (c.v * c.v / 8 < toStop + 0.5 || c.railHold === X)) {
+              const far = X.mid + di * X.rail.w / 2; let room = Infinity;
+              for (const j of onLine.get(li) || []) { const o = C[j]; if (o === c || o.dir !== di || o.rev) continue; const t = (o.s - far) * di - o.half; if (t > -o.half * 2 && t < room) room = t + (o.v > 6 && !o.q ? Math.min(o.v * o.v / 10, 6) : 0); }
+              if (room < 2 * c.half + RAIL_ROOM) { hold = true; c.clearRails = (c.clearRails || 0) + dt; }
+            }
+            if (X.rail) c.railHold = hold ? X : null; // (held at this crossing last frame: held on, now slowing for it)
             if (hold) {
               const g = toStop + 2.4;
               if (g < gap) { gap = g; byCar = false; atLine = true; front = null; why = X.rail ? 'rails' : X.sig ? 'light' : 'zebra'; }
