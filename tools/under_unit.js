@@ -19,6 +19,8 @@ function el(id, cls = '', box = null, cs = {}) {
     set innerHTML(v) { this._html = v; }, set className(v) { this._cls = v; },
   };
   e.classList.contains = c => e.classList.has(c);
+  // (Element.matches, as hud.js's drawn() asks it of a notice fading in: '.on, .again', and '#id.class')
+  e.matches = sel => sel.split(',').some(s => { s = s.trim(); const [id, ...cls] = s.replace(/^#/, '').split('.'); return (s.startsWith('#') ? e.id === id : !id) && cls.every(c => e.classList.has(c)); });
   return e;
 }
 // (a selector of the kinds hud.js asks: '#id' or '#id.class', comma-separated)
@@ -44,7 +46,8 @@ for (const [name, goal, want] of [
   ['the goal drawn as .again (a Stop)', goalAt('again', 182), '182px'],
   ['the goal drawn with no class', goalAt('', 140), '140px'],
   ['the goal hidden', goalAt('on', 182, { visibility: 'hidden' }), null],
-  ['the goal faded out', goalAt('again', 182, { opacity: '0' }), null],
+  ['the goal faded out', goalAt('', 182, { opacity: '0' }), null], // (its .on taken off as it goes: story.js)
+  ['the goal fading in', goalAt('on', 182, { opacity: '0' }), '182px'], // (put as it came back at a Stop, still at nothing: hud.js drawn())
   ['the goal not displayed', goalAt('on', 182, { display: 'none' }), null],
 ]) {
   const got = place(goal, null);
