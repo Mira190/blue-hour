@@ -3939,8 +3939,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // (and, shorter, a lane apart too where nobody changes lane on it: this car's next turn, at the line the way out ends
       // at, goes from the lane it comes in by (chosen now, as a driver picks the lane for the turn after next: c.exN, taken
       // there), and a car in the other lane is counted only where its own next turn takes it across into this one. Counted
-      // lane-blind, the evening's queue to the Scramble's west arm stood in its outer lane for room on the 31 m before the
-      // arm, its inner lane empty, and a bus for the west exit's pool stood minutes in it: issue 324, tools/box_lanes.js)
+      // lane-blind, a car in the empty lane, its next turn from it, waited 5 to 25 s for room its own lane had, or was never
+      // let in, at the four such ways out nearest the Scramble: tools/box_lanes.js)
       const long = JN.lanesOf(ml) > 1 && free >= 4 * need;
       let two = long;
       if (!two && JN.lanesOf(ml) > 1 && (e === c.ex || (c.exA && e === c.exA.e))) {

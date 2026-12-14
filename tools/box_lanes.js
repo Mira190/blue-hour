@@ -1,9 +1,9 @@
-// A way out too short to change lanes on is counted lane by lane where nobody needs to (actors.js room; issue 324): a
+// A way out too short to change lanes on is counted lane by lane where nobody needs to (actors.js room): a
 // staged check. For each way out of a junction onto a two-lane piece shorter than four cars' room, ending at another
 // junction's line, that line is held red and the piece's first lane filled to its back; then a car comes to the first
 // junction in the second lane, its turn at the next line one that goes from the second lane. It must be let in onto the
-// empty lane within SECS. Counted lane-blind, the evening's queue to the Scramble's west arm stood in its outer lane for
-// room on the 31 m before the arm, its inner lane empty, and a bus for the west exit's pool stood minutes in it.
+// empty lane within SECS. Counted lane-blind, such a car waited 5 to 25 s for room its own lane
+// had, or was never let in (December 2026).
 // (The other half, a car whose next turn needs the full lane held out, is tools/box_full.js's.)
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/box_lanes.js [cases=4] [seconds=25]

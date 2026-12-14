@@ -1452,7 +1452,7 @@
  {
   "name": "roads.box_lanes_blind",
   "check": "roads",
-  "why": "a short two-lane way out counted lane-blind, whoever changes lane on it: the evening's queue to the Scramble's west arm stood in its outer lane for room on the 31 m before the arm, its inner lane empty, and a bus for the west exit's pool stood minutes in it (issue 324, December 2026)",
+  "why": "a short two-lane way out counted lane-blind, whoever changes lane on it: a car in the empty lane, its next turn from it, waited 5 to 25 s for room its own lane had, or was never let in, at the four such ways out nearest the Scramble (December 2026)",
   "serve": true,
   "timeout": 900,
   "run": "xvfb-run -a node tools/box_lanes.js 4 25",
