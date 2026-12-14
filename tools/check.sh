@@ -123,6 +123,12 @@
 #   secrets the hidden places on the walk (docs/SECRETS.md): Nonbei Yokocho's lanes and the Shibuya River's head walked to
 #           from the walk's start on the walk's own ways, on a desktop and a phone: built as you come, their sound and their
 #           notebook page as you stand in them, on what is drawn, the lens turned round in them, let go (tools/secrets_play.js)
+#   talk    the first talk by a hand (issue 325): its lines passed by E and by taps on the words, shown whole on the first press
+#           and passed on the second, a step back and on again, the log, the words' sizes kept (tools/dialogue_check.js); and
+#           its end, by E, by taps and by an impatient F, never raising the camera off the light (tools/talk_end_probe.js),
+#           on a desktop and a phone
+#   seek    the first Stop's search, lost in it for 90 s of the game on a desktop and a phone: the help grows, the words,
+#           the mark, a light where she stands, the dog back (tools/seek_play.js)
 #   game    the free game's long scenario (tools/game_check.js: walk, talk, helicopter, car, taxi, trains). It was
 #           written for the game before the story and has not been run since the cut-back, so it runs by name only.
 # Prints one line per check and the time each took, and exits 1 if any failed. Logs and stills go to $CHECK_OUT.
@@ -155,7 +161,7 @@ PORT=${PORT:-8870}
 OUT=${CHECK_OUT:-/tmp/oe-check}
 TIER=${CHECK_TIER:-fast}
 # the browser checks, in the order they run: the quick ones first, so that a failure there is known in minutes
-KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 flat finds secrets air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
+KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 flat finds secrets talk seek air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
 ALL="i18n look hold launch story storyp storyl budget guide walk ride flat air roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
 plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # On a session's machine a run is a job of the machine, not a child of the shell that asked for it (tools/job.sh;
@@ -228,7 +234,7 @@ eta() {
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
   case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 1500 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
-    story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
+    story|guide) echo 1180 ;; storyp) echo 800 ;; talk) echo 1500 ;; seek) echo 1500 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
 # proportional set (PSS: a page shared by Chromium's processes counted once), a line each (kind MB epoch), in this clone
@@ -316,7 +322,7 @@ else
   # times beside the desktop's, and found nothing it did not (issue 95). Main's full tier plays both, and touch.
   # (the story in its three parts on the fast tier: side by side where the machine has the cores and the memory, each
   # kept or played by itself, so that a change only frame 7 runs plays frame 7; docs/CHECKS.md, "Checks by reach")
-  page() { if [ "$TIER" = full ]; then add story storyp storyl budget walk mem clip gl touch launch i18n; else add story1 story2 story3 budget1 budget2 budget3 walk1 walk3 walk4 mem i18n; fi; return 0; }   # (launch on main: a request any script makes without its file's hash)
+  page() { if [ "$TIER" = full ]; then add story storyp storyl budget walk mem clip gl touch launch i18n talk seek; else add story1 story2 story3 budget1 budget2 budget3 walk1 walk3 walk4 mem i18n; fi; return 0; }   # (launch on main: a request any script makes without its file's hash)
   # A model, a picture or a sound: on the fast tier it is loaded and set beside itself as it was (look) and weighed on a
   # phone (mem), not played through the story, which it cannot send another way; unless it is gone, or it is a model
   # whose names, flags or attributes changed (tools/model_contract.py, after the loop), when the code may be waiting
@@ -393,7 +399,7 @@ else
       web/game/aerial.js|web/game/chute.js|tools/air_play.js) static=1; [ "${f#web}" != "$f" ] && page; add air ;;
       web/game/vehicles.js) static=1; page; add air ;;   # (the helicopter flown, and carried by a course's wind)
       web/game/junctions.js|web/game/trips.js|web/game/rides.js|web/game/pilot.js|web/game/autopilot.js|cities/$MAP/road_plan.json|cities/$MAP/road_measured.json|cities/$MAP/roads_osm.json|pipeline/road_plan.py|cities/$MAP/rail.py|cities/$MAP/road_surface.json|cities/$MAP/bus_lines.json|pipeline/road_width.py|pipeline/footway_clear.py|pipeline/road_survey.py|pipeline/bus_lines.py|pipeline/bus_ways.py|pipeline/road_routes.py) static=1; [ "${f#web}" != "$f" ] && page; add roads; [ "$f" = web/game/rides.js ] && add pursuit ;;   # (the road plan and what drives by it; the rides' driver drives the pursued)
-      web/game/companion.js|web/game/route.js|web/game/story.js|tools/guide_way.js|tools/guide_own.js|tools/guide_body.js|web/assets/animals/*) static=1; [ "${f#tools}" = "$f" ] && page; add guide; [ "$f" = web/game/story.js ] && add launch ;;   # (the guide, the ways, the marks; the story's save)
+      web/game/companion.js|web/game/route.js|web/game/story.js|tools/guide_way.js|tools/guide_own.js|tools/guide_body.js|web/assets/animals/*) static=1; [ "${f#tools}" = "$f" ] && page; add guide; [ "$f" = web/game/story.js ] && add launch talk seek ;;   # (the guide, the ways, the marks; the story's save)
       # The people's models, their clips and their index, behind their contract (contracts/people.json, held by
       # tools/people_contract.py with the static checks): a model or a whole set replaced by one that gives what the page
       # asks of it is loaded, looked at and weighed, and the story is not played, whatever its nodes are called
@@ -419,6 +425,9 @@ else
       web/data/$MAP/landmarks.*|web/data/$MAP/game.*|web/data/$MAP/setup.bin) static=1; page; add ride finds ;;
       web/*.glb|web/*.webp|web/*.png|web/*.jpg|web/*.jpeg|web/*.avif|web/*.ktx2) static=1; asset "$f" ;;
       web/*.mp3|web/*.ogg|web/*.m4a|web/*.wav) static=1; add audio; asset "$f" ;;
+      # (the dialogue as a hand works it, and the end of the first talk: tools/dialogue_check.js, tools/talk_end_probe.js)
+      web/game/hud.js|web/game/story.css|tools/dialogue_check.js|tools/talk_end_probe.js) static=1; [ "${f#tools}" = "$f" ] && page; add talk ;;
+      tools/seek_play.js) static=1; add seek ;;
       web/*|cities/$MAP/city.json) static=1; page ;;   # (tools/story_play.js reads the city's story from city.json itself)
       tools/*.js) static=1; harness "$f" ;;
       # (a check's own command changed, run_<target>() in this file: that target played, as any harness of its own is; budget2
@@ -1144,6 +1153,27 @@ run_launch() {
   if OUT="$OUT/launch" SERVER_LOG="$OUT/server.log" timeout 1500 $X node tools/launch_check.js >"$OUT/launch.log" 2>&1; then
     echo "ok   launch $(grep -c '^ok' "$OUT/launch.log") steps: a cache of the commit before, a start that fails, a case of another story, storage full, the page's own keys (stills in $OUT/launch)"
   else echo "FAIL launch $(grep '^FAIL' "$OUT/launch.log" | head -2 | cut -c6-170 | paste -sd ';' -)   (see $OUT/launch.log)"; fi
+}
+# The first talk as a hand works it (issue 325): the dialogue's presses on a desktop and its taps on a phone, and the talk's
+# end by E, by taps and by an impatient F (MASH=1), which must not raise the camera off the light (docs/CHECKS.md)
+run_talk() {
+  local c ok=1 n=0
+  for c in dialogue_check:1440x900 dialogue_check:390x844 talk_end_probe:1440x900:1 talk_end_probe:390x844; do
+    set -- ${c//:/ }
+    if MASH=${3:-0} CHROME_LOG="$OUT/$1-$2-chrome.log" timeout 1800 $X node tools/$1.js "$OUT/$1-$2" $2 >"$OUT/$1-$2.log" 2>&1; then n=$((n + 1))
+    else ok=0; echo "FAIL talk   $1 ($2) $(grep '^FAIL\|pageerror\|Error' "$OUT/$1-$2.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/$1-$2.log)"; fi
+  done
+  [ $ok -eq 1 ] && echo "ok   talk   the first talk by a hand, $n plays: the dialogue by E and by taps on its words, and its end by E, an impatient F and taps, the camera never up off the light"
+  return 0
+}
+# The first Stop's search as a first-time player meets it, lost for 90 s of the game: what is given must grow
+run_seek() {
+  local sz ok=1
+  for sz in 1440x900 390x844; do
+    if ! CHROME_LOG="$OUT/seek-$sz-chrome.log" timeout 2400 $X node tools/seek_play.js "$OUT/seek-$sz" $sz >"$OUT/seek-$sz.log" 2>&1; then ok=0; echo "FAIL seek   ($sz) $(grep '^FAIL\|pageerror\|Error' "$OUT/seek-$sz.log" | head -3 | cut -c1-180 | paste -sd ';' -)   (see $OUT/seek-$sz.log)"; fi
+  done
+  [ $ok -eq 1 ] && echo "ok   seek   lost in the first Stop's search for 90 s of the game on a desktop and a phone: $(grep -o 'given more: [^,]*' "$OUT/seek-1440x900.log" | head -1)"
+  return 0
 }
 run_secrets() {   # the hidden places, walked to and stood in, on a desktop and a phone
   local sz ok=1

@@ -1327,5 +1327,53 @@
   "timeout": 1500,
   "run": "xvfb-run -a node tools/hero_barred.js shibuya",
   "expect": "never shown"
+ },
+ {
+  "name": "talk.cam_can_always",
+  "check": "talk",
+  "why": "the camera may come up anywhere once the talk has ended: off the light the button to raise it is offered, and the talk's last press can raise it",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const camCan = f => !camWait() && (!lit0(st.fr && st.fr.task) || !!st.meet || f.placed);",
+    "new": "const camCan = f => true;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1800,
+  "run": "xvfb-run -a node tools/talk_end_probe.js /tmp/mut-talk-end 1440x900",
+  "expect": "button to raise the camera is offered"
+ },
+ {
+  "name": "talk.press_not_whole",
+  "check": "talk",
+  "why": "a press while a line is typed passes it instead of showing it whole: a player who reads fast loses the line",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "if (!first && cur.typed < cur.full.length) { cur.typed = cur.full.length;",
+    "new": "if (false) { cur.typed = cur.full.length;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1800,
+  "run": "xvfb-run -a node tools/dialogue_check.js /tmp/mut-dialogue 390x844",
+  "expect": "did not show the page being typed whole"
+ },
+ {
+  "name": "seek.grow_off",
+  "check": "seek",
+  "why": "the first Stop's search gives no more help however long the player is lost: the dead end a first-time player left the game at",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const SEEK_GROW = !/[?&]seekgrow=0/.test(location.search);",
+    "new": "const SEEK_GROW = false;"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/seek_play.js /tmp/mut-seek 1440x900",
+  "expect": "lost in the seek for"
  }
 ]

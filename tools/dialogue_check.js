@@ -23,6 +23,15 @@ const [,, out = '/tmp/dialogue-check', size = '1440x900'] = process.argv;
   await p.waitForFunction(() => !['idle', 'dressed'].includes(window.__game.story.state.phase), null, { timeout: 600000, polling: 500 });
   // (the order in the hand comes up first: put away, as a player does, before anyone speaks)
   for (let i = 0; i < 40 && await p.evaluate(() => window.__game.story.state.beat === 'order'); i++) { await p.waitForTimeout(1500); if (phone) await p.touchscreen.tap(195, 700); else await p.keyboard.press('KeyE'); }
+  // (and the office's call, said hands-free over the street, to its end: a dialogue put up while it is still coming is
+  // replaced by its next line, and the presses are then on the call's words. Its lines passed as a player in a hurry
+  // passes them, by E or a tap on the words: at the story's own pace a software-drawn desktop takes minutes over it)
+  const call = () => p.evaluate(() => { const g = window.__game, st = g.story.state; return { ready: st.beat === 'job' && st.jobReady && !g.dlg.open, free: g.dlg.open && g.dlg.free }; });
+  for (let t0 = Date.now(), c; !(c = await call()).ready; ) {
+    if (Date.now() - t0 > 600000) { fail('the office\'s call did not end in 600 s'); break; }
+    if (c.free) { if (phone) { const r = await p.evaluate(() => { const q = document.getElementById('gd-text').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }); await p.touchscreen.tap(r[0], r[1]); } else await p.keyboard.press('KeyE'); }
+    await p.waitForTimeout(500);
+  }
   await p.waitForTimeout(1500);
   const snap = name => p.screenshot({ path: `${out}/${name}.png` });
   // a press: a tap on the words on a phone, E on a desktop
@@ -38,11 +47,31 @@ const [,, out = '/tmp/dialogue-check', size = '1440x900'] = process.argv;
   let d = await D();
   if (!(d.open && d.text.length < A.length)) fail(`the first line is not being typed: "${d.text.slice(0, 40)}" (${d.text.length} of ${A.length})`);
   await snap('1-typing');
+  // (a line too long for the box's two rows is said in pages, hud.js pages(): a phone's narrow box shows A in two. The
+  // first press shows the page being typed whole; each page after is typed and passed the same way, and the line is
+  // said when its pages, put together, are the line)
+  const norm = t => t.replace(/\s+/g, ' ').trim();
+  const still = async () => { const a = (await D()).text; await p.waitForTimeout(300); const d = await D(); return d.text === a ? d : null; };
+  const rest = async (line, who) => { // the line's later pages, each shown whole by a press and passed by the next
+    let got = (await D()).text, d;
+    for (let i = 0; i < 8 && norm(got) !== line; i++) {
+      await press(); await p.waitForTimeout(80); d = await D();
+      if (d.name !== who) break;
+      if (!(await still())) { await press(); d = await D(); } // (shown whole)
+      got += ' ' + d.text;
+    }
+    return norm(got) === line;
+  };
   await press(); d = await D();
-  if (d.text !== A) fail(`the first press did not show the line whole: ${d.text.length} of ${A.length}`); else console.log('first press: the line whole');
+  const page1 = await still();
+  if (!(page1 && page1.text.length && A.startsWith(norm(page1.text)))) fail(`the first press did not show the page being typed whole: "${d.text.slice(0, 40)}" (${d.text.length} of ${A.length})`); else console.log(`first press: the page whole (${d.text.length} of ${A.length})`);
+  if (!(await rest(A, 'Sumiko'))) fail(`the first line's pages, put together, are not the line`); else if (d.text.length < A.length) console.log('its pages: each typed, shown whole and passed, and together the line');
   await press(); await p.waitForTimeout(250); d = await D();
-  if (!(d.open && d.name === 'Kagami' && d.text.length < B.length)) fail(`the second press did not pass to the next line: ${d.name} "${d.text.slice(0, 40)}"`); else console.log('second press: the next line');
-  await press(); await press(); await p.waitForTimeout(200); d = await D(); // (B whole, then on to the question)
+  if (!(d.open && d.name === 'Kagami' && d.text.length < B.length)) fail(`the press after the line did not pass to the next: ${d.name} "${d.text.slice(0, 40)}"`); else console.log('a press after the line: the next line');
+  await press(); await still();
+  if (!(await rest(B, 'Kagami'))) fail(`the second line's pages, put together, are not the line`);
+  await press(); await p.waitForTimeout(80); // (on to the question)
+  if (!(await still())) await press(); // (shown whole, and its answers with it)
   for (let i = 0; i < 40 && !(await D()).choices; i++) await p.waitForTimeout(100);
   d = await D();
   if (d.text !== Q || d.choices !== 2) fail(`the question is not up with its two answers: "${d.text}" ${d.choices}`);

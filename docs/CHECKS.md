@@ -110,7 +110,12 @@ from the standpoint and from points given (`AT=x,y;x,y`), so that the words and 
 The end of the first talk (`story.js` `camCan`, `camWait`): `tools/talk_end_probe.js` plays to Sumiko and passes her
 lines as a hand does (E on a desktop, a tap on the words on a phone; `MASH=1` presses F or taps several times a second and
 on past the last line), then fails if the camera came up or its button was offered off the light, or if in the light the
-button is not there or does not raise it. Stills of each.
+button is not there or does not raise it. Stills of each. It runs in the target `talk` with `tools/dialogue_check.js` (the dialogue by E
+and by taps on its words: a line too long for a phone's box is said in pages, each shown whole by a press and passed by
+the next; a step back and on again; the log; the words' sizes kept), on a desktop and a phone, after the office's call
+has been heard to its end (a dialogue put up while the call still comes is replaced by its next line). The first Stop's
+search lost for 90 s of the game (`tools/seek_play.js`) is the target `seek`, on both. Issue 325: these were written and
+never run by a check; their counterexamples are `talk.cam_can_always`, `talk.press_not_whole` and `seek.grow_off`.
 The opening (`story.js` `jobBegin`, `hud.js` dialogue `free`; docs/STORY.md, *The opening rebuilt*): `tools/opening_play.js`
 plays the first frame from the order to the second frame's goal and fails if the player cannot walk while the office's
 call is said, if the camera comes up before the call asks for the picture, if the world stops with her corner behind the
