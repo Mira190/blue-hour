@@ -25,9 +25,9 @@ function el(id, cls = '', box = null, cs = {}) {
 // (a selector of the kinds hud.js asks: '#id' or '#id.class', comma-separated)
 const matches = (e, sel) => sel.split(',').some(s => { const [id, ...cls] = s.trim().replace(/^#/, '').split('.'); return e && e.id === id && cls.every(c => e.classList.has(c)); });
 
-function place(goal, walk, story = true) {
+function place(goal, walk, story = true, told = null) {
   const toasts = el('g-toasts'), stage = el('game-stage', story ? 'story' : 'walk', { top: 0, bottom: 844, height: 844 });
-  const all = [toasts, stage, goal, walk].filter(Boolean);
+  const all = [toasts, stage, goal, walk, told].filter(Boolean);
   stage.querySelector = sel => all.find(e => e !== stage && matches(e, sel)) || null;
   global.document = { querySelector: sel => all.find(e => matches(e, sel)) || null, createElement: () => el('', '') };
   global.getComputedStyle = e => e._cs || { display: 'block', visibility: 'visible', opacity: '1' };
@@ -57,6 +57,15 @@ for (const [name, goal, want] of [
   const walk = el('g-walk-where', 'on', { top: 0, bottom: 96, height: 96 });
   const got = place(goalAt('', 0, { display: 'none' }), walk, false);
   if (got !== '96px') fail(`the walk's corner: the notice placed at ${got}, not 96px`); else ok();
+}
+// the walk's story card up under the corner: a notice goes under the card, and the card keeps to the corner's foot
+// (a notice of two lines of Japanese ran into 散歩の物語 · 2/6 on a desktop, issue 337's zh/ja fit)
+{
+  const walk = el('g-walk-where', 'on', { top: 0, bottom: 96, height: 96 });
+  const got = place(goalAt('', 0, { display: 'none' }), walk, false, el('g-walk-told', 'on', { top: 198, bottom: 262, height: 64 }));
+  if (got !== '262px') fail(`the walk's story card up: the notice placed at ${got}, not under the card at 262px`); else ok();
+  const gone = place(goalAt('', 0, { display: 'none' }), walk, false, el('g-walk-told', '', { top: 198, bottom: 262, height: 64 }, { opacity: '0' }));
+  if (gone !== '96px') fail(`the walk's story card gone: the notice placed at ${gone}, not under the corner at 96px`); else ok();
 }
 console.log(fails ? `${fails} failure(s), ${oks} ok` : `ok   under    a notice is placed under the corner's words as drawn, whatever its class (${oks} cases)`);
 process.exit(fails ? 1 : 0);

@@ -476,6 +476,7 @@ window.OEHud = (function () {
   // laid at the goal's foot ran its first line against the slip's (the coordinator's review of issue 318, December 2026).
   // What stands there is observed as it comes, the slip made after the first notice
   const TOP = ['#g-story-goal', '#g-walk-where', '#g-story-slip'];
+  const UNDER_TOO = ['#g-walk-told'];
   let underObs = null; const underSeen = new Set();
   function under() {
     const box = $('#g-toasts'), st = $('#game-stage');
@@ -485,11 +486,16 @@ window.OEHud = (function () {
     const drawn = e => { if (!e) return false; const cs = getComputedStyle(e), r = e.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && (+cs.opacity > 0.05 || e.matches('.on')) && r.height > 0; }; // (and one fading in, .on with its opacity still rising: a notice put as the goal came back at a Stop (on again) measured it at nothing, and stood at the default over it, budget2's board. A goal faded out keeps .again without .on: not drawn)
     const top = st.getBoundingClientRect().top; let h = 0;
     for (const c of TOP.map(q => st.querySelector(q)).filter(drawn)) { h = Math.max(h, c.getBoundingClientRect().bottom - top); for (const k of c.children) { const r = k.getBoundingClientRect(); if (r.height > 0) h = Math.max(h, r.bottom - top); } }
-    if (h > 0) box.style.setProperty('--under', `${Math.round(h)}px`); else box.style.removeProperty('--under');
+    // (and a notice under the walk's story card while it is up: the card stands under the corner's foot at the top's middle,
+    // where a notice is put, and a notice of two lines of Japanese ran into its name, 散歩の物語 · 2/6, on a desktop; the
+    // card itself keeps to the corner's foot, --goal-foot, issue 337's zh/ja fit)
+    let hu = h;
+    for (const c of UNDER_TOO.map(q => st.querySelector(q)).filter(e => e && e.matches('.on') && drawn(e))) hu = Math.max(hu, c.getBoundingClientRect().bottom - top);
+    if (hu > 0) box.style.setProperty('--under', `${Math.round(hu)}px`); else box.style.removeProperty('--under');
     if (h > 0) st.style.setProperty('--goal-foot', `${Math.round(h)}px`); else st.style.removeProperty('--goal-foot'); // (the same foot, for what stands under the corner's words: the lesson on a short screen, story.css)
     if (typeof ResizeObserver === 'undefined') return;
     if (!underObs) underObs = new ResizeObserver(() => under());
-    for (const q of TOP) { const e = st.querySelector(q); if (e && !underSeen.has(e)) { underSeen.add(e); underObs.observe(e); new MutationObserver(() => under()).observe(e, { attributes: true, attributeFilter: ['class'] }); for (const ev of ['transitionend', 'animationend']) e.addEventListener(ev, () => under()); } } // (and as a fade ends: neither its size nor its class changes then)
+    for (const q of TOP.concat(UNDER_TOO)) { const e = st.querySelector(q); if (e && !underSeen.has(e)) { underSeen.add(e); underObs.observe(e); new MutationObserver(() => under()).observe(e, { attributes: true, attributeFilter: ['class'] }); for (const ev of ['transitionend', 'animationend']) e.addEventListener(ev, () => under()); } } // (and as a fade ends: neither its size nor its class changes then)
   }
   { const t = setInterval(() => { under(); if (underSeen.size) clearInterval(t); }, 1000); } // (the foot measured before any notice too, once the corner's words exist: the lesson stands under it; then the observers keep it)
   function put(text, kind, stay = kind === 'stamp' ? 4200 : 2800, gone = null) {
