@@ -369,7 +369,7 @@ window.OEJunctions = (function () {
     // arm's stop line stands just behind the outermost, and the walkers wait at their ends.
     let nScramble = 0;
     const SCR_R = 26, SCR_W = 3; // (m: how far out a scramble's crosswalks may be, their half-width)
-    const crossAt = (a, R, segs, fn) => { // where segments [ax, ay, bx, by] cross arm a's road within R of the node: fn(d along the arm, seg)
+    const crossAt = (a, R, segs, fn) => { // where segments [ax, ay, bx, by] cross arm a's road within R of the node: fn(d along the arm, seg, sine)
       const l = L[a.line], d1 = Math.min(l.len - 1, R), P = [];
       for (let d = 0; d <= d1 + 1e-6; d += 1) { net.at(a.line, Math.max(0, Math.min(l.len, alongArm(l, a, d))), tmp); P.push(tmp.x, tmp.y); }
       for (const g of segs) {
@@ -380,7 +380,7 @@ window.OEJunctions = (function () {
           if (Math.abs(den) < 1e-6) continue;
           const u = ((bx - g[0]) * gy - (by - g[1]) * gx) / den, v = ((bx - g[0]) * ey - (by - g[1]) * ex) / den;
           if (u < 0 || u > 1 || v < 0 || v > 1 || Math.abs(den) / (fl * Math.hypot(gx, gy)) < 0.5) continue; // (along the road, not across it)
-          fn(r / 2 - 1 + v, g);
+          fn(r / 2 - 1 + v, g, Math.abs(den) / (fl * Math.hypot(gx, gy))); // (and the sine of the angle between them)
         }
       }
     };
@@ -401,7 +401,7 @@ window.OEJunctions = (function () {
       // the crosswalks: the mapped ones, or the footways crossing the arms near the node
       let segs = [], R = SCR_R;
       if (o.lines && o.lines.length) {
-        segs = o.lines.map(q => [q[0][0], q[0][1], q[q.length - 1][0], q[q.length - 1][1]]);
+        segs = o.lines.map((q, i) => Object.assign([q[0][0], q[0][1], q[q.length - 1][0], q[q.length - 1][1]], { w: o.widths && o.widths[i] }));
         R = Math.max(...segs.map(g => Math.max(Math.hypot(g[0] - j.x, g[1] - j.y), Math.hypot(g[2] - j.x, g[3] - j.y)))) + 3;
       } else if (foot) {
         const cand = [];
@@ -414,12 +414,16 @@ window.OEJunctions = (function () {
         segs = [...keep];
       }
       j.walks = segs; j.reach = R; j.mapped3 = !!(o.lines && o.lines.length); // (a landmark's own: its crowd the thickest)
-      // each arm's stop line: back behind its outermost crosswalk
+      // each arm's stop line: back behind its outermost crosswalk, where it is painted: the band's half width as measured
+      // and the stop line's distance before it (road_ground `xw`, `xb`: cities/shibuya/scramble.py CROSSWALKS, STOP_BACK),
+      // square to the band. Taken as 3 m a side, the cars of the Scramble's northern arm stood with their noses on its
+      // 9.2 m band, 2.6 m past the painted line, and one left in the road behind them had no way to the kerb across the
+      // band's end: off in 34 s, a car standing for it, tools/stray_clear.js on train-5's runner
       const bare = [];
       for (const a of j.arms) {
         let far = 0;
-        crossAt(a, R, segs, d => { if (d > far) far = d; });
-        if (far > 2) a.back = Math.max(a.back, Math.min(L[a.line].len - 1.5, far + SCR_W + 1)); else bare.push(a);
+        crossAt(a, R, segs, (d, g, sn) => { const e = g.w ? d + (g.w / 2 + (o.stopBack ?? 2)) / Math.max(0.5, sn) : d + SCR_W + 1; if (d > 2 && e > far) far = e; });
+        if (far > 2) a.back = Math.max(a.back, Math.min(L[a.line].len - 1.5, far)); else bare.push(a);
       }
       // (an arm with no crosswalk mapped across it still stops its traffic outside the box, as far out as the others')
       const backs = j.arms.filter(a => !bare.includes(a)).map(a => a.back).sort((p, q) => p - q);

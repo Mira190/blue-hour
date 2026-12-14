@@ -770,6 +770,22 @@
   "expect": "its way off given through a standing car"
  },
  {
+  "name": "roads.stop_paint",
+  "check": "roads",
+  "why": "a scramble's stop lines taken 3 m a side of each crosswalk's line, not where they are painted: the northern arm's first cars stood with their noses on its 9.2 m band, and a stray in the lane behind them took 34 s to the kerb, a car standing for it (stray_clear, train-5's runner, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "const e = g.w ? d + (g.w / 2",
+    "new": "const e = false ? d + (g.w / 2"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "ONLY='4 one' xvfb-run -a node tools/stray_clear.js",
+  "expect": "cars stop"
+ },
+ {
   "name": "story.continue_film",
   "check": "story",
   "part": "story2",
