@@ -622,6 +622,19 @@
   ]
  },
  {
+  "name": "static.hero_street_paint",
+  "check": "static/hero_albedo",
+  "why": "the streets' drawn paint outside the hero levels made white again: 0.70 of the light back on the road after the ground's knee, and at dusk the bars glow with the lamps' warmth (issue 320)",
+  "expect": "FAIL the hero ground's albedo: web/game/game.js ZEBRA_PAINT",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "#define ZEBRA_PAINT vec3(0.776, 0.753, 0.686)",
+    "new": "#define ZEBRA_PAINT vec3(1.0, 1.0, 1.0)"
+   }
+  ]
+ },
+ {
   "name": "static.unrun",
   "check": "static/unrun",
   "why": "a harness that no target plays and nobody said why: ui_fit.js, face_check.js and talk_check.js held nothing for days (December 2026)",

@@ -103,6 +103,24 @@ def source_loop(city):
             re.findall(r'\("(\w+)", "(\w+)", \((\d+, \d+, \d+)\)\)', src)]
 
 
+def drawn_paint():
+    """The paint the ground's shader draws on the streets outside the hero levels (web/game/game.js ZEBRA_PAINT: the
+    zebras and the lane lines), on a road, as the shader leaves it: its soft knee from 0.28 brings what passes it down by
+    0.3 of the excess, at 0.6 of its weight on ground that is not paved. The hero levels' paint and this one are one
+    paint, seen from the street and from the air (issue 320)"""
+    import re
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "game", "game.js")
+    src = open(p).read()
+    m = re.search(r"#define ZEBRA_PAINT vec3\(([\d.]+), ([\d.]+), ([\d.]+)\)", src)
+    k = re.search(r"if \(L > ([\d.]+)\) diffuseColor\.rgb \*= mix\(1\.0, \(([\d.]+) \+ \(L - ([\d.]+)\) \* ([\d.]+)\) / L, max\(street, zn\) \* mix\(([\d.]+), 1\.0, paved\)\)", src)
+    if not m or not k:   # (a rule that cannot find what it holds holds nothing: say so)
+        print("FAIL the hero ground's albedo: web/game/game.js has no ZEBRA_PAINT or no ground knee in the form this reads (tools/hero_albedo.py drawn_paint)")
+        sys.exit(1)
+    L = float(np.array([float(x) for x in m.groups()]) @ W)
+    knee, _, _, slope, w = (float(x) for x in k.groups())
+    return L * (1 - w * (1 - (knee + (L - knee) * slope) / L)) if L > knee else L
+
+
 def source_tints(city):
     """The ground's tints as the Scramble's level gives them (cities/<city>/hero.py materials(), which the other levels
     take theirs from): a model built from them is held too, before it is built again"""
@@ -145,6 +163,13 @@ def main():
         seen.append(f"source {mat[7:] if mat.startswith('ground_') else mat} {tid} noise {f:.3f}")
         if f > FLECK_MAX:
             bad.append(f"cities/{city}/hero.py {mat}: {tid} brought to {srgb} is tinted {', '.join(f'{x:g}' for x in t)} and speckles, {f:.3f} of colour noise over {FLECK_MAX}: take a picture near that colour (issue 326)")
+    a = drawn_paint()
+    if a is not None:
+        seen.append(f"streets paint {a:.2f}")
+        lo, hi = RANGE["ground_paint"]
+        if not lo <= a <= hi:
+            bad.append(f"web/game/game.js ZEBRA_PAINT: the streets' drawn paint gives {a:.2f} of the light back on the road, after "
+                       f"the ground's knee, outside {lo} to {hi} (issue 320)")
     if bad:
         for x in bad:
             print(f"FAIL the hero ground's albedo: {x} (tools/hero_albedo.py RANGE; the level's materials() in cities/{city}/hero*.py)")
