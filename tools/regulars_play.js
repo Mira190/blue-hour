@@ -101,9 +101,11 @@ const size = process.argv.find(a => /^\d+x\d+$/.test(a)) || '1440x900';
           // (you walk in as a player does, at a walker's pace, facing where they will be, the camera behind you: whoever is
           // lent on the way is first seen where they were put, and that must be out of the camera's sight)
           const aim = () => { const q = reg.plan(id, g.clock.min, sky === 'rain') || pl; me.h = Math.atan2(q.x - me.x, q.y - me.y); Object.assign(g.cam, { mode: 'chase', yaw: me.h, pitch: 0.1, dist: 3.2, distTo: 0, yawTo: null, lastInput: -10 }); };
+          // (set off so as to be ten metres from them at the minute looked at: the walk in takes a minute and more of the world)
+          const len = Math.hypot(near[0] - far[0], near[1] - far[1]), step = 2, pace = 1.4;
+          g.setClock(g.clock.y, g.clock.m, g.clock.d, (t - (len / pace + 0.5) / 60 + 1440) % 1440);
           put(far[0], far[1]); aim(); g.advance(0.5);
-          const len = Math.hypot(near[0] - far[0], near[1] - far[1]), step = 0.5, pace = 1.4;
-          let popped = null, lentAt = null, seenLent = 0;
+          let popped = null, lentAt = null, seenLent = [];
           const seen0 = new Set(reg.live().map(q => q.id));
           for (let s = 0; s <= len; s += pace * step) {
             const f = s / len; put(far[0] + (near[0] - far[0]) * f, far[1] + (near[1] - far[1]) * f); aim();
@@ -112,9 +114,10 @@ const size = process.argv.find(a => /^\d+x\d+$/.test(a)) || '1440x900';
               if (seen0.has(q.id)) continue;
               seen0.add(q.id);
               // (where they were put: the entry they were lent at, or where they stand now if lent at their place)
-              const at = q.from || q, z = at.z != null ? at.z : g.nav.terrain(at.x, at.y);
-              // (one of the crowd taken where it walked was put nowhere)
-              if (!(q.from && q.from.walker) && g.crowd.seen(at.x, at.y, z)) { seenLent++; if (q.id === id) popped = { x: at.x, y: at.y, d: Math.hypot(at.x - me.x, at.y - me.y) }; }
+              const at = q.from || q;
+              // (whether the camera saw the place it was put, as it was put: regulars.js putSeen; one of the crowd taken where it
+              // walked was put nowhere)
+              if (q.putSeen) { seenLent.push(q.id); if (q.id === id) popped = { x: at.x, y: at.y, d: Math.hypot(at.x - me.x, at.y - me.y) }; }
               if (q.id === id) lentAt = { d: Math.hypot(q.x - me.x, q.y - me.y), from: q.from ? (q.from.walker ? 'taken from the crowd' : 'walked in') : null };
             }
           }
@@ -122,13 +125,13 @@ const size = process.argv.find(a => /^\d+x\d+$/.test(a)) || '1440x900';
           // (then you stand ten metres off, facing them, up to a minute of the world while they walk in)
           put(near[0], near[1]); aim();
           let waited = 0, who2 = null, now2 = null;
-          for (; waited < 60; waited += 0.5) {
-            g.advance(0.5); put(near[0], near[1]); aim();
+          for (; waited < 60; waited += 1) {
+            g.advance(1); put(near[0], near[1]); aim();
             who2 = reg.live().find(q => q.id === id); now2 = reg.plan(id, g.clock.min, sky === 'rain');
-            if (who2 && now2 && Math.hypot(who2.x - now2.x, who2.y - now2.y) < (now2.to ? 12 : 1.5)) break;
+            if (!now2 || (who2 && Math.hypot(who2.x - now2.x, who2.y - now2.y) < (now2.to ? 12 : 1.5))) break; // (or gone in by the clock while you waited)
           }
           const now = now2;
-          return { why: reg.whyNot ? reg.whyNot(id) : null, none, n: live.length, lent: !!who, popped, lentAt, seenLent, waited, off2: who2 && now2 ? Math.hypot(who2.x - now2.x, who2.y - now2.y) : null, walking: !!(now && now.to), wet: g.weather ? g.weather.state.rain : 0 };
+          return { why: reg.whyNot ? reg.whyNot(id) : null, goneIn: !now2, none, n: live.length, lent: !!who, popped, lentAt, seenLent, waited, off2: who2 && now2 ? Math.hypot(who2.x - now2.x, who2.y - now2.y) : null, walking: !!(now && now.to), wet: g.weather ? g.weather.state.rain : 0 };
         }, [r.id, t, sky]);
         const at = `${r.id} at ${hm(t)} (${sky})`;
         if (res.none) fail(`${at}: ${res.none} still lent with you two kilometres away`);
@@ -136,10 +139,11 @@ const size = process.argv.find(a => /^\d+x\d+$/.test(a)) || '1440x900';
         most = Math.max(most, res.n);
         if (res.n > R.cap) fail(`${at}: ${res.n} lent at once (the cap is ${R.cap})`);
         if (res.popped) fail(`${at}: lent where the camera sees them, ${res.popped.d.toFixed(0)} m off at (${res.popped.x.toFixed(1)}, ${res.popped.y.toFixed(1)})`);
-        if (res.seenLent > (res.popped ? 1 : 0)) fail(`${at}: ${res.seenLent - (res.popped ? 1 : 0)} other routine(s) lent where the camera sees them on the way in`);
+        { const o = res.seenLent.filter(x => x !== r.id); if (o.length) fail(`${at}: ${o.join(', ')} lent where the camera sees them on the way in`); }
         // (left unlent where their place is in sight with no way in from out of sight: the rule, regulars.js, said and counted,
         // never a regular put where you look)
         if (res.off2 == null && res.why && /is in sight, with no way in/.test(res.why)) { unseen++; console.log(`note ${at}: not lent (${res.why})`); }
+        else if (res.off2 == null && res.goneIn) ok(`${at}: gone in by the clock as you came`);
         else if (res.off2 == null) fail(`${at}: nobody is lent to the routine with you ten metres from where the clock puts them${res.why ? ` (${res.why})` : ''}${res.lent ? ', though one was lent with your back to them' : ''}`);
         else if (res.off2 > (res.walking ? 12 : 1.5)) fail(`${at}: ${res.off2.toFixed(1)} m from where the clock puts them`);
         else ok(`${at}: ${res.walking ? 'on the way' : 'standing'}, ${res.off2.toFixed(1)} m from where the clock puts them after ${res.waited.toFixed(0)} s (${res.n} lent; lent ${res.lentAt ? `${res.lentAt.d.toFixed(0)} m off${res.lentAt.from ? `, ${res.lentAt.from}` : ''}` : 'before'}, out of sight)`);

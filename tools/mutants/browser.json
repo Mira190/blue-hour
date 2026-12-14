@@ -1327,5 +1327,21 @@
   "timeout": 1500,
   "run": "xvfb-run -a node tools/hero_barred.js shibuya",
   "expect": "never shown"
+ },
+ {
+  "name": "ride.regulars_seen",
+  "check": "ride",
+  "why": "a regular lent where the clock puts them though the camera sees the place: walked at from across the open square, the busker appeared out of nothing in front of you (regulars.js, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/regulars.js",
+    "old": "        if (crowd.seen(pl.x, pl.y, z)) {",
+    "new": "        if (false) {"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "ONLY=busker,tourist xvfb-run -a node tools/regulars_play.js 390x844",
+  "expect": "lent where the camera sees them"
  }
 ]

@@ -151,7 +151,7 @@ window.OERegulars = (function () {
         if (!p) p = crowd.enlist(q => body(q) && (w.dress == null || q.dress === w.dress), ax, ay, az, ah, r) || (redress && w.dress != null ? crowd.enlist(body, ax, ay, az, ah, r) : null);
         if (!p) { r.why = `nobody of that body${w.dress != null ? ' and those clothes' : ''} free in the crowd`; continue; }
         if (w.dress != null && p.dress !== w.dress) { const d0 = p.dress; if (!redress(p, w.dress)) { crowd.dismiss(p); r.why = 'its clothes could not be put on'; continue; } p.dress0 = d0; }
-        { r.why = null; r.p = p; r.goal.x = pl.to ? pl.to[0] : pl.x; r.goal.y = pl.to ? pl.to[1] : pl.y; r.goal.face = pl.face; r.goal.pace = from ? 1 : 0.9 * pl.pace; r.from = from; return; } // (one a turn)
+        { r.why = null; r.p = p; r.goal.x = pl.to ? pl.to[0] : pl.x; r.goal.y = pl.to ? pl.to[1] : pl.y; r.goal.face = pl.face; r.goal.pace = from ? 1 : 0.9 * pl.pace; r.from = from; r.putSeen = !(from && from.walker) && crowd.seen(p.x, p.y, p.z); return; } // (one a turn; putSeen: for the checks, whether the camera saw where it was put)
       }
     }
     // given back to the crowd, in the clothes it had
@@ -162,7 +162,7 @@ window.OERegulars = (function () {
     const send = (id, at, pace) => { const r = people.find(q => q.id === id); if (!r) return false; r.sent = { at, pace, d: day(), gone: false }; return true; };
     // (why one in reach was not lent, the last time it was asked: for the checks)
     const whyNot = id => { const r = people.find(q => q.id === id); return r ? r.why || null : null; };
-    return { tick, when, send, whyNot, plan: (id, min, wet) => { const r = people.find(q => q.id === id); return r ? plan(r, min, !!wet, day()) : null; }, live: () => people.filter(r => r.p).map(r => ({ id: r.id, x: r.p.x, y: r.p.y, z: r.p.z, h: r.p.h, there: !!r.p.reg.there, from: r.from || null })), people, cap, IN, OUT };
+    return { tick, when, send, whyNot, plan: (id, min, wet) => { const r = people.find(q => q.id === id); return r ? plan(r, min, !!wet, day()) : null; }, live: () => people.filter(r => r.p).map(r => ({ id: r.id, x: r.p.x, y: r.p.y, z: r.p.z, h: r.p.h, there: !!r.p.reg.there, from: r.from || null, putSeen: !!r.putSeen })), people, cap, IN, OUT };
   }
   return { create };
 })();
