@@ -459,6 +459,7 @@
   "game.act.heli_in": "ヘリに乗る",
   "game.act.hello": "あいさつする",
   "game.act.lift": "エレベーターで{to}へ",
+  "game.act.lift_closed": "{name}は営業時間外です。エレベーターは{open}から{last}まで",
   "game.act.look": "{name}を見る",
   "game.act.ride_back": "{name}の{car}に戻る",
   "game.act.ride_in": "{name}の{car}に乗る",

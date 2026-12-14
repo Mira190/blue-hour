@@ -350,8 +350,19 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           joined++;
         }
       }
-      for (const { l, e, pts, move } of later) {
+      for (const { l, e, pts, move: mv } of later) {
         const k = e ? l.p.length / 3 - 1 : 0;
+        let move = mv;
+        // (a first point led to that lies back along the line's own last stretch, the other line crossing it short of its end: the
+        // end moved onto it, not led out and back. Led on, the line ran out to its old end and doubled straight back, a stub a walker's
+        // side swapped on, 3 m in a frame at a side of 1.5 m: 105 lines of the crowd's, tools/crowd_bends.js, issue 328)
+        if (!move && pts.length >= 3 && l.p.length >= 6) {
+          const j = e ? k - 1 : 1, ux = l.p[3 * k] - l.p[3 * j], uy = l.p[3 * k + 1] - l.p[3 * j + 1], ul = Math.hypot(ux, uy);
+          const ax = pts[0] - l.p[3 * k], ay = pts[1] - l.p[3 * k + 1]; // (pts[0] is the one next to the end, at either end: pushed after it, or unshifted first)
+          if (ul > 0 && (ax * ux + ay * uy) / ul < 0 && -(ax * ux + ay * uy) / ul < ul) {
+            move = [pts[0], pts[1], pts[2]]; pts.splice(0, 3);
+          }
+        }
         if (move) { l.p[3 * k] = move[0]; l.p[3 * k + 1] = move[1]; l.p[3 * k + 2] = move[2]; }
         const dk = l.d ? (e ? l.d[l.d.length - 1] : l.d[0]) || 0 : 0;
         if (e) { for (let q = 0; q < pts.length; q += 3) { l.p.push(pts[q], pts[q + 1], pts[q + 2]); if (l.d) l.d.push(dk); } }
@@ -446,6 +457,17 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const p = o.p || o, n = p.length / 3, pts = new Float32Array(n * 3), cum = new Float32Array(n);
       for (let i = 0; i < n; i++) { pts[3 * i] = p[3 * i] / 10; pts[3 * i + 1] = p[3 * i + 1] / 10; pts[3 * i + 2] = p[3 * i + 2] / 10; }
       for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(pts[3 * i] - pts[3 * i - 3], pts[3 * i + 1] - pts[3 * i - 2]);
+      // th: each stretch's heading as an angle, unwrapped so that no two in a row differ by more than half a turn; ai: its integral
+      // over the line's length at each point, for at()'s heading, the mean of the angles a metre and a half either side
+      const th = new Float32Array(Math.max(1, n - 1)), ai = new Float32Array(n);
+      let first = -1; // (a stretch of no length takes the one before it's angle, or the first with a length's: its own is no heading)
+      for (let i = 1; i < n; i++) {
+        if (cum[i] - cum[i - 1] < 1e-4) { th[i - 1] = first < 0 ? NaN : th[i - 2]; continue; }
+        let a = Math.atan2(pts[3 * i + 1] - pts[3 * i - 2], pts[3 * i] - pts[3 * i - 3]);
+        if (first >= 0) { const w = th[i - 2]; while (a - w > Math.PI) a -= 2 * Math.PI; while (a - w < -Math.PI) a += 2 * Math.PI; } else first = i - 1;
+        th[i - 1] = a;
+      }
+      for (let i = 1; i < n; i++) { if (Number.isNaN(th[i - 1])) th[i - 1] = first < 0 ? 0 : th[first]; ai[i] = ai[i - 1] + th[i - 1] * (cum[i] - cum[i - 1]); }
       // deck: per segment, 1 where the line is off the ground (decks.js); ow: one-way with its points (1) or against them (-1);
       // i0: its place in the lines given; nt: the turns banned from its ends, tl the arrows on its lanes
       // (OSM's turn:lanes) at its ends (junctions.js); ntw: turns banned at some hours, tb: the hours
@@ -456,7 +478,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // the road plan's (pipeline/road_plan.py, docs/ROADS.md): quiet: 1 where no way along it leads from one of the map's
       // gates to another (a cul-de-sac, a stub before a closure): no traffic is made on it and none turns in; bus: 1 on a
       // street a bus route takes; ends: what its two ends are where nothing joins them (1 a gate, 2 a dead end, 3 a closure)
-      return { pts, cum, len: cum[n - 1], v: o.v || 0, c: o.c || '', deck: o.d || null, ow: o.o || 0, i0: o.r0 != null ? o.r0 : i0, nt: o.nt || null, tl: o.tl || null, ntw: o.ntw || null, tb: o.tb || null, nl: o.nl || 0, wall: o.w || 0, cw: o.cw || 0, fw: o.fw || null,
+      return { pts, cum, th, ai, len: cum[n - 1], v: o.v || 0, c: o.c || '', deck: o.d || null, ow: o.o || 0, i0: o.r0 != null ? o.r0 : i0, nt: o.nt || null, tl: o.tl || null, ntw: o.ntw || null, tb: o.tb || null, nl: o.nl || 0, wall: o.w || 0, cw: o.cw || 0, fw: o.fw || null,
         quiet: o.q || o.st || 0, st: o.st || 0, bus: o.b || 0, bl: o.bl || null, by: o.by || 0, bs: o.bs || 0, ends: o.e || null };
     }).filter(l => l.len > 4);
     const key = (x, y) => `${Math.round(x / 2)},${Math.round(y / 2)}`;
@@ -475,6 +497,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
     });
     for (const [k, v] of grid) grid.set(k, [...v]);
+    const HR = 1.5; // (at()'s heading: the mean over this far either side)
     function at(i, s, out) { // position and heading at distance s along line i
       const l = L[i], n = l.pts.length / 3;
       s = Math.max(0, Math.min(l.len, s));
@@ -489,6 +512,17 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       out.hx = bx - ax; out.hy = by - ay;
       const h = Math.hypot(out.hx, out.hy) || 1;
       out.hx /= h; out.hy /= h;
+      // (the heading the mean of the stretches' own headings over a metre and a half either side, the first and the last carried on
+      // past the ends, not each stretch's own: a walker's place is off the line by its side along this heading's normal, and with each
+      // stretch's heading the place jumped at every bend by its side times the bend, 0.27 m in a frame at s 48.3 on line 2274 by
+      // Hachiko (issue 328). A chord from a point behind to one ahead flipped at a hairpin, where the two legs run close, and at a
+      // stub doubling back at an end. The mean turns at most a half turn over three metres, so a walker 1.5 m off the line moves at
+      // most 1 + 1.5 pi / 3 = 2.6 times as fast as the line, whatever its bends: tools/crowd_bends.js holds every line to it)
+      if (n > 2) {
+        const I = q => { if (q <= 0) return l.th[0] * q; if (q >= l.len) return l.ai[n - 1] + l.th[n - 2] * (q - l.len); let j = 1; if (n > 6) { let hi = n - 1; while (hi - j > 0) { const m = (j + hi) >> 1; if (l.cum[m] < q) j = m + 1; else hi = m; } } else while (j < n - 1 && l.cum[j] < q) j++; return l.ai[j - 1] + l.th[j - 1] * (q - l.cum[j - 1]); };
+        const a = (I(s + HR) - I(s - HR)) / (2 * HR);
+        out.hx = Math.cos(a); out.hy = Math.sin(a);
+      }
       return out;
     }
     // lines with a vertex in the ring between rMin and rMax around (x, y)
@@ -2575,24 +2609,28 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       p.v = dt > 0 ? st / dt : 0; p.vx = st > 0 ? dx / d * p.v : 0; p.vy = st > 0 ? dy / d * p.v : 0;
       p.reg.there = d < 0.3;
     }
-    api.enlist = (want, x, y, z, h, reg) => {
+    // (keep: one already walking there is taken as it is, where it is, the nearest to (x, y) of those `want` passes, seen or
+    // not, and walks on to its place: nothing is put anywhere, regulars.js when its place is in sight)
+    api.enlist = (want, x, y, z, h, reg, keep = false) => {
       // (of some forty bodies-and-clothes a crowd of a few hundred has four or five each: first one nobody sees, else
       // the one farthest from the camera past 35 m, a figure among hundreds; one of a group leaves it)
-      let best = null, bd = -1, far = null, fd = 35;
+      let best = null, bd = -1, far = null, fd = 35, near = null, nd = Infinity;
       for (let i = 0; i < api.active; i++) {
         const q = P[i];
         if (q.line < 0 || (q.state !== 'walk' && !q.pz) || q.seat || q.reg || !want(q)) continue; // (one of a scramble's crowd too: taken off its kerb's count)
         const d = Math.hypot(q.x - x, q.y - y);
-        if (!seen(q.x, q.y, q.z)) { if (d > bd) { bd = d; best = q; } }
+        if (keep) { if (d < nd) { nd = d; near = q; } }
+        else if (!seen(q.x, q.y, q.z)) { if (d > bd) { bd = d; best = q; } }
         else if (eye) { const de = Math.hypot(q.x - eye.position.x, q.y + eye.position.z); if (de > fd) { fd = de; far = q; } }
       }
-      const q = best || far;
+      const q = keep ? near : best || far;
       if (!q) return null;
       if (q.lead >= 0 || q.mates) partGroup(q);
       if (q.pz) { uncount(q); q.pz = q.g = null; }
       q.stop = null; q.stopFace = null; q.arrived = 0; q.pause = 0; q.kerbNext = null; q.kerbBack = false; q.fx = q.gx = q.av = null; q.moving = false; q.lat = null;
       q.state = 'reg'; q.mode = 'ground'; q.reg = reg;
-      q.x = x; q.y = y; q.z = z; q.h = h || 0; q.v = q.vx = q.vy = 0;
+      if (!keep) { q.x = x; q.y = y; q.z = z; q.h = h || 0; }
+      q.v = q.vx = q.vy = 0;
       // (what they do with their hands while they stand: one of the cast's own clips and its small shared thing, a camera, a phone)
       if (reg.clip && q.look) { q.look0 = q.look; q.look = Object.assign({}, q.look, { clip: reg.clip }); }
       return q;

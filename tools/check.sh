@@ -157,7 +157,7 @@ PORT=${PORT:-8870}
 OUT=${CHECK_OUT:-/tmp/oe-check}
 TIER=${CHECK_TIER:-fast}
 # the browser checks, in the order they run: the quick ones first, so that a failure there is known in minutes
-KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 ride6 flat finds secrets air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game sidep"
+KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 ride6 flat finds secrets air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game sidep gates"
 ALL="i18n look hold launch story storyp storyl budget guide walk ride flat air roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
 plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # On a session's machine a run is a job of the machine, not a child of the shell that asked for it (tools/job.sh;
@@ -229,7 +229,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 2400 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride6) echo 4500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 2100 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; gates) echo 700 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 2400 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride6) echo 4500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 2100 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; sidep) echo 600 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -361,6 +361,7 @@ else
       # (what hangs in the stopped air, never filling a camera's frame however near it comes: tools/stop_near.js)
       web/game/stopfx.js|tools/stop_near.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       # (a far tower's night: a lit body banded by floor, tools/far_bands.js; the page's own checks besides)
+      web/game/edges.js|tools/edges_unit.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       web/farcity.js|tools/far_bands.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       # (the trains' saloons lit after dark against their cars' steel: tools/saloon_window.sh, a few minutes of a runner's)
       web/game/trains.js|tools/saloon_window.sh|tools/saloon_window.js|tools/saloon_halt.js|tools/views/shibuya-saloon.json) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
@@ -1056,6 +1057,10 @@ run_ride4() {   # the walk's rooms and its people, on a phone: the city's voice,
   # and a second visit greeting with the last answer)
   if timeout 600 $X node tools/locals_spots.js >"$OUT/locals-spots.log" 2>&1 && timeout 1800 $X node tools/locals_play.js "$OUT/locals" 390x844 >"$OUT/locals.log" 2>&1; then echo "ok   ride   the street's regulars: $(grep -c '^ok' "$OUT/locals-spots.log") places, $(grep -c '^ok' "$OUT/locals.log") beats on a phone"
   else echo "FAIL ride   the street's regulars: $(cat "$OUT/locals-spots.log" "$OUT/locals.log" 2>/dev/null | grep '^FAIL\|pageerror' | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/locals.log)"; fi
+  # (and the street's own people, regulars.js, on a phone: you walk in on each at their hours as a player does, and nobody is
+  # put where the camera sees them; within a minute of the world each stands or walks where the clock puts them)
+  if timeout 3600 $X node tools/regulars_play.js 390x844 >"$OUT/regulars.log" 2>&1; then echo "ok   ride   the street's own people on a phone: $(grep -c '^ok' "$OUT/regulars.log") beats, none put in sight, $(grep -o '[0-9]* beat(s) left unlent' "$OUT/regulars.log" | head -1)"
+  else echo "FAIL ride   the street's own people: $(grep '^FAIL\|pageerror' "$OUT/regulars.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/regulars.log)"; fi
   # (and a fare on the walk, on a phone: a taxi of the traffic taken and lit for hire, someone hailing at the kerb, in the
   # back and where to in Japanese, the meter and the gold line, driven there and set down, paid, tonight's tally; fares.js)
   if STILLS=0 timeout 1500 $X node tools/fare_play.js "$OUT/fare" 390x844 night >"$OUT/fare.log" 2>&1; then echo "ok   ride   a fare on a phone: $(grep -o 'set down after [0-9.]* s: paid ¥[0-9]*' "$OUT/fare.log" | head -1)"
@@ -1174,7 +1179,7 @@ run_audio() {
   else echo "FAIL audio  a train's sound: $(grep '^FAIL' "$OUT/train_sound.log" | head -1 | cut -c6-200)   (see $OUT/train_sound.log)"; fi
   # (the car radio as a driver dials it, on a desktop and a phone: its stations, its card, live, the cabin and the street,
   # the earphones, the traffic's stations, its memory; docs/SOUND.md "The radio", tools/radio_check.js, issue 325)
-  for sz in 1440x900 390x844; do
+  for sz in 1440x900 390x844 844x390; do   # (and a phone held sideways, issue 270)
     if timeout 900 $X node tools/radio_check.js "$OUT/radio-$sz" $sz >"$OUT/radio-$sz.log" 2>&1; then echo "ok   audio  the car radio ($sz): $(grep -c '^ok' "$OUT/radio-$sz.log") steps, round the dial and live"
     else echo "FAIL audio  the car radio ($sz): $(grep '^FAIL' "$OUT/radio-$sz.log" | head -2 | cut -c6-150 | paste -sd ';' -)   (see $OUT/radio-$sz.log)"; fi
   done
@@ -1245,6 +1250,14 @@ run_i18n() {   # the page in Chinese and Japanese, on a desktop and a phone: tit
   if timeout 2400 $X node tools/i18n_play.js "$OUT/i18n" >"$OUT/i18n.log" 2>&1; then echo "ok   i18n   $(tail -1 "$OUT/i18n.log" | cut -c1-170)"
   else echo "FAIL i18n   $(grep '^FAIL' "$OUT/i18n.log" | head -2 | cut -c6-150 | paste -sd ';' -)   (see $OUT/i18n.log)"; fi
 }
+run_gates() {   # what the gates leave out on foot and at the wheel: nothing in view missing from the picture, no walker left out in plain sight (issue 358, 280)
+  # (played by name only, tools/check.sh gates, not in all nor routed from visibility.js: one stop of twelve, driving at -750, -1128 turned,
+  # shows 66 to 100 pixels of a mesh the gates hid, run to run, with the cells and the ground round it built and the occluders' raster
+  # inside every drawn footprint; its cause is open, issue 280's follow-up. Until then it would fail every run it was routed to)
+  if timeout 1500 $X node tools/vis_check.js "$MAP" 12 960x600 >"$OUT/gates.log" 2>&1; then
+    echo "ok   gates  $(grep -o '[0-9]* frames at [0-9]* stops.*in plain sight' "$OUT/gates.log" | head -1 | cut -c1-200)"
+  else echo "FAIL gates  $(grep -E '^FAIL|pixels differ|can be seen|stopped by nothing' "$OUT/gates.log" | head -2 | cut -c1-160 | paste -sd ';' -)   (see $OUT/gates.log)"; fi
+}
 run_touch() {
   if timeout 1500 $X node tools/touch_check.js "$MAP" "$OUT/touch" >"$OUT/touch.log" 2>&1; then
     echo "ok   touch  $(grep -c '^ok' "$OUT/touch.log") steps on a phone's page"
@@ -1266,6 +1279,10 @@ run_look() {   # the models, pictures and sounds changed, loaded as the page loa
     if timeout 300 $X node tools/stop_near.js $sz >"$OUT/stop_near_$sz.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/stop_near_$sz.log" | sed 's/^ok   //')"
     else echo "FAIL look   $(grep '^FAIL' "$OUT/stop_near_$sz.log" | head -1 | cut -c1-200)   (see $OUT/stop_near_$sz.log)"; fi
   done
+  # (and a bubble said in the world kept out of the screen's own words and buttons: a visitor's line lay over the walk's menu on a
+  # phone, walk2, December 2026; seconds)
+  if timeout 120 node tools/edges_unit.js >"$OUT/edges_unit.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/edges_unit.log" | sed 's/^ok   //')"
+  else echo "FAIL look   $(grep '^FAIL' "$OUT/edges_unit.log" | head -1 | cut -c1-200)   (see $OUT/edges_unit.log)"; fi
   # (and a far tower at night a lit body banded by floor, never a checkerboard of pixel squares, from the helicopter's
   # height on a desktop and a phone: every far tower read as one grey-blue mosaic, December 2026; issue 281; seconds)
   for sz in 1440x900 390x844; do
@@ -1509,6 +1526,7 @@ rm -rf "$OUT/keep"
     st quality quality "a desktop whose page died loads a tier lighter, two at most; a phone's by its level" '^FAIL' node tools/quality_unit.js
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
+    st crowd crowd_bends "no footway of the crowd where a walker 1.5 m off it moves more than a frame's worth in a frame's step: every line, every 5 cm (issue 328)" '^FAIL|Error' node tools/crowd_bends.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
     st phoneside phone_side "a harness tells a phone by its short side: a phone held sideways is played and written down as one (issue 270)" '^FAIL' python3 tools/phone_side.py
     st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
@@ -1518,6 +1536,7 @@ rm -rf "$OUT/keep"
     st walkintro walk_intro - '^FAIL|Error' python3 tools/walk_intro_check.py   # (a harness that sets out on the walk has the office's call heard or says it plays it)
     st obccompose obc_compose - '^FAIL|Error' python3 tools/obc_compose_check.py   # (each wrapper of Material's onBeforeCompile laid over the one already there: glcare.js's fitting kept)
     st worldclock world_clock - '^FAIL|Error' python3 tools/world_clock_check.py   # (a harness that steps the world waits on the world's clock, the wall only a guard: tools/world_wait.js)
+    st peoplekerb people_kerb "no one placed by hand stands or walks in a carriageway: the street's own people, the visitors, the NPCs (issue 325)" '^FAIL|Error' python3 tools/people_kerb.py
     st offerwait offer_wait - '^FAIL|Error' python3 tools/offer_wait_check.py   # (a harness waiting for a place's offer lets a pursuit's pass: L43)
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)

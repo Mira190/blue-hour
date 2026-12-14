@@ -250,6 +250,22 @@
   "expect": "FAIL far_bands"
  },
  {
+  "name": "look.edges_under",
+  "check": "look",
+  "why": "the walk's menu left out of what a bubble said in the world keeps out of: a visitor's line over Hour, sky, story on a phone (walk2, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/edges.js",
+    "old": "const KEEP = HUD + ', #g-walk-acts.on, #g-touch .gt-btns';",
+    "new": "const KEEP = HUD + ', #g-touch .gt-btns';"
+   }
+  ],
+  "serve": true,
+  "timeout": 120,
+  "run": "node tools/edges_unit.js",
+  "expect": "FAIL edges_unit"
+ },
+ {
   "name": "look.stop_near",
   "check": "look",
   "why": "what hangs in the stopped air drawn whatever its size on the screen (stopfx.js oeNear): a handbill half a metre off a film's camera fills a phone's frame, grey and blocky (the first-minute session's stills, December 2026)",
@@ -353,6 +369,18 @@
     "file": "web/game/audio.js",
     "old": "setTimeout(() => { if (holdOn && ctx === c && c.state === 'running') c.suspend().catch(() => {}); }, 60);",
     "new": "setTimeout(() => { if (false && holdOn && ctx === c && c.state === 'running') c.suspend().catch(() => {}); }, 60);"
+   }
+  ]
+ },
+ {
+  "name": "audio.radio_blink",
+  "check": "audio",
+  "why": "the radio's card taken down and put up again on every word for it: it blinked out and faded in afresh while up",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "if (!el.classList.contains('on')) { void el.offsetWidth; el.classList.add('on'); }",
+    "new": "el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');"
    }
   ]
  },
@@ -2084,6 +2112,22 @@
   "expect": "FAIL with the machine 4 times slower, [0-8] of SHIBUYA SKY's [0-9]+ visitors drawn in"
  },
  {
+  "name": "mem.sky.lift",
+  "check": "mem",
+  "why": "SKY's lift taking a player up whatever the hour: up to an empty deck at nine in the morning, nobody there and nothing said (issue 327)",
+  "edits": [
+   {
+    "file": "web/game/interact.js",
+    "old": "    if (shut_) return { key: '', text: OEI18n.t('game.act.lift_closed',",
+    "new": "    if (false && shut_) return { key: '', text: OEI18n.t('game.act.lift_closed',"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "RATE=1 xvfb-run -a node tools/sky_busy.js 960x600",
+  "expect": "FAIL after the last entry"
+ },
+ {
   "name": "mem.sky.hours",
   "check": "mem",
   "why": "a place's people kept whatever its hours: SHIBUYA SKY's visitors on the deck at midnight, after it closed (issue 327)",
@@ -2156,5 +2200,53 @@
   "timeout": 2400,
   "run": "for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do cp $f $f.mut; done; xvfb-run -a node tools/bake_setup.js >/dev/null 2>&1; xvfb-run -a node tools/bake_setup.js --compare; s=$?; for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do mv $f.mut $f; done; exit $s",
   "expect": "the set-up's foot from the bake is not the one computed"
+ },
+ {
+  "name": "ride.regulars_seen",
+  "check": "ride",
+  "why": "a regular lent where the clock puts them though the camera sees the place: walked at from across the open square, the busker appeared out of nothing in front of you (regulars.js, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/regulars.js",
+    "old": "        if (crowd.seen(pl.x, pl.y, z)) {",
+    "new": "        if (false) {"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "ONLY=busker,tourist xvfb-run -a node tools/regulars_play.js 390x844",
+  "expect": "lent where the camera sees them"
+ },
+ {
+  "name": "vis.gate_seen",
+  "check": "gates",
+  "why": "the gates hide what the sweep found in view: meshes missing from the picture on foot (issue 358's rule, held by tools/vis_check.js's pixels; issue 280)",
+  "edits": [
+   {
+    "file": "web/visibility.js",
+    "old": "      if (!vis) { g.o.layers.mask &= ~1; g.hid = true; hidden.push(g); }",
+    "new": "      if (vis) { g.o.layers.mask &= ~1; g.hid = true; hidden.push(g); }"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
+  "expect": "pixels differ"
+ },
+ {
+  "name": "vis.walkers_out",
+  "check": "gates",
+  "why": "every walker left out of the crowd's draw, those in plain sight too (OEVis.seenNext; held by tools/vis_check.js's rays to walls and ground as drawn, blind until issue 280)",
+  "edits": [
+   {
+    "file": "web/visibility.js",
+    "old": "  function seenNext(x, y, top, height) {\n    if (!api.live || skew) return true;",
+    "new": "  function seenNext(x, y, top, height) {\n    return false;"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
+  "expect": "walkers left out can be seen"
  }
 ]
