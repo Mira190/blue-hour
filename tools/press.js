@@ -31,7 +31,7 @@ const LOOKS = 5; // (the page's answers a press waits for at least, however slow
 async function onTop(p, target, { timeout = 15000, offset = null, nth = 0 } = {}) {
   const t0 = Date.now(), loc = typeof target === 'string' ? p.locator(target).nth(nth) : target, name = typeof target === 'string' ? target : String(target);
   // (each look waits as long as the press has left, and the press gives up only once its time is out and the page has
-  // answered LOOKS of them: a phone's page on a runner answers in a second and more, and a look cut at 1000 ms never had
+  // answered LOOKS of them (or three times its time is out, a page that has stopped): a phone's page on a runner answers in a second and more, and a look cut at 1000 ms never had
   // an answer, which was said as "not in the page" of a button that was there: walk2's Radio, the prompt's #gp-main and
   // #gp-alt, train-5, December 2026. A look not answered says so, and whether the element is in the page at all)
   let last = null, answered = 0;
@@ -39,8 +39,10 @@ async function onTop(p, target, { timeout = 15000, offset = null, nth = 0 } = {}
     const left = Math.max(1000, timeout - (Date.now() - t0)), ta = Date.now();
     last = await loc.evaluate(probe, offset, { timeout: left }).catch(e => ({ why: String(e).slice(0, 120), late: /Timeout|waiting for/.test(String(e)) }));
     if (last.ok) return { x: last.x, y: last.y };
-    if (last.late) { const n = await loc.count().catch(() => null); last.why = n === 0 ? 'not in the page' : `the page did not answer in ${Date.now() - ta} ms (${n} in the page)`; } else answered++;
-    if (Date.now() - t0 > timeout && (answered >= LOOKS || last.late)) throw new Error(`press ${name}: ${last.why} after ${Math.round((Date.now() - t0) / 1000)} s (${answered} looks answered)`);
+    if (last.late) { const n = await loc.count().catch(() => null); last.why = n === 0 ? 'not in the page' : `the page did not answer in ${Date.now() - ta} ms (${n} in the page)`;
+      if (process.env.PRESS_DEBUG) { const t1 = Date.now(); const d = await p.evaluate(() => { const t = performance.now(); document.body.getBoundingClientRect(); const lay = performance.now() - t; const t2 = performance.now(); document.elementFromPoint(10, 10); return { lay: +lay.toFixed(1), hit: +(performance.now() - t2).toFixed(1), nodes: document.getElementsByTagName('*').length }; }).catch(e => String(e).slice(0, 60)); console.log('press-debug', name, 'plain evaluate', Date.now() - t1, 'ms', JSON.stringify(d)); }
+    } else answered++;
+    if (Date.now() - t0 > timeout && (answered >= LOOKS || Date.now() - t0 > 3 * timeout)) throw new Error(`press ${name}: ${last.why} after ${Math.round((Date.now() - t0) / 1000)} s (${answered} looks answered)`);
     await p.waitForTimeout(150);
   }
 }
