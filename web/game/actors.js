@@ -867,7 +867,12 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // of them a metre apart at a kerb, the same face and hair in two colours of clothes, read as a clone at once. Wherever the
     // crowd decides where someone stands (put back on a footway, put at a square's kerb, joining it, coming to it at a gate) a
     // place with one of its own body within TWIN_M is not taken. Its walks may still bring two past each other, for a moment
-    const TWIN_M = 5, TWINS = [];
+    const TWIN_M = 5, TWIN_NEAR = 2.2, TWINS = []; // (TWIN_NEAR: at a kerb as full as the Scramble's, where TWIN_M cannot be kept, never nearer than this)
+    function twinWithin(q, x, y, r) { // (another of its body standing within r of (x, y), or going to stand there)
+      if (q.body === undefined) return false;
+      for (let i = 0; i < api.active; i++) { const o = P[i]; if (o === q || o.body !== q.body || !(o.line >= 0 || o.pz)) continue; if (Math.hypot(x - o.x, y - o.y) < r || (o.T && o.pz && Math.hypot(x - o.T.x, y - o.T.y) < r)) return true; } // (where it stands, and where it is going)
+      return false;
+    }
     function twinNear(q, x, y, z) {
       if (q.body === undefined) return false;
       for (let i = 0; i < api.active; i++) { const o = P[i]; if (o !== q && o.body === q.body && (o.line >= 0 || o.pz) && Math.abs(x - o.x) < TWIN_M && Math.abs(y - o.y) < TWIN_M && Math.abs((z ?? o.z) - o.z) < 3 && Math.hypot(x - o.x, y - o.y) < TWIN_M) return true; }
@@ -1467,7 +1472,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const lean = !q.mates && rnd() < 0.5 && clear && ground;
       for (let k = 0; k < (lean ? 16 : 10); k++) {
         const d = 4 + rnd() * 12, lat = (rnd() * 2 - 1) * 9, x = g.x + g.ox * d - g.oy * lat, y = g.y + g.oy * d + g.ox * lat;
-        if ((road && road(x, y)) || (shut && shut(x, y)) || !slotFree(q, x, y, 1.6) || keptOut(x, y)) continue;
+        if ((road && road(x, y)) || (shut && shut(x, y)) || !slotFree(q, x, y, 1.6) || keptOut(x, y) || twinNear(q, x, y, g.z)) continue; // (nor by one of its own body: twinNear)
         let ok = true;
         const n = Math.ceil(Math.hypot(x - q.x, y - q.y) / 0.5);
         for (let m = 1; m <= n && ok; m++) {
@@ -1489,7 +1494,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             for (let r = 0.4; r <= 2.5; r += 0.3) { ZAT.z = g.z; const z = ground(x + ux * r, y + uy * r, ZAT); if (z == null || Math.abs(z - g.z) > 1 || !clear(x + ux * r, y + uy * r, z)) { e = r; break; } }
             if (e < 0) continue;
             const sx = x + ux * (e - 0.42), sy = y + uy * (e - 0.42);
-            if ((road && road(sx, sy)) || !standOk(sx, sy, g.z, road) || !slotFree(q, sx, sy, 1.6) || keptOut(sx, sy)) continue;
+            if ((road && road(sx, sy)) || !standOk(sx, sy, g.z, road) || !slotFree(q, sx, sy, 1.6) || keptOut(sx, sy) || twinNear(q, sx, sy, g.z)) continue;
             out.x = sx; out.y = sy; out.face = a + Math.PI; found = true;
             break;
           }
@@ -1560,16 +1565,23 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if ((road && road(x, y)) || (shut && shut(x, y)) || !slotFree(q, x, y)) continue;
         if (clear && ground) { ZAT.z = g.z; const z = ground(x, y, ZAT); if (z == null || Math.abs(z - g.z) > 1 || !clear(x, y, z)) continue; }
         if (postDepth(x, y, g.z) > 0) continue; // (nor at a post: a pole at the kerb, the junction's signal among them)
-        { let tw = false; for (let j = 0; j < nt && !tw; j++) { const o = TWINS[j], ox = o.T && o.pz ? o.T.x : o.x, oy = o.T && o.pz ? o.T.y : o.y; tw = Math.hypot(x - ox, y - oy) < TWIN_M; } if (tw) continue; } // (where it, or where it is going, stands)
+        let tw = Infinity; for (let j = 0; j < nt; j++) { const o = TWINS[j]; tw = Math.min(tw, Math.hypot(x - o.x, y - o.y), o.T && o.pz ? Math.hypot(x - o.T.x, y - o.T.y) : Infinity); } // (where it stands, and where it is going)
+        if (tw < TWIN_NEAR) continue; // (never beside one of its own body; within TWIN_M only where the kerb has nothing farther, below)
         found++;
         // (of the free places, the one nearest the way it comes, the front a little preferred by each as keen as it is,
         // and a little left to chance)
-        const sc = Math.hypot(x - q.x, y - q.y) + q.keen * d + rnd() * 0.8;
+        const sc = Math.hypot(x - q.x, y - q.y) + q.keen * d + rnd() * 0.8 + (tw < TWIN_M ? 3 * (TWIN_M - tw) : 0);
         if (sc < best) { best = sc; bx = x; by = y; }
       }
       if (found) { out.x = bx; out.y = by; out.ok = true; return out; }
       if (!fallback) return null;
-      return spotAt(g, q.spread, 0.7 + rnd() * 1.6, out, road); // (no room left behind that kerb: in among them)
+      // (no room left behind that kerb: in among them, and not beside one of its own body, a few tries)
+      for (let k = 0; k < 6; k++) {
+        spotAt(g, k ? (rnd() * 2 - 1) : q.spread, 0.7 + rnd() * (1.6 + k), out, road);
+        let tw = false; for (let j = 0; j < nt && !tw; j++) { const o = TWINS[j]; tw = Math.hypot(out.x - o.x, out.y - o.y) < TWIN_NEAR || (o.T && o.pz && Math.hypot(out.x - o.T.x, out.y - o.T.y) < TWIN_NEAR); }
+        if (!tw) break;
+      }
+      return out;
     }
     function toGate(q, g) { // to wait at gate g
       q.g = g; count(q, g); q.ph = 'stroll'; q.lst = false; q.react = 0.2 + rnd() * 2.2;
@@ -1728,6 +1740,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       for (let tries = 0; tries < 40 && M.length < want; tries++) {
         const j = Math.floor(rnd() * api.active), o = P[j];
         if (o === L || o.pz || o.state !== 'walk' || o.lead >= 0 || o.mates || o.seat || o.stop) continue;
+        if (o.body !== undefined && (o.body === L.body || M.some(m => P[m].body === o.body))) continue; // (no friend of one's own body, nor twins among them: twinNear)
         if (unseen && o.line >= 0 && seen(o.x, o.y, o.z, 0.05)) continue; // (not taken from where the camera sees it)
         const k = M.length + 1, sl = mateSlot(L, k, want + 1, hw, 0), s = L.s - L.dir * sl.back;
         if (s < 0 || s > l.len) break;
@@ -2054,6 +2067,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (t < 0.03 && (!pz.walk() || pz.left() < g.len / (xSpeed(q) * 0.85))) { q.ph = 'wait'; count(q, g); slotAt(g, q, q.T, pz.road); q.react = 0.2 + rnd() * 2.2; }
       }
       // (its place to wait or stand about now on one of those not of the crowd, who came and stood there: another, issue 65)
+      // (one of its own body waiting or standing about within TWIN_M of its place, however each came there (a slot, a linger, a reslot,
+      // the far side of a crossing): once a second it takes another place at that kerb, or a corner of it, away from its twin; where
+      // there is none it stays. Two of one face and hair side by side in two colours of clothes, the owner's still, issue 321)
+      if (q.g && q.T && q.body !== undefined && (q.ph === 'wait' || q.ph === 'linger') && !(q.lead >= 0) && (frame + i) % 30 === 7 && twinWithin(q, q.T.x, q.T.y, TWIN_NEAR)) {
+        const was = q.T.x, wy = q.T.y;
+        let to = q.ph === 'wait' ? slotAt(q.g, q, q.T, pz.road, false) : lingerAt(q.g, q, q.T, pz.road);
+        for (const h of q.g.corner || []) { if (to || q.ph !== 'wait') break; if ((to = slotAt(h, q, q.T, pz.road, false))) { uncount(q); q.g = h; count(q, h); } }
+        if (!to) { q.T.x = was; q.T.y = wy; }
+      }
       if (K.length && q.g && (q.ph === 'wait' || q.ph === 'stroll' || q.ph === 'linger') && (frame + i) % 15 === 0 && keepRoom(q.T.x, q.T.y, SLOT) < SLOT - 0.2) {
         if (q.ph === 'linger') { if (!lingerAt(q.g, q, q.T, pz.road)) { q.T.x = q.x; q.T.y = q.y; } q.lst = false; }
         else slotAt(q.g, q, q.T, pz.road);

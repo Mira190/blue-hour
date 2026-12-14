@@ -883,6 +883,10 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (the street watched as a player's page watches it, at the Scramble and the signals within 120 m, the player on a kerb and
   # in the carriageway, on a desktop's page and a phone's: no vehicle moving into a person, walkers in a wall under 1 s a minute, walkers in
   # each other under 2 s a minute; tools/street_watch.js, web/telemetry.js watch)
+  # (and no two of one body waiting side by side at the Scramble, the clone the owner's still showed: two seeds, the desktop's cast
+  # of 24 at its tier; 1.5 m, the most a cast of 24 holds at the Scramble's density, issue 321; tools/crowd_twins.js)
+  if TIER=high N=1.5 timeout 1200 $X node tools/crowd_twins.js 1440x900 >"$OUT/crowd-twins.log" 2>&1; then echo "ok   roads  $(grep -c '^ok' "$OUT/crowd-twins.log") seeds with no two of one body waiting within 1.5 m of each other: $(grep -o 'seed 1: [0-9]* pairs[^;]*; [0-9]* pairs[^;]*' "$OUT/crowd-twins.log" | head -1 | cut -c1-150)"
+  else ok=0; echo "FAIL roads  two of one body waiting side by side: $(grep -E '^FAIL' "$OUT/crowd-twins.log" | head -2 | cut -c1-170 | paste -sd ';' -)   (see $OUT/crowd-twins.log)"; fi
   for sz in 1440x900 390x844; do
     if ! GAME_TIME=${GAME_TIME:-17:57} RANGE=120 timeout 1200 $X node tools/street_watch.js $sz 30 >"$OUT/roads-street-$sz.log" 2>&1; then ok=0; echo "FAIL roads  the street watched ($sz): $(grep 'moving into\|in a solid\|in a signal\|walker in walker\|pageerror' "$OUT/roads-street-$sz.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-street-$sz.log)"; fi
   done

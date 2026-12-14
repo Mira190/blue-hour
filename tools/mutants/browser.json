@@ -2527,5 +2527,21 @@
     "new": "          rig.soleAt.push(...pts.slice(0, 8));\n"
    }
   ]
+ },
+ {
+  "name": "roads.twins_on",
+  "check": "roads",
+  "why": "two of one body kept apart nowhere (actors.js twinNear, twinWithin, the kerbs' places and the start's muster): two of one face and hair wait side by side at the Scramble's kerb in two colours of clothes, the owner's still (issue 321)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "    const TWIN_M = 5, TWIN_NEAR = 2.2, TWINS = [];",
+    "new": "    const TWIN_M = 0, TWIN_NEAR = 0, TWINS = [];"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "TIER=high N=1.5 xvfb-run -a node tools/crowd_twins.js 1440x900",
+  "expect": "FAIL crowd_twins"
  }
 ]
