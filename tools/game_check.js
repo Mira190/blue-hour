@@ -277,6 +277,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   if (placed) check(placed.near >= 10, `the crowd is round you where the game starts (${placed.near} walkers within 60 m of the start, in ${placed.id}; ${placed.out} out)`);
   check(onboard.arrived < 4.5, `the arrival hands over to the chase camera (${onboard.arrived.toFixed(2)} s after the start; the camera ${onboard.near.toFixed(1)} m from the player's head)`);
+  if (process.env.UNTIL === 'start') { await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=start: the opening's steps only, the arrival, the scramble's kerb and the crowd round you: the game's counterexample, tools/mutants)
   // the HUD's buttons: the map and the menu stay, the rest fold behind "more" once the tour is over (index.html .g-btns)
   const tray = await p.evaluate(() => {
     const shown = () => [...document.querySelectorAll('#g-btns > button')].filter(b => !b.hidden && b.offsetParent).map(b => b.id.replace(/^g-|-btn$/g, ''));
