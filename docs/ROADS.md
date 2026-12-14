@@ -1465,14 +1465,22 @@ Two faults of the autopilot's drive to 109, each from a rule that judged a car b
   that had stood over 10 s as there for good (`stay`), and a driver near the end of its way pulls in behind such a car.
   Near 109 that was a car behind a queue's head waiting for room or for someone in its way, and the drive ended 30 to 38
   m short in 5 of 48 plays. Now a car is there for good only when it is parked, or the queue it stands in has a parked
-  car at its head (`OECars.forGood`); a queue that will go on is waited in, and the car pulls in at 109.
+  car at its head (`OECars.forGood`).
+- **And a driver held 4 s near its end stopped there.** Within 30 m of the end, a driver held 4 s in a queue stops where
+  it is (#264): one picking you up does, and you walk the last metres. With the car no longer taken for parked, the
+  drive ended 30 m short by this rule instead. Your car on the autopilot has nobody waiting at its end (`chauffeur`
+  `fare: false`, `web/game/pilot.js`): a queue near its end that is not there for good it waits out up to 25 s, as one at
+  a signal, and behind a car there for good it stops at once. The rides keep #264.
 
 `tools/pilot_knot.js` (the `roads` check) stages both: a car stood across the way 16 m ahead, its centre 2.9 m off the
 line and its nose 0.5 m into the lane, on each side, which the autopilot goes by or waits on, never into it nor standing
 against it with its way read as clear (read by its width, `roads.reach_width`, or dropped by its centre,
-`roads.round_centre`, it stood against it on both sides); and two cars queued 15 to 22 m short of 109, the front one held
-55 s, behind which the autopilot waits and then pulls in within 12 m of its end (stood time read as parked,
-`roads.queue_for_good`, it ended 31 m short). `CRAWL=1 tools/drive_six.sh` now also prints, at a stand's 40th and 80th
+`roads.round_centre`, it stood against it on both sides); and two cars queued 15 and 22 m short of where it drives to, on
+the drive to 109's stretch furthest from any junction's line (a queue at 109's fork is a queue for its light, waited in
+already), the front one held by a car in its way and the one behind stood in the queue, both held in the traffic's own
+step (out of your sight a car stood a few seconds turns round), the parked cars round the place taken away; the
+autopilot waits, and pulls in within 12 m of the place (stood time read as parked, `roads.queue_for_good`, or the
+4 s stop of a driver picking someone up, `roads.pilot_fare`: 30 to 34 m short). `CRAWL=1 tools/drive_six.sh` now also prints, at a stand's 40th and 80th
 second, the last answers of the body's guard (`cars.footprint`): the pose asked, the depth, and the car.
 
 ## Not done, and why
