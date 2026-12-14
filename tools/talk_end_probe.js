@@ -67,7 +67,11 @@ const [,, out = '/tmp/talk-end', size = '1440x900'] = process.argv;
   if (seen.some(s => /\bon\b/.test(s.camBtn))) fail('off the light, the button to raise the camera is offered');
   // then the place found: in the light the button comes up, and the camera comes up with it (R, or a tap on the button)
   const stand = await p.evaluate(() => window.__game.story.state.fr.task.stand);
-  await goTo(stand, 0.6); await p.waitForTimeout(1500);
+  // (until the game has seen you there and offered the button: a fixed wait passed here and failed on a slow runner, where
+  // a second and a half of the wall was a few of the game's frames)
+  await goTo(stand, 0.6);
+  await p.waitForFunction(() => /\bon\b/.test((document.getElementById('g-story-cam') || {}).className || ''), null, { timeout: 180000, polling: 250 }).catch(() => {});
+  await p.waitForTimeout(400);
   let s = await state();
   if (!/\bon\b/.test(s.camBtn)) fail(`in the light, no button to raise the camera (${s.camBtn})`);
   await snap('4-in-the-light');

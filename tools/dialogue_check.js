@@ -51,7 +51,9 @@ const [,, out = '/tmp/dialogue-check', size = '1440x900'] = process.argv;
   // first press shows the page being typed whole; each page after is typed and passed the same way, and the line is
   // said when its pages, put together, are the line)
   const norm = t => t.replace(/\s+/g, ' ').trim();
-  const still = async () => { const a = (await D()).text; await p.waitForTimeout(300); const d = await D(); return d.text === a ? d : null; };
+  // (a line is whole when the dialogue says so, hud.js: its hint to go on, or its answers, come up only then. Not by its
+  // text standing still a moment: on a slow runner one frame is longer than the moment, and a line half typed passed)
+  const still = async () => { await p.waitForTimeout(120); const d = await D(); return (await p.evaluate(() => !!(document.querySelector('#gd-choices button') || (document.getElementById('gd-hint').textContent || '').trim()))) ? d : null; };
   const rest = async (line, who) => { // the line's later pages, each shown whole by a press and passed by the next
     let got = (await D()).text, d;
     for (let i = 0; i < 8 && norm(got) !== line; i++) {
