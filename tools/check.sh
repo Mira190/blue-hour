@@ -157,7 +157,7 @@ PORT=${PORT:-8870}
 OUT=${CHECK_OUT:-/tmp/oe-check}
 TIER=${CHECK_TIER:-fast}
 # the browser checks, in the order they run: the quick ones first, so that a failure there is known in minutes
-KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 ride6 flat finds secrets air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game sidep"
+KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 ride6 flat finds secrets air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game sidep gates"
 ALL="i18n look hold launch story storyp storyl budget guide walk ride flat air roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
 plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # On a session's machine a run is a job of the machine, not a child of the shell that asked for it (tools/job.sh;
@@ -229,7 +229,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 2400 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride6) echo 4500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 2100 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; gates) echo 700 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 2400 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride6) echo 4500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 2100 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; sidep) echo 600 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -1245,6 +1245,14 @@ run_gl() {   # the governor's extras shed from the first frame, the scene multis
 run_i18n() {   # the page in Chinese and Japanese, on a desktop and a phone: title, options, the first talk, the pause menu, the walk's first talk
   if timeout 2400 $X node tools/i18n_play.js "$OUT/i18n" >"$OUT/i18n.log" 2>&1; then echo "ok   i18n   $(tail -1 "$OUT/i18n.log" | cut -c1-170)"
   else echo "FAIL i18n   $(grep '^FAIL' "$OUT/i18n.log" | head -2 | cut -c6-150 | paste -sd ';' -)   (see $OUT/i18n.log)"; fi
+}
+run_gates() {   # what the gates leave out on foot and at the wheel: nothing in view missing from the picture, no walker left out in plain sight (issue 358, 280)
+  # (played by name only, tools/check.sh gates, not in all nor routed from visibility.js: one stop of twelve, driving at -750, -1128 turned,
+  # shows 66 to 100 pixels of a mesh the gates hid, run to run, with the cells and the ground round it built and the occluders' raster
+  # inside every drawn footprint; its cause is open, issue 280's follow-up. Until then it would fail every run it was routed to)
+  if timeout 1500 $X node tools/vis_check.js "$MAP" 12 960x600 >"$OUT/gates.log" 2>&1; then
+    echo "ok   gates  $(grep -o '[0-9]* frames at [0-9]* stops.*in plain sight' "$OUT/gates.log" | head -1 | cut -c1-200)"
+  else echo "FAIL gates  $(grep -E '^FAIL|pixels differ|can be seen|stopped by nothing' "$OUT/gates.log" | head -2 | cut -c1-160 | paste -sd ';' -)   (see $OUT/gates.log)"; fi
 }
 run_touch() {
   if timeout 1500 $X node tools/touch_check.js "$MAP" "$OUT/touch" >"$OUT/touch.log" 2>&1; then

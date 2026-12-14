@@ -348,10 +348,6 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
- "vis_check.js": {
-  "kind": "manual",
-  "why": "the visibility sweep at a map's paths, frame drawn with the gates and without (issue 358); a survey for a change to web/visibility.js"
- },
  "walk_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"

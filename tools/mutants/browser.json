@@ -2153,5 +2153,37 @@
   "timeout": 2400,
   "run": "ONLY=busker,tourist xvfb-run -a node tools/regulars_play.js 390x844",
   "expect": "lent where the camera sees them"
+ },
+ {
+  "name": "vis.gate_seen",
+  "check": "gates",
+  "why": "the gates hide what the sweep found in view: meshes missing from the picture on foot (issue 358's rule, held by tools/vis_check.js's pixels; issue 280)",
+  "edits": [
+   {
+    "file": "web/visibility.js",
+    "old": "      if (!vis) { g.o.layers.mask &= ~1; g.hid = true; hidden.push(g); }",
+    "new": "      if (vis) { g.o.layers.mask &= ~1; g.hid = true; hidden.push(g); }"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
+  "expect": "pixels differ"
+ },
+ {
+  "name": "vis.walkers_out",
+  "check": "gates",
+  "why": "every walker left out of the crowd's draw, those in plain sight too (OEVis.seenNext; held by tools/vis_check.js's rays to walls and ground as drawn, blind until issue 280)",
+  "edits": [
+   {
+    "file": "web/visibility.js",
+    "old": "  function seenNext(x, y, top, height) {\n    if (!api.live || skew) return true;",
+    "new": "  function seenNext(x, y, top, height) {\n    return false;"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
+  "expect": "walkers left out can be seen"
  }
 ]
