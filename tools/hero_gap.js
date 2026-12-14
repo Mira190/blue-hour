@@ -14,6 +14,7 @@ const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
 // (GAP_M: the level's drawn ground is stood on through its patch, cities/<id>/hero_floor.json in whole centimetres and read
 // between its cells, nav.js; a centimetre and a half is that rounding with the reading between, and no more)
+const LEVEL = process.env.LEVEL || 'scramble'; // (LEVEL=id: another level, as tools/check.sh asks the Scramble)
 const GAP_M = 0.015, PORT = process.env.PORT || 8800;
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
 (async () => {
@@ -28,14 +29,14 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebK
     // (and played: on the title its camera is the title's flight, which passed by the Scramble on one run and not on the next,
     // and the level, shown by the camera's distance, was not shown in 180 s on a desktop)
     await startPlay(p, { timeout: 900000, asIs: true });
-    const r = await p.evaluate(async () => {
-      const g = window.__game, nav = g.nav, H = (g.G.hero || []).find(h => h.id === 'scramble');
-      if (!H) return { err: 'no Scramble level in the data' };
+    const r = await p.evaluate(async LEVEL => {
+      const g = window.__game, nav = g.nav, H = (g.G.hero || []).find(h => h.id === LEVEL);
+      if (!H) return { err: `no level ${LEVEL} in the data` };
       if (g.spawn) g.spawn([H.at[0], H.at[1]]); // (the game's own way there: set on the player alone, the camera stayed where it was and the level, shown by the camera's distance, was not shown in 180 s on a desktop)
       const me = g.player; me.x = H.at[0]; me.y = H.at[1];
       for (let i = 0; i < 1800 && !(H.shown && H.height); i++) await new Promise(r => setTimeout(r, 100));
       if (!(H.shown && H.height)) return { err: `the level not shown with its drawn ground in 180 s (shown ${!!H.shown}, height ${!!H.height})` };
-      const before = (nav.fallbacks ? nav.fallbacks() : {}).scramble || 0;
+      const before = (nav.fallbacks ? nav.fallbacks() : {})[LEVEL] || 0;
       let n = 0, over = 0, worst = 0, at = null;
       for (let x = H.at[0] - H.r; x <= H.at[0] + H.r; x += 1) for (let y = H.at[1] - H.r; y <= H.at[1] + H.r; y += 1) {
         if (Math.hypot(x - H.at[0], y - H.at[1]) > H.r - 2.5) continue; // (the last 2 m of its circle come down to the ground outside, nav.js lift)
@@ -45,11 +46,11 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebK
         if (!nav.walk(x, y, f.z).ok) continue;
         n++; const d = f.z - z; if (Math.abs(d) > 0.01) { over++; (window.__gaps = window.__gaps || []).push([x, y, +(d * 100).toFixed(1), f.kind, nav.walk(x, y, f.z).kind || '']); } if (Math.abs(d) > Math.abs(worst)) { worst = d; at = [x, y, +z.toFixed(3), +f.z.toFixed(3)]; }
       }
-      const fb = ((nav.fallbacks ? nav.fallbacks() : {}).scramble || 0) - before;
+      const fb = ((nav.fallbacks ? nav.fallbacks() : {})[LEVEL] || 0) - before;
       return { gaps: (window.__gaps || []).sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).slice(0, 82), n, over, worst, at, fb, district: !!g.district || !!(g.G && g.G.district) };
-    });
+    }, LEVEL);
     if (r.err) { fails++; console.log(`FAIL ${name}: ${r.err}`); await ctx.close(); continue; }
-    console.log(`hero_gap ${name}${r.district ? ' (district)' : ''}: ${r.n} metres of the Scramble's drawn ground stood on, ${r.over} more than 1 cm off it; the worst ${(r.worst * 100).toFixed(1)} cm at ${JSON.stringify(r.at)}; the lift alone stood on ${r.fb} times`);
+    console.log(`hero_gap ${name}${r.district ? ' (district)' : ''}: ${r.n} metres of ${LEVEL}'s drawn ground stood on, ${r.over} more than 1 cm off it; the worst ${(r.worst * 100).toFixed(1)} cm at ${JSON.stringify(r.at)}; the lift alone stood on ${r.fb} times`);
     if (process.env.GAPS) console.log(`gaps ${name}: ${JSON.stringify(r.gaps)}`);
     if (Math.abs(r.worst) > GAP_M) { fails++; console.log(`FAIL ${name}: the floor stood on is ${(r.worst * 100).toFixed(1)} cm off the drawn ground at ${JSON.stringify(r.at)}`); }
     if (r.fb > 0) { fails++; console.log(`FAIL ${name}: the level stood on by its configured lift alone ${r.fb} times while shown`); }

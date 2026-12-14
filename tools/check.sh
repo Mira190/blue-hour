@@ -1600,6 +1600,7 @@ rm -rf "$OUT/keep"
     st float float "every landmark stands on something" '^FLOATS|Error' python3 tools/float_check.py "$MAP"
     st signs signclear "no sign or screen behind another landmark" '^COVERED|Error' python3 tools/sign_clear.py "$MAP"
     st lobby lobby "nothing stands in a lift's lobby, its hall's posts and belts inside it" '^FAIL|Error' python3 tools/lobby_check.py "$MAP"
+    st heroprobed heroprobed "every hero level walked through a patch probed from its model as it is (tools/hero_probed.mjs)" '^FAIL|Error' node tools/hero_probed.mjs "$MAP"
     st herohide herohide "no landmark's paving drawn over a hero level's own (its hide: tools/hero_hide.py)" '^FAIL|Error' python3 tools/hero_hide.py "$MAP"
     st heroground heroground "no hero level's paving under the game's ground or under its own grout" '^FAIL|Error' node tools/hero_ground.mjs
     st herosolid herosolid "every hero level's window layers within the game's solids" '^FAIL|Error' node tools/hero_solid.mjs

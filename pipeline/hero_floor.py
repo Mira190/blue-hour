@@ -17,7 +17,8 @@ A second run writes the same.
     python pipeline/hero_floor.py --city shibuya
 
 Run it after game_data.py and street_ground.py (game_data.py writes the patches again), then pipeline/pack.py. Run
-the probe again when the level is rebuilt.
+the probe again when the level is rebuilt with its ground moved: tools/hero_probed.mjs (static) fails on a level whose
+model's ground has parted from its probed patch (Miyamasu's bus apron islands, 14 to 17 cm, issue 341).
 """
 import base64
 import json

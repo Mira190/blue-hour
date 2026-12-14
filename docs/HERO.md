@@ -217,6 +217,11 @@ junction, and its first part is what fills most of the frame from eye level: the
   pooled light to the albedo, it stays stone beside the blocks. They are flush, as the real ones are: an inlay shows no
   thickness, and what says stone is the joints and the band. Not known: the stone, and whether the inlays survived
   the square's repaving of summer 2025 (the blocks were reported changed by 27 August; nothing was said of them).
+- **A level built again is probed again** (December 2026, issue 341): the walk stands on a level through the patch its
+  drawn ground was probed into (`tools/hero_ground_probe.js` export, `pipeline/hero_floor.py`), so a level built again
+  with its ground moved and not probed is walked on its old ground. Miyamasu's east exit bus apron had its islands
+  raised 14 to 17 cm on 11 December and the walk crossed them at the road's level for three days. `tools/hero_probed.mjs`
+  (static) reads each level's ground from its model and fails where more than 4 of its probed cells part by over 3 cm.
 - **Hachiko Square's granite is the level's** (December 2026, issue 339): the setts in arcs round him out to 5 m, the two
   dark bands in them, the setts on out round the planters and the blossoms, as the landmark designed them, are drawn by
   the level on its own floor (`cities/shibuya/hero.py` `hachiko`: the rings laid again from the design's numbers with the

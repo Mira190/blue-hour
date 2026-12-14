@@ -24,6 +24,38 @@
   ]
  },
  {
+  "name": "static.heroprobed",
+  "check": "static/heroprobed",
+  "why": "a hero level built again with its ground moved and its patch not probed again: Miyamasu's bus apron islands raised 14 to 17 cm and walked at the road's level (issue 341). The counterexample: the island cells' probed heights as they were before",
+  "edits": [
+   {
+    "file": "cities/shibuya/hero_floor.json",
+    "old": "1646,1648,1664,1652,1654",
+    "new": "1646,1648,1650,1652,1654"
+   },
+   {
+    "file": "cities/shibuya/hero_floor.json",
+    "old": "1664,1652,1670",
+    "new": "1650,1652,1654"
+   },
+   {
+    "file": "cities/shibuya/hero_floor.json",
+    "old": "1660,1677,1664",
+    "new": "1660,1662,1664"
+   },
+   {
+    "file": "cities/shibuya/hero_floor.json",
+    "old": "1679,1666,1670,1674,1695",
+    "new": "1664,1666,1670,1674,1678"
+   },
+   {
+    "file": "cities/shibuya/hero_floor.json",
+    "old": "1666,1683,1672",
+    "new": "1666,1668,1672"
+   }
+  ]
+ },
+ {
   "name": "static.herosolid",
   "check": "static/herosolid",
   "why": "Scramble Square's solids cut short by a pass over buildings.json: its window layer stands outside what the solids hold",
