@@ -2280,5 +2280,8 @@ html.bh-leave #g-menu { pointer-events: none; }
   .game-stage.story:has(#g-story-finder.on) #g-story-teach { visibility: hidden !important; } /* (the lesson steps aside while shooting: across the frame's middle, and its line is said as a notice in the right band) */
   .game-stage.story:has(#g-story-finder.on) #g-story-goal small::after { content: attr(data-subject); display: block !important; margin: 8px 0 0; font: 400 15px/1.35 var(--f-body); letter-spacing: 0; text-transform: none; color: var(--paper); border: 0; width: auto; height: auto; background: none; }
   .game-stage.story.story.story:has(#g-story-finder.on) #g-toasts { left: calc(var(--print-x, 15%) + 24px) !important; right: calc(var(--print-x, 15%) + 24px) !important; top: auto !important; bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 60px) !important; width: auto !important; min-width: 0 !important; transform: none !important; } /* (in the frame's lower band, over the roll's tally, under the middle third the subject is framed in: the band beside the print is too narrow for a sentence; over the upright phone's action column rule, (2,4,0)) */
-  .game-stage:has(> #g-menu:not([hidden])) #g-toasts { top: var(--g-edge-y) !important; bottom: auto !important; } /* (a notice over the menu at its top, off its buttons at the foot) */
 }
+
+/* A notice over the walk's menu stands at its top, off its buttons, at every size: held sideways and turned upright, a
+   notice lay over the menu's hour (tools/ui_fit.js, issue 270) */
+.game-stage:has(> #g-menu:not([hidden])) #g-toasts { top: var(--g-edge-y) !important; bottom: auto !important; }
