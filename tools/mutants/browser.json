@@ -1546,6 +1546,22 @@
   ]
  },
  {
+  "name": "pursuit.taxi_off_level",
+  "check": "pursuit",
+  "why": "the place behind a taxi taken only where a hero level's drawn ground says carriageway: outside every hero level it says nothing, and walk4 found no taxi to follow among 26 (train-5's runner, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/taxi_behind_unit.js",
+  "expect": "FAIL taxi_behind_unit: no taxi outside the hero levels",
+  "edits": [
+   {
+    "file": "tools/taxi_behind.js",
+    "old": "g.nav.carriageway(at.x, at.y) === false) { why.onKerb++",
+    "new": "g.nav.carriageway(at.x, at.y) !== true) { why.onKerb++"
+   }
+  ]
+ },
+ {
   "name": "roads.berth_empty",
   "check": "roads",
   "why": "the west exit's bus pool left to the buses that happen to come round to it: empty most of the time, the buses laying over on the street west of it (December 2026)",
@@ -2125,6 +2141,22 @@
     "file": "web/game/radio.js",
     "old": "if (EL) { const e = P.t && P.t.el; if (!e ||",
     "new": "if (EL) { return null; const e = P.t && P.t.el; if (!e ||"
+   }
+  ]
+ },
+ {
+  "name": "audio.radio_card_wait",
+  "check": "audio",
+  "why": "the card waited for 5 s of the wall's clock with the timeout swallowed: an overlay over it through the wait, gone the moment before it was read, left it at the start of its fade, opacity 0 with nothing over it (audio, 844x390, run 49341909232)",
+  "serve": false,
+  "timeout": 900,
+  "run": "RADIO_HIDE=5300 xvfb-run -a node tools/radio_check.js /tmp/radio-mutant 844x390",
+  "expect": "FAIL the card at avenue",
+  "edits": [
+   {
+    "file": "tools/radio_check.js",
+    "old": "      const up = await cardUp(want);\n      if (!up.ok) fail(`the card at ${want || 'Off'} never came up (${up.why})`);",
+    "new": "      await p.waitForFunction(() => +getComputedStyle(document.getElementById('g-radio')).opacity >= 0.9, null, { timeout: 5000, polling: 100 }).catch(() => {});"
    }
   ]
  },
