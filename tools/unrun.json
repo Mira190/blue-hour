@@ -391,5 +391,9 @@
  "fit_probe.js": {
   "kind": "probe",
   "why": "looks at the fitting's colour on a phone frame by frame, the rig worn and its wardrobe (walk2's 'navy ... not on it', run 49332407587); walk_play's fitting step holds it"
+ },
+ "flaky_table.py": {
+  "kind": "report",
+  "why": "reads GitHub's runs of checks.yml on main and the trains and prints issue 250's table of steps that fail one run and pass the next; plays nothing"
  }
 }
