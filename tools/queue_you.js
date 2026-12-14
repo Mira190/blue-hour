@@ -16,6 +16,7 @@ const { startPlay } = require('./start_play');
   await p.evaluate(async () => { const g = window.__game; g.hold(true, true); await g.ways.build(); if (g.lateReady) await g.lateReady(); });
   await startPlay(p);
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  if (process.env.TRACE) await p.evaluate(() => { window.__qyT = []; });
   const r = await p.evaluate(() => {
     const g = window.__game, A = g.cars, L = g.roadNet.L, me = g.player;
     for (let k = 0; k < 80; k++) g.advance(0.25); // (the traffic made round you)
@@ -23,7 +24,7 @@ const { startPlay } = require('./start_play');
     let line = -1, bd = Infinity;
     L.forEach((l, i) => { if (!l.ow || l.len < 70 || (g.junctions.midsOn(i) || []).length || g.junctions.lanesOf(l) !== 1) return;  const q = {}; g.roadNet.at(i, l.len / 2, q); const d = Math.hypot(q.x - me.x, q.y - me.y); if (d < bd) { bd = d; line = i; } });
     if (line < 0) return { err: 'no one-way piece' };
-    const l = L[line], dir = l.ow > 0 ? 1 : -1, s0 = dir > 0 ? l.len - 15 : 15;
+    const l = L[line], dir = l.ow > 0 ? 1 : -1, s0 = dir > 0 ? 40 : l.len - 40; // (near the piece's start: the junction behind within a back-out's reach, as on 4267)
     const cars = A.live.filter(c => c.line >= 0 && !c.bus && !c.park && !c.rev);
     if (cars.length < 5) return { err: `${cars.length} cars in the traffic` };
     const farL = L.findIndex(m => m.len > 150 && !m.ow && Math.hypot(m.pts[0] - me.x, m.pts[1] - me.y) > 600);
@@ -32,7 +33,7 @@ const { startPlay } = require('./start_play');
     let s = s0; for (const c of Q) { A.putOn(c, line, s, dir, 0, 0); s -= dir * (2 * c.half + 2.5); }
     const q = {}; g.roadNet.at(line, s0, q);
     // (you there to see it: the player stood beside the piece, so that the queue is in sight and not sent elsewhere)
-    me.x = q.x + 6 * q.hy; me.y = q.y - 6 * q.hx;
+    me.x = q.x + 14 * q.hy; me.y = q.y - 14 * q.hx;
     const H = Q[0], ahead0 = (() => { const fx = Math.sin(H.h), fy = Math.cos(H.h), d = H.half + 2.3 + 4; return { id: 'ride', x: H.x + fx * d, y: H.y + fy * d, z: H.z, h: H.h, half: 2.3, hw: 0.9, v: 0, line: 0, top: 1.5, soft: false, ps: null, np: 0, mv: null, live: true }; })(), ahead = () => ahead0; // (as game.js gives a ride stood on its way, laid once where it stands)
     // (yours put in each frame as game.js puts its own: after it has made the list again, before the traffic reads it)
     const up = A.update; A.update = function (...a) { A.extra.push(ahead()); return up.apply(this, a); };
@@ -42,6 +43,7 @@ const { startPlay } = require('./start_play');
     for (let t = 0; t < 45; t += 0.25) {
       g.advance(0.25);
       if (H.why === 'you') you += 0.25;
+      if (window.__qyT && Math.round(t * 4) % 40 === 0) window.__qyT.push(`${t}s ` + Q.map(c => `${c.why}${c.q ? ' q' : ''} st${(+c.stuck || 0).toFixed(1)}${c.rev ? ' rev' : ''}`).join(' | '));
     }
     A.update = up;
     const revs = (A.revLog || []).filter(e => Q.some(c => A.C.indexOf(c) === e.i));
@@ -52,7 +54,7 @@ const { startPlay } = require('./start_play');
   if (r.you < 30) { bad++; console.log(`FAIL the first of the queue on one-way ${r.line} waited on you ${r.you} s of 45 (${r.whys.join('; ')}): the case is not made`); }
   if (r.revs.length) { bad++; console.log(`FAIL a queue whose head waits on you backed out of, on one-way ${r.line}: ${r.revs.join('; ')}`); }
   if (!bad) console.log(`ok   a queue of four on one-way ${r.line}, its head waiting on you 45 s: none backed out (${r.whys.join('; ')})`);
-  if (process.env.TRACE) console.log(`  laid: ${r.at0}`);
+  if (process.env.TRACE) console.log(`  laid: ${r.at0}\n${await p.evaluate(() => (window.__qyT || []).join('\n'))}`);
   await b.close();
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
