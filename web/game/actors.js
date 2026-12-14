@@ -4732,9 +4732,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (np) {
           let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
           for (let k = 0; k < np; k++) { const x = P[2 * k], y = P[2 * k + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-          // (and the people beside its own body, back to its tail: the way's points start at its bumper, and one beside its back
-          // half fell outside, so it sped up past them as its rear went by, a bus's ten metres of side included: the staged
-          // pass at 0.8 m, 2.5 m/s at its tail, tools/pass_person.js, issue 276)
+          // (and you, and those slowed for wherever they stand, beside its own body, back to its tail: the way's points start at its bumper,
+          // and one beside its back half fell outside, so it sped up past them as its rear went by, a bus's ten metres of side
+          // included: the staged pass at 0.8 m, 2.5 m/s at its tail, tools/pass_person.js, issue 276. Not the crowd or the map's
+          // people at the kerb: slowed for beside its tail too, the drive to 109 from Hachiko took 266 to 366 s for 134 to 200)
           const rx = c.x - Math.sin(c.h) * c.half, ry = c.y - Math.cos(c.h) * c.half, px0 = Math.min(x0, rx), px1 = Math.max(x1, rx), py0 = Math.min(y0, ry), py1 = Math.max(y1, ry);
           const g0 = Math.floor((x0 - 8) / CELL), g1 = Math.floor((x1 + 8) / CELL), h0 = Math.floor((y0 - 8) / CELL), h1 = Math.floor((y1 + 8) / CELL);
           for (let ga = g0; ga <= g1; ga++) for (let gb = h0; gb <= h1; gb++) {
@@ -4781,6 +4782,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             }
             for (let j = bhead[k]; j >= 0; j = bchain[j]) { // people in its way, and beside it
               if (Math.abs(bz[j] - c.z) >= LEVEL || bx[j] < px0 - 4 || bx[j] > px1 + 4 || by[j] < py0 - 4 || by[j] > py1 + 4) continue;
+              if (bi[j] !== -2 && (bx[j] < x0 - 4 || bx[j] > x1 + 4 || by[j] < y0 - 4 || by[j] > y1 + 4)) continue; // (beside its back half: those slowed for wherever they stand, you among them; not the crowd or the map's people at the kerb)
               const pp = passPerson(c, fx, fy, P, np, step, bx[j], by[j], br[j], onRoadB, j, bi[j] >= 0 && crowd.P[bi[j]].v > 0.3, bi[j] === -2);
               if (pp.gap < gap) { gap = pp.gap; byCar = false; front = null; why = 'person'; walker = bi[j]; if (pp.hold) sideHold = true; }
               if (pp.v < vPass) vPass = pp.v;
