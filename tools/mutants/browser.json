@@ -2360,12 +2360,17 @@
   "name": "walk.pause_press3",
   "check": "walk",
   "part": "walk1",
-  "why": "the pause's press given 3 s on a page a busy runner slows: it gives up before the page answers once, no press is made, and the pause is counted not open with the reason swallowed (issue 333, walk1 on train-5; tools/pause_probe.js)",
+  "why": "the pause's press given 3 s and given up whether or not the page has answered, as at 5016f17e: on a page a busy runner slows no press is made, and the pause is counted not open with the reason swallowed (issue 333, walk1 on train-5; tools/pause_probe.js)",
   "edits": [
    {
     "file": "tools/ux_flow.js",
     "old": "const done = await require('./press').press(p, on, { touch, timeout: 60000 }).then(() => null, e => String(e.message || e).slice(0, 200));",
     "new": "const done = await require('./press').press(p, on, { touch, timeout: 3000 }).then(() => null, () => null);"
+   },
+   {
+    "file": "tools/press.js",
+    "old": "if (Date.now() - t0 > timeout && (answered >= LOOKS || Date.now() - t0 > 3 * timeout)) throw",
+    "new": "if (Date.now() - t0 > timeout) throw"
    }
   ],
   "serve": true,
