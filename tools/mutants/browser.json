@@ -1530,6 +1530,22 @@
   ]
  },
  {
+  "name": "pursuit.taxi_off_level",
+  "check": "pursuit",
+  "why": "the place behind a taxi taken only where a hero level's drawn ground says carriageway: outside every hero level it says nothing, and walk4 found no taxi to follow among 26 (train-5's runner, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/taxi_behind_unit.js",
+  "expect": "FAIL taxi_behind_unit: no taxi outside the hero levels",
+  "edits": [
+   {
+    "file": "tools/taxi_behind.js",
+    "old": "g.nav.carriageway(at.x, at.y) === false) { why.onKerb++",
+    "new": "g.nav.carriageway(at.x, at.y) !== true) { why.onKerb++"
+   }
+  ]
+ },
+ {
   "name": "roads.berth_empty",
   "check": "roads",
   "why": "the west exit's bus pool left to the buses that happen to come round to it: empty most of the time, the buses laying over on the street west of it (December 2026)",

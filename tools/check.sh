@@ -423,7 +423,7 @@ else
       # other rider and the koban's word for a chase driven hard)
       # (the people a place keeps, and its hours: SHIBUYA SKY's roof, issue 327)
       web/game/visitors.js|tools/sky_busy.js) static=1; [ "${f#web}" != "$f" ] && page; add mem ;;
-      web/game/pursuit.js|web/game/koban.js|tools/pursuit_play.js) static=1; [ "${f#web}" != "$f" ] && page; add pursuit ;;
+      web/game/pursuit.js|web/game/koban.js|tools/pursuit_play.js|tools/taxi_behind.js|tools/taxi_behind_unit.js) static=1; [ "${f#web}" != "$f" ] && page; add pursuit ;;
       web/game/bike.js) static=1; page; add pursuit ride6 ;;   # (the pursuits ride its rider; the share cycle is its own)
       # (the walk's street things: the share cycle, the loose things and the works yard, the replay: ride6)
       web/game/loose.js|web/game/site.js|web/game/replay.js|web/game/replay.css|tools/bike_play.js|tools/loose_play.js|tools/replay_check.js) static=1; [ "${f#web}" != "$f" ] && page; add ride6 ;;
@@ -1346,6 +1346,9 @@ run_pursuit() {   # the pursuits on the walk, each to a win and to every way of 
     set -- ${c//:/ }
     if ! STILLS=0 timeout 3600 $X node tools/pursuit_play.js "$OUT/pursuit-$1" $1 $2 $3 >"$OUT/pursuit-$1.log" 2>&1; then ok=0; echo "FAIL pursuit ($1, $2, $3) $(grep '^FAIL\|pageerror' "$OUT/pursuit-$1.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pursuit-$1.log)"; fi
   done
+  # (and your car set down behind a taxi outside every hero level, where the drawn ground says nothing of the carriageway:
+  # walk4's "no taxi on the move" on train-5's runner, every refusal counted; tools/taxi_behind_unit.js)
+  if ! timeout 1200 $X node tools/taxi_behind_unit.js >"$OUT/taxi-behind.log" 2>&1; then ok=0; echo "FAIL pursuit taxi behind: $(grep '^FAIL\|pageerror' "$OUT/taxi-behind.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/taxi-behind.log)"; fi
   [ $ok -eq 1 ] && echo "ok   pursuit $(grep -c '^ok' "$OUT/pursuit-1440x900.log") cases on a desktop in the rain and $(grep -c '^ok' "$OUT/pursuit-390x844.log") on a phone at night: $(grep -o 'tail won in [0-9.]* s' "$OUT/pursuit-390x844.log" | head -1), $(grep -o 'snatch caught by car in [0-9.]* s' "$OUT/pursuit-390x844.log" | head -1)"
   return 0
 }
