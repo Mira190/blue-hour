@@ -10,6 +10,9 @@
 // view takes off the street, made its change and passes. BLC_DEBUG=1 prints each bus's pieces, and its state every 2 s.
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/bus_lanechange.js [max reach m=30] [cases=12]      (SEED=n replays it)
+// CARS=1: any car instead, on the shortest two-lane pieces under the first argument's metres, one route each, sent by
+// a way in from one lane and a turn at the far line from the other (a car may take another way from its lane: judged
+// only that it gets through, never stranded). A sweep, not in roads: CARS=1 node tools/bus_lanechange.js 60 20
 const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock');
@@ -31,7 +34,7 @@ const WINDOW = 60, RED_MAX = 240, BOX_S = 10;
   await startPlay(p);
   await stillFrames(p);
   if (process.env.BLC_DEBUG) await p.evaluate(() => { window.__blcDebug = 1; });
-  const r = await p.evaluate(async ([REACH, CASES, WINDOW, RED_MAX, SEED]) => {
+  const r = await p.evaluate(async ([REACH, CASES, WINDOW, RED_MAX, SEED, CARS]) => {
     const g = window.__game, JN = g.junctions, L = g.roadNet.L, cars = g.cars, pt = {};
     // (the routes: a way onto a two-lane piece from lane ln, and the next turn at its far line not from ln, both on bus lines)
     const routes = [];
@@ -39,7 +42,21 @@ const WINDOW = 60, RED_MAX = 240, BOX_S = 10;
     // arm the turn its step after that takes)
     const { stepOn } = window.OEJunctions;
     const next = (arm, k, n) => { let best = null, bn = Infinity; for (const e of JN.exits(arm)) { const n2 = stepOn(L[e.m.line], k, e.m.end ? -1 : 1); if (n2 > n && n2 - n <= 2 && n2 < bn) { bn = n2; best = e; } } return best ? [best, bn] : null; };
-    for (const j of JN.J) for (const a of j.arms) {
+    // (CARS: any car, on the shortest two-lane pieces under REACH m, sent by a way in from lane ln and a turn at the far
+    // line not from it; one route a piece)
+    if (CARS) for (const j of JN.J) for (const a of j.arms) {
+      if (!a.in || L[a.line].len < 40) continue;
+      for (const e of JN.exits(a)) {
+        const ml = L[e.m.line], a2 = JN.armAt(e.m.line, 1 - e.m.end);
+        if (!a2 || a2.j === j || JN.lanesOf(ml) < 2 || ml.len >= REACH || e.land != null || routes.some(q => q.e.m.line === e.m.line)) continue;
+        for (const x of JN.exits(a2)) {
+          const ln = x.lanes && (e.lanes || []).find(l => !x.lanes.includes(l));
+          if (ln != null) { routes.push({ j, a, e, a2, x, ln, k: -1 }); break; }
+        }
+      }
+    }
+    if (CARS) routes.sort((p, q) => L[p.e.m.line].len - L[q.e.m.line].len);
+    if (!CARS) for (const j of JN.J) for (const a of j.arms) {
       const la = L[a.line], way = a.end ? 1 : -1;
       if (!a.in || la.len < 40 || !la.bl) continue;
       for (let i = 0; i < la.bl.length; i += 3) {
@@ -66,12 +83,14 @@ const WINDOW = 60, RED_MAX = 240, BOX_S = 10;
       if (window.__reseed) window.__reseed(SEED * 101 + j.id * 7 + a2.j.id);
       for (const o of cars.live) if (Math.hypot(o.x - j.x, o.y - j.y) < 150 || Math.hypot(o.x - a2.j.x, o.y - a2.j.y) < 150) away(o);
       for (const J2 of [j, a2.j]) if (J2.sig && !J2.lead && !J2.co && !J2.scramble) Object.assign(J2, { ph: 1 - ((J2 === j ? a : a2).phase || 0), st: 'r', t: 0, nxt: (J2 === j ? a : a2).phase || 0 });
-      const bus = cars.live.find(o => o.bus && o.line >= 0); // (any of the traffic's: those round the junctions were put far off above)
+      const bus = cars.live.find(o => (CARS ? !o.bus && !o.park : o.bus) && o.line >= 0); // (any of the traffic's: those round the junctions were put far off above; with CARS a car, named bus here all the same)
       if (!bus) { out.push({ id: j.id, skip: 'no bus to stage it with' }); continue; }
+      const C0 = JN.choose; // (a car sent by e and x; a bus picks its own, on its line)
+      if (CARS) JN.choose = (arm, ...r) => r[4] === bus ? (arm === a ? e : arm === a2 ? x : C0(arm, ...r)) : C0(arm, ...r);
       const al = L[a.line], dir = a.end ? 1 : -1, s0 = dir > 0 ? al.len - a.back - 30 - bus.half : a.back + 30 + bus.half;
       bus.berth = bus.berthStood = null; bus.dwell = 0; // (not a layover it was standing in its berth, nor a stop's dwell)
       cars.putOn(bus, a.line, s0, dir, ln, 6);
-      bus.ex = e; bus.plan = e.steps.slice(1); bus.nx = e.steps[0]; bus.bl = k; // (on its line, which takes it by e and x)
+      bus.ex = e; bus.plan = e.steps.slice(1); bus.nx = e.steps[0]; if (!CARS) bus.bl = k; // (on its line, which takes it by e and x)
       let t = 0, redS = 0, done = null, boxNow = 0, boxMax = 0, why = '', lnAt = null, lost = '';
       const trail = [a.line];
       let wayAt = null; // (when it held its way across the far junction by its turn, from a lane the turn goes from)
@@ -88,13 +107,14 @@ const WINDOW = 60, RED_MAX = 240, BOX_S = 10;
         why = bus.why || '';
         if (window.__blcLog && t % 2 < 0.25) window.__blcLog.push(`${j.id} t ${t} line ${bus.line} s ${bus.s.toFixed(1)} v ${bus.v.toFixed(1)} ln ${bus.ln} why ${bus.why} dwell ${bus.dwell} stopAt ${bus.stopAt ?? ''} mv ${bus.mv ? bus.mv.j.id : ''} ex ${bus.ex ? bus.ex.m.line : ''} x2 ${bus.x.toFixed(0)},${bus.y.toFixed(0)} near ${cars.live.filter(o => o !== bus && o.line >= 0 && Math.hypot(o.x - bus.x, o.y - bus.y) < 30).map(o => `[${o.line} s${o.s.toFixed(0)} ln${o.ln} v${o.v.toFixed(1)} ${o.why} mv${o.mv ? o.mv.j.id : ''}${o.bus ? ' bus' : ''}]`).join(' ')}`);
         if (bus.line === target && Math.sign(bus.dir) === outDir) done = t;
-        else if (bus.line !== a.line && bus.line !== e.m.line && !JN.inner(bus.line) && bus.line !== target) { lost = `went another way, onto ${bus.line}`; break; }
+        else if (bus.line !== a.line && bus.line !== e.m.line && !JN.inner(bus.line) && bus.line !== target) { lost = `went another way, onto ${bus.line}`; if (CARS && trail.includes(e.m.line)) { done = t; lost = `through by another way, onto ${bus.line}`; } break; } // (a car, not bound to a line, may take another way from its lane, as a driver does)
       }
       out.push({ id: j.id, arm: a.i, to: `${a2.j.id} arm ${a2.i}`, onto: target, k, reach: +JN.reach(e).toFixed(1), ln, xl: x.lanes, done, redS, boxMax, why, lost, lnAt, trail: trail.join('>'), xs: x.steps.map(q => q[0]).join('>'), es: e.steps.map(q => q[0]).join('>'), at: [bus.x - a2.j.x, bus.y - a2.j.y, bus.v].map(v => +v.toFixed(1)) });
+      JN.choose = C0;
       away(bus);
     }
     return { log: window.__blcLog, routes: routes.length, out, buses0, busesOn, all0, far };
-  }, [+REACH, +CASES, WINDOW, RED_MAX, +(process.env.SEED || 1)]);
+  }, [+REACH, +CASES, WINDOW, RED_MAX, +(process.env.SEED || 1), !!process.env.CARS]);
   console.log(`  ${r.all0} cars live, ${r.buses0} buses (${r.busesOn} on a piece); far piece ${r.far}`);
   if (r.log) for (const q of r.log) console.log('    ' + q);
   let judged = 0;
@@ -103,11 +123,11 @@ const WINDOW = 60, RED_MAX = 240, BOX_S = 10;
     judged++;
     const ok = o.done != null && o.boxMax <= BOX_S;
     if (!ok) bad++;
-    console.log(`${ok ? 'ok  ' : 'FAIL'} a bus from junction ${o.id} arm ${o.arm} in lane ${o.ln}, onto the ${o.reach} m to ${o.to} and on by its turn from lanes [${o.xl}]: ${o.done != null ? `through after ${o.done} s (${o.redS} s of it at red)${o.lost ? ', its way across held, then ' + o.lost + ' in the queue beyond' : ''}` : o.lost ? o.lost : `not through in ${WINDOW} s of green and ${o.redS} s of red (${o.why})`}, its longest stand in a box ${o.boxMax} s${o.lnAt != null ? `, in lane ${o.lnAt} at the far line` : ''}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${process.env.CARS ? 'a car' : 'a bus'} from junction ${o.id} arm ${o.arm} in lane ${o.ln}, onto the ${o.reach} m to ${o.to} and on by its turn from lanes [${o.xl}]: ${o.done != null ? `through after ${o.done} s (${o.redS} s of it at red)${!o.lost ? '' : o.lost.startsWith('through') ? ', ' + o.lost : ', its way across held, then ' + o.lost + ' in the queue beyond'}` : o.lost ? o.lost : `not through in ${WINDOW} s of green and ${o.redS} s of red (${o.why})`}, its longest stand in a box ${o.boxMax} s${o.lnAt != null ? `, in lane ${o.lnAt} at the far line` : ''}`);
     if (process.env.BLC_DEBUG) console.log(`      trail ${o.trail}; way ${o.es}; turn ${o.xs}; end ${o.at}`);
   }
   if (!judged) { bad++; console.log('FAIL no route judged'); }
-  console.log(bad ? `FAIL bus_lanechange (SEED=${process.env.SEED || 1})` : `ok   bus_lanechange: a bus makes its line's lane change on every short stretch staged (${judged} of ${r.routes} routes)`);
+  console.log(bad ? `FAIL bus_lanechange (SEED=${process.env.SEED || 1})` : `ok   bus_lanechange: ${process.env.CARS ? 'a car gets through' : "a bus makes its line's lane change"} on every short stretch staged (${judged} of ${r.routes} routes)`);
   await b.close();
   process.exit(bad ? 1 : 0);
 })();
