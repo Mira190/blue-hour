@@ -1501,6 +1501,25 @@
   ]
  },
  {
+  "name": "roads.box_way_lane0",
+  "check": "roads",
+  "why": "a car still in its box on an exit of one lane given lane 0 at once, not the lane it went in by: inside the box it took lane 0's way across, wayOff, and drove up to 3.1 m off its own movement's way over the 24 m of junction 801's box on the exit to 1973 (box_way, December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/box_way.js 90",
+  "expect": "FAIL",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "        } else { if (!(c.mv && inBoxOf(c.mv, c.line, c.s))) c.ln = 0; c.zipTo = null; }",
+    "new": "        } else { c.ln = 0; c.zipTo = null; }"
+   }
+  ]
+ },
+ {
   "name": "mem.late_buffers",
   "check": "mem",
   "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",

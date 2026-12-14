@@ -5186,7 +5186,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               }
             }
           } else c.zipTo = null;
-        } else { c.ln = 0; c.zipTo = null; }
+        } else { if (!(c.mv && inBoxOf(c.mv, c.line, c.s))) c.ln = 0; c.zipTo = null; } // (in its box still, on an exit of one lane, the lane it went in by: its way across is that lane's, wayOff. Set to 0 at once, it drove lane 0's way, up to 3.1 m off its own, over the 24 m of 801's box on the exit to 1973; tools/box_way.js)
         // given its way across but not yet at its line, and stopped there behind a car that is not in
         // that junction (one waiting at another of its lines, where two roads come in side by side,
         // for this very movement to clear): it gives the movement up and waits its turn
