@@ -2152,5 +2152,21 @@
     "new": ""
    }
   ]
+ },
+ {
+  "name": "launch.drop_late",
+  "check": "launch",
+  "why": "the office's call back on the line does not tell the story it has passed: the story's name waits for its fallback, long after the line has gone (hud.js show replacing a call, launch on train-5)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "ctx.say(officeOf(P0), back, () => { if (dropDue) soon(0.5, dropNow); }, { free: true })",
+    "new": "ctx.say(officeOf(P0), back, () => {}, { free: true })"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 390x844",
+  "expect": "after the office's line had passed"
  }
 ]
