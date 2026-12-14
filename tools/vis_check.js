@@ -172,7 +172,7 @@ const [w, h] = size.split('x').map(Number);
           for (const c of cellRays()) meshes.push(c);
           OEVis.hold('check', true);
           const rc = new THREE.Raycaster(), step = Math.max(1, Math.floor(idx.length / 40));
-          for (let j = 0; j < idx.length; j += step) {
+          for (let j = 0; j < idx.length && miss < 3; j += step) { // (three pixels on a hidden mesh are proof enough: with every gate wrong, 40 rays against every mesh at every view took the counterexample past its 40 minutes)
             const px = idx[j] % W2, py = Math.floor(idx[j] / W2);
             rc.setFromCamera(new THREE.Vector2(2 * (px + 0.5) / W2 - 1, 2 * (py + 0.5) / H2 - 1), cam);
             let best = null;
