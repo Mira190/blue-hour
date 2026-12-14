@@ -672,5 +672,18 @@
     "new": "    for d in 2 4 8 16 0; do true && break"
    }
   ]
+ },
+ {
+  "name": "static.steps",
+  "check": "static/steps",
+  "why": "a step's time not written against its limit: the margins ledger cannot see how near a step runs to its timeout (hero_barred's 900 s, reached on a slow runner, December 2026)",
+  "expect": "FAIL steps a step under a 5 s limit",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "    [ -n \"$name\" ] && echo \"MEASURE step.$name $(( $(date +%s) - t0 )) $lim max\" >>\"$OUT/steps-${k:-x}.log\"",
+    "new": "    [ -n \"$name\" ] && true"
+   }
+  ]
  }
 ]
