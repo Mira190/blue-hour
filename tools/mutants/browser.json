@@ -2319,8 +2319,8 @@
    }
   ],
   "serve": true,
-  "timeout": 1500,
-  "run": "GAME_TIME=17:57 TIMED=1 TRACE=1 TO=268,-998.6 FROM=\"480,-722;480,-722;480,-722\" xvfb-run -a node tools/road_drive.js shibuya",
-  "expect": "backed out of a queue whose head waits on you"
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/queue_you.js",
+  "expect": "backed out of, on one-way"
  }
 ]
