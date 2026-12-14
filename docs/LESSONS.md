@@ -414,3 +414,16 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   `mem.bake_side` (landmarkCells baked again without its triangles) and `mem.bake_decks` (the decks' lines not put
   back). A step is baked only with every write it makes carried in the bake and put back where it was made; one that
   only fills a memo of a pure function (nav's roof and tile memos, the crowd's shut lines) needs nothing carried.
+
+### A question to GL that waits stalls the frame it is asked in
+- **Cause:** the shader gate (world.js predraw) draws a part beforehand through a scissor of one pixel, and read the
+  scissor box and its test back from GL around each such draw. A state read, an error, pixels or a buffer read into the
+  page, a finish: each waits for the GPU process to do everything sent before it, the programs still compiling among it.
+- **Bit:** SKY's roof as the helicopter came in on a phone, long tasks of 490 to 750 ms, 2.2 s of 15 in `getParameter`
+  (tools/page_cost.js COST_PROFILE=roof, December 2026). Telemetry's ledger did not name it: its list of waiting calls left
+  out `getParameter` and `isEnabled`.
+- **Enforced by:** static `glsync` (`tools/glsync_check.py`): every such question in web/ is listed with where and why it may
+  wait (start-up, a load, after a lost context, the harness's own call, a fence already passed); one not listed fails.
+  In the beats, `tools/beat_count.js` counts what a drawn frame asks outside a load and `tools/beat_budget.py` allows none.
+  The page asks three.js for the state it set, or reads into a buffer and asks once a fence says it is done.
+  Counterexample: `static.glsync`.
