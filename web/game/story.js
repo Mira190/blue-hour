@@ -244,6 +244,24 @@ window.OEStory = (function () {
     const ctl = what => { const pad = ctx.padOn && ctx.padOn(), hand = pad ? 'pad' : ctx.touch ? 'touch' : 'key'; return tr(`dyn.story.ctl.${what}_${hand}`, { key: K(what === 'raise' ? 'R' : what === 'walk' ? 'W' : 'F') }); };
     const sfx = name => { if (ctx.sfx) ctx.sfx(name); }, sting = kind => { if (ctx.sting) ctx.sting(kind); };
     const say = text => { sfx('word'); chip.textContent = text; chip.classList.remove('on'); void chip.offsetWidth; chip.classList.add('on'); };
+    // The chip yields to the words that stand in its band when it is said: a notice (in the finder's band, under the lines)
+    // the card dropped at a frame's end, and the camera's lesson while it shows. It stands under them where there is room over the floor (the shutter, the
+    // camera, the roll's tally), over them where there is not, and steps aside where neither fits. Judged from its own
+    // place, kept while nothing moves it: judged from where it was moved to, it went back and forth a frame at a time. A
+    // notice lay over IN THE FRAME and the card's title over TIME RUNS AGAIN on a phone (the review of issue 318)
+    const chipYield = () => {
+      if (!chip.textContent) return;
+      if (!chip.style.top && !chip.style.visibility) st.chipAt = chip.getBoundingClientRect();
+      const cq = st.chipAt, g = ctx.stage.getBoundingClientRect(), box = ctx.stage.querySelector('#g-toasts'), cd = card.classList.contains('on') && card.firstElementChild;
+      const by = [box && box.childElementCount ? box.getBoundingClientRect() : null, cd ? cd.getBoundingClientRect() : null, teachEl.classList.contains('on') && +getComputedStyle(teachEl).opacity > 0.05 ? teachEl.getBoundingClientRect() : null].filter(q => q && q.height > 4 && cq && cq.height > 4 && cq.bottom > q.top - 8 && cq.top < q.bottom + 8);
+      let at = '', away = '';
+      if (by.length) {
+        const lo = Math.max(...by.map(q => q.bottom)), hi = Math.min(...by.map(q => q.top)), floor = Math.min(g.bottom - 24, ...[shutter, camBtn, frames].map(e => e.getBoundingClientRect()).filter(q => q.height > 4 && q.top > lo).map(q => q.top));
+        if (lo + 8 + cq.height <= floor) at = `${Math.round(lo - g.top + 8)}px`; else if (hi - 8 - cq.height >= g.top + 60) at = `${Math.round(hi - g.top - 8 - cq.height)}px`; else away = 'hidden';
+      }
+      if (chip.style.top !== at) { chip.style.top = at; chip.style.bottom = at ? 'auto' : ''; }
+      if (chip.style.visibility !== away) chip.style.visibility = away;
+    };
     const camLabel = () => { camBtn.innerHTML = `<i></i>${tr(st.cam ? (ctx.touch ? 'story.cam.lower_touch' : 'story.cam.lower_key') : (ctx.touch ? 'story.cam.raise_touch' : 'story.cam.raise_key'))}`; };
     // (the buttons drawn once, drawn again in a language picked mid-play: web/i18n.js)
     { const off = OEI18n.on(() => {
@@ -640,10 +658,13 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       if (!up && goalEl.classList.contains('on')) { const g = goalBox(); if (x < g.right + 40 && y < g.bottom + 34) y = g.bottom + 34; } // (never drawn into the words: under the goal's box, story.css)
       // (nor into what stands at the frame's foot: the frames taken and the keys. Behind you, the mark is set at the foot
       // of the frame on its side, and its metres ("47 m · behind you") were written over the roll's counter, unread)
-      if (!up && SEEK_GROW) for (const e of [frames, keys]) {
+      // (its words' own run is what is kept off them, not the point: at a side of the frame the words are set inward, and
+      // on a phone, with the tally right of the stick, "74 m · behind you" ran from the left edge across the tally while
+      // its point stood clear of it; the review of issue 318)
+      if (!up && SEEK_GROW) { const ww = (mark.querySelector('b') || mark).offsetWidth || 120, wl = x < 120 ? x : x > W - 120 ? x - ww : x - ww / 2; for (const e of [frames, keys]) {
         const b = footBox(e);
-        if (b && x > b.left - 60 && x < b.right + 60 && y > b.top - 64) y = b.top - 64; // (its words are set under the point it marks, story.css: 16 to 41 px)
-      }
+        if (b && wl + ww > b.left - 12 && wl < b.right + 12 && y > b.top - 64) y = b.top - 64; // (its words are set under the point it marks, story.css: 16 to 41 px)
+      } }
       mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       mark.classList.toggle('r', x > W - 120); mark.classList.toggle('l', x < 120); // (at a side of the frame its words are set inward, not cut by the edge)
       const lens = !!up && k === 'frame', side = off ? (q.front ? '' : ` · ${tr('story.mark.behind')}`) : ''; // (the lift's door is a place to walk to, whatever waits at the top)
@@ -1764,6 +1785,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
           const top = room >= 90 ? `${Math.round(r.bottom - g.top + 10)}px` : 'auto', bottom = room >= 90 ? 'auto' : `${Math.round(g.bottom - r.bottom + 12)}px`, wide = `${Math.round(r.width)}px`, k = top + bottom + wide;
           if (k !== st.finderAt) { st.finderAt = k; ctx.stage.style.setProperty('--finder-toast-top', top); ctx.stage.style.setProperty('--finder-toast-bottom', bottom); ctx.stage.style.setProperty('--finder-w', wide); }
         }
+        chipYield();
         const inPlace = st.beat !== 'shoot' || !fr.task || framed().placed;
         if (ctx.finder) ctx.finder(st.beat === 'shoot' && st.cam ? finderRect() : null, inPlace);
         if (st.beat === 'shoot') { if (inPlace) delete finder.dataset.off; else finder.dataset.off = ''; }

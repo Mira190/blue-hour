@@ -461,17 +461,20 @@ window.OEHud = (function () {
   // (where the corner's words end, the goal's or the walk's: what is said sits under them, story.css, issues 154 and 269.
   // Kept while a notice shows: the goal grows after a notice is laid (a second line, a phone's wrap, its instruction
   // coming in), and a notice placed once at the goal's foot as it was then ran under the goal's words)
-  let underObs = null;
+  // The slip too, while it is up (story.js, "entered in the file"): it stands at the top over the goal's side, and a notice
+  // laid at the goal's foot ran its first line against the slip's (the coordinator's review of issue 318, December 2026).
+  // What stands there is observed as it comes, the slip made after the first notice
+  const TOP = ['#g-story-goal', '#g-walk-where', '#g-story-slip'];
+  let underObs = null; const underSeen = new Set();
   function under() {
     const box = $('#g-toasts'), st = $('#game-stage');
     if (!box || !st) return;
-    const c = st.querySelector('#g-story-goal.on, #g-walk-where.on'); let h = 0;
-    if (c) { const top = st.getBoundingClientRect().top; h = c.getBoundingClientRect().bottom - top; for (const k of c.children) { const r = k.getBoundingClientRect(); if (r.height > 0) h = Math.max(h, r.bottom - top); } }
+    const top = st.getBoundingClientRect().top; let h = 0;
+    for (const c of st.querySelectorAll(TOP.map(q => `${q}.on`).join(', '))) { h = Math.max(h, c.getBoundingClientRect().bottom - top); for (const k of c.children) { const r = k.getBoundingClientRect(); if (r.height > 0) h = Math.max(h, r.bottom - top); } }
     if (h > 0) box.style.setProperty('--under', `${Math.round(h)}px`); else box.style.removeProperty('--under');
-    if (!underObs && typeof ResizeObserver !== 'undefined') {
-      underObs = new ResizeObserver(() => under());
-      for (const q of ['#g-story-goal', '#g-walk-where']) { const e = st.querySelector(q); if (e) { underObs.observe(e); new MutationObserver(() => under()).observe(e, { attributes: true, attributeFilter: ['class'] }); } }
-    }
+    if (typeof ResizeObserver === 'undefined') return;
+    if (!underObs) underObs = new ResizeObserver(() => under());
+    for (const q of TOP) { const e = st.querySelector(q); if (e && !underSeen.has(e)) { underSeen.add(e); underObs.observe(e); new MutationObserver(() => under()).observe(e, { attributes: true, attributeFilter: ['class'] }); } }
   }
   function put(text, kind, stay = kind === 'stamp' ? 4200 : 2800, gone = null) {
     const el = document.createElement('div');
