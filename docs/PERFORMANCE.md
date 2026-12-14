@@ -4407,6 +4407,34 @@ title were 63 in every run of the change, 64 to 118 before. `tools/title_path.js
 against the walls on the page before the title, rather than read from the bake (counterexample `mem.title_tiles`: 215).
 The tile count itself is said, not held: it goes with how long the title takes, a tile under each walker placed.
 
+### The first load, split (#275, December 2026)
+
+`tools/title_path.js PROFILE=file` on train-5-next (a phone's CPU, Fast 4G, H2, llvmpipe), the title at 38 s, by window of the
+profile: the download, 0 to 7 s, 5.8 MB, mostly idle; world.js create, 7 to 11.5 s (the ground's tiles 0.6, the channels' mask
+and raster 1.0, the buildings 0.3); 2.5 s idle while the pack worker builds; the set-up, 15 to 26 s (nav.create 1.9 of which
+landmarkCells 1.3, the street lights' list 1.3, the junctions 0.85, the crowd's spawn 0.8, the rest thin); the warm-up, 26 to
+34 s, half of it the main thread waiting on the GPU; the first frame's window, 4 s (the crowd's first step 1.7, the sky 0.5,
+a getError 0.5). Not CPU work to move: the download and the waits on the GPU.
+
+- The crowd's first step behind the warm-up (branch `crowd-ahead`): tried, the same step (`tools/crowd_first.js`, the crowd's
+  first three steps hashed both ways), no gain under llvmpipe (title_path alternated, 36.1 s against 37.0 s, inside the
+  spread), whose GPU compiles on the same cores as the step; on a phone the driver's compile is CPU work in the GPU process
+  too. Not landed: waits on a measure on a real device.
+
+- landmarkCells baked with the triangles it files for the fine tiles (branch `cells-bake`, held by nav.sig in
+  `bake_setup.js --compare`): 68,402 triangles and 78,594 tile references. As JSON in setup.bin (9.3 MB of it): the title
+  1.1 s sooner (34.5 to 34.7 s against 34.8 to 36.6), the phone's JS heap peak 49 MB higher and its renderer 87 MB, the
+  district's setup.bin 1.5 MB. Packed as one binary (base64 in the bake): the heap 12 MB higher, the renderer 34, the
+  district's setup.bin 1.77 MB, and the title within its spread of before (35.6 s against 36.1), its download showing.
+  Not landed: waits on a floor module the pack worker could run it with (terrain, roofs, strips, piers), worth making
+  on its own merits; in the worker it costs no download and no heap on the page.
+- The street lights' lamps baked with the set-up (night.js lampsOut: the lamps, how many are the roads' and the ways', and
+  where their random numbers stand after placing them, drawn again for the pools and the traffic's streaks; held by
+  `bake_setup.js --compare` with every buffer the night draws, counterexample `mem.bake_night`). The bake's fetch starts
+  before the world is made, which places them. The step out of a phone's ten longest (it was 1.6 to 2.2 s), the title
+  40.3 s against 41.4 on average (a noisy afternoon), the heap and the renderer no higher, the district's setup.bin
+  323 KB to 909 KB (fetched beside the build). Landed.
+
 ## The minute after Play (December 2026)
 
 `tools/play_minute.js` plays a phone (the low tier, a phone's viewport and touch, Fast 4G, the CPU slowed to a phone's as

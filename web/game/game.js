@@ -240,22 +240,23 @@ window.OpenEarthGame = async function game(cityId) {
   ro.observe(stage);
   resize();
   // after dark the far city's traffic is lights (night.js), the cars round the camera real ones (actors.js)
+  // The set-up's fixed work, baked (issue 194: tools/bake_setup.js): what the set-up computes from the map's data alone (the decks'
+  // plan and columns, the roads' and the footways' lines, which road lines have one lane, how wide a vehicle each lesser street
+  // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
+  // BAKE_V (bumped when what the set-up means by them changes); tools/check.sh fails on a bake stale against the packs, and
+  // compares one with the page computing. ?bake=1: computed, and put on window.__bake (the tool's), ?bake=off: computed
+  const BAKE_V = 7, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
+  const bakeP = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
+    : fetch(D.PACKS + 'setup.bin', { priority: 'low' }).then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
+  // (fetched before the world is made: the street lights' lamps are in it, placed in the world's making, night.js lampsOut)
   const Wd = await OEWorld.create(D, renderer, { onMsg: loadMsg, small: QC.small, shadow: QC.shadow, game: true, nearCars: ((G.crowd || {}).radius_m || 450) + 100,
-    groundAt: G.start && G.start.at }); // (the aerial tiles round the start before the game opens, the rest after it: issue 335)
+    groundAt: G.start && G.start.at, bake: { P: bakeP, out: bakeOut } }); // (the aerial tiles round the start before the game opens, the rest after it: issue 335)
   const world = Wd.world, U = Wd.U;
   // (cap: programs new to the screen a frame once the loader has gone, two, a phone's one: a real GPU finishes each in its first
   // draw, world.js gate; under the loader's plate they come as fast as they are ready, which is what the plate is for)
   const gateLoader = document.getElementById('g-loader');
   if (OEWorld.gate) OEWorld.gate(renderer, { scene: world, targets: () => (atmos && atmos.composer ? [atmos.composer.renderTarget1, atmos.composer.renderTarget2] : null),
     cap: () => (gateLoader && !gateLoader.hidden ? 0 : QC.lean ? 1 : 2) }); // (a mesh not yet drawn whose program is still being linked comes a frame later, not waited for; only in the frame's own targets: world.js gate)
-  // The set-up's fixed work, baked (issue 194: tools/bake_setup.js): what the set-up computes from the map's data alone (the decks'
-  // plan and columns, the roads' and the footways' lines, which road lines have one lane, how wide a vehicle each lesser street
-  // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
-  // BAKE_V (bumped when what the set-up means by them changes); tools/check.sh fails on a bake stale against the packs, and
-  // compares one with the page computing. ?bake=1: computed, and put on window.__bake (the tool's), ?bake=off: computed
-  const BAKE_V = 6, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
-  const bakeP = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
-    : fetch(D.PACKS + 'setup.bin', { priority: 'low' }).then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
   let bakeMs = 0;
   const plainOf = x => JSON.parse(JSON.stringify(x, (k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : v)));
   const bakeIn = (k, fn) => { const t = performance.now(); if (BK && BK[k]) { const v = BK[k]; bakeMs += performance.now() - t; return v; } const v = fn(); bakeMs += performance.now() - t; if (bakeOut) bakeOut.v[k] = plainOf(v); return v; };
@@ -1918,7 +1919,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       walk(x); return h; };
     const lines = net => ({ n: net.L.length, h: hashOf(net.L.map(l => [l.pts, l.deck, l.lanes || 0])) });
     window.__setupSig = { foot: hashOf(G.paths.foot.map(o => [o.p, o.d || null])), road: hashOf(G.paths.road.map(o => [o.p, o.d || null])),
-      footNet: lines(footNet), roadNet: lines(roadNet), crowdNet: lines(crowdNet), fit: roadNet.fit ? hashOf(roadNet.fit) : 0, homes: hashOf(homes) };
+      footNet: lines(footNet), roadNet: lines(roadNet), crowdNet: lines(crowdNet), fit: roadNet.fit ? hashOf(roadNet.fit) : 0, homes: hashOf(homes),
+      // (and what the street lights made of their lamps after placing them, with the random numbers they drew after: every
+      // buffer the night's group draws, night.js lampsOut)
+      night: Wd.night && Wd.night.group ? (() => { const a = []; Wd.night.group.traverse(o => { if (o.geometry) for (const k of Object.keys(o.geometry.attributes).sort()) a.push(k, o.geometry.attributes[k].array); }); return hashOf(a); })() : 0 };
   }
   if (bakeOut) { bakeOut.ms = bakeMs; bakeOut.done = true; }
   for (const [ni, n] of G.npcs.entries()) {

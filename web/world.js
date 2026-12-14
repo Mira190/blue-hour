@@ -869,7 +869,7 @@ vec3 steepRock(vec3 c, float k) {
   // others when the caller calls api.groundPictures.release() (the game, once it opens); without it, all at once
   // the height sources, as the buildings' shader codes them: 0 measured, 1 from floors, 2 estimated, 3 parametric
   const BUILDING_SRC = { mapped: 0, survey: 0, reference: 0, verified: 0, plateau: 0, plateau_lod1: 0, lidar: 0, bdtopo: 0, '3dbag': 0, floors: 1, ml: 2, estimate: 2, typical: 2, parametric: 3 };
-  async function create(D, renderer, { onMsg = () => {}, small = Math.min(innerWidth, innerHeight) < 700, shadow = 0, game = false, nearCars = 0, groundAt = null, groundNear = 1000 } = {}) {
+  async function create(D, renderer, { onMsg = () => {}, small = Math.min(innerWidth, innerHeight) < 700, shadow = 0, game = false, nearCars = 0, groundAt = null, groundNear = 1000, bake = null } = {}) { // (bake: the set-up's bake, game.js: { P, out })
     const { B, P, LM, T } = D, scene = D.scene, loadMsg = onMsg;
     // the water's edge's and the parks' pictures asked for at once: they were asked for where each is used, a third of the
     // way through the build, and a phone at 4G stood on the plate's one line for the shore's download (tools/plate_watch.js)
@@ -2526,7 +2526,8 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     if (NU) {
       loadMsg(tr('world.load.lights', null, 'Street lights, traffic and the towers\' lights'), 0.68);
       await idle();
-      try { night = OENight.create({ world, U }, D, renderer, NU, { small, game, nearCars }); }
+      const NB = bake ? await bake.P : null; // (the lamps placed, from the set-up's bake where it has them: night.js)
+      try { night = OENight.create({ world, U }, D, renderer, NU, { small, game, nearCars, lamps: (NB && NB.night) || null }); if (bake && bake.out && night) bake.out.v.night = night.lampsOut; }
       catch (e) { console.warn('night lights unavailable:', e); NU.uNightOn.value = 0; }
     }
     // the street lights, the chochin and the bonbori in the inland water after dark (inland.js glints): built

@@ -2263,6 +2263,22 @@
   "expect": "the set-up's foot from the bake is not the one computed"
  },
  {
+  "name": "mem.bake_night",
+  "check": "mem",
+  "why": "the street lights' lamps from the bake without where their random numbers stood after placing them: the pools and the traffic's streaks drawn after come out otherwise on a page from the bake (#275)",
+  "edits": [
+   {
+    "file": "web/night.js",
+    "old": "      rnd.state(baked.s);\n",
+    "new": "\n"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do cp $f $f.mut; done; xvfb-run -a node tools/bake_setup.js >/dev/null 2>&1; xvfb-run -a node tools/bake_setup.js --compare; s=$?; for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do mv $f.mut $f; done; exit $s",
+  "expect": "the set-up's night from the bake is not the one computed"
+ },
+ {
   "name": "ride.regulars_seen",
   "check": "ride",
   "why": "a regular lent where the clock puts them though the camera sees the place: walked at from across the open square, the busker appeared out of nothing in front of you (regulars.js, December 2026)",

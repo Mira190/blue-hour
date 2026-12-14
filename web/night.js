@@ -38,7 +38,7 @@ window.OENight = (function () {
   const HEAD_STEP = 0.5; // the heads' height map's step (m): 254 steps over sea level, 255 no height (GLSL below)
 
   const unpack = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Int16Array(u.buffer); };
-  function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x6d2b79f5 >>> 0) / 4294967296); }
+  function rng(seed) { let s = seed >>> 0 || 1; const f = () => ((s = Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x6d2b79f5 >>> 0) / 4294967296); f.state = v => (v == null ? s : (s = v)); return f; } // (state: where it stands, for the set-up's bake)
   // a lamp colour in linear light at the luminance of white, so an orange sodium lamp is as bright as an LED one
   function lampColour(hex) {
     const c = new THREE.Color(hex).convertSRGBToLinear(), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -175,7 +175,7 @@ void main() {
   // opts: small (the light tier: a coarser light map), game (the game: the real cars near the
   // camera, nearCars metres round it, take over from the traffic's lights; the game draws the
   // mapped lamps' poles itself)
-  function create(Wd, D, renderer, NU, { small = false, game = false, nearCars = 0 } = {}) {
+  function create(Wd, D, renderer, NU, { small = false, game = false, nearCars = 0, lamps = null } = {}) { // (lamps: the street's and the ways' lamps from the set-up's bake, lampsOut)
     const N = D.N, st = N.style || {}, [XY, ZU] = N.units, fr = D.scene.worldFrame || D.scene.frame, rnd = rng(7919);
     const W = (x, y, z) => new THREE.Vector3(x, z, -y);
     // the mapped lamps out of the carriageways (streets.js tidy: game.json's in the game, night.json's in the viewer)
@@ -232,6 +232,12 @@ void main() {
     // a scramble crossing much wider than its streets)
     const clear = st.clear || [], inClear = (x, y) => clear.some(([cx, cy, r]) => Math.hypot(x - cx, y - cy) < r);
     const inRoad = (x, y, z) => inClear(x, y) || !!ST.roads && ST.roads.depth(x, y, z, 0.15) > 0;
+    // (the street's lamps and the ways' placed from the set-up's bake where it has them, as placing them leaves them: the
+    // lamps, how many of them are the roads' and the ways', and where the lamps' own random numbers stand, drawn again below
+    // for the pools and the traffic's streaks. Placing them was 1.3 s of a phone's set-up, #275; tools/bake_setup.js --compare
+    // holds a page from the bake to a page placing them, by the lamps and that state)
+    const baked = lamps && lamps.v === 1 && lamps.L ? lamps : null;
+    if (!baked) {
     roads.forEach(r => {
       const [spacing, width, h, both, bright] = ROAD[r.cls] || ROAD.unclassified;
       const step = both ? spacing / 2 : spacing, off = window.OEStreets ? OEStreets.setback(r.cls) + 0.2 : width / 2 + 0.7, pick = /motorway|trunk/.test(r.cls) ? highway : street;
@@ -257,7 +263,8 @@ void main() {
         acc += len;
       }
     });
-    const nRoad = L.x.length;
+    }
+    const nRoad = baked ? baked.nRoad : L.x.length;
     // a hash of the lamps so far, for the footway lamps: none within reach of one already there
     const HC = 16, near = new Map(), hk = (x, y) => `${Math.floor(x / HC)},${Math.floor(y / HC)}`;
     const hash = (x, y) => { const k = hk(x, y); if (!near.has(k)) near.set(k, []); near.get(k).push(x, y); };
@@ -268,6 +275,7 @@ void main() {
       }
       return false;
     };
+    if (!baked) {
     for (let i = 0; i < L.x.length; i++) hash(L.x[i], L.y[i]);
     for (let i = 0; i < mapped.length; i += 3) hash(mapped[i], mapped[i + 1]);
     // the ways on foot (night.json foot): squares, pedestrian streets, park walks and steps are lit
@@ -296,7 +304,14 @@ void main() {
         }
       }
     }
-    const nFoot = L.x.length;
+    }
+    if (baked) { // (the lamps as placing them left them, each colour one object again as the pickers give them)
+      const cols = new Map();
+      for (const k of Object.keys(L)) L[k] = k === 'c' ? baked.L.c.map(q => { const key = q.join(','); if (!cols.has(key)) cols.set(key, new THREE.Color(q[0], q[1], q[2])); return cols.get(key); }) : baked.L[k].slice();
+      rnd.state(baked.s);
+    }
+    const nFoot = baked ? baked.nFoot : L.x.length;
+    const lampsOut = { v: 1, nRoad, nFoot, s: rnd.state(), L: Object.fromEntries(Object.entries(L).map(([k, a]) => [k, k === 'c' ? a.map(c => [c.r, c.g, c.b]) : a.slice()])) };
     // whoever waits for the player in the game (game.json npcs) stands in light after dark, as a
     // station plaza, a shrine's gate or a pier's end is lit by its facades, shopfronts and
     // floodlights: where the lamps leave their spot dark, a soft pool of that spill light round
@@ -724,7 +739,7 @@ void main() {
     let glowScale = 1;
     const api = {
       setGlowScale(v) { glowScale = v; },
-      group, lamps: nL, generated: nGen, foot: nFoot - nRoad, spots, cars: nT,
+      group, lamps: nL, generated: nGen, foot: nFoot - nRoad, spots, cars: nT, lampsOut,
       // every lamp's head (three.js x, y, z triples), colour (linear, at white's luminance) and brightness: what
       // the inland water reflects (inland.js glints)
       heads: () => ({ pos: Float32Array.from({ length: 3 * nL }, (_, k) => (k % 3 === 0 ? L.x : k % 3 === 1 ? L.z : L.y)[(k / 3) | 0] * (k % 3 === 2 ? -1 : 1)), colour: L.c, bright: L.b }),
