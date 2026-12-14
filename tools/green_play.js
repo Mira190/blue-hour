@@ -14,6 +14,7 @@
 //   xvfb-run -a node tools/green_play.js out_dir [WxH]          (390x844: a phone, by touch)  TIER=low
 const { chromium } = require('playwright');
 const fs = require('fs');
+const { skip, whole } = require('./draw_skip');
 const [,, out = '/tmp/green-play', size = '1440x900'] = process.argv;
 const CUT = 0.3; // (a cut covers the whole of the camera's way back in one frame: no frame more than this share of it)
 (async () => {
@@ -24,6 +25,9 @@ const CUT = 0.3; // (a cut covers the whole of the camera's way back in one fram
   const errors = [], fail = m => { errors.push(m); console.log('FAIL', m); };
   p.on('pageerror', e => fail(`pageerror: ${String(e).slice(0, 200)}`));
   fs.mkdirSync(out, { recursive: true });
+  // (one frame in DRAW drawn, the others run without their draws, tools/draw_skip.js: drawn whole, a frame of the
+  // street in software takes seconds, and a cycle of the Scramble played for its walk took more than an hour of the wall)
+  await skip(p, +(process.env.DRAW || 20));
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0&preface=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
@@ -32,7 +36,7 @@ const CUT = 0.3; // (a cut covers the whole of the camera's way back in one fram
   // (the order in the hand put away, as a player does; then the office's call, hands-free at the kerb)
   for (let i = 0; i < 40 && await p.evaluate(() => window.__game.story.state.beat === 'order'); i++) { await p.waitForTimeout(1500); if (phone) await p.touchscreen.tap(w / 2, h * 0.83); else await p.keyboard.press('KeyE'); }
   await p.waitForFunction(() => window.__game.story.state.beat === 'job', null, { timeout: 600000, polling: 500 });
-  const snap = name => p.screenshot({ path: `${out}/${name}.png` }).catch(() => console.log(`(no still ${name})`));
+  const snap = name => whole(p, () => p.screenshot({ path: `${out}/${name}.png` })).catch(() => console.log(`(no still ${name})`));
   // every frame: the set piece's state and the camera, from the game's own frames
   await p.evaluate(() => {
     const g = window.__game; window.__gp = [];
@@ -46,7 +50,9 @@ const CUT = 0.3; // (a cut covers the whole of the camera's way back in one fram
   // else is touched, and the crowd at the kerbs is the one play gathered. Its clock sought, a traffic turn's green did not
   // end: its end is the queues' wait on the game's clock, not its own)
   const seek = () => p.evaluate(() => { const g = window.__game, j = g.scramble(); if (!j) return null; g.junctions.urgeWalk(j.arms[0]); return `${j.ph}${j.st}${j.nxt}`; });
-  const seekWalk = async (until, ms) => { const t0 = Date.now(); for (let i = 0; i < 20000 && Date.now() - t0 < ms; i++) { if (await until()) return true; if ((await seek()) == null) return false; await p.waitForTimeout(300); } return false; };
+  // (why the set piece is not staged, as greenset.js tick asks: the story's frame, you on foot, nothing held, how near)
+  const why = () => p.evaluate(() => { const g = window.__game, s = g.story && g.story.state, P = g.player, j = g.scramble(); return `phase ${s && s.phase}, frame ${s && s.fr ? s.fr.id : 'none'}, beat ${s && s.beat}, ${P.mode}, ${Math.round(Math.hypot(P.x - j.x, P.y - j.y))} m from its middle, set piece ${g.greenSet.state}, its log ${g.greenSet.log.map(e => e.what).join('/') || 'empty'}`; });
+  const seekWalk = async (until, ms) => { const t0 = Date.now(); for (let i = 0; i < 20000 && Date.now() - t0 < ms; i++) { if (await until()) return true; const at = await seek(); if (at == null) return false; if (i % 60 === 59) console.log(`  (seeking: the Scramble ${at}; ${await why()})`); await p.waitForTimeout(300); } return false; };
   if ((await seek()) == null) { fail('no Scramble found'); await b.close(); process.exit(1); }
   const until = async (f, ms, what) => { const t0 = Date.now(); for (;;) { const q = await S(); if (f(q)) return q; if (Date.now() - t0 > ms) { fail(`waited ${ms / 1000} s for ${what}: ${JSON.stringify(q)}`); return null; } await p.waitForTimeout(150); } };
   await seekWalk(async () => (await S()).s === 'breath', 900000);
