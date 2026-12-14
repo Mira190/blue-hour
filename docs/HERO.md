@@ -264,7 +264,7 @@ the paving, of its family. It was the lawn's picture brought to the orthophoto's
 2.7 / 2.1 / 8.1 throws its blades' own colour noise up as pink, green and blue flecks, read as speckled gravel from a
 foot's height. `hero_kit.tint_to` refuses a tint that speckles its picture (its colour noise over 0.06, `fleck`), and
 `tools/hero_albedo.py` holds every tinted picture of every built level to the same, and the Scramble's tint loop as its
-source has it. Stills: `tools/views/planter-326.json` (`tools/game_shot.js`).
+source has it. Stills at dusk, before and after: `docs/images/planter-326-desk.jpg`, `planter-326-phone.jpg` (`tools/views/planter-326.json`, `tools/game_shot.js`).
 
 **QFRONT against its photograph.** The landmark drew the building as navy glass under a white grid with a plain
 band for a street floor. From the 2025 photograph of it across the crosswalk: the outer skin is now glass that
