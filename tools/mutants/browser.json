@@ -1580,5 +1580,21 @@
     "new": "text-decoration: none; white-space: nowrap;"
    }
   ]
+ },
+ {
+  "name": "mem.late_read",
+  "check": "mem",
+  "why": "a slice's first reads counted as every program its materials have not read, not those its render reads: a variant the slice does not draw with, made by the gate after the settle, read as a first read on the frame (mutants-t4's run 49174929421)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "for (const p of hit) firstDone.add(p); return hit.size; };",
+    "new": "for (const p of hit) firstDone.add(p); return seen.size; };"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/late_buffers.js",
+  "expect": "first-read 3 in its own render"
  }
 ]
