@@ -446,3 +446,18 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   tools/restore_watch.js on a desktop (game_check) and a phone (glcare_phone): every call of the restored context
   traced, every picture drawn against what it was, and each one let go made again at its size; counterexamples
   `game.ctx_photo` (the photo not remade) and `mem.ctx_bitmap` (a bitmap closed once sent, nothing to remake it).
+
+### L48 A probe on a lighter model than the one drawn measures another body
+- **Cause:** a probe of where a body touches the world (its soles on a floor, a paw on the paving, a hand on a rail) was
+  run on a page whose character was another build of it: a lower tier's, with fewer vertices, other ones at the edge of
+  the sole. The probe passed on that body; the one the beat draws has vertices it never measured.
+- **Bit:** the soles' plant (game.js plant, December 2026). `tools/plant_floor.js` passed first on a model of 370
+  vertices to the feet while walk1 drew one of 762, whose toes sank 2.3 to 3.5 cm into the paving at frame 3's approach
+  (budget1 on train-5's runner). The plant held the one lowest point of each foot; the heavier model's toes reach under
+  it. And the guide's paws (companion.js solesOf): held by a few points of each paw, measured on a page that loaded his
+  lighter tier.
+- **Enforced by:** the probe is run inside the check of the page that draws the body (`tools/plant_floor.js` from
+  `tools/walk_play.js`, every walk part, on the rig the page made, and it prints how many vertices of the feet it
+  measured); the plant holds every sole point within SOLE_M of the lowest, so a heavier sole is held by its build, not
+  by the probe's. Counterexamples `walk.plant_held`, `walk.plant_eight` and `walk.plant_low_ask`. A probe that reads a
+  model loads the one the beat it judges loads, on the tier it is drawn at, or it says which it read.
