@@ -2290,7 +2290,7 @@ html.bh-leave #g-menu { pointer-events: none; }
 
 
 /* A label pinned to the world fades where it lies over the screen's own words (edges.js sweep, issue 270) */
-.game-stage [data-yield] { opacity: 0.12 !important; transition: opacity 0.25s ease; }
+.game-stage [data-yield] { filter: opacity(0.12); transition: filter 0.25s ease; } /* (a filter, which multiplies the label's own opacity: as opacity 0.12 !important it put back a bark already hidden as a talk began, over the speaker's face, walk2) */
 
 /* While the walk's menu is up the game is paused under it: a notice already up when it opened is hidden with the rest, and new
    ones wait (hud.js); one lay over its heading and its hour (tools/ui_fit.js words over words, issue 270) */
