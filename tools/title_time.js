@@ -9,7 +9,7 @@ const fs = require('fs');
 const [,, out = '/tmp/title-time', size = '390x844'] = process.argv;
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
   const PORT = process.env.PORT || 8800, Q = phone ? '?tier=low' : '';

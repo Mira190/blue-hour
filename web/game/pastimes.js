@@ -166,12 +166,15 @@ window.OEPastimes = (function () {
       for (let c = 0; c < G.cols; c++) {
         const s = G.from_m + (c + 0.5) * w, [x, y] = front.at(s), off = G.off_m + 0.2 + (depth ? depth.row : 0);
         const px = x + front.n[0] * off, py = y + front.n[1] * off;
+        // (each column on the floor under it: the row stood at the floor of the front's middle, and where the pavement rises
+        // along it the end machines stood 3 to 6 cm into it, ride4 on the runners, December 2026)
+        const zc = floorZ(px, py) ?? z0;
         for (let tier = 0; tier < 2; tier++) {
           const si = (c + tier) % 2, ser = OEGacha.SERIES[si], u = OEGacha.unit(ser, o.renderer, names[si], cards[si]);
-          u.group.position.copy(W(px, py, z0 + 0.12 + tier * 0.9));
+          u.group.position.copy(W(px, py, zc + 0.12 + tier * 0.9));
           u.group.rotation.y = Math.atan2(front.n[0], -front.n[1]); // (local +z out of the wall, along n: a map point (x, y) is three.js's (x, -y))
           root.add(u.group);
-          u.series = ser; u.tier = tier; u.col = c; u.x = px; u.y = py; u.z = z0 + 0.12 + tier * 0.9; u.turned = 0;
+          u.series = ser; u.tier = tier; u.col = c; u.x = px; u.y = py; u.z = zc + 0.12 + tier * 0.9; u.turned = 0;
           units.push(u);
         }
         // the stand under the bottom tier: a black plinth 12 cm high

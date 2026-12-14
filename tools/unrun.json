@@ -243,17 +243,9 @@
   "kind": "manual",
   "why": "its step (tools/promenade_walk.js) runs in tools/game_check.js (game); this plays it alone, for a map with a sunken promenade (kyoto, archived)"
  },
- "radio_check.js": {
-  "kind": "unwired",
-  "why": "holds the car radio on the walk (radio.js, docs/SOUND.md 'The radio'), and no target plays it: wire it into a target, or cut it"
- },
  "rail_clip_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
- },
- "regulars_play.js": {
-  "kind": "unwired",
-  "why": "owner: traffic (issue 325). Holds the street's own people (regulars.js, issue 168); fails on main 023cd1a1 (36 of 106): tissue's, shop's and patrol-b's places and legs at 366..369, -984..-953 in the drawn carriageway, which issue 196 widened (the class of walk-hold's waiting places: the fix is the data, and a static rule that no placed person's point or leg is in the carriageway), and nobody lent to comes, busker and shop at their minutes. 15 min on a desktop: for the nightly list once it passes"
  },
  "reverse_probe.js": {
   "kind": "probe",
@@ -343,6 +335,10 @@
  "trains_check.js": {
   "kind": "manual",
   "why": "its step (tools/trains_step.js) runs in tools/game_check.js (game); this plays it alone, quicker"
+ },
+ "trains_play.js": {
+  "kind": "manual",
+  "why": "its step (tools/trains_step.js 'watch') runs in tools/game_check.js (game, nightly); this plays it alone, quicker, and runs the counterexample game.trains_undrawn"
  },
  "tree_probe.js": {
   "kind": "probe",

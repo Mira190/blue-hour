@@ -19,7 +19,7 @@ const fs = require('fs');
 const { skip, whole } = require('./draw_skip');
 const [,, size = '1440x900', secs = '30'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500, RATE = +process.env.THROTTLE || 1;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, RATE = +process.env.THROTTLE || 1;
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   args.push('--js-flags=--allow-natives-syntax'); // (for the count of layouts below: V8's own word on whether two objects are laid out alike)
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });

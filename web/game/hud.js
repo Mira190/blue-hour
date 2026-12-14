@@ -428,10 +428,16 @@ window.OEHud = (function () {
   // (a talk is up: a notice waits until it closes, never over the face of whoever speaks: the walk's notice of the lift
   // up to SHIBUYA SKY lay over Taro's face as he spoke, tools/talk_face.js)
   const talkUp = () => { const st = $('#game-stage'); return !!st && st.classList.contains('talk-on'); };
+  // (and while the camera is up on a short screen, a phone held sideways: the frame has the screen's height and its words
+  // the edges, so a notice waits until the camera is lowered, unless it says how to do what is asked now (kind 'now': the
+  // story's how-to lines). Held: the audio guard's, the story's lines said in passing, a stir, the after lines. Issue 270)
+  const shortScreen = typeof matchMedia === 'function' ? matchMedia('(max-height: 520px) and (orientation: landscape)') : null;
+  const shootHold = kind => kind !== 'now' && !!shortScreen && shortScreen.matches && !!document.querySelector('#g-story-finder.on');
   const held = new Set();
   function toast(text, kind = '') {
-    if (talkUp()) {
-      if (!held.has(text)) { held.add(text); const t = setInterval(() => { if (talkUp()) return; clearInterval(t); held.delete(text); toast(text, kind); }, 400); }
+    const waits = () => talkUp() || shootHold(kind) || !!document.querySelector('#g-menu:not([hidden])'); // (and while the walk's menu is up: the game is paused under it, and a notice lay over its heading)
+    if (waits()) {
+      if (!held.has(text)) { held.add(text); const t = setInterval(() => { if (waits()) return; clearInterval(t); held.delete(text); toast(text, kind); }, 400); }
       return;
     }
     if (!oneAtATime()) return put(text, kind);
@@ -461,18 +467,26 @@ window.OEHud = (function () {
   // (where the corner's words end, the goal's or the walk's: what is said sits under them, story.css, issues 154 and 269.
   // Kept while a notice shows: the goal grows after a notice is laid (a second line, a phone's wrap, its instruction
   // coming in), and a notice placed once at the goal's foot as it was then ran under the goal's words)
-  let underObs = null;
+  // The slip too, while it is up (story.js, "entered in the file"): it stands at the top over the goal's side, and a notice
+  // laid at the goal's foot ran its first line against the slip's (the coordinator's review of issue 318, December 2026).
+  // What stands there is observed as it comes, the slip made after the first notice
+  const TOP = ['#g-story-goal', '#g-walk-where', '#g-story-slip'];
+  let underObs = null; const underSeen = new Set();
   function under() {
     const box = $('#g-toasts'), st = $('#game-stage');
     if (!box || !st) return;
-    const c = st.querySelector('#g-story-goal.on, #g-walk-where.on'); let h = 0;
-    if (c) { const top = st.getBoundingClientRect().top; h = c.getBoundingClientRect().bottom - top; for (const k of c.children) { const r = k.getBoundingClientRect(); if (r.height > 0) h = Math.max(h, r.bottom - top); } }
+    // (the corner as drawn, whatever its class: at a Stop the goal comes back as .again, not .on, and a notice placed at
+    // the default height ran over it on a phone at frame 6's print, budget2)
+    const drawn = e => { if (!e) return false; const cs = getComputedStyle(e), r = e.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && r.height > 0; };
+    const top = st.getBoundingClientRect().top; let h = 0;
+    for (const c of TOP.map(q => st.querySelector(q)).filter(drawn)) { h = Math.max(h, c.getBoundingClientRect().bottom - top); for (const k of c.children) { const r = k.getBoundingClientRect(); if (r.height > 0) h = Math.max(h, r.bottom - top); } }
     if (h > 0) box.style.setProperty('--under', `${Math.round(h)}px`); else box.style.removeProperty('--under');
-    if (!underObs && typeof ResizeObserver !== 'undefined') {
-      underObs = new ResizeObserver(() => under());
-      for (const q of ['#g-story-goal', '#g-walk-where']) { const e = st.querySelector(q); if (e) { underObs.observe(e); new MutationObserver(() => under()).observe(e, { attributes: true, attributeFilter: ['class'] }); } }
-    }
+    if (h > 0) st.style.setProperty('--goal-foot', `${Math.round(h)}px`); else st.style.removeProperty('--goal-foot'); // (the same foot, for what stands under the corner's words: the lesson on a short screen, story.css)
+    if (typeof ResizeObserver === 'undefined') return;
+    if (!underObs) underObs = new ResizeObserver(() => under());
+    for (const q of TOP) { const e = st.querySelector(q); if (e && !underSeen.has(e)) { underSeen.add(e); underObs.observe(e); new MutationObserver(() => under()).observe(e, { attributes: true, attributeFilter: ['class'] }); } }
   }
+  { const t = setInterval(() => { under(); if (underSeen.size) clearInterval(t); }, 1000); } // (the foot measured before any notice too, once the corner's words exist: the lesson stands under it; then the observers keep it)
   function put(text, kind, stay = kind === 'stamp' ? 4200 : 2800, gone = null) {
     const el = document.createElement('div');
     el.className = `g-toast ${kind}`;

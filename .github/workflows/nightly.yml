@@ -64,6 +64,21 @@ jobs:
           for b, e in json.load(open("tools/unrun.json")).items():
               if e.get("kind") == "nightly": print(b + "\t" + e["run"])')
           exit $bad
+      # (the free game's long scenario, tools/check.sh's game target: no page change's run plays it and tools/check.sh all
+      # skips it, so it ran on no runner for over a hundred runs while its NPCs' step failed on main, December 2026)
+      - name: The free game (tools/check.sh game)
+        if: always()
+        run: |
+          export NODE_PATH=$(npm root -g) OUT="$RUNNER_TEMP/nightly" PORT=8800
+          curl -sf -o /dev/null http://localhost:8800/ || { python3 -m http.server 8800 --directory web >"$OUT/serve-game.log" 2>&1 & sleep 3; }
+          t0=$(date +%s)
+          if timeout 3000 xvfb-run -a node tools/game_check.js shibuya "$OUT/game" >"$OUT/game.log" 2>&1; then v=ok; else v=FAIL; fi
+          why=$(grep '^FAIL\|pageerror' "$OUT/game.log" | head -3 | cut -c1-160 | tr '|' '/' | paste -sd ';' -)
+          echo "$v game ($(( ($(date +%s) - t0) / 60 )) min) $why"
+          echo "| game_check.js (the game target) | $v | $(( ($(date +%s) - t0) / 60 )) | $why |" >>"$GITHUB_STEP_SUMMARY"
+          # (the steps it failed on its first night, each with its owner: issue 328)
+          [ "$v" = ok ] || echo "The free game's failing steps and their owners: https://github.com/${GITHUB_REPOSITORY}/issues/328 (its full log: game.log in nightly-logs)" >>"$GITHUB_STEP_SUMMARY"
+          [ "$v" = ok ]
       - uses: actions/upload-artifact@v4
         if: always()
         with:

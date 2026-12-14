@@ -907,6 +907,10 @@ const vec2 PF_S[${PF.length}] = vec2[${PF.length}](${B});`).replace('#include <e
         for (const [src, c] of AO) if (src.emissive) c.emissiveIntensity = src.emissiveIntensity; }
       for (const k of Object.values(kinds)) for (const L of k.lods) L.n = 0;
       if (pools) for (const p of pools.values()) p.begin();
+      // (drawn: for a check, the middles of the cars drawn this frame, x, y, z on the map, wherever they are drawn (a kind's
+      // own meshes or a material's pool, which since the cars were drawn a draw a material hold most of them): set by the
+      // check that asks. tools/trains_step.js read a kind's own meshes, empty since then, and counted no train for weeks)
+      if (api.drawn) api.drawn.length = 0;
       const eye = o.listener ? o.listener() : null;
       let lamps = 0;
       for (const tr of live) {
@@ -928,6 +932,7 @@ const vec2 PF_S[${PF.length}] = vec2[${PF.length}](${B});`).replace('#include <e
             for (const m of L.meshes) m.setMatrixAt(L.n, dummy.matrix);
             if (L.parts) for (const [p, k] of L.parts) p.put(k, dummy.matrix);
             L.n++;
+            if (api.drawn) api.drawn.push(cx, cy, (fwd.z + aft.z) / 2);
           }
           if (o.listener) { const l = o.listener(), dd = Math.hypot((fwd.x + aft.x) / 2 - l.x, (fwd.y + aft.y) / 2 - l.y, fwd.z + 1.5 - l.z); if (dd < tr.near) { tr.near = dd; tr.nd = d; tr.nx = (fwd.x + aft.x) / 2; tr.ny = (fwd.y + aft.y) / 2; tr.nz = (fwd.z + aft.z) / 2; } }
           // (and every third car and the last, their bodies' middles: a train is heard from the length of it that is in the

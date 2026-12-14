@@ -19,7 +19,7 @@
 // bowl, a bite, in out/.
 //   xvfb-run -a node tools/sitdown_play.js [out] [WxH] [hour]      (SKY=rain for the rain on the windows)
 const { chromium } = require('playwright');
-const { worldWait } = require('./world_wait');
+const { worldWait, pageWait, pageT } = require('./world_wait');
 const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
 const front = require('./drawn_front');
@@ -61,10 +61,11 @@ const ok = m => console.log('ok  ', m);
   async function door(id, words, tag) {
     const d = await G(async id => {
       const g = window.__game, P = g.pastimes;
-      for (let i = 0; i < 300 && !(P.sites().find(q => q.id === id) || {}).at; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+      for (let i = 0; i < 300 && !(P.sites().find(q => q.id === id) || {}).at; i++) { g.frame(0.05); // wall-clock: loading (the places' file fetched)
+        await new Promise(r => setTimeout(r, 100)); }
       let q = P.sites().find(s => s.id === id); if (!q || !q.at) return { why: 'no place for it' };
       g.spawn([q.at[0] + q.n[0] * 5, q.at[1] + q.n[1] * 5]);
-      for (let i = 0; i < 400 && !(q = P.sites().find(s => s.id === id)).built; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+      for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 20 && Date.now() - w0 < 300000 && !(q = P.sites().find(s => s.id === id)).built;) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
       if (!q.built) return { why: 'not built' };
       const fl = g.nav.floorAt(q.at[0] + q.n[0] * 0.6, q.at[1] + q.n[1] * 0.6, q.z + 0.5);
       const behind = g.nav.walk(q.at[0] - q.n[0] * 0.15, q.at[1] - q.n[1] * 0.15, q.z, true), before = g.nav.walk(q.at[0] + q.n[0] * 0.6, q.at[1] + q.n[1] * 0.6, q.z, true);
@@ -111,13 +112,13 @@ const ok = m => console.log('ok  ', m);
     if (!words.test(offer)) { fail(`before the ${tag}'s door the offer is "${offer}"`); return false; }
     ok(`before its door: "${offer}"`);
     await prompt();
-    let inside = false; for (let i = 0; i < 60 && !(inside = await G(() => window.__game.pastimes.covers)); i++) { await frames(2); await p.waitForTimeout(250); }
+    const inside = (await pageWait(p, () => window.__game.pastimes.covers, { seconds: 15, step: 0.05 })).value || false;
     if (!inside) { fail(`pressed at the ${tag}'s door, its room is not drawn`); return false; }
     ok(`inside the ${tag}: its room drawn in the street's place`);
     return true;
   }
   const outBack = async (tag) => {
-    for (let i = 0; i < 40 && await G(() => window.__game.pastimes.on); i++) { await frames(4); await p.waitForTimeout(150); }
+    await pageWait(p, () => !window.__game.pastimes.on, { seconds: 10, step: 0.05 });
     await frames(30);
     const back = await G(() => ({ on: window.__game.pastimes.on, bar: !document.getElementById('g-pastime').hidden, cls: document.getElementById('game-stage').classList.contains('pastime'), mode: window.__game.player.mode }));
     if (back.on || back.bar || back.cls) fail(`out of the ${tag}, the walk was not handed back (${JSON.stringify(back)})`); else ok(`out of the ${tag}: the walk handed back`);
@@ -134,7 +135,7 @@ const ok = m => console.log('ok  ', m);
       await still('karaoke-2-room');
       const pick = +(process.env.SONG || 3);
       await press(`Digit${pick}`, pick - 1);
-      let k = null; for (let i = 0; i < 80 && (k = await K()).phase !== 'sing'; i++) { await frames(2); await p.waitForTimeout(250); }
+      let k = null; for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 10 && Date.now() - w0 < 300000 && (k = await K()).phase !== 'sing'; i++) { await frames(2); await p.waitForTimeout(250); }
       if (k.phase !== 'sing') fail(`a song chosen did not start (at "${k.phase}")`);
       else {
         ok(`the song started: "${k.song.id}", ${k.song.n} notes to sing, its music ${k.song.audio ? `played as a ${k.song.audio}` : 'not heard (no sound in this browser)'}`);
@@ -161,7 +162,7 @@ const ok = m => console.log('ok  ', m);
         if (!words || !/[぀-ヿ一-鿿]/.test(words.jp) || !words.tr || !words.next) fail(`the song's words are not on the screen (${JSON.stringify(words)})`); else ok(`the words: "${words.jp}" / "${words.tr}", then "${words.next}"`);
         if (mic && mic.umb) fail(`your figure in the room still holds the umbrella it walked in under (${mic.umb})`);
         if (!mic || mic.why || !(mic.d < 0.2)) fail(`your figure does not hold the mic to its mouth (${JSON.stringify(mic)})`); else ok(`the mic held at the mouth: ${mic.d} m from the head's bone`);
-        for (let i = 0; i < 80 && (k = await K()).phase !== 'score'; i++) { await frames(4); await p.waitForTimeout(250); }
+        for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 16 && Date.now() - w0 < 300000 && (k = await K()).phase !== 'score'; i++) { await frames(4); await p.waitForTimeout(250); }
         const L = k.last;
         if (k.phase !== 'score' || !L) fail(`the song did not end in a score (at "${k.phase}")`);
         else {
@@ -191,20 +192,20 @@ const ok = m => console.log('ok  ', m);
       if (menu.length < 4) fail(`the machine's dishes are not offered (${JSON.stringify(menu)})`); else ok(`the machine: ${menu.slice(0, 3).map(t => `"${t.replace(/\s*\d$/, '')}"`).join(', ')}`);
       await still('ramen-2-machine');
       await press('Digit2', 1);
-      let r = null; for (let i = 0; i < 40 && ((r = await R()) || {}).phase !== 'sit'; i++) { await frames(4); await p.waitForTimeout(200); }
+      let r = null; for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 10 && Date.now() - w0 < 300000 && ((r = await R()) || {}).phase !== 'sit'; i++) { await frames(4); await p.waitForTimeout(200); }
       if (!r || r.phase !== 'sit') fail(`a ticket bought did not seat you (at "${r && r.phase}")`); else ok(`a ticket for "${r.dish}", and a stool at the counter`);
       await p.waitForTimeout(1200); await still('ramen-3-counter');
-      for (let i = 0; i < 120 && ((r = await R()) || {}).phase !== 'served'; i++) { await quiet(); await frames(4); await p.waitForTimeout(150); if (i === 12) await still('ramen-4-wait'); }
+      for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 24 && Date.now() - w0 < 300000 && ((r = await R()) || {}).phase !== 'served'; i++) { await quiet(); await frames(4); await p.waitForTimeout(150); if (i === 12) await still('ramen-4-wait'); }
       if (!r || r.phase !== 'served' || !r.bowl) fail(`the bowl did not come (${JSON.stringify(r)}; ${JSON.stringify(await G(() => ({ menu: !document.getElementById('g-menu').hidden, dlg: window.__game.dlg.open, held: window.__game.held() })))})`);
       else {
-        for (let i = 0; i < 40 && await G(() => { const R_ = window.__game.pastimes.ramen.room; return Math.abs(R_.bowl.g.position.z + 1.42) > 0.005; }); i++) { await frames(4); await p.waitForTimeout(100); }
+        await pageWait(p, () => { const R_ = window.__game.pastimes.ramen.room; return Math.abs(R_.bowl.g.position.z + 1.42) <= 0.005; }, { seconds: 10, step: 0.05 });
         const at = await G(() => { const R_ = window.__game.pastimes.ramen.room, b = R_.bowl.g.position; return { y: +b.y.toFixed(3), z: +b.z.toFixed(3) }; });
         if (Math.abs(at.y - 1.005) > 0.01 || Math.abs(at.z + 1.42) > 0.03) fail(`the bowl is not on the counter before you (${JSON.stringify(at)})`); else ok(`the bowl came, and stands on the counter before you (${at.y} m up)`);
         await still('ramen-5-bowl');
         for (let bite = 0; bite < 4; bite++) {
           await press('KeyE', 0);
           await p.waitForTimeout(700); if (bite === 0) await still('ramen-6-bite');
-          for (let i = 0; i < 40 && ((r = await R()) || {}).phase === 'eat' && await G(() => !!window.__game.pastimes.ramen.room.sticks && window.__game.pastimes.ramen.room.sticks.g.visible); i++) { await frames(4); await p.waitForTimeout(150); }
+          await pageWait(p, () => { const m = window.__game.pastimes.ramen, R_ = m.room; return (m.state || {}).phase !== 'eat' || !(R_.sticks && R_.sticks.g.visible); }, { seconds: 10, step: 0.05 }); r = await R();
           await frames(10); await p.waitForTimeout(400);
           if (bite === 1) await still('ramen-7-word');
         }
@@ -242,7 +243,7 @@ const ok = m => console.log('ok  ', m);
         ok(`at half past ten the machine offers: "${menu[ri].replace(/\s*\d$/, '')}"`);
         const cash0 = await G(() => { const P = window.__game.purse && window.__game.purse(); return P ? P.balance().cash : null; });
         await press(`Digit${ri + 1}`, ri);
-        let r = null; for (let i = 0; i < 40 && ((r = await R()) || {}).phase !== 'rush'; i++) { await frames(2); await p.waitForTimeout(150); }
+        let r = null; for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 10 && Date.now() - w0 < 300000 && ((r = await R()) || {}).phase !== 'rush'; i++) { await frames(2); await p.waitForTimeout(150); }
         if (!r || r.phase !== 'rush') fail(`chosen, the rush did not begin (at "${r && r.phase}")`);
         else {
           ok('behind the counter: the rush begun');
@@ -287,7 +288,7 @@ const ok = m => console.log('ok  ', m);
             if (cash0 != null && cash1 - cash0 !== 1000) fail(`the hour was not paid into the purse (${cash0} then ${cash1})`); else ok(`closing: "${said}", the hour paid (¥${cash1 - cash0})`);
             await still('rush-4-closed');
             await press('KeyE', 0);
-            for (let i = 0; i < 80 && ((r = await R()) || {}).phase !== 'served'; i++) { await quiet(); await frames(4); await p.waitForTimeout(150); }
+            for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 16 && Date.now() - w0 < 300000 && ((r = await R()) || {}).phase !== 'served'; i++) { await quiet(); await frames(4); await p.waitForTimeout(150); }
             if (!r || r.phase !== 'served' || !r.bowl) fail(`the staff's bowl did not come (${JSON.stringify(r)})`);
             else {
               const cash2 = await G(() => { const P = window.__game.purse && window.__game.purse(); return P ? P.balance().cash : null; });
@@ -306,7 +307,7 @@ const ok = m => console.log('ok  ', m);
   const gone = await G(async () => {
     const g = window.__game, P = g.pastimes, q = P.sites()[0];
     g.spawn([q.at[0] + 400, q.at[1] - 300]);
-    for (let i = 0; i < 200 && P.sites().some(s => s.built); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 50)); }
+    for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 10 && Date.now() - w0 < 300000 && P.sites().some(s => s.built);) { g.frame(0.05); await new Promise(r => setTimeout(r, 50)); }
     return P.sites().filter(s => s.built).map(s => s.id);
   });
   if (gone.length) fail(`walked away, still built: ${gone.join(', ')}`); else ok('walked away: both doors let go');

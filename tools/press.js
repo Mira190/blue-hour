@@ -39,6 +39,9 @@ async function onTop(p, target, { timeout = 15000, offset = null, nth = 0 } = {}
 }
 
 async function press(p, target, { touch = false, timeout = 15000, offset = null, nth = 0 } = {}) {
+  // (a thing down a sheet that scrolls is brought into view first, as a thumb scrolls to it: on a phone held sideways the
+  // walk menu's Bring your car stood under the screen's foot, issue 270)
+  { const loc = typeof target === 'string' ? p.locator(target).nth(nth) : target; await loc.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {}); }
   const { x, y } = await onTop(p, target, { timeout, offset, nth });
   if (touch) await p.touchscreen.tap(x, y);
   else await p.mouse.click(x, y);

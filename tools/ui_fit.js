@@ -19,9 +19,12 @@ const fs = require('fs');
 const path = require('path');
 const [,, out = '/tmp/ui-fit', ...dirs] = process.argv;
 // (a tablet's page of its own: a phone's page made that large stays zoomed out in Chromium's emulation, in its stills)
-const ALL = { touch: ['320x568', '360x740', '390x844', '412x915', '844x390'], tablet: ['768x1024'], desk: ['1024x768', '1280x720', '1440x900', '1920x1080'] };
+const ALL = { touch: ['320x568', '360x740', '390x844', '412x915', '844x390', '932x430'], tablet: ['768x1024'], desk: ['1024x768', '1280x720', '1440x900', '1920x1080'] };
 const pick = process.env.SIZES ? process.env.SIZES.split(',') : null;
 const SIZES = Object.fromEntries(Object.entries(ALL).map(([k, v]) => [k, pick ? v.filter(s => pick.includes(s)) : v]));
+// (a size asked for that no list has is laid out by its short side, a phone's under 500 px: 932x430 was asked for and
+// left out without a word, so its screens were never laid out, issue 270)
+if (pick) for (const s of pick) if (!Object.values(ALL).some(v => v.includes(s))) { const [a, b] = s.split('x').map(Number); SIZES[Math.min(a, b) < 500 ? 'touch' : 'desk'].push(s); }
 const WORDS = process.env.WORDS != null ? process.env.WORDS.split(',').map(Number) : [0, 1, 2];
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 const STILLS = process.env.STILLS || 'some';
@@ -61,12 +64,13 @@ function audit() {
   // (laid in at a width it was not written down at, what a script placed over the picture where something in the world is
   // (a bark over a driver, the sight on the next gate: its own translate) stands where the game put it for the other width,
   // and is placed again at this one: not measured there. tools/ui_fit.js measures it at its own width; edges.js keeps it)
-  // (placed by a script for the width it was recorded at: a translate of its own or a parent's, or a length the script
+  // (placed by a script for the width it was recorded at: a translate, a left or a top of its own or a parent's, or a length the script
   // wrote on the stage as a custom property, the finder's toast at --finder-toast-top. At another width it is not where
   // the page would put it, so it is left out there; at the width recorded it is checked)
   const stageVars = [...stage.style].filter(k => k.startsWith('--'));
   const varPlaced = e => { if (!stageVars.length) return false; const r0 = e.getBoundingClientRect(), keep = stageVars.map(k => [k, stage.style.getPropertyValue(k)]); keep.forEach(([k]) => stage.style.removeProperty(k)); const r1 = e.getBoundingClientRect(); keep.forEach(([k, v]) => stage.style.setProperty(k, v)); return Math.abs(r0.top - r1.top) + Math.abs(r0.left - r1.left) + Math.abs(r0.width - r1.width) > 1; };
-  const moved = e => { if (!window.__recW || window.__recW === innerWidth) return false; for (let x = e; x && x !== stage; x = x.parentElement) if (x.style && /translate/.test(x.style.transform || '')) return true; return varPlaced(e); };
+  const placed = e => { for (let x = e; x && x !== stage; x = x.parentElement) if (x.style && (x.style.left || x.style.top || /translate/.test(x.style.transform || ''))) return true; return false; }; // (a script's translate, or its left or top: the chip set under a notice)
+  const moved = e => { if (!window.__recW || window.__recW === innerWidth) return false; return placed(e) || varPlaced(e); };
   const shown = new Set(els.filter(e => seen(e) && !moved(e)));
   // is any of it the top thing on the screen at some point? (a card over the map's buttons hides them: not theirs to fit)
   const onTop = e => { const r = e.getBoundingClientRect(); const pts = [[0.5, 0.5], [0.15, 0.2], [0.85, 0.2], [0.15, 0.8], [0.85, 0.8]]; return pts.some(([a, b]) => { const x = r.left + r.width * a, y = r.top + r.height * b; if (x < 0 || y < 0 || x >= W || y >= H) return false; const t = document.elementFromPoint(x, y); return t && (t === e || e.contains(t)); }); };
@@ -134,6 +138,42 @@ function audit() {
       if (ix > 4 && iy > 4) { bad.push(`words over a button: "${words(e)}" (${where(e)}) across "${words(k)}" (${where(k)}) by ${Math.round(ix)}x${Math.round(iy)}`); break; }
     }
   }
+  // words kept clear of what stands beside them: a line of words set in one layer of the screen (a child of the stage:
+  // a notice, the slip, the goal) comes no nearer than GAP px to a card or a button of another layer. Touching is a fault
+  // as overlap is: frame 4's notice laid under the goal ran its first line against the slip's foot on a phone (the
+  // coordinator's review of issue 318, December 2026). A sheet that fills most of the screen is the ground, not a card
+  const GAP = +(window.__gap || 8), layerOf = x => { for (let y = x; y && y.parentElement; y = y.parentElement) if (y.parentElement === stage) return y; return null; };
+  const cards = [...shown].filter(k => { if (ctl.includes(k)) return true; const c = getComputedStyle(k), r = k.getBoundingClientRect(); if (r.width < 40 || r.height < 24 || r.width * r.height > W * H * 0.5) return false; const m = /rgba?\(([^)]+)\)/.exec(c.backgroundColor), al = m ? (m[1].split(',')[3] != null ? +m[1].split(',')[3] : 1) : 0; return al >= 0.5 || /url\(/.test(c.backgroundImage); }); // (a card paints a ground of its own: a colour half opaque or more, or a picture; a halo under words does not)
+  // (what a script pins to the world, a mark, a bark, a sight, moves with the camera every frame: it passes a card as the
+  // street passes it, and it is held off buttons by the check above. Here the screen's own layout, set by its rules)
+  const pinned = placed;
+  for (const e of shown) {
+    const tr = textRect(e), L = tr && !pinned(e) && layerOf(e);
+    if (!L) continue;
+    for (const k of cards) {
+      const Lk = layerOf(k);
+      if (!Lk || Lk === L || L.contains(Lk) || Lk.contains(L) || pinned(k) || underBar(e, k)) continue;
+      const K = k.getBoundingClientRect(), dx = Math.max(K.left - tr.right, tr.left - K.right), dy = Math.max(K.top - tr.bottom, tr.top - K.bottom);
+      if (dx < GAP && dy < GAP && (dx > -4 || dy > -4 || !ctl.includes(k))) { bad.push(`words against ${ctl.includes(k) ? 'a button' : 'a card'}: "${words(e)}" (${where(e)}) ${Math.max(dx, dy) < 0 ? 'over' : `${Math.round(Math.max(dx, dy))} px from`} "${words(k).slice(0, 40)}" (${where(k)}), under ${GAP} px`); break; }
+    }
+  }
+  // words over words: two lines of words from two layers of the screen that lie across each other, neither with a ground of
+  // its own to stand on (the camera's lesson and a notice on a phone held sideways, issue 270): the gap rule above sees a
+  // card or a button only. One report a pair; a word a script pins to the world is left out, as above
+  { const lines = [...shown].map(e => { const tr = textRect(e), L = tr && !pinned(e) && layerOf(e); return L ? { e, tr, L } : null; }).filter(Boolean), told = new Set();
+    for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+      const A = lines[i], B = lines[j]; if (A.L === B.L || A.L.contains(B.L) || B.L.contains(A.L) || underBar(A.e, B.e)) continue;
+      const ix = Math.min(A.tr.right, B.tr.right) - Math.max(A.tr.left, B.tr.left), iy = Math.min(A.tr.bottom, B.tr.bottom) - Math.max(A.tr.top, B.tr.top), k = `${A.L.id}|${B.L.id}`;
+      if (ix > -GAP && iy > -GAP && !told.has(k)) { told.add(k); bad.push(`words ${ix > 0 && iy > 0 ? 'over' : 'against'} words: "${words(A.e)}" (${where(A.e)}) ${ix > 0 && iy > 0 ? `across "${words(B.e)}" (${where(B.e)}) by ${Math.round(ix)}x${Math.round(iy)}` : `${Math.round(-Math.max(ix, iy))} px from "${words(B.e)}" (${where(B.e)}), under ${GAP} px`}`); } // (touching is a fault as crossing is: the lesson's heading on the goal's last line, the review of issue 270)
+    }
+    // (a label pinned to the world over the screen's words: it is to have faded, edges.js data-yield. At the width recorded
+    // only, where it stands where the script put it)
+    if (!window.__recW || window.__recW === innerWidth) for (const e of shown) { if (!e.matches || !e.matches('#g-story-mark, .g-walk-mark, .g-walk-bark, .g-air-sight')) continue;
+      const b = e.getBoundingClientRect(); let op = 1; for (let y = e; y && y !== stage; y = y.parentElement) op *= +getComputedStyle(y).opacity;
+      if (op < 0.3 || !b.width) continue;
+      const hit = lines.find(l => !placed(l.e) && l.tr.left < b.right && l.tr.right > b.left && l.tr.top < b.bottom && l.tr.bottom > b.top);
+      if (hit) bad.push(`a world label over the screen's words: "${words(e)}" (${where(e)}) across "${words(hit.e)}" (${where(hit.e)}), not faded`);
+    } }
   // photo mode (issue 147): the frame is the photograph's. What the camera's controls paint over is held to a share of
   // the frame (a fifth on a desktop, a quarter on a phone with the lens's settings out, a sixteenth with them put
   // away), and none of it lies over the middle of the frame (the centre cell of the thirds), where the subject stands

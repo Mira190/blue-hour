@@ -14,7 +14,7 @@ const PLACES = (process.env.PLACES || '452,-1036,450.5,-1032.4;424,-992,430.2,-9
 const WAIT_S = +(process.env.WAIT_S || 240);
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const b = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
   const p = await b.newPage(phone ? { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: w, height: h } });
   p.on('pageerror', e => console.log('pageerror', String(e).slice(0, 300)));
