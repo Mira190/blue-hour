@@ -1046,27 +1046,52 @@
  {
   "name": "mem.title_far_chain",
   "check": "mem",
-  "why": "the far land's files asked for late, when the build reaches them, and one after another: a phone's build stood on the download (4.6 s at Fast 4G, December 2026). Asked for at the build's start since 11 December, the chain alone no longer reaches the build: the counterexample asks late too",
+  "why": "the far land's files asked for late, when the build reaches them, and one after another: a phone's build stood on the download (4.6 s at Fast 4G, December 2026). Asked for at the build's start since 11 December, the chain alone no longer reaches the build: the counterexample asks late too. Since the bake is asked for where it is waited on (December 2026) the far land alone asked late made the build stand 1.4 to 1.6 s, at WAIT_MAX: the counterexample asks for the sea late too, and the far land after it, as the build did before 11 December",
   "edits": [
    {
     "file": "web/world.js",
-    "old": "    const farLoad = farOn ? OEFarLand.load(D.DATA) : Promise.resolve(null);",
+    "old": "    const farLoad = farOn ? OEFarLand.load(D.DATA, farMeta) : Promise.resolve(null);",
     "new": "    const farLoad = null;"
    },
    {
     "file": "web/world.js",
     "old": "    const farData = await onWay(farLoad, 0.48);",
-    "new": "    const farData = await onWay(farOn ? OEFarLand.load(D.DATA) : Promise.resolve(null), 0.48);"
+    "new": "    const farData = await onWay(seaP.then(() => (farOn ? OEFarLand.load(D.DATA) : null)), 0.48);"
    },
    {
     "file": "web/farland.js",
     "old": "blobP = fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null)), colP = img('far.jpg');",
     "new": "blobP = metaP.then(() => fetch(DATA + 'far.png')).then(r => (r.ok ? r.blob() : null)), colP = blobP.then(() => img('far.jpg'));"
+   },
+   {
+    "file": "web/world.js",
+    "old": "    const seaLoad = new Promise(res => texLoader.load(D.DATA + 'sea.jpg', t => { t.colorSpace = THREE.NoColorSpace; res(t); }, undefined, () => res(null)));",
+    "new": "    const seaLoad = null;"
+   },
+   {
+    "file": "web/world.js",
+    "old": "    const seaTex = await onWay(seaLoad, 0.47);",
+    "new": "    const seaP = new Promise(res => texLoader.load(D.DATA + 'sea.jpg', t => { t.colorSpace = THREE.NoColorSpace; res(t); }, undefined, () => res(null))), seaTex = await onWay(seaP, 0.47);"
    }
   ],
   "timeout": 1200,
   "run": "TITLE_MAX=60 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
   "expect": "the build stood [0-9.]+ s on a download"
+ },
+ {
+  "name": "mem.title_twice",
+  "check": "mem",
+  "why": "a file of the page's downloaded twice before the title: the set-up's bake, asked for by the page before the world is made, asked for again by the boot's preload, whose list was released while the page's was on its way (931 KB twice on a phone's Fast 4G, December 2026; whether the page's was still on its way when the list was released is a race). The counterexample: the list released without asking what the page has asked for, by its own fetch or the resource timing",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "return u && !asked(u) && !mine[u] && !waiting[u] && !pre[u]; });",
+    "new": "return u && !waiting[u] && !pre[u]; });"
+   }
+  ],
+  "timeout": 1200,
+  "run": "TITLE_MAX=60 WAIT_MAX=1.5 TWICE_MAX=0 xvfb-run -a node tools/title_path.js",
+  "expect": "files downloaded twice before a phone's title"
  },
  {
   "name": "roads.walk_crawl",
@@ -2238,7 +2263,7 @@
    {
     "file": "web/game/game.js",
     "old": "  const tNav = performance.now(), nav = OENav.create(D, DSM);",
-    "new": "  if (!BK) BK = await bakeP;\n  const tNav = performance.now(), nav = OENav.create(D, DSM, { bake: bakeIn });"
+    "new": "  if (!BK) BK = await bakeP();\n  const tNav = performance.now(), nav = OENav.create(D, DSM, { bake: bakeIn });"
    }
   ],
   "serve": true,

@@ -153,5 +153,13 @@ function host() {
   console.log(`  ${mbOf(toFrame).toFixed(1)} MB on the wire before the first frame`);
   if (process.env.MB_MAX && mbOf(toFrame) > +process.env.MB_MAX) { console.log(`FAIL title: ${mbOf(toFrame).toFixed(1)} MB on the wire before a phone's first frame ${cond} (MB_MAX ${process.env.MB_MAX}): the largest ${toFrame.slice().sort((x, y) => y.bytes - x.bytes).slice(0, 4).map(f => `${f.f} ${(f.bytes / 1e6).toFixed(2)}`).join(', ')}`); fail = true; }
   if (process.env.WAIT_MAX && wait && wait.s > +process.env.WAIT_MAX) { console.log(`FAIL title: the build stood ${wait.s.toFixed(1)} s on a download before a phone's title ${cond} (WAIT_MAX ${process.env.WAIT_MAX}): ${wait.what.slice(0, 120)}`); fail = true; }
+  // and no file of the page's downloaded twice before the title: the set-up's bake was, asked for by the page before the
+  // world was made and again by the boot's preload, whose list was let go while the page's own was still on its way (931 KB
+  // twice, a second of a phone's wire; index.html mine), and the far land's list by the world and by farland.js.
+  // TWICE_MAX=n fails over n
+  { const by = new Map(); for (const f of files) if (f.start <= T && f.f.startsWith('/') && f.bytes > 0) by.set(f.f, (by.get(f.f) || 0) + 1);
+    const twice = [...by].filter(([, n]) => n > 1);
+    console.log(`  downloaded twice before the title: ${twice.length ? twice.map(([f, n]) => `${f} (${n})`).join(', ') : 'none'}`);
+    if (process.env.TWICE_MAX != null && twice.length > +process.env.TWICE_MAX) { console.log(`FAIL title: ${twice.length} files downloaded twice before a phone's title (TWICE_MAX ${process.env.TWICE_MAX}): ${twice.slice(0, 3).map(([f]) => f).join(', ')}`); fail = true; } }
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

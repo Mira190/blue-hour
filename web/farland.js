@@ -20,13 +20,14 @@ window.OEFarLand = (function () {
   const EDGE = 0.2, RAMP = 350, BASE = 0.04, AIR = 30000; // AIR: metres of air to a 63% veil
   const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
 
-  // the far land's bytes: far.json, the height map's pixels and the colour texture; null if there are none
-  async function load(DATA) {
+  // the far land's bytes: far.json, the height map's pixels and the colour texture; null if there are none (meta0: far.json
+  // as the world has it already, world.js, not downloaded a second time)
+  async function load(DATA, meta0 = null) {
     try {
       // (its files asked for together: one after another, each behind the page's other downloads, the last of them came in
       // 4.6 s after the build had reached the far land on a phone at Fast 4G, and the build waited; tools/title_path.js)
       const img = f => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = window.OEV ? window.OEV(DATA + f) : DATA + f; });
-      const metaP = fetch(DATA + 'far.json').then(r => (r.ok ? r.json() : null)), blobP = fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null)), colP = img('far.jpg');
+      const metaP = meta0 ? Promise.resolve(meta0) : fetch(DATA + 'far.json').then(r => (r.ok ? r.json() : null)), blobP = fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null)), colP = img('far.jpg');
       const meta = await metaP;
       if (!meta) return null;
       // the aerial photograph of the ring just past the frame (pipeline/far_photo.py), where there is one; not on a small

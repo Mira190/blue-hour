@@ -175,8 +175,12 @@
   // that fails or stalls here is fetched by the page as before. What nobody asked for by the time the title has been up a
   // minute is let go and counted (OEBoot.preStats.wasted: the list is stale; tools/first_load.js says so).
   var net = window.fetch, pre = {}, waiting = {}, preN = 0, stats = boot.preStats = { asked: 0, got: 0, used: 0, wasted: 0, kb: 0 };
-  var preKey = function (input, init) {
-    if (!preN) return null;
+  // (and what the page has asked for itself, whether or not a list held it then: a list released later leaves it to the page.
+  // The set-up's bake, asked for before the world is made, was asked for again by the list released while it was on its way
+  // (resource timing names a file only once it is in): 931 KB twice on a phone's Fast 4G; tools/title_path.js TWICE_MAX)
+  var mine = {};
+  var preKey = function (input, init, always) {
+    if (!preN && !always) return null;
     if (init && ((init.method && String(init.method).toUpperCase() !== 'GET') || init.body || (init.cache && init.cache !== 'default'))) return null;
     try {
       if (typeof input === 'string' || input instanceof URL) return window.OEV(new URL(input, doc.baseURI).href);
@@ -185,7 +189,8 @@
     return null;
   };
   window.fetch = function (input, init) {
-    var k = preKey(input, init), e = k && pre[k], self = this, args = arguments;
+    var k = preKey(input, init, true), e = k && pre[k], self = this, args = arguments;
+    if (k && !e) mine[k] = 1;
     if (!e) { if (k && waiting[k]) { delete waiting[k]; preN--; } return net.apply(self, args); } // (asked for by the page before the preload came to it: the page's own, and not asked again)
     delete pre[k]; preN--;
     // (what the preload had is the page's answer, as its own fetch would have had it: the bytes, the server's refusal, or
@@ -231,7 +236,7 @@
     // the page has asked for already, by then, is left to it)
     var asked = function (u) { try { return performance.getEntriesByName(u, 'resource').length > 0; } catch (e) { return false; } };
     var go = function () {
-      q = q.map(function (p) { try { return window.OEV(new URL(p, root).href); } catch (e) { return null; } }).filter(function (u) { return u && !asked(u) && !waiting[u] && !pre[u]; });
+      q = q.map(function (p) { try { return window.OEV(new URL(p, root).href); } catch (e) { return null; } }).filter(function (u) { return u && !asked(u) && !mine[u] && !waiting[u] && !pre[u]; });
       for (var i = 0; i < q.length; i++) { waiting[q[i]] = 1; preN++; } // (preN: what is queued or held; while it is 0 the page's fetch is not looked up at all)
       stats.asked += q.length; next();
     };

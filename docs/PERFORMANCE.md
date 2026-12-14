@@ -4446,6 +4446,23 @@ a getError 0.5). Not CPU work to move: the download and the waits on the GPU.
   to the world's first request (8.2 s), the time the decode and world.create's first steps take before they ask, about
   1.6 MB of room; and the people's models (crowd_cast, R_clips, the cast, 3.5 MB) share the wire with the trees the build
   waits on first. The lever is the wire's order and its idle second, not the CPU.
+- The wire in the order the build waits, tried (branch `wire-order-try`): the boot's preload (index.html) holding the
+  title's list while the page waits on a file of it still on its way, and the build's own first pictures asked for at
+  world.create's start with oe:farland set when they are in. On train-5-next the trees came alone in 1.7 s and the title
+  was about a second sooner (six pairs alternated, medians 33.7 against 34.7 s). On the set-up's bake of the lamps (above)
+  no sooner (seven pairs, medians 37.2 against 37.0): the bake had taken the wire's idle second, and from 13 to 25 s the wire
+  is full whatever its order, the set-up waiting on the people's models in turn (2 s each). Not landed: past the build's
+  first pictures the title is set by the bytes before it, not by their order.
+- What it found, landed: the set-up's bake was downloaded twice (931 KB). Asked for by the page before the world was made,
+  it was still on its way when the preload's list was released, and the preload tells what the page has asked for by the
+  resource timing, which names a file only once it is in. The preload now leaves to the page whatever the page has asked
+  for itself (index.html `mine`); the far land's list, asked for by the world and again by farland.js, is handed over.
+  And the bake is asked for where it is first waited on (the street lights, world.js), the preload bringing it in its
+  turn after the build's pictures and the trees: asked for before the world was made, it shared the wire with those
+  pictures and the build stood on them 0.5 to 1.7 s (WAIT_MAX 1.5), and now 0.3 to 0.6 (four pairs; the title within
+  its spread). 0.9 MB less on a phone's wire before the title. Held by tools/title_path.js `TWICE_MAX=0` (no file of the
+  page's downloaded twice before the title), counterexample `mem.title_twice`; `mem.title_far_chain` asks for the sea late
+  too, since the far land alone asked late now stands the build 1.4 to 1.6 s, at the budget (it fails at 1.8).
 
 ## The minute after Play (December 2026)
 
