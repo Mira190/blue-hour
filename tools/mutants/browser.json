@@ -1616,6 +1616,54 @@
   ]
  },
  {
+  "check": "roads",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/scramble_discharge.js",
+  "expect": "FAIL scramble_discharge",
+  "name": "roads.scramble_room_behind",
+  "why": "a car still crossing the Scramble's box counted from where it is on its way out, 37.5 m inside the stop line: the next let in only once it had crossed the whole box, a car every 6 to 12 s (issue 224, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "        if (f0 < 0) { need += 2 * o.half + 2.5; byIn = byIn || o; continue; }",
+    "new": "        if (false && f0 < 0) { need += 2 * o.half + 2.5; byIn = byIn || o; continue; }"
+   }
+  ]
+ },
+ {
+  "check": "roads",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/scramble_discharge.js",
+  "expect": "FAIL scramble_discharge",
+  "name": "roads.scramble_full_crossing",
+  "why": "an arm counted full while the room its head waits for is held by cars crossing the box ahead: its queue dropped from the signal's count and its green cut at 7 s of 29 (issue 224, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "&& !(c.roomBy && (c.roomBy.mv || (c.roomBy.v || 0) > ROOM_V)); c.qLost",
+    "new": "&& true; c.qLost"
+   }
+  ]
+ },
+ {
+  "check": "roads",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/scramble_discharge.js",
+  "expect": "FAIL scramble_discharge",
+  "name": "roads.box_way_loop",
+  "why": "a lane's way set off to the inside of a box's sharp bend runs past the corner and back: the Scramble's two lanes of one arm, one turning and one ahead, read as crossing and each held the other out of their green (issue 224, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "        if (n2 >= 2 && (px - out[n2 - 2]) * hx + (py - out[n2 - 1]) * hy < 0) { px = out[n2 - 2]; py = out[n2 - 1]; }",
+    "new": "        if (false && n2 >= 2) { px = out[n2 - 2]; py = out[n2 - 1]; }"
+   }
+  ]
+ },
+ {
   "name": "roads.lane_strand",
   "check": "roads",
   "why": "a way into a short stretch lands its cars in the lane they came from, though that lane has no way on at the stretch's next line: 13 ways in on the map, 1470's onto the 24 m to 1471 and 1779's onto the 47 m to 1776 among them (issue 306, December 2026)",

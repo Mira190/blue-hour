@@ -904,6 +904,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (and a bus on its line, its way onto a short two-lane stretch from one lane and its next turn from the other, makes
   # that change and keeps its line: issue 331, tools/bus_lanechange.js)
   if ! timeout 600 $X node tools/bus_lanechange.js 30 40 >"$OUT/roads-buslane.log" 2>&1; then ok=0; echo "FAIL roads  a bus that could not make its line's lane change on a short stretch: $(grep '^FAIL\|pageerror' "$OUT/roads-buslane.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-buslane.log)"; fi
+  # (and the Scramble lets a queue away at a stop line's pace: each arm's lanes staged 8 cars deep, their green begun,
+  # the ways out clear: issue 224, tools/scramble_discharge.js)
+  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 600 $X node tools/scramble_discharge.js >"$OUT/roads-discharge.log" 2>&1; then ok=0; echo "FAIL roads  a Scramble arm's queue let away slower than a stop line's pace: $(grep '^FAIL\|pageerror' "$OUT/roads-discharge.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-discharge.log)"; fi
   # (and a junction run from a scramble lets its side roads' cars turn onto the road they share, toward it, through: its
   # early slot; and every scramble keeps its walk to the second: follow, tools/follow_slot.js)
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/follow_slot.js 360 >"$OUT/roads-follow.log" 2>&1; then ok=0; echo "FAIL roads  a side road's turn into its scramble, or a scramble's plan: $(grep '^FAIL\|pageerror' "$OUT/roads-follow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-follow.log)"; fi

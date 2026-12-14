@@ -795,7 +795,16 @@ window.OEJunctions = (function () {
         let hx = Q[2 * kb] - Q[2 * ka], hy = Q[2 * kb + 1] - Q[2 * ka + 1];
         const h = Math.hypot(hx, hy) || 1; hx /= h; hy /= h;
         const off = wayOff(a, e, ln, Math.min(1, Math.max(0, (k - k0) / Math.max(1, k1 - 1 - k0))));
-        out.push(Q[2 * k] - hy * off, Q[2 * k + 1] + hx * off);
+        let px = Q[2 * k] - hy * off, py = Q[2 * k + 1] + hx * off;
+        // (never back on itself: a lane set off to the inside of a sharp corner, a piece's bend at a box's middle, runs
+        // past the corner and back, a loop where the road turns, the inside lane further from it than the corner is sharp.
+        // A point that goes back so is put where the way had got to, and the way cuts the corner as its car does; the same
+        // count of points, each still PSTEP of the way on (zoneEnd, past). Looped, the Scramble's turn from arm 4's kerb lane
+        // came within 0.5 m of the lane beside it going ahead, each held out by the other in their one green, issue 224,
+        // tools/box_ways.js)
+        const n2 = out.length;
+        if (n2 >= 2 && (px - out[n2 - 2]) * hx + (py - out[n2 - 1]) * hy < 0) { px = out[n2 - 2]; py = out[n2 - 1]; }
+        out.push(px, py);
       }
       return new Float32Array(out);
     }

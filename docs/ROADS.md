@@ -1117,6 +1117,49 @@ Issue 224 stays open: the main arms' queues were 1.5 to 7.7 cars at a green's st
 loss is a turn across the other main arm (`cross by 3>0`). The real junction bans right turns on every approach by day
 (the table above, one observer's timing), which the game does not; whether to adopt that is the owner's call.
 
+## What spaced the Scramble's cars 6 to 12 s apart (issue 224, December 2026)
+
+`tools/scramble_discharge.js`, in roads, stages a queue of 8 cars in each lane of each of the Scramble's arms in, all
+bound straight on, with the box and the ways out cleared. It begins the arm's green and times each car's front over the
+stop line. On main the queues went away in pairs. The first two cars crossed about 3 s apart, and each one after came
+6 to 12 s after the one before. The start-up was not the cause: each car began to move about 1 s after the one ahead.
+The follower's gap was not the cause either. The signal's order was not the cause, except as the third cause below
+made it. Three causes made the gaps, each fixed where it was made.
+
+- **Room counted from inside the box.** `actors.js` `room` measures the room on a way out from where each car on its
+  piece stands, less the way out's stop-line setback (`m.back`). A piece begins at the junction's middle, and the
+  Scramble's lines stand 37.5 m out from it. So a car still crossing the box, already on the way-out piece, counted as
+  standing up to 36 m short of the way out. The next car was let in only once the one ahead had crossed the whole box.
+  Such a car is now counted as one of the box's: its own room on the way out, as the cars in the box already were.
+  Arm 3 went from 6.4 s to 2.0 s a car. Counterexample: `roads.scramble_room_behind`.
+- **An arm counted full while its room was only crossing.** A head car waiting for room marks its arm full (`qFull`).
+  A full arm's queue is left out of the signal's count, so the Scramble's green gapped out at its 7 s minimum with six
+  cars at the line. Now an arm is full only where the car holding the room stands outside a box: not one crossing the
+  box ahead, and not one driving on. Counterexample: `roads.scramble_full_crossing`.
+- **A way across that looped at the box's middle.** A movement's way (`junctions.js` `wayOf`) is its lane set off from
+  the pieces through the box. Where a piece bends sharply at the box's middle, a lane set off to the inside of the bend
+  ran past the corner and back. Arm 4's kerb lane, turning to arm 3, came within 0.54 m of the lane beside it going
+  ahead to arm 2. At arm 0 the two ways came within 1.3 m, so each read as crossing the other, and each held the other
+  out of their one green. A point that goes back is now put where the way had got to, so the count of points and their
+  spacing stay as they were (`zoneEnd` and `past` read them by index). Every arm's two lanes now keep about 2.9 m apart
+  (`tools/box_ways.js` prints each pair). Counterexample: `roads.box_way_loop`. The Scramble's stop lines are set from
+  its painted crosswalks and do not move. At other junctions a stop line set back by these ways could only come forward.
+
+After the three fixes, on seeds 1 to 3:
+
+| Arm and lane | Way out | Seconds a car, after the second |
+|---|---|---|
+| Arm 0 lane 1 | 64.7 m to 799 | 2.3 |
+| Arm 3 | 33.5 m | 2.0 to 2.2 |
+| Arm 4 lane 0 | through 802's box | 3.4 to 3.7 (was 8.6 to 11.7) |
+
+The check fails above 4 s. One kind of way out is left open: one shorter than two cars' room into a junction without
+signals. That is the Scramble's 13.6 m to junction 1973, from arm 0's lane 0 and arm 4's lane 1. Its cars still go
+one at a time, about 7 s apart: each car crossing the box toward it takes its own room there. The room a car makes
+driving on is counted only into a green with time left (`greenOn`), and 1973 has no signals. A car through a junction
+without signals may yet give way inside it, so counting that room needs its own case and check. Not counted, and not
+judged by the check.
+
 ## Lanes with no way on, a zip, and room through a junction without signals (issues 224 and 306, December 2026)
 
 **What held the Scramble's arm 3.** `tools/arm_feed.js` follows every car that goes into a junction's box from one arm

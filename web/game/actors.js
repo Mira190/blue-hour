@@ -4008,7 +4008,14 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const o = C[j];
         if (o === c || o === c.waive || o.dir !== out || (two && (o.ln || 0) !== ln && !across(o))) continue;
         // (counted from where it stands, and with the room it makes driving away only into a green with time left: room on)
-        const f = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back + (on ? roomOn(o) : 0);
+        const f0 = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back, f = f0 + (on ? roomOn(o) : 0);
+        // (one still in this junction's box, its tail not yet over the way out's line, is one of the box's: it takes its own
+        // room on the way out, as those counted below do, not room measured from where it is. A piece begins at the
+        // junction's middle, and the Scramble's lines stand 37.5 m out from it: counted from where it was, a car just onto
+        // the way out stood 36 m short of it, and the next was let in only once the one ahead had crossed the whole box, a
+        // car every 7 to 12 s off its arms; whatever junction it holds its way across by then, as one through the Scramble
+        // and 1973 together, 13.6 m apart: issue 224, tools/scramble_discharge.js)
+        if (f0 < 0) { need += 2 * o.half + 2.5; byIn = byIn || o; continue; }
         if (f < free) { free = f; by = o; }
       }
       // (one in the box for it is counted here until the cars on the way out, read at the step's start, have it: a car that came
@@ -5319,7 +5326,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (c.boxHold > 90) { c.boxHold = 0; if (!reverse(c, 'box')) { respawn(c, cx, cy, radius * 0.6); continue; } }
         c.q = atLine || (why === 'person' && walker >= 0 && c.v < 0.5 && lineGap < gap + 4) || (byCar && c.v < 0.5 && (front != null ? !!front.q && !(front.line === c.line && front.dir !== c.dir) : why === 'you' && youQ)); // (not behind one coming the other way, queued at its own line: a wait on that is a narrow street's, turned round in the end, #283) // queueing at a junction (behind a car, or a ride, queueing there; or held by the crowd crossing at its line, not by you, who may stand there for good)
         // counted at its arm for the signals' max-pressure (junctions.js): queued, and whether the head of the queue waits for room beyond
-        if (c.q && c.lineArm && c.lineArm.j.sig && c.toLine < 80) { c.qArm = c.lineArm; c.qFull = why === 'room' && c.toLine - c.half < 3; c.qLost = why === 'cross' && c.toLine - c.half < 3; }
+        // (full only where the room it waits for is held by one that stands outside a box: the cars crossing the box ahead,
+        // on their way out, make it as they go. Counted full while they crossed, the Scramble's arm 4 lost its queue from the
+        // count and its green was cut at 7 s of 29 with six cars at its line, issue 224, tools/scramble_discharge.js)
+        if (c.q && c.lineArm && c.lineArm.j.sig && c.toLine < 80) { c.qArm = c.lineArm; c.qFull = why === 'room' && c.toLine - c.half < 3 && !(c.roomBy && (c.roomBy.mv || (c.roomBy.v || 0) > ROOM_V)); c.qLost = why === 'cross' && c.toLine - c.half < 3; }
         // (and one further back: behind the cars of that line's queue on the pieces before it, or at a junction without
         // signals waiting for room on the piece that leads to it. The back of the queue a scramble's green is run for:
         // seen only on the last piece of its arm, 25 m of the Scramble's east arm, a queue of eight had its green end
