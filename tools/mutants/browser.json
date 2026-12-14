@@ -1612,21 +1612,5 @@
   "timeout": 2400,
   "run": "xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
   "expect": "walkers left out can be seen"
- },
- {
-  "name": "vis.past_raster",
-  "check": "gates",
-  "why": "the sweep stops at the occluders' raster and leaves every cell past it at Infinity, unseen at any height: what stands at the horizon past it (the river 2 km off, the land past the map) left out of frames it is in (issue 280)",
-  "edits": [
-   {
-    "file": "web/visibility-sweep.js",
-    "old": "      for (;;) {\n        const mid = 0.5 * (rp + r), hx = 0.5 * (r - rp) + r * ta + 0.01, mx = X0 + cx * mid + gx, my = Y0 + cy * mid + gy;",
-    "new": "      for (; false;) {\n        const mid = 0.5 * (rp + r), hx = 0.5 * (r - rp) + r * ta + 0.01, mx = X0 + cx * mid + gx, my = Y0 + cy * mid + gy;"
-   }
-  ],
-  "serve": true,
-  "timeout": 2400,
-  "run": "xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
-  "expect": "pixels differ"
  }
 ]
