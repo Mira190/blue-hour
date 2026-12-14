@@ -191,7 +191,7 @@ junction, and its first part is what fills most of the frame from eye level: the
   and a broken line between two lanes of one way where the survey has room for two, in an even off-white
   thermoplastic with the grain of its glass beads (`paint_texture`), 0.59 of the light back as glass-beaded road paint
   is (0.5 to 0.65; at 0.75 the bars returned the street lamps whole at dusk and glowed peach, issue 320; held with the
-  asphalt, gutters, kerbs and paving by `tools/hero_albedo.py`; `docs/images/hero-albedo.jpg`). The bars are drawn filtered to the pixel
+  asphalt, gutters, kerbs and paving by `tools/hero_albedo.py`, and with them the paint the ground's shader draws on the streets outside the levels, `ZEBRA_PAINT` after its knee, 0.55; before and after at dusk and night, from the street and the air, desktop and phone: `docs/images/paint-320-dusk.jpg`, `paint-320-night.jpg`, `paint-320-phone.jpg`, `tools/views/paint-320.json`; `docs/images/hero-albedo.jpg`). The bars are drawn filtered to the pixel
   (`streets.js` `zebraCells`, `oeZebra`; the owner's still, November 2026: from across the junction they bent into
   steps and broke into moiré, a 0.9 m pattern finer than a pixel there that no multisampling resolves): as the level
   loads, each bar is widened to the 0.9 m cell it repeats in and its paint's alpha is the share of the pixel the bar
