@@ -789,6 +789,22 @@
   "expect": "loaded again|not drawn again"
  },
  {
+  "name": "mem.dead_link",
+  "check": "mem",
+  "why": "a program made before the loss asked whether it linked after the restore, as a runner's GPU asked it (hud-writes' mem): the guard sparing no question of a program's",
+  "edits": [
+   {
+    "file": "web/glcare.js",
+    "old": "    const deadAnswer = { getProgramParameter: (o, p) => (STATUS.has(p) ? true : COUNT.has(p) ? 0 : null), ",
+    "new": "    const deadAnswer = { "
+   }
+  ],
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/dead_query.js",
+  "expect": "questions refused"
+ },
+ {
   "name": "mem.ctx_bitmap",
   "check": "mem",
   "why": "a phone's far copy of a person, its ImageBitmap closed once sent and nothing to make it again (through letGo, so the static check passes it): a restored context sends a closed bitmap",
