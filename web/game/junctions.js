@@ -1075,6 +1075,7 @@ window.OEJunctions = (function () {
     function want(a) {
       const j = a.j;
       if (!j.sig) return;
+      a.wanted = frame; // (your car at its line, which the traffic's queues do not count: follow's early slot)
       if (j.seen !== frame) { j.seen = frame; j.near.length = 0; j.demand[0] = j.demand[1] = j.demand[2] = 0; }
       ping(j, a.phase);
       if (j.scramble) toward(j, a.phase, false);
@@ -1301,7 +1302,7 @@ window.OEJunctions = (function () {
       // stood 47 to 82 s at 800 and ran over its limit in a third of its plays. Its own amber and all-red either side)
       if (!now) j.earlyUsed = false; // (one slot a cycle: the walk begins the next)
       if (earlyOn && !j.early && !j.earlyUsed && now && ph === P && st === 'g' && S.st === 'g' && light(j.leadArm) === 'g' && S.t >= (S.green[S.ph] || 0) && j.t >= GAP_MIN
-        && j.arms.some(a => a.in && a.phase === Q && (a.qn || 0) > 0 && exits(a).some(e => e.m === j.leadIn))) { j.early = { s: 'y', t: 0 }; j.earlyUsed = true; }
+        && j.arms.some(a => a.in && a.phase === Q && ((a.qn || 0) > 0 || frame - (a.wanted ?? -1e9) < 60) && exits(a).some(e => e.m === j.leadIn))) { j.early = { s: 'y', t: 0 }; j.earlyUsed = true; }
       if (j.early) {
         const X = j.early;
         X.t += dt;
