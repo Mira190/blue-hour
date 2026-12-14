@@ -1985,7 +1985,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
    ground the keys and the goal have (the story's night at 0.84, 0.74 at two thirds out, nothing at the edge): reaching
    past the last letter, soft-edged, never a box. */
 .game-stage.story:not(.words-solid) .g-toast { padding: 14px 44px;
-  background: radial-gradient(ellipse 54% 62% at 50% 50%, rgba(4, 8, 18, 0.84), rgba(4, 8, 18, 0.74) 66%, rgba(4, 8, 18, 0) 100%); }
+  background: radial-gradient(ellipse 64% 74% at 50% 50%, rgba(4, 8, 18, 0.86), rgba(4, 8, 18, 0.78) 72%, rgba(4, 8, 18, 0) 100%); } /* (wider and deeper to its edge: a notice kept to a narrower run wraps to three or four lines, and the ends of its lines fell outside the shade, 4.29:1 over paving at frame 1's finder on a phone) */
 .game-stage.story:not(.words-solid) .g-prompt { padding: 12px 34px; border-radius: 40px;
   background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(4, 8, 18, 0.84), rgba(4, 8, 18, 0.74) 66%, rgba(4, 8, 18, 0) 100%); }
 /* (by touch the prompt is a button: its pill is filled with the night, as the menu's is, and the shade round it is not
@@ -2258,7 +2258,7 @@ html.bh-leave #g-menu { pointer-events: none; }
    Here the short side lays them out once: the corners keep the top (the corner's words at the left, its buttons in a row
    at the right), the thumbs keep the foot (the stick at the left, the touch keys in rows at the right), and what is said
    stands in the band between the thumbs. */
-@media (max-height: 520px) and (orientation: landscape) {
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) { /* (a phone's: a desktop's window as short, story_play's 800x500, keeps the desktop's layout; its notice went over the goal there) */
   .game-stage.game-stage { --g-stick-r: calc(max(18px, env(safe-area-inset-left, 0px)) + 132px); --g-thumb-r: calc(max(14px, env(safe-area-inset-right, 0px)) + 200px); --g-prompt-bottom: max(16px, env(safe-area-inset-bottom, 0px)); } /* (the prompt in the foot's band between the thumbs: at 200 px over the foot, a tall screen's, it stood in the middle) */
   #g-walk-acts { flex-direction: row !important; align-items: center; top: var(--g-edge-y); }
   .game-stage.story .gt-btns, .gt-btns { bottom: max(14px, env(safe-area-inset-bottom, 0px)) !important; grid-template-columns: none !important; grid-auto-flow: column; grid-template-rows: repeat(2, 56px); grid-auto-columns: 56px; direction: rtl; }
@@ -2295,3 +2295,7 @@ html.bh-leave #g-menu { pointer-events: none; }
 /* While the walk's menu is up the game is paused under it: a notice already up when it opened is hidden with the rest, and new
    ones wait (hud.js); one lay over its heading and its hour (tools/ui_fit.js words over words, issue 270) */
 .game-stage:has(> #g-menu:not([hidden])) #g-toasts { visibility: hidden !important; }
+
+/* The end's card is read: a notice already up is hidden while it is, and new ones wait (hud.js); one lay over its words at
+   end-back on a phone (tools/ui_fit.js words over words) */
+.game-stage:has(> #g-story-end.on) #g-toasts { visibility: hidden !important; }

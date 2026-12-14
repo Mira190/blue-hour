@@ -127,6 +127,13 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
     if (i < list.length) await dial();
   }
   ok(`round the dial: ${seen.join(' · ')}`);
+  // (the card stays up through a second word for it: with the card up, a song announced again at once, card(false), and its
+  // opacity read every frame for 700 ms never falls below where it stood. Taken down and put up again on every call, it
+  // blinked out and faded in afresh, which a player saw and the check above read at 0 by chance, issue 270's train)
+  { const dip = await p.evaluate(() => new Promise(done => { const e = document.getElementById('g-radio'), R = window.__game.radio(), o = () => +getComputedStyle(e).opacity;
+      e.classList.remove('on'); setTimeout(() => { R.card(true); setTimeout(() => { R.card(false); const t0 = performance.now(); let low = 1, last = 0, rising = 0;
+        const step = () => { const v = o(); if (v < last - 0.02) rising = Math.max(rising, last - v); low = Math.min(low, v); last = v; if (performance.now() - t0 < 900) requestAnimationFrame(step); else done({ end: v, fell: rising }); }; requestAnimationFrame(step); }, 60); }, 700); }));
+    if (dip.fell > 0.05 || dip.end < 0.9) fail(`the card blinked at a second word for it while it came up: it fell by ${dip.fell.toFixed(2)}, and stood at ${dip.end.toFixed(2)} after 0.9 s`); else ok(`the card comes up once through a second word for it (at ${dip.end.toFixed(2)} after 0.9 s, never falling)`); }
   // a station is live: joined where its clock has got to, not at its song's start
   await dial(); r = await until(q => sounding(q) && q.join, 45000);
   const J = r.q && r.q.join;
