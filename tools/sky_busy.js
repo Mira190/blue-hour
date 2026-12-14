@@ -15,7 +15,7 @@ const G = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'web', 'data', '
 const [,, size = '960x600'] = process.argv;
 const RATE = +(process.env.RATE || 4), LIMIT = +(process.env.LIMIT || 90);
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const b = await chromium.launch(process.env.DISPLAY
     ? { headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] }
     : { args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
