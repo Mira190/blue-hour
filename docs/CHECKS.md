@@ -776,8 +776,11 @@ a commit before its checks were asked has a run that played nothing; when `tools
 push moves nothing, so it runs that run again. On one afternoon of December 2026 fifteen runs held the runners while a
 train's waited with 27 jobs queued, and branches pushed only to keep them (bounds-wire, regulars-kerb, game-npcs) were
 among them; nothing told the two kinds of push apart, so how many of the 680 branch runs of 9 to 13 December were of
-the second kind cannot be counted. The plan's line counts them from now. Held by static `defer`, counterexample
-`static.asked`.
+the second kind cannot be counted. The plan's line counts them from now. A run that played nothing ends "success" all the
+same, so it is never a pass: the branch's last pass is its newest run whose result job ran and passed (which it does only
+for a check asked and not deferred, and which writes `refs/checks/<commit>`), and a target's pass comes from a shard's own
+job. phone-side's asked run once took the plain push before it for its last pass and played static alone. Held by
+static `defer`, counterexamples `static.asked` and `static.asked_pass`.
 
 ### A commit checked once, and a pass kept from any run
 
