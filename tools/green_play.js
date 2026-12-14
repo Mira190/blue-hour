@@ -55,7 +55,7 @@ const CUT = 0.3; // (a cut covers the whole of the camera's way back in one fram
       for (let i = 0, m = Math.min(C.active, C.P.length); i < m; i++) { const q = C.P[i]; if (!q || q.line < 0 && !q.pz) continue; v.set(q.x, (q.z || 0) + 1.2, -q.y); if (v.distanceTo(c.position) > 30) continue; v.project(c); if (v.z > 1 || Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue; seen++; if (Math.hypot(q.vx || 0, q.vy || 0) > 0.4) moving++; }
       return { seen, moving, t: g.greenSet.rideT }; });
     console.log(`the ride's middle (${M.t.toFixed(2)} s after the green): ${M.moving} of the ${M.seen} in its view walking`);
-    if (M.seen >= 4 && M.moving / M.seen < 0.2) fail(`at the ride's middle ${M.moving} of the ${M.seen} in its view are walking: the wave has not reached it`);
+    if (M.seen >= 4 && M.moving / M.seen < 0.25) fail(`at the ride's middle ${M.moving} of the ${M.seen} in its view are walking: the wave has not reached it`);
     await snap('3-ride');
     const f = await p.evaluate(() => { const c = window.__game.camera; return [c.fov, 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect) * 180 / Math.PI]; }); console.log(`the ride: a lens of ${f[0].toFixed(1)} degrees high, ${f[1].toFixed(1)} across`);
     if (!(Math.min(f[0], f[1]) < 32)) fail(`the ride's lens is ${f[0].toFixed(1)} by ${f[1].toFixed(1)} degrees, not a long one`);
