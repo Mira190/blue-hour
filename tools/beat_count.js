@@ -75,6 +75,7 @@ exports.hook = () => {
   for (const k of Object.keys(SYNC)) wrap(k, (gl, a) => {
     if (k === 'readPixels' && pack.get(gl)) return;
     if (k === 'clientWaitSync' && !a[2]) return; // (a timeout of 0 asks without waiting)
+    if (k === 'getBufferSubData' && a[0] === 0x88EB) return; // (a pixel-pack buffer is read only once its fence has passed: world.js pollReads, game.js; each held to that by static glsync. Counted, frame 7's read of the light failed budget3, December 2026)
     const st = (new Error().stack || '').split('\n').slice(3), at = st.find(l => !/beat_count|telemetry|gl_mem|draw_skip|<anonymous>/.test(l)) || st[0] || '';
     if (/glEarly|glCheck/.test(st.slice(0, 3).join(' '))) return;
     const where = `${k} ${(at.match(/([\w.]+\.js):(\d+)/) || []).slice(1, 3).join(':') || at.trim().slice(0, 60)}`;
