@@ -137,7 +137,7 @@ def words_used(text):
             elif after.startswith('.test(') or after.startswith('.exec(') or re.search(r'(?:match|exec|search)\($', before):
                 yield n, m.group(1), m.group(2), 're'
         for m in STR.finditer(code):
-            yield n, re.escape(m.group(2)), '', 'str'
+            yield n, m.group(2), '', 'str'
 
 
 def check(files):
@@ -149,7 +149,7 @@ def check(files):
         for n, src, flags, kind in words_used(text):
             if src in OWN:
                 continue
-            for alt in alternatives(src):
+            for alt in ([src if re.fullmatch(r"[A-Za-z][A-Za-z ,'’/.-]*", src) else None] if kind == 'str' else alternatives(src)):
                 if not alt or not re.search(r'[A-Za-z]{3,}', alt):
                     continue
                 # (a lower-case word matched as it is written is a name in the code, a state or a mode ('seat', 'foot',

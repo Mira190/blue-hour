@@ -1672,7 +1672,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         }
         await goTo(h.at, 8); await frames(4); await p.evaluate(() => { const g = window.__game; g.cam.yaw = g.player.h; g.cam.pitch = 0.3; }); // (on its floor: the pad stands over the deck round it)
         const act = await p.evaluate(() => { const a = window.__game.currentAction(); return a ? a.text : null; });
-        if (act !== 'Get in the helicopter') { errors.push(`frame ${s.fi + 1}: 8 m from the helicopter E is "${act}"`); console.log(errors[errors.length - 1]); }
+        if (act !== HW.t('game.act.heli_in')) { errors.push(`frame ${s.fi + 1}: 8 m from the helicopter E is "${act}"`); console.log(errors[errors.length - 1]); }
         await frames(4); await snap(`${s.fi + 1}-board-near`);
         await press('KeyE', true); await frames(2);
         const b = await p.evaluate(() => ({ beat: window.__game.story.state.beat, me: window.__game.player.rig.root.visible }));
