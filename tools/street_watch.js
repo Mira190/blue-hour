@@ -13,7 +13,7 @@
 //   xvfb-run -a node tools/street_watch.js [WxH=1440x900] [seconds at each stand=40]
 // The first 2 s at each stand are left out of what the vehicles did by the player: they are put down there, beside or in
 // front of a car on the move, which no driver could have seen coming (walkers and solids are counted from the first step).
-// env: RANGE=m (150), CENTRE=x,y (370,-1000: the Scramble is the scramble nearest it), PLACES=x,y;x,y (instead of the crossings found), CLIP_MAX (2 s a minute), SOLID_MAX (0.5 s a minute, solids and posts together), TRACE=1 (every finding)
+// env: RANGE=m (150), CENTRE=x,y (370,-1000: the Scramble is the scramble nearest it), PLACES=x,y;x,y (instead of the crossings found), EXTRA=x,y;x,y (as well as them), CLIP_MAX (2 s a minute), SOLID_MAX (0.5 s a minute, solids and posts together), TRACE=1 (every finding)
 const { chromium, devices } = require('playwright');
 const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock'); // (GAME_TIME=17:57: the hour the checks play the roads at)
@@ -34,14 +34,15 @@ const RANGE = +(process.env.RANGE || 150), CLIP_MAX = +(process.env.CLIP_MAX || 
   await p.evaluate(() => window.__game.lateReady && window.__game.lateReady());
   await startPlay(p);
   await p.waitForTimeout(2000);
-  const places = await p.evaluate(([RANGE, given, C]) => {
+  const places = await p.evaluate(([RANGE, given, C, EXTRA]) => {
     const g = window.__game, J = g.junctions.J;
-    if (given) return given.split(';').map(s => { const [x, y] = s.split(',').map(Number); return { name: `${x},${y}`, x, y }; });
+    const named = s => s.split(';').filter(Boolean).map(s => { const [x, y] = s.split(',').map(Number); return { name: `${x},${y}`, x, y }; });
+    if (given) return named(given);
     const scr = J.filter(j => j.scramble).sort((a, b) => Math.hypot(a.x - C[0], a.y - C[1]) - Math.hypot(b.x - C[0], b.y - C[1]))[0]; // (the Scramble: the one by Hachiko)
     return J.filter(j => (j.sig || j.scramble) && Math.hypot(j.x - scr.x, j.y - scr.y) < RANGE)
       .sort((a, b) => Math.hypot(a.x - scr.x, a.y - scr.y) - Math.hypot(b.x - scr.x, b.y - scr.y))
-      .map(j => ({ name: `${j.scramble ? 'scramble' : 'junction'} ${j.id} (${Math.round(j.x)},${Math.round(j.y)})`, x: j.x, y: j.y }));
-  }, [RANGE, process.env.PLACES || null, (process.env.CENTRE || '370,-1000').split(',').map(Number)]);
+      .map(j => ({ name: `${j.scramble ? 'scramble' : 'junction'} ${j.id} (${Math.round(j.x)},${Math.round(j.y)})`, x: j.x, y: j.y })).concat(named(EXTRA));
+  }, [RANGE, process.env.PLACES || null, (process.env.CENTRE || '370,-1000').split(',').map(Number), process.env.EXTRA || '']);
   console.log(`${places.length} places within ${RANGE} m of the Scramble, ${SECS} s at each of two stands, ${PHONE ? 'phone' : 'desktop'} ${size}`);
   const total = { steps: 0, by: {}, into: [], solid: [], walker: 0, fast: 0, fastV: 0, went: 0 };
   for (const pl of places) {

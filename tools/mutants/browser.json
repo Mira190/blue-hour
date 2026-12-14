@@ -2355,5 +2355,31 @@
   "timeout": 5400,
   "run": "UNTIL=spacing xvfb-run -a node tools/game_check.js shibuya /tmp/mut-cam",
   "expect": "FAIL the chase camera eases round walls on foot"
+ },
+ {
+  "name": "roads.goal_through",
+  "check": "roads",
+  "why": "a walk straight to a goal (a bus stop's spot, a regular's place, a seat) taken through the posts, the walls and, after its yield, the people in its way, and a waiter sent across a trunk: at the north footway's stop they walked into its tree and each other, 21 s a minute (issue 277)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "        if (intoSolid(p.x, p.y, x, y, p.z)) continue;",
+    "new": "        if (false) continue;"
+   },
+   {
+    "file": "web/game/actors.js",
+    "old": "        if (pushed && crowded(x, y, p, CLOSE) && !crowded(p.x, p.y, p, CLOSE)) continue;",
+    "new": "        if (false) continue;"
+   },
+   {
+    "file": "web/game/actors.js",
+    "old": " || postDepth(x, y, sp.z) > (k * 0.25 < 0.5 ? post0 : 0) + 1e-4) ok = false; }",
+    "new": ") ok = false; }"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "GAME_TIME=17:57 PLACES='384.5,-972.5' xvfb-run -a node tools/street_watch.js 1440x900 30",
+  "expect": "^FAIL"
  }
 ]

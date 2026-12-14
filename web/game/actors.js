@@ -820,7 +820,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       umbI: undefined, umbS: undefined, umbStand: undefined, look0: undefined, ghost: undefined, give: undefined,
       yield: undefined, bt: undefined, back: undefined, carT: undefined, turnWhy: undefined, goneWhy: undefined,
       off: undefined, pBack: undefined, reg0: undefined,
-      ghostT: undefined, leftPz: undefined, reslot: undefined, hand: undefined, handL: undefined, handS: undefined, sideT: undefined, why: undefined, whyBad: undefined, whole: undefined, turnAt: undefined, turnAt0: undefined, umbUpT: undefined });
+      ghostT: undefined, leftPz: undefined, reslot: undefined, gside: undefined, hand: undefined, handL: undefined, handS: undefined, sideT: undefined, why: undefined, whyBad: undefined, whole: undefined, turnAt: undefined, turnAt0: undefined, umbUpT: undefined });
     const R = makeRenderer ? makeRenderer(P) : boxRenderer(world, U, P);
     function release(p) { if (p.seat) { p.seat.by = -1; p.seat = null; } }
     // can the camera see someone standing at (x, y, z)? Near it, or ahead of it and within sight with no
@@ -2566,7 +2566,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         else if (p.state === 'atStop') { // (waiting at a bus stop, turned to the road: on with the bus that stops there, board; on, after a while, if none comes)
           regStep(i, p, dt);
           const W = p.bw;
-          if (!W || (W.t -= dt) <= 0 || Math.hypot(p.x - cx, p.y - cy) > WAIT_R + 30) { if (W) W.sp.taken = null; p.bw = null; p.reg = null; backTo(p); p.state = 'leave'; }
+          if (!W || (W.t -= dt) <= 0 || Math.hypot(p.x - cx, p.y - cy) > WAIT_R + 30 || (!p.reg.there && (p.yield || 0) > 6)) { if (W) W.sp.taken = null; p.bw = null; p.reg = null; backTo(p); p.state = 'leave'; } // (and one held on its way six seconds: goalStep)
         }
         else if (p.state === 'sit') {
           p.v = p.vx = p.vy = 0;
@@ -2578,8 +2578,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           let st = d > 1e-3 && blocked(p.x + dx / d * 0.05, p.y + dy / d * 0.05, false) > blocked(p.x, p.y, false) + 1e-4 ? 0 : Math.min(d, p.speed * 0.8 * dt);
           // nor into someone walking by: wait for them to pass (a few seconds at most, then on)
           if (st > 0 && d > 0.3 && (p.yield || 0) < 3 && crowded(p.x + dx / d * st, p.y + dy / d * st, p, CLOSE) && !crowded(p.x, p.y, p, CLOSE)) { st = 0; p.yield = (p.yield || 0) + dt; }
-          else if (st > 0) p.yield = 0;
-          if (d > 1e-3) { p.x += dx / d * st; p.y += dy / d * st; p.z += (g.z - p.z) * st / d; p.h = Math.atan2(dx, dy); }
+          const gs = st > 0 && d > 1e-3 ? goalStep(p, dx / d, dy / d, st, (p.yield || 0) >= 3) : null; // (round a post, a wall or, after its yield, someone: goalStep)
+          if (st > 0 && !gs) { st = 0; p.yield = (p.yield || 0) + dt; } else if (st > 0 && Math.hypot(gs[0] - p.x - dx / d * st, gs[1] - p.y - dy / d * st) < 1e-6) p.yield = 0;
+          if (d > 1e-3 && st > 0) { p.x = gs[0]; p.y = gs[1]; p.z += (g.z - p.z) * st / d; p.h = Math.atan2(dx, dy); }
           p.v = dt > 0 ? st / dt : 0; p.vx = d > 1e-3 ? dx / d * p.v : 0; p.vy = d > 1e-3 ? dy / d * p.v : 0;
           // (to a bus's door, api.board: aboard once there, or as it leaves, and back to the footway if it left without them)
           if (p.state === 'board' && (d - st < 0.35 || !(g.open && g.open()) || (p.bt = (p.bt || 0) + dt) > 14)) {
@@ -2604,14 +2605,33 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // goal.face (a heading, or null). The crowd goes on stepping round it as round anyone. enlist: a walker for whom
     // want(p) holds (the body and the clothes the routine's person wears), walking alone, out of sight, the farthest
     // such from (x, y), put there; null if there is none. dismiss: back to the crowd, somewhere else.
+    // A step of a walk straight to a goal (a regular to its place, someone to a bus stop's spot, a seat, a bus's door, or back
+    // to the footway): never deeper into a post or a building's solid, and, after its yield to someone in the way (three
+    // seconds), round them, not through. The straight step first, then turned half a radian, a radian and a radian and a half
+    // either side, the side it turned to last first (sliding round a trunk across its way, not to and fro); none free, it stands. Straight through, the waiters at the north footway's bus stop by Q's tree walked into its trunk and
+    // into each other, 21 s a minute of walkers in walkers with the player stood in the Scramble's road there (issue 277,
+    // tools/street_watch.js, tools/crowd_clip_probe.js). [x, y], or null where it stands
+    const GOAL_TURNS = [0, 0.5, -0.5, 1, -1, 1.5, -1.5];
+    function goalStep(p, ux, uy, st, pushed) {
+      const side = p.gside || 1;
+      for (const a0 of GOAL_TURNS) {
+        const a = a0 * side, c = Math.cos(a), s = Math.sin(a), vx = ux * c - uy * s, vy = ux * s + uy * c, x = p.x + vx * st, y = p.y + vy * st;
+        if (intoSolid(p.x, p.y, x, y, p.z)) continue;
+        if (pushed && crowded(x, y, p, CLOSE) && !crowded(p.x, p.y, p, CLOSE)) continue;
+        if (a) p.gside = Math.sign(a);
+        return [x, y];
+      }
+      return null;
+    }
     function regStep(i, p, dt) {
       const g = p.reg.goal, dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy);
       gather(p.x, p.y, p, (frame + i) % 6 < 2 || !p.cars, p.z);
       let st = d < 0.08 ? 0 : Math.min(d, p.speed * (g.pace || 0.9) * dt);
       if (st > 0 && d > 0.3 && (p.yield || 0) < 3 && crowded(p.x + dx / d * st, p.y + dy / d * st, p, CLOSE) && !crowded(p.x, p.y, p, CLOSE)) { st = 0; p.yield = (p.yield || 0) + dt; }
-      else if (st > 0) p.yield = 0;
+      const gs = st > 0 ? goalStep(p, dx / d, dy / d, st, (p.yield || 0) >= 3) : null; // (round a post, a wall or, after its yield, someone: goalStep)
+      if (st > 0 && !gs) { st = 0; p.yield = (p.yield || 0) + dt; } else if (st > 0 && Math.hypot(gs[0] - p.x - dx / d * st, gs[1] - p.y - dy / d * st) < 1e-6) p.yield = 0;
       if (st > 0) {
-        const x = p.x + dx / d * st, y = p.y + dy / d * st;
+        const x = gs[0], y = gs[1];
         ZAT.z = p.z; const z = ground ? ground(x, y, ZAT) : p.z;
         p.x = x; p.y = y; if (z != null && Math.abs(z - p.z) < 1) p.z = z;
         const h = Math.atan2(dx, dy); p.h += Math.atan2(Math.sin(h - p.h), Math.cos(h - p.h)) * Math.min(1, dt * 6);
@@ -3124,8 +3144,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (!w.spots) w.spots = spotsOf(w);
         const sp = w.spots.find(q => !(q.taken && q.taken.state === 'atStop'));
         if (!sp) continue;
-        // (the nearest walker whose straight way to the spot crosses no carriageway and no wall: it walks there as a regular
-        // does, looking at nobody's car; one from across the street walked through its traffic, ride1, December 2026)
+        // (the nearest walker whose straight way to the spot crosses no carriageway, no wall and no post: it walks there as a
+        // regular does, looking at nobody's car; one from across the street walked through its traffic, ride1, December 2026;
+        // one whose way crossed a trunk walked into it, and stood wedged between it and a lamp post, issue 277)
         const road = api.crossings && api.crossings.road, cand = [];
         for (let i = 0; i < api.active; i++) {
           const p = P[i];
@@ -3136,9 +3157,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         cand.sort((a, b) => a[0] - b[0]);
         let best = -1;
         for (const [d, i] of cand) {
-          const p = P[i], n = Math.max(1, Math.ceil(d / 0.8));
+          const p = P[i], n = Math.max(1, Math.ceil(d / 0.25)), post0 = postDepth(p.x, p.y, p.z);
           let ok = true;
-          for (let k = 1; k <= n && ok; k++) { const x = p.x + (sp.x - p.x) * k / n, y = p.y + (sp.y - p.y) * k / n; if ((road && road(x, y)) || (wall && wall(x, y, sp.z))) ok = false; }
+          for (let k = 1; k <= n && ok; k++) { const x = p.x + (sp.x - p.x) * k / n, y = p.y + (sp.y - p.y) * k / n; if ((road && road(x, y)) || (wall && wall(x, y, sp.z)) || postDepth(x, y, sp.z) > (k * 0.25 < 0.5 ? post0 : 0) + 1e-4) ok = false; }
           if (ok) { best = i; break; }
         }
         if (best < 0) continue;

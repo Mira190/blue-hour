@@ -882,7 +882,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # in the carriageway, on a desktop's page and a phone's: no vehicle moving into a person, walkers in a wall under 1 s a minute, walkers in
   # each other under 2 s a minute; tools/street_watch.js, web/telemetry.js watch)
   for sz in 1440x900 390x844; do
-    if ! GAME_TIME=${GAME_TIME:-17:57} RANGE=120 timeout 1200 $X node tools/street_watch.js $sz 30 >"$OUT/roads-street-$sz.log" 2>&1; then ok=0; echo "FAIL roads  the street watched ($sz): $(grep 'moving into\|in a solid\|in a signal\|walker in walker\|pageerror' "$OUT/roads-street-$sz.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-street-$sz.log)"; fi
+    # (and the north footway's bus stop by its tree and lamp, 391,-946: its waiters walked into the trunk and each other on
+    # their way to their spots, 21 s a minute, issue 277; actors.js goalStep)
+    if ! GAME_TIME=${GAME_TIME:-17:57} RANGE=120 EXTRA='384.5,-972.5' timeout 1200 $X node tools/street_watch.js $sz 30 >"$OUT/roads-street-$sz.log" 2>&1; then ok=0; echo "FAIL roads  the street watched ($sz): $(grep 'moving into\|in a solid\|in a signal\|walker in walker\|pageerror' "$OUT/roads-street-$sz.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-street-$sz.log)"; fi
   done
   # (a car in a junction's box is on its movement's way, the way the junction keeps the other movements and the signal
   # poles out of: no more than 2% of car-steps in a box over 0.5 m off it, none over 1.2 m; tools/box_way.js, issue 285)
