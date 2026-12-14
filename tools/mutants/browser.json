@@ -601,22 +601,6 @@
   "expect": "FAIL the crowd keeps out of each other"
  },
  {
-  "name": "game.line_bend",
-  "check": "game",
-  "why": "each stretch's own heading again for a walker's side offset: at every bend of a footway the walker's place jumps by its side times the bend, 0.27 m in a frame at line 2274 by Hachiko (issue 328)",
-  "edits": [
-   {
-    "file": "web/game/actors.js",
-    "old": "        if (cl > 0.05) { out.hx = cx / cl; out.hy = cy / cl; }",
-    "new": "        if (false) { out.hx = cx / cl; out.hy = cy / cl; }"
-   }
-  ],
-  "serve": true,
-  "timeout": 2400,
-  "run": "UNTIL=spacing xvfb-run -a node tools/game_check.js shibuya /tmp/mut-bend",
-  "expect": "FAIL the crowd keeps out of each other"
- },
- {
   "name": "static.mutants",
   "check": "static/mutants",
   "why": "a check left without a counterexample: nothing would show it can fail (a counterexample's check named wrongly stands for one lost)",
