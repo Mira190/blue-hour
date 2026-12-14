@@ -1660,6 +1660,8 @@
     "OEGLCare": [
      "fit",
      "fitWatch",
+     "letGo",
+     "remakeAll",
      "trace",
      "watch"
     ],
