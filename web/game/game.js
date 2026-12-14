@@ -5244,6 +5244,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the clip has posed you, the lowest of each foot's skin (as the GPU skins it) is held against the floor under it, and
   // the body is lifted by what it is under, never lowered: a sole on the floor, the other foot as the clip has it.
   const soleV = new THREE.Vector3(), soleQ = new THREE.Vector3();
+  const SOLE_M = 0.06; // (m: how far over the foot's lowest point as bound its sole is taken to reach)
   const PLANT_UP = 0.15; // (m: the floor a sole is held to, at most this far over or under the body's height)
   function plant(rig, z) {
     if (rig.soleAt === undefined) {
@@ -5260,8 +5261,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
             const q = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix);
             pts.push({ o, q, on, y: q.y, side });
           }
+          // (the whole sole, the toes' with the heel's: every point within SOLE_M of the foot's lowest as bound. Its eight
+          // lowest as bound were all under the heel and the ball, and in a pose the toe or the sole's edge went lower unseen:
+          // on a desktop's model 2 to 3.5 cm into the floor at the Stop, Hachiko Square and the sky lobby, tools/plant_floor.js)
           pts.sort((p1, p2) => p1.y - p2.y);
-          rig.soleAt.push(...pts.slice(0, 8));
+          if (pts.length) { const y0 = pts[0].y; rig.soleAt.push(...pts.filter(q => q.y < y0 + SOLE_M)); }
         }
       });
     }

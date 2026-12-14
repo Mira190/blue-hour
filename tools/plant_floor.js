@@ -41,7 +41,7 @@ async function probe(p) {
           for (const [o, i] of feet) { o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld); const d = v.y - f.z; if (d < worst) { worst = d; at = `${mode}, frame ${k}`; } }
         }
       }
-      out.push({ name: S.name, floor: f.z, worst, at, n: feet.length });
+      out.push({ name: S.name, floor: f.z, worst, at, n: feet.length, soles: (rig.soleAt || []).length });
     }
     me.x = was.x; me.y = was.y; me.z = was.z; me.h = was.h; rig.root.position.copy(was.pos);
     return out;
@@ -64,7 +64,7 @@ async function probe(p) {
   const fails = [];
   for (const s of r) {
     if (s.err) { fails.push(`${s.name}: ${s.err}`); continue; }
-    console.log(`plant_floor: ${s.name} (floor ${s.floor.toFixed(2)}): the feet's lowest skin ${(s.worst * 100).toFixed(1)} cm from it (${s.at}; ${s.n} vertices)`);
+    console.log(`plant_floor: ${s.name} (floor ${s.floor.toFixed(2)}): the feet's lowest skin ${(s.worst * 100).toFixed(1)} cm from it (${s.at}; ${s.n} vertices of the feet, ${s.soles} held by plant)`);
     if (s.worst < -0.02) fails.push(`${s.name}: a foot ${(-s.worst * 100).toFixed(1)} cm in the floor ${s.floor.toFixed(2)}, ${s.at}`);
   }
   if (H.worst < -0.02) fails.push(`a frame drawn without the world's step: a foot ${(-H.worst * 100).toFixed(1)} cm in the floor ${H.floor.toFixed(2)}`);
