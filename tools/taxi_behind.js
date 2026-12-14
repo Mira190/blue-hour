@@ -29,16 +29,23 @@ async function install(page) {
         Object.assign(st, { x: at.x, y: at.y, z: at.z, h: at.h, vx: fx * v, vy: fy * v, v, speed: v, r: 0, steer: 0 });
         m.C.place(at.x, at.y, at.z, at.h); Object.assign(P, { x: at.x, y: at.y, z: at.z, h: at.h });
       };
-      const why = { taxis: 0, noPlace: 0, notAhead: 0, ahead: null }; // (what refused, for a failure to say)
+      // (what refused, for a failure to say: each way a place behind a taxi is turned down counted, none left out. Some were
+      // not counted, and walk4 on train-5's runner failed saying only that it found 26 taxis, nothing of why none would do)
+      const why = { taxis: 0, offLine: 0, noFloor: 0, offLevel: 0, onKerb: 0, noPlace: 0, notAhead: 0, ahead: null };
       window.__taxiWhy = why;
       for (let i = 0; i < tries; i++) {
         const pass = i < 120 ? 0 : 1, cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && !c.park && !skip.includes(c) && (pass ? true : c.v > 3) && Math.hypot(c.x - P.x, c.y - P.y) < (pass ? 900 : 500));
         cs.sort((u, v) => v.v - u.v);
         why.taxis = Math.max(why.taxis, cs.length);
         for (const c of cs) for (const b of ds) {
-          const at = behind(c, b); if (!at) continue;
+          const at = behind(c, b); if (!at) { why.offLine++; continue; }
           const f = g.nav.floorAt(at.x, at.y, at.z + 2);
-          if (!f || Math.abs(f.z - c.z) > 0.8 || (g.nav.carriageway && g.nav.carriageway(at.x, at.y) !== true)) continue;
+          if (!f) { why.noFloor++; continue; }
+          if (Math.abs(f.z - c.z) > 0.8) { why.offLevel++; continue; }
+          // (on the kerb as a hero level draws it: false. Outside every hero level the drawn ground says nothing (null), and
+          // the place is the taxi's own lane behind it, on the road: taken. Read as `!== true`, every taxi outside the
+          // Scramble's level was turned down, and a walk with none of them moving inside it found none, issue 255's walk4)
+          if (g.nav.carriageway && g.nav.carriageway(at.x, at.y) === false) { why.onKerb++; continue; }
           if (g.cars.live.some(o => o !== c && o.line >= 0 && Math.hypot(o.x - at.x, o.y - at.y) < 6)) { why.noPlace++; continue; }
           at.z = f.z; set(c, at, c.v);
           // (a second behind it at its pace, so that the chase camera has come round behind your car: it eases after a car set down)
