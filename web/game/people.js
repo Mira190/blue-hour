@@ -1700,10 +1700,10 @@ ${PAT_GLSL}`)
     // the soles as its maker left them over the root, and its toe rolls 3 to 6 cm under it at fixed points of the stride: a
     // walker frozen by a Stop, or passing at the pace a phone samples, showed its toes in the paving, every walker of every
     // character at the same phases (December 2026). After the clip has posed the body, the lowest of each foot's skin (as
-    // the GPU skins it: the sixteen lowest points of each foot and toe as bound) is held to the root's own height, which is
+    // the GPU skins it: each foot's and toe's sole as bound) is held to the root's own height, which is
     // the walker's floor, and the body lifted by what it is under, never lowered: no floor asked, nothing cast, only the
     // feet's bones brought up to date.
-    const SOLE_N = 16, sv = new THREE.Vector3(), soleP = new THREE.Vector3();
+    const SOLE_M = 0.06, SOLE_CELL = 0.02, sv = new THREE.Vector3(), soleP = new THREE.Vector3(); // (m: how far over the foot's lowest as bound the sole reaches; the plan's cell)
     let soleAt = null, soleBones = null;
     rig.soles = () => {
       if (!soleAt) {
@@ -1721,8 +1721,17 @@ ${PAT_GLSL}`)
               const q = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix);
               pts.push({ o, q, on, y: q.y });
             }
+            // (the whole sole, the toe's with the heel's: every point within SOLE_M of the foot's lowest as bound, one to each
+            // SOLE_CELL of the sole's plan. The sixteen lowest as bound lay under the heel and the ball, and a walk rolls the toe
+            // lower: the crowd's toes 3.4 to 4.6 cm in the paving at a Stop with their roots on it, the phase sweep, December 2026;
+            // game.js plant had the same cause)
             pts.sort((p1, p2) => p1.y - p2.y);
-            for (const pt of pts.slice(0, SOLE_N)) { soleAt.push(pt); for (const [j] of pt.on) bs.add(pt.o.skeleton.bones[j]); }
+            const y0 = pts.length ? pts[0].y : 0, cells = new Set();
+            for (const pt of pts) {
+              if (pt.y > y0 + SOLE_M) break;
+              const c = `${Math.round(pt.q.x / SOLE_CELL)},${Math.round(pt.q.z / SOLE_CELL)}`; if (cells.has(c)) continue; cells.add(c);
+              soleAt.push(pt); for (const [j] of pt.on) bs.add(pt.o.skeleton.bones[j]);
+            }
           }
         });
         soleBones = [...bs];
@@ -1740,6 +1749,27 @@ ${PAT_GLSL}`)
       const under = root.matrixWorld.elements[13] - low;
       if (under > 0.003) { root.position.y += Math.min(under, 0.1); root.updateMatrixWorld(false); }
       return under;
+    };
+    // The rig as it stands, to be put back exactly (tools/phase_sweep.js, which stands you on the ground round a held moment
+    // walking): its clip, its look, its cycle and its timers, every clip's time, weight and fade, and every bone. Without it
+    // the sweep's walk left the walk as the rig's clip, and the next frames faded back to the idle: your head turned 0.08
+    // with time held (December 2026). For tools only; the game never calls it.
+    rig.held = () => {
+      const s = { cur, cycles, lastT, waveUntil, lookW, talked, convoT, glanceUntil, glanceNext, headLaid, headQ: headQ.clone(), phase: rig.phase };
+      const acts = mixer._actions.map(a => ({ a, on: mixer._isActiveAction(a), time: a.time, weight: a.weight, enabled: a.enabled, timeScale: a.timeScale, paused: a.paused, wi: a._weightInterpolant, ti: a._timeScaleInterpolant }));
+      const bones = []; model.traverse(o => { if (o.isBone) bones.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
+      return () => {
+        ({ cur, cycles, lastT, waveUntil, lookW, talked, convoT, glanceUntil, glanceNext, headLaid } = s); headQ.copy(s.headQ); rig.phase = s.phase;
+        for (const k of acts) {
+          const a = k.a;
+          if (a._weightInterpolant && a._weightInterpolant !== k.wi) a.stopFading();
+          if (a._timeScaleInterpolant && a._timeScaleInterpolant !== k.ti) a.stopWarping();
+          if (k.on && !mixer._isActiveAction(a)) a.play(); else if (!k.on && mixer._isActiveAction(a)) a.stop();
+          Object.assign(a, { time: k.time, weight: k.weight, enabled: k.enabled, timeScale: k.timeScale, paused: k.paused });
+        }
+        for (const [o, p, q, sc] of bones) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); }
+        model.updateMatrixWorld(true);
+      };
     };
     rig.borrow = clips => { for (const c of clips || []) if (c && !act[c.name]) act[c.name] = mixer.clipAction(c); }; // (clips of the same skeleton from another file: lib.gestures)
     rig.joint = n => B(n) || null; // (a bone by its logical name, for a pose laid over the clip from outside: bike.js, which puts it back before the next animate)

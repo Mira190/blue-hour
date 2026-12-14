@@ -148,6 +148,7 @@ exports.walked = (p, at, o = {}) => p.evaluate(([at, L, MAX]) => {
   const keep = { x: pl.x, y: pl.y, z: pl.z, h: pl.h, speed: pl.speed, ground: pl.ground };
   const acts = () => m._actions.filter(a => a.isRunning() && a.getEffectiveWeight() > 0.05 && a.getClip().duration > 0);
   const times = acts().map(a => [a, a.time]);
+  const back = pl.rig.held ? pl.rig.held() : null; // (the rig as it stood, put back after: people.js rig.held)
   // (the ground walked, or with o.around the ground round you: every point of the walking grid within o.around m on a
   // grid of o.grid m at your level. A play places you at a beat more than it walks you there, and the ground the runner's
   // foot sank on, 8 m from frame 3's Stop, was never under a point walked)
@@ -187,6 +188,7 @@ exports.walked = (p, at, o = {}) => p.evaluate(([at, L, MAX]) => {
   }
   Object.assign(pl, keep);
   for (const [a, t] of times) a.time = t;
+  if (back) back();
   m.update(0); g.frame(0); W.off = false;
   out.cases = [...worst.values()];
   return out;
@@ -235,6 +237,7 @@ exports.ground = (p, at, o = {}) => p.evaluate(([at, L]) => {
   out.pts = pts.length;
   const keep = { x: pl.x, y: pl.y, z: pl.z, h: pl.h, speed: pl.speed };
   const times = m._actions.map(a => [a, a.time, a.weight, a.enabled]);
+  const back = pl.rig.held ? pl.rig.held() : null; // (the rig as it stood, put back after: people.js rig.held)
   if (window.__walked) window.__walked.off = true;
   const worst = new Map();
   for (const [kind, speed] of [['idle', 0], ['walk', 1.4]]) {
@@ -261,6 +264,7 @@ exports.ground = (p, at, o = {}) => p.evaluate(([at, L]) => {
   // (put back: you, your clips, the raycasts, the BVHs made here)
   Object.assign(pl, keep);
   for (const [a, t, w, e] of times) { a.time = t; a.weight = w; a.enabled = e; }
+  if (back) back();
   m.update(0); g.frame(0);
   if (window.__walked) window.__walked.off = false;
   for (const [q, f] of cast) q.raycast = f;
