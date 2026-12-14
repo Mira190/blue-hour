@@ -565,6 +565,7 @@ window.OECompanion = (function () {
     // points of skin its bone carries as bound, skinned as the GPU skins them. And where his hind feet stand over a higher
     // floor than his middle (the sky lobby's planks, 11 cm over the ground beside them, as he sat at the lift in frame 4)
     const PAW = /^(lower_f|foot)|paw/i, SV = new THREE.Vector3(), SW = new THREE.Vector3();
+    const PAW_SHARE = 0.4; // (of each paw bone's points, the lowest as bound: its underside)
     function solesOf(m) {
       const by = new Map(), p = new THREE.Vector3();
       m.traverse(o => {
@@ -582,7 +583,10 @@ window.OECompanion = (function () {
       });
       // (each point as bound, with its bones and weights: skinned here as three.js skins it, and not read again from the
       // geometry, which a phone repacks once loaded, quality.js lean: read from it, a bone past the skeleton's was asked for)
-      const out = []; for (const l of by.values()) { l.sort((a, b) => a[0] - b[0]); for (const [, o, q, on] of l.slice(0, 12)) out.push([o, q, on]); }
+      // (each paw by its whole underside, the lower PAW_SHARE of its points as bound, not its twelve lowest: in a trot the
+      // pad rolls and the paw's edge went lower unseen, 3.1 to 4.0 cm into the paving at frame 2's Stop, at 0.375 to 0.875 of
+      // the trot, learning loop's phase sweep, as your own soles did, game.js plant)
+      const out = []; for (const l of by.values()) { l.sort((a, b) => a[0] - b[0]); for (const [, o, q, on] of l.slice(0, Math.max(12, Math.ceil(l.length * PAW_SHARE)))) out.push([o, q, on]); }
       return out;
     }
     function onSoles() {
@@ -847,7 +851,9 @@ window.OECompanion = (function () {
       met() { s.greeted = true; if (s.state === 'greet') { s.state = 'lead'; s.t = 0; } return api; },
       get speed() { return s.speed; }, get h() { return s.h; }, get detour() { return s.det ? s.det.pts : null; }, get way() { return s.path ? s.path.map(q => [q[0], q[1]]) : null; }, get wayAt() { return s.pi; }, // (the way he follows, and the point of it he makes for: tools/guide_way.js)
       // (makeWay: game.js, at once after the player has moved: off them, or jammed, in the same frame)
-      get jammed() { return !!s.jam; }, makeWay() { if (s.ready && s.state !== 'away') keepOff(0); return api; }, get clearance() { return PLAYER_R + body.flank; }, get reach() { return body.reach; }, get body() { return { spine: body.spine.slice(), flank: body.flank, reach: body.reach }; }, get yielded() { return s.yielded || 0; }, spineNear, // (game.js: the player stops at his flank where a wall holds him; tools/guide_body.js)
+      get jammed() { return !!s.jam; }, plant() { if (s.ready && root.visible && mixer) onSoles(); return api; }, posed(clip, k) { if (!mixer || !acts[clip]) return false; play(clip, 0); acts[clip].time = k * acts[clip].getClip().duration; root.position.copy(W(s.x, s.y, s.z)); mixer.update(0); onSoles(); return true; }, // (a harness's: a clip at a share of its length, posed and planted, tools/paw_floor.js)
+       // (his paws on the floor once more before a frame is measured and drawn: game.js, as your own soles)
+       makeWay() { if (s.ready && s.state !== 'away') keepOff(0); return api; }, get clearance() { return PLAYER_R + body.flank; }, get reach() { return body.reach; }, get body() { return { spine: body.spine.slice(), flank: body.flank, reach: body.reach }; }, get yielded() { return s.yielded || 0; }, spineNear, // (game.js: the player stops at his flank where a wall holds him; tools/guide_body.js)
       get behind() { return (s.state === 'lead' || s.state === 'fetch') && onAhead(); }, // (the player further along the way than he is)
       leave(to, done = null) { s.to = to; s.done = done; s.state = 'leave'; s.t = 0; replan(); return api; },
       tick,

@@ -1013,6 +1013,11 @@ window.OEJunctions = (function () {
       // (a follower's side road in its scramble's walk: its turn onto the road they share, toward the scramble, held, and its
       // lantern red, its turns away on their green arrow (arrow); that turn has its green in the side roads' early slot, follow)
       if (j.lead && j.lead.ph === 3 && a.phase !== j.leadPh && intoLead(a) && (!e || e.m === j.leadIn)) return 'r';
+      // (and in its early slot the arm on the road it shares, from its scramble, keeps its green: its cars drain the short
+      // road toward this junction, the way the side road's turn goes into, and they cross nothing of it. Held with the rest
+      // of the shared road's turn, the 7.6 m from 803 filled, 803's ways onto it waited for room, its arm was counted
+      // full and its turn passed over, and 804's queue behind 803's arm 1 stood 150 s: the train's roads, ad78386a)
+      if (j.lead && j.early && a === j.leadIn) return 'g';
       const turn = j.arrow && a.phase === 0 && e && e.across;
       if (j.ph === 2) return turn ? st : 'r';
       if (j.ph !== a.phase) return a.thru && j.ph < 2 ? st : 'r'; // (the arm from the greater scramble, green in both of that one's turns: coordinate)
@@ -1035,6 +1040,7 @@ window.OEJunctions = (function () {
       const j = a.j;
       if (j.rail) return false; // (a level crossing: no walk across the road is signalled there)
       if (!j.sig) return true;
+      if (j.lead && j.early && a === j.leadIn) return false; // (its cars keep their green in the early slot, light; and the side road's turn crosses its crossing)
       if (j.scramble) return j.ph === 3 && j.st === 'g' && j.t < j.green[3] - 6;
       return j.ph !== a.phase && j.ph !== 2 && j.st === 'g' && !(j.call && j.t > (j.gEnd != null ? j.gEnd : j.green[j.ph]) - FLASH);
     }
@@ -1353,7 +1359,11 @@ window.OEJunctions = (function () {
       const was = K.walkNow;
       K.walkNow = K.ph === 3 && K.t < K.green[3] - 6;
       if (was !== K.walkNow) dirty.add(K);
-      const Q = p => { let n = 0; for (const a of K.arms) if (a.in && a.phase === p && !a.full) n += (a.qn || 0) + (a.qnX || 0); return n; };
+      // (a full arm, its head waiting for room beyond, is left out, its turn not run for it; but not past its cycle: an arm
+      // with a queue has its green within it. Left out for good, 803's arm 1 stood red 130 s with 804's queue behind it while
+      // the 7.6 m it goes onto stood full, and 801 passed its turn over: the train's roads, ad78386a)
+      const owed = a => (a.redQ || 0) > (S.cycle || 113);
+      const Q = p => { let n = 0; for (const a of K.arms) if (a.in && a.phase === p && (!a.full || owed(a))) n += (a.qn || 0) + (a.qnX || 0); return n; };
       const q = S.coQ || (S.coQ = [0, 0]);
       q[pS] = Q(pK); q[1 - pS] = 0; S.coPs = pS;
     }
@@ -1376,6 +1386,8 @@ window.OEJunctions = (function () {
       frame++; clock += dt;
       for (const j of J) {
         if (j.sig) for (const a of j.arms) { a.qn = a.qn1 || 0; a.full = !!a.full1; a.lost = !!a.lost1; a.qn1 = 0; a.full1 = a.lost1 = false; } // (last frame's queues, counted by the traffic as it went)
+        // (and how long each arm has stood red with a queue: an arm with demand has its green within its cycle, owed: below)
+        if (j.sig && j.ready) for (const a of j.arms) if (a.in) a.redQ = (a.qn || 0) > 0 && light(a) !== 'g' ? (a.redQ || 0) + dt : 0;
         if (j.active.length) for (let i = j.active.length - 1; i >= 0; i--) { const o = j.active[i]; if (o.c.line < 0 || (!o.c.mv || o.c.mv.j !== j) && (!o.c.mv0 || o.c.mv0.j !== j)) j.active.splice(i, 1); else if (j.ready) track(j, o); }
         if (j.pend.length) for (let i = j.pend.length - 1; i >= 0; i--) { const o = j.pend[i]; if (o.c.line < 0 || (o.c.wj !== j && o.c.wj2 !== j) || t - o.since > 180) j.pend.splice(i, 1); }
         for (let x = 0; x < j.active.length; x++) for (let y = x + 1; y < j.active.length; y++) {

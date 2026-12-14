@@ -54,6 +54,10 @@ function seatAt(at) {
 function driveFor({ secs, mark, crawl }) {
   const g = window.__game, car = g.myCar(), st = car.D.st, L = g.roadNet.L, HALF = { motorway: 7, trunk: 6, primary: 6, secondary: 5, tertiary: 4.5, residential: 3.5, unclassified: 3 };
   const S = window.__drive || (window.__drive = { stood: 0, t: 0, seen: {}, bad: [] });
+  if (crawl && !g.cars.__footWrapped) { // (CRAWL=1: each ask of how deep a pose is in the traffic, kept for the stand's dump: issue 286)
+    const A = g.cars, f = A.footprint; A.__footWrapped = true; window.__foot = [];
+    A.footprint = function (x, y, z, h, half, hw, m) { const d = f.apply(this, arguments); if (d > 0) { const o = A.footBy, i = A.C.indexOf(o); window.__foot.push(`${x.toFixed(2)},${y.toFixed(2)} h ${h.toFixed(2)} -> ${d.toFixed(3)} car ${i}${o ? ` at ${o.x.toFixed(2)},${o.y.toFixed(2)} h ${(+o.h).toFixed(2)} half ${o.half} hw ${o.hw}${o.soft ? ' soft' : ''}${o.ahead ? ' ahead' : ''}` : ''}`); if (window.__foot.length > 40) window.__foot.shift(); } return d; };
+  }
   const out = { done: null };
   for (let t = 0; t < secs; t += 0.5) {
     if (!g.pilot()) { out.done = g.pilotEnd ? g.pilotEnd() || 'ended' : 'ended'; if (out.done === 'blocked') out.why = (S.last || '') + ' | round it: ' + (S.round || ''); break; }
@@ -76,6 +80,7 @@ function driveFor({ secs, mark, crawl }) {
       const C = g.cars.C, d = g.pilot() && g.pilot().drv.st, name = q => !q ? 'null' : q === d ? 'MY CAR' : q === car.C ? 'MY CAR(C)' : C.includes(q) ? 'car ' + C.indexOf(q) : q.walker ? 'walker' : q.id || 'obj';
       const snap = q => Object.keys(q).filter(k => q[k] !== undefined && typeof q[k] !== 'function').map(k => { const v = q[k]; return `${k}=${v === null ? 'null' : typeof v === 'number' ? +v.toFixed(2) : typeof v !== 'object' ? v : C.includes(v) || v === d || v === car.C ? name(v) : Array.isArray(v) ? '[' + v.slice(0, 4).map(x => typeof x === 'number' ? +x.toFixed(2) : Array.isArray(x) ? x.join(':') : typeof x).join(',') + (v.length > 4 ? ',..' : '') + ']' : v.j ? `{j${v.j.id}${v.i != null ? ' arm ' + v.i : ''}${v.a ? ' a' + v.a.i : ''}${v.e && v.e.m ? '>' + v.e.m.i : ''}}` : '{' + Object.keys(v).slice(0, 5).join(',') + '}'}`; }).join(' ');
       (S.detail || (S.detail = [])).push(`   at ${S.t} s, stood ${S.stood} s, my driver: ${d ? snap(d) : '-'}`);
+      if (window.__foot) (S.detail || (S.detail = [])).push(`   the last asks of how deep it is in the traffic (cars.footprint): ${window.__foot.slice(-6).join(' | ')}`);
       for (const q of C) if (q.line >= 0 && Math.hypot(q.x - st.x, q.y - st.y) < 12) (S.detail || (S.detail = [])).push(`     ${name(q)}: ${snap(q)}`);
       { const w = d && d.pwWho, P = g.crowd && g.crowd.P, xy = o => o ? `${(+o.x).toFixed(1)},${(+o.y).toFixed(1)}${w.pz && w.pz.road ? (w.pz.road(o.x, o.y) ? ' (road)' : ' (off)') : ''}` : '-'; if (w) (S.detail || (S.detail = [])).push(`     the one on foot it waits on, walker ${P ? P.indexOf(w) : '?'}${w.pz && w.pz.road ? ' in the road ' + !!w.pz.road(w.x, w.y) : ''}, walk ${w.pz && w.pz.walk ? !!w.pz.walk() : '-'}, its spot ${xy(w.T)}, its gate ${xy(w.g)}${w.g && w.g.partner ? ' partner ' + xy(w.g.partner) : ''}, back ${xy(w.back)}: ${snap(w)}`); }
     }

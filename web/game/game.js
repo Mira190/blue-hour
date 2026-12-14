@@ -5098,6 +5098,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (window.__bodies) bodiesCheck();
     if (window.__trunks) trunksCheck();
     // (tools/clip_probe.js, issue 126: what stands inside what, measured every frame of a play from the bones as they are drawn)
+    // (what is drawn stands on its floor: the world's step plants you (simulate), and a frame drawn without that step (a
+    // harness's hold, a slow runner's frames at frame 1's Stop, where a toe stood 3.4 cm in the paving for two frames, budget1
+    // on train-5's run 49264411432) is planted here, before it is measured and drawn. Only ever lifted: a second plant in a
+    // frame finds the soles on the floor and does nothing. Not on a stair's slope, whose treads the step sets the feet on)
+    if (player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);
+    if (guideMade && guideMade.plant) guideMade.plant(); // (and the guide's paws, as they are drawn: companion.js plant, his frame's own planting on frames drawn without his step)
     if (window.__probe) window.__probe.frame({ THREE, player, storyFigs, npcs, crowd, crowdDraw, guide: guideMade, guideSeg, nav, posts, carBoxes, heli, car: myCar, story, at: bodiesAt(), talk: !!talkShot, camera });
     mirrorTick();
     if (window.OEVis) { const sy = Wd.sunDir.y; OEVis.cot = sy > 0.03 ? Math.sqrt(1 - sy * sy) / sy : 0; } // (how far a shadow reaches, for the crowd's and the cars' culling)
@@ -5239,6 +5245,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the clip has posed you, the lowest of each foot's skin (as the GPU skins it) is held against the floor under it, and
   // the body is lifted by what it is under, never lowered: a sole on the floor, the other foot as the clip has it.
   const soleV = new THREE.Vector3(), soleQ = new THREE.Vector3();
+  const SOLE_M = 0.06; // (m: how far over the foot's lowest point as bound its sole is taken to reach)
   const PLANT_UP = 0.15; // (m: the floor a sole is held to, at most this far over or under the body's height)
   function plant(rig, z) {
     if (rig.soleAt === undefined) {
@@ -5255,8 +5262,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
             const q = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix);
             pts.push({ o, q, on, y: q.y, side });
           }
+          // (the whole sole, the toes' with the heel's: every point within SOLE_M of the foot's lowest as bound. Its eight
+          // lowest as bound were all under the heel and the ball, and in a pose the toe or the sole's edge went lower unseen:
+          // on a desktop's model 2 to 3.5 cm into the floor at the Stop, Hachiko Square and the sky lobby, tools/plant_floor.js)
           pts.sort((p1, p2) => p1.y - p2.y);
-          rig.soleAt.push(...pts.slice(0, 8));
+          if (pts.length) { const y0 = pts[0].y; rig.soleAt.push(...pts.filter(q => q.y < y0 + SOLE_M)); }
         }
       });
     }
@@ -5266,24 +5276,29 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (!rig.soleBones) { const s = new Set(); for (const p of rig.soleAt) for (const [j] of p.on) s.add(p.o.skeleton.bones[j]); rig.soleBones = [...s]; }
     rig.root.updateMatrix();
     for (const b of rig.soleBones) b.updateWorldMatrix(true, false);
-    // (each foot's three lowest points after skinning, the floor asked under those: at a lip the deepest under its floor is
-    // not always the lowest, a toe a little higher over a floor higher still, story2 at frame 6's approach, 3.4 cm)
-    const low = { L: [], R: [] };
+    // (every point of the sole against the floor under it. At a lip the deepest under its floor is not the lowest: a toe a
+    // little higher over a floor higher still. The three lowest of each foot were asked (story2 at frame 6's approach, 3.4 cm,
+    // had them asked rather than the one lowest), and at Hachiko's setts a toe 3.9 cm in its floor was the fourteenth lowest,
+    // over a strip a few centimetres wide that stands 4 cm over the setts: plant lifted nothing (story1 on train-5's runner at
+    // frame 3's approach). The lowest of each 4 cm of the sole missed the strip too, and a floor kept from frame to frame went
+    // stale as a level was shown. Some 200 floors a frame, under a millisecond on a slow machine's software page;
+    // tools/plant_floor.js holds it there)
+    let lift = 0;
     for (const p of rig.soleAt) {
       const sk = p.o.skeleton; soleV.set(0, 0, 0);
       for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);
       if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)
-      const L = low[p.side]; L.push(soleV.clone()); L.sort((a, b) => a.y - b.y); if (L.length > 3) L.pop();
-    }
-    let lift = 0;
-    for (const v of [...low.L, ...low.R]) {
       // (asked from as high as it is trusted: a body under its floor, set at the ground's height or still easing up a rise,
       // asked from 5 cm over itself saw no floor 8 cm above and left the soles in the ground, budget1 on train-5's runner at
       // frame 3's approach, 4.4 cm; tools/plant_floor.js)
-      const f = nav.floorAt(v.x, -v.z, z + PLANT_UP), h = f && Math.abs(f.z - z) < PLANT_UP ? f.z : z;
-      lift = Math.max(lift, h - v.y);
+      const f = nav.floorAt(soleV.x, -soleV.z, z + PLANT_UP), h = f && Math.abs(f.z - z) < PLANT_UP ? f.z : z;
+      lift = Math.max(lift, h - soleV.y);
     }
     if (lift > 0.003) rig.root.position.y += Math.min(lift, 0.1);
+    // (its trail, for the clip probe to say beside a foot it finds in the floor whether plant ran since its last frame, what
+    // it lifted and from what floor: budget1 on train-5's runner found your foot 3.1 cm under at frame 3's approach with the
+    // body itself 3 cm under its floor, a path that no play here took)
+    rig.plantN = (rig.plantN || 0) + 1; rig.plantLift = lift; rig.plantZ = z;
   }
   let keyTurn = 0;
   const toeAt = new THREE.Vector3(); // (walkStep: where a toe of yours is)
@@ -7554,7 +7569,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const flyover = { titlePose, marks: { MARK, mark }, camera: o => { flyCam = o ? { pos: W(...o.cam), look: W(...o.look), shadow: o.shadow || 600 } : null; }, restart: () => fromFlyover() };
   // the street's own people (regulars.js, issue 168): a few of the crowd with a routine the clock carries, on the walk
   if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; }, foot: (x, y) => !crowd.crossings.road(x, y) && !(nav.carriageway && nav.carriageway(x, y)) && nav.walk(x, y, nav.terrain(x, y) + 0.6, true).ok }); // (the street's ground there, whatever floor you are on)
-  window.__game = { peekState: () => ({ on: peek.on, why: peek.why, k: +peek.k.toFixed(3), near: +peek.near.toFixed(2), sx: peek.sx, sy: peek.sy, target: camTarget.toArray().map(v => +v.toFixed(2)) }), lateWarm: () => lateWarm, lateState: () => lateState, lateCompile: o => compileFor(o), lateSamples: () => ({ stopfx: stopFx && stopFx.sample, past: past && past.sample, locals: locals && locals.sample }), worldRebuilt: () => (Wd && Wd.rebuilt) || null, pursuit: () => pursuit, pastimes, finds, commissions, stray, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
+  window.__game = { groundLod: (x, y) => groundLod(x, y), peekState: () => ({ on: peek.on, why: peek.why, k: +peek.k.toFixed(3), near: +peek.near.toFixed(2), sx: peek.sx, sy: peek.sy, target: camTarget.toArray().map(v => +v.toFixed(2)) }), lateWarm: () => lateWarm, lateState: () => lateState, lateCompile: o => compileFor(o), lateSamples: () => ({ stopfx: stopFx && stopFx.sample, past: past && past.sample, locals: locals && locals.sample }), worldRebuilt: () => (Wd && Wd.rebuilt) || null, pursuit: () => pursuit, pastimes, finds, commissions, stray, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },

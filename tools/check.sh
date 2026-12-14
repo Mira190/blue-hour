@@ -868,6 +868,8 @@ walk_on() {
     # (and every screen the phone's walk showed, at a phone's 390x844 and a narrow 360x740: words in their boxes and on the
     # screen, none across a button, the title's own states with them; tools/ui_fit.js, issue 318)
     if [ -n "$dump" ]; then ui_fit "$dump" walk "the walk's"; fi
+    # (and the lower screen's two lines one lane each: a notice over Get out at 360 on the runner, walk2; seconds)
+    if [ -n "$dump" ]; then if timeout 400 $X node tools/lane_unit.js >"$OUT/lane_unit.log" 2>&1; then said="${said:+$said, }$(tail -1 "$OUT/lane_unit.log" | sed 's/^ok   lane_unit: //' | cut -c1-90)"; else ok=0; echo "FAIL walk $(grep '^FAIL' "$OUT/lane_unit.log" | head -1 | cut -c1-200)   (see $OUT/lane_unit.log)"; fi; fi
   done
   [ $ok -eq 1 ] && echo "ok   walk   $said: two ways in, the hour and the sky, out with no story"
   return 0
@@ -915,6 +917,10 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (the west exit's bus pool: buses lay over in its berths, inside its paint, one a berth, and come out by its mouth; the
   # pool not empty when a player comes to it from the Scramble. pipeline/bus_ways.py berths, tools/berth_play.js)
   if ! GAME_TIME=17:20 timeout 1200 $X node tools/berth_play.js "$MAP" 6 >"$OUT/roads-berth.log" 2>&1; then ok=0; echo "FAIL roads  the bus pool's berths: $(grep '^FAIL\|pageerror' "$OUT/roads-berth.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-berth.log)"; fi
+  # (your car on the autopilot to 109, issue 286: a car stood across its way, its nose in the lane, gone by or waited on,
+  # never driven into nor stood against with the way read as clear; and behind a queue that is not parked it waits, and
+  # pulls in at 109, not behind the queue: tools/pilot_knot.js, docs/ROADS.md)
+  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/pilot_knot.js >"$OUT/roads-knot.log" 2>&1; then ok=0; echo "FAIL roads  the autopilot to 109 by a stood car: $(grep '^FAIL\|pageerror' "$OUT/roads-knot.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-knot.log)"; fi
   # (the drives with the traffic running, as the clip and the game check are: a second run when one fails, and a failure
   # only where the same start fails both times; else FLAKY, which main lists under check-flaky. Issue 175: the autopilot
   # and a bus in Dogenzaka-shita's junction under the expressway can still stand each waiting on the other)
@@ -1623,6 +1629,7 @@ rm -rf "$OUT/keep"
     st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
     st margins margins - '^FAIL|Error' python3 tools/mine_margins.py unit   # (the margins ledger's alarm on made-up series, and docs/margins.json's flags said, not failed: docs/CHECKS.md "Margins")
     st cover cover - '^FAIL|Error' python3 tools/remote_cover.py unit   # (a stored result of the runners counts only for the targets it, or a pass behind it, played)
+    st lessons lessons - '^FAIL|Error' python3 tools/lesson_check.py   # (no two lessons of docs/LESSONS.md under one number)
     st unrun unrun - '^FAIL|Error' python3 tools/unrun_check.py   # (every harness in tools/ played by a target, or listed in tools/unrun.json with why not)
     st press press - '^FAIL|Error' python3 tools/press_check.py   # (a harness presses at an element through tools/press.js, once it is on top: docs/LESSONS.md L40)
     st glsync glsync - '^FAIL|Error' python3 tools/glsync_check.py   # (no question put to GL that waits on a frame's path: each listed where it may wait, with why)

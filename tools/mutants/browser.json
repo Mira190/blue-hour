@@ -906,7 +906,7 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, CAR_ROOM, false) : carsOn(x0, y0, ox, oy, q.z))",
+    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, 0.3, false) : carsOn(x0, y0, ox, oy, q.z))",
     "new": "!(pass ? false : carsOn(x0, y0, ox, oy, q.z))"
    }
   ],
@@ -1466,6 +1466,70 @@
   ]
  },
  {
+  "name": "roads.queue_for_good",
+  "check": "roads",
+  "why": "a car of the traffic stood 10 s in a queue taken for parked: the autopilot ended its drive behind it 30 to 38 m short of 109, the queue in front of it waiting to go on (issue 286)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js queue",
+  "expect": "FAIL pilot_knot: queue: your car on the autopilot ended its drive",
+  "edits": [
+   {
+    "file": "web/game/rides.js",
+    "old": "stay: OECars.forGood(c), line",
+    "new": "stay: c.why === 'parked' || c.stuck > 10, line"
+   }
+  ]
+ },
+ {
+  "name": "roads.reach_width",
+  "check": "roads",
+  "why": "a car stood across a driver's way read by its width, not its length across the way: the autopilot drove into its nose and stood against it with its way read as clear, held by the body's guard (junction 938's way out, issue 286)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js across",
+  "expect": "held by its body while its way read clear",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "      ex2[0] = cs * half + sn * hw; ex2[1] = sn * half + cs * hw;",
+    "new": "      ex2[0] = half; ex2[1] = hw;"
+   }
+  ]
+ },
+ {
+  "name": "roads.round_centre",
+  "check": "roads",
+  "why": "a stood car being gone round dropped from the look ahead as soon as the driver's centre passed its centre: the line came back in while the car was still alongside, and the autopilot stood against its nose, its way read as clear (issue 286)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js across",
+  "expect": "held by its body while its way read clear",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "        if (a > 60 || (a <= 0 && !(rounding.has(oc0) && (P.at(st.s, c), a + reach(o, c.hx, c.hy)[0] + C.half > 0.3)))) continue;",
+    "new": "        if (a <= 0 || a > 60) continue;"
+   }
+  ]
+ },
+ {
+  "name": "roads.pilot_fare",
+  "check": "roads",
+  "why": "your car on the autopilot stopping 4 s into a queue within 30 m of its end, as a driver picking someone up does: the drive ends 30 m short in a queue that goes on (issue 286)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js queue",
+  "expect": "FAIL pilot_knot: queue: your car on the autopilot ended its drive",
+  "edits": [
+   {
+    "file": "web/game/pilot.js",
+    "old": "id: 'pilot', wedge: Infinity, fare: false }",
+    "new": "id: 'pilot', wedge: Infinity }"
+   }
+  ]
+ },
+ {
   "name": "roads.berth_empty",
   "check": "roads",
   "why": "the west exit's bus pool left to the buses that happen to come round to it: empty most of the time, the buses laying over on the street west of it (December 2026)",
@@ -1664,6 +1728,44 @@
   },
   "run": "xvfb-run -a node tools/follow_slot.js 360",
   "expect": "FAIL",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "      if (earlyOn && !j.early && now && ph === P",
+    "new": "      if (false && earlyOn && !j.early && now && ph === P"
+   }
+  ]
+ },
+ {
+  "name": "roads.follow_slot_drain",
+  "check": "roads",
+  "why": "a follower's arm from its scramble held with the rest of the shared road's turn in the side roads' early slot: the 7.6 m from 803 to 800 did not drain, 803's ways onto it waited for room, its arm was counted full and its turn passed over, and 804's queue stood 150 s (the train's roads, ad78386a, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/follow_slot.js 360",
+  "expect": "FAIL junction",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "      if (j.lead && j.early && a === j.leadIn) return 'g';\n",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "roads.owed_green",
+  "check": "roads",
+  "why": "an arm with a queue left without its green past its cycle: a follower's side road held in its scramble's walk with no early slot (follow), its cars red for good (the rule held by the street watch since 803's arm 1 stood red 130 s on the train's roads, ad78386a, December 2026)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/road_traffic_watch.js shibuya 3",
+  "expect": "FAIL every signalled arm",
   "edits": [
    {
     "file": "web/game/junctions.js",
@@ -1919,6 +2021,23 @@
     "file": "web/index.html",
     "old": "text-decoration: none; white-space: normal; text-wrap: balance; overflow-wrap: break-word;",
     "new": "text-decoration: none; white-space: nowrap;"
+   }
+  ]
+ },
+ {
+  "name": "walk.lane",
+  "check": "walk",
+  "part": "walk2",
+  "why": "a notice placed under a tall corner coming down onto the prompt: Hey! That car isn't yours over Get out at 360 (walk2 on the runner)",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/lane_unit.js",
+  "expect": "meets the prompt",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": "#game-stage:has(#g-prompt:not([hidden])):not(:has(#g-story-finder.on)):not(:has(.g-dialog:not([hidden]):not(.free):not(.cut))) #g-toasts {",
+    "new": "#game-stage.never #g-toasts {"
    }
   ]
  },
@@ -2428,6 +2547,64 @@
   "timeout": 3600,
   "run": "SCREENS=desk ONLY=cont PAUSE_THROTTLE=8 xvfb-run -a node tools/ux_flow.js /tmp/mut-pause",
   "expect": "FAIL desk pause: not open after 1 press"
+ },
+ {
+  "name": "vis.ground_lod",
+  "check": "gates",
+  "why": "the ground's tiles not laid round a stop as the game lays them round the player: the stop's own tile coarse beside a fine one, the far ground seen through the crack along their edge read as a mesh the gates hid (issue 334)",
+  "edits": [
+   {
+    "file": "tools/vis_check.js",
+    "old": "        if (g.groundLod) g.groundLod(v.x, v.y);",
+    "new": "        if (false) g.groundLod(v.x, v.y);"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "ONLY=10 xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
+  "expect": "pixels differ"
+ },
+ {
+  "name": "walk.plant_held",
+  "check": "walk",
+  "part": "walk1",
+  "why": "a frame drawn without the world's step is not planted: you held 6 cm under the floor stand with your feet in it (budget1 on train-5's runner, frame 1's Stop, a toe 3.4 cm in the paving)",
+  "expect": "a frame drawn without the world's step",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    if (player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);\n",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "walk.plant_eight",
+  "check": "walk",
+  "part": "walk1",
+  "why": "plant() holds each foot by its eight points lowest as bound, under the heel and the ball: in a pose the toe or the sole's edge goes 2 to 3.5 cm into the floor on a desktop's model",
+  "expect": "the soles",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "          if (pts.length) { const y0 = pts[0].y; rig.soleAt.push(...pts.filter(q => q.y < y0 + SOLE_M)); }\n",
+    "new": "          rig.soleAt.push(...pts.slice(0, 8));\n"
+   }
+  ]
+ },
+ {
+  "name": "walk.plant_three_lowest",
+  "check": "walk",
+  "part": "walk1",
+  "why": "plant() asks the floor under each foot's three lowest points only: over a strip a few centimetres wide standing 4 cm over the paving, as by Hachiko's setts, the point deepest in its floor is not among them and a toe stays 3.9 cm in it (story1 on train-5's runner at frame 3's approach)",
+  "expect": "a strip over the paving",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    // (every point of the sole against the floor under it. At a lip the deepest under its floor is not the lowest: a toe a\n    // little higher over a floor higher still. The three lowest of each foot were asked (story2 at frame 6's approach, 3.4 cm,\n    // had them asked rather than the one lowest), and at Hachiko's setts a toe 3.9 cm in its floor was the fourteenth lowest,\n    // over a strip a few centimetres wide that stands 4 cm over the setts: plant lifted nothing (story1 on train-5's runner at\n    // frame 3's approach). The lowest of each 4 cm of the sole missed the strip too, and a floor kept from frame to frame went\n    // stale as a level was shown. Some 200 floors a frame, under a millisecond on a slow machine's software page;\n    // tools/plant_floor.js holds it there)\n    let lift = 0;\n    for (const p of rig.soleAt) {\n      const sk = p.o.skeleton; soleV.set(0, 0, 0);\n      for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);\n      if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)\n      // (asked from as high as it is trusted: a body under its floor, set at the ground's height or still easing up a rise,\n      // asked from 5 cm over itself saw no floor 8 cm above and left the soles in the ground, budget1 on train-5's runner at\n      // frame 3's approach, 4.4 cm; tools/plant_floor.js)\n      const f = nav.floorAt(soleV.x, -soleV.z, z + PLANT_UP), h = f && Math.abs(f.z - z) < PLANT_UP ? f.z : z;\n      lift = Math.max(lift, h - soleV.y);\n    }\n",
+    "new": "    // (each foot's three lowest points after skinning, the floor asked under those: at a lip the deepest under its floor is\n    // not always the lowest, a toe a little higher over a floor higher still, story2 at frame 6's approach, 3.4 cm)\n    const low = { L: [], R: [] };\n    for (const p of rig.soleAt) {\n      const sk = p.o.skeleton; soleV.set(0, 0, 0);\n      for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);\n      if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)\n      const L = low[p.side]; L.push(soleV.clone()); L.sort((a, b) => a.y - b.y); if (L.length > 3) L.pop();\n    }\n    let lift = 0;\n    for (const v of [...low.L, ...low.R]) {\n      // (asked from as high as it is trusted: a body under its floor, set at the ground's height or still easing up a rise,\n      // asked from 5 cm over itself saw no floor 8 cm above and left the soles in the ground, budget1 on train-5's runner at\n      // frame 3's approach, 4.4 cm; tools/plant_floor.js)\n      const f = nav.floorAt(v.x, -v.z, z + PLANT_UP), h = f && Math.abs(f.z - z) < PLANT_UP ? f.z : z;\n      lift = Math.max(lift, h - v.y);\n    }\n"
+   }
+  ]
  },
  {
   "name": "roads.stray_gap",

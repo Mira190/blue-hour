@@ -193,6 +193,7 @@ function pageSide(NEAR, HOLD) {
     T = ctx.THREE; if (!v) { v = new T.Vector3(); v2 = new T.Vector3(); m = new T.Matrix4(); }
     P.frames++;
     const { player, nav } = ctx, at = ctx.at || '';
+    const pnWas = player.rig && player.rig.root ? player.rig.root.__pn : undefined; if (player.rig && player.rig.root) player.rig.root.__pn = player.rig.plantN || 0; // (plant()'s runs at the last frame measured)
     // (seats only: tools/walk_play.js reads the seats in the helicopter and the car, and nothing else, every frame of the walk
     // costing what the whole measure costs otherwise)
     if (window.__probeOnly === 'seats') { seatsOf(ctx); return; }
@@ -265,7 +266,10 @@ function pageSide(NEAR, HOLD) {
           }
           else for (const [, pt, l] of s.pts) { v.copy(l).applyMatrix4(pt.bone.matrixWorld); const h = v.y - floor(v.x, -v.z); if (h < y) y = h; }
           if (y < low) { low = y; lowName = s.name; }
-          if (y < -0.03) note('sunk', a.name, s.name, -y, ctx, a.x, a.y, a.z, `floor ${fz.toFixed(2)}${at ? `, under ${at}` : ''}`);
+          // (and for you, plant()'s trail: whether it ran since the last frame measured, what it lifted, from what height, and
+          // where the root stood against the body: a foot found in the floor names the path that left it there)
+          const pl = a.kind === 'you' && a.root ? `; planted ${pnWas === undefined ? '?' : (ctx.player.rig.plantN || 0) > pnWas ? 'yes' : 'NO'} (lift ${((ctx.player.rig.plantLift || 0) * 100).toFixed(1)} cm from ${(ctx.player.rig.plantZ ?? NaN).toFixed(2)}), root ${a.root.position.y.toFixed(3)}, ground ${!!ctx.player.ground}, mode ${ctx.player.mode}, floor ${ctx.player.floor}` : '';
+          if (y < -0.03) note('sunk', a.name, s.name, -y, ctx, a.x, a.y, a.z, `floor ${fz.toFixed(2)}${at ? `, under ${at}` : ''}${pl}`);
         }
         if (low < Infinity && low > 0.04 && !a.moving) note('floating', a.name, lowName, low, ctx, a.x, a.y, a.z, `floor ${fz.toFixed(2)}`);
       }
