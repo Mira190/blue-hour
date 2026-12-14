@@ -40,7 +40,7 @@ const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'lane_fixture', 'wal
       const vis = e => { for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.08 || x.hidden) return false; } return true; };
       const meets = (R, g = 8) => R.width > 0 && R.height > 0 && R.left < T.right + g && R.right > T.left - g && R.top < T.bottom + g && R.bottom > T.top - g;
       for (const e of st.querySelectorAll('#g-walk-where > *, #g-story-goal > *, #g-story-slip')) if (vis(e) && !e.closest('[data-yield]') && meets(e.getBoundingClientRect())) out.push(`the corner's "${e.textContent.trim().slice(0, 40)}"`);
-      for (const q of ['#g-radio.on', '#g-prompt']) { const e = st.querySelector(q); if (e && vis(e) && meets(e.getBoundingClientRect(), 4)) out.push(q); }
+      for (const q of ['#g-radio.on', '#g-prompt']) { const e = st.querySelector(q); if (e && vis(e) && !e.closest('[data-yield]') && meets(e.getBoundingClientRect(), 4)) out.push(q); }
       return { at: [Math.round(T.top), Math.round(T.bottom)], out, yielded: st.querySelectorAll('[data-lane-yield]').length };
     });
     if (r.err) bad.push(`${w}x${h}: ${r.err}`);
