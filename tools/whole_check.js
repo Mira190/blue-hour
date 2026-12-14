@@ -15,7 +15,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
-const { wholeWatch, wholeReport, carReport, findsReport } = require('./whole_watch.js');
+const { wholeWatch, wholeReport, carReport, findsReport, handedReport } = require('./whole_watch.js');
 const [,, out = '/tmp/whole-check', size = '1440x900', hour = 'night', sky = 'clear'] = process.argv;
 const [W, H] = size.split('x').map(Number), phone = W < 600, tag = phone ? 'phone' : 'desk';
 const WAIT = +(process.env.WAIT || 12);
@@ -55,6 +55,7 @@ const WAIT = +(process.env.WAIT || 12);
     const C = carReport(await p.evaluate(() => window.__whole), await p.evaluate(() => performance.now() / 1000));
     if (C.fail) errors.push(C.fail); else console.log(`ok   ${C.line}`);
     { const F = findsReport(await p.evaluate(() => window.__whole)); if (F.fail) errors.push(F.fail); else console.log(`ok   ${F.line}`); }
+    { const Hd = handedReport(await p.evaluate(() => window.__whole), await p.evaluate(() => performance.now() / 1000)); if (Hd.fail) errors.push(Hd.fail); else console.log(`ok   ${Hd.line}`); }
     const S2 = await p.evaluate(() => window.__whole);
     for (const e of (S2.warm || []).slice(0, 20)) console.log(`  ${e.k}${e.first ? ' (first)' : ''} of a whole model asked at ${e.t} s, ${e.waiting} pictures waiting, done ${e.done == null ? 'not yet' : `at ${e.done} s`}${e.tex != null ? `; ${e.tex} pictures: ${e.texKinds.join(' ')}` : ''}`);
     if (S2.car) console.log(`  your car made at ${S2.car.made.toFixed(1)} s, shown at ${S2.car.shown == null ? '-' : S2.car.shown.toFixed(1)} s`);

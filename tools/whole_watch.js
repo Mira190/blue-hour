@@ -22,13 +22,15 @@ function wholeWatch() {
         const f = OEWorld[k]; if (typeof f !== 'function') continue;
         OEWorld[k] = function (r, obj) {
           const out = f.apply(this, arguments);
-          if (obj && obj.userData && obj.userData.whole && S.warm.length < 60) {
-            const e = { k, name: obj.name || (obj.children[0] && obj.children[0].name) || '', t: +(performance.now() / 1000).toFixed(1), waiting: OEWorld.uploadStats ? OEWorld.uploadStats().waiting : null, first: !!(arguments[2] && arguments[2].first) };
+          // (and anything asked as handed to the player, whatever it is: the one rule of world.js upload, issue 289)
+          const handed = !!(arguments[2] && (arguments[2].handed || arguments[2].now));
+          if (obj && ((obj.userData && obj.userData.whole) || handed) && S.warm.length < 60) {
+            const e = { k, name: obj.name || (obj.children[0] && obj.children[0].name) || '', t: +(performance.now() / 1000).toFixed(1), waiting: OEWorld.uploadStats ? OEWorld.uploadStats().waiting : null, first: !!(arguments[2] && arguments[2].first), handed };
             if (k === 'upload') { const ts = new Set(); obj.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture && !v.isRenderTargetTexture && v.image) ts.add(v); }); e.tex = ts.size; e.texKinds = [...ts].slice(0, 12).map(t => `${t.name || t.constructor.name}:${(t.image && (t.image.width || (t.image[0] && t.image[0].width))) || '?'}`); }
             S.warm.push(e);
             // (and how many pictures the queue sent between the ask and the last of these: its order, what a slow frame does not change)
-            if (k === 'upload' && OEWorld.uploadStats) e.sent0 = OEWorld.uploadStats().sent;
-            Promise.resolve(out).then(() => { e.done = +(performance.now() / 1000).toFixed(1); if (e.sent0 != null) e.sent1 = OEWorld.uploadStats().sent; });
+            if (k === 'upload' && OEWorld.uploadStats) { e.sent0 = OEWorld.uploadStats().sent; e.low0 = (u => u.sent - (u.handed || 0))(OEWorld.uploadStats()); } // (low: those sent of a class after the player's, world.js upload handed: others handed are not behind it)
+            Promise.resolve(out).then(() => { e.done = +(performance.now() / 1000).toFixed(1); if (e.sent0 != null) { e.sent1 = OEWorld.uploadStats().sent; e.low1 = (u => u.sent - (u.handed || 0))(OEWorld.uploadStats()); } });
           }
           return out;
         };
@@ -42,7 +44,7 @@ function wholeWatch() {
       const mk = OEFindKit.make;
       OEFindKit.make = function (f) { const t0 = performance.now(), out = mk.apply(this, arguments); if (S.finds.length < 80) { const st = document.getElementById('game-stage'); S.finds.push({ id: f && f.id, t: +(t0 / 1000).toFixed(1), ms: Math.round(performance.now() - t0), on: !!(st && st.classList.contains('walk-on')) }); } return out; }; // (on: the walk yours as it was made, read then: the watch's own clock comes late in a long frame)
     }
-    setInterval(() => { if (window.OEWorld && OEWorld.uploadStats) S.sentNow = OEWorld.uploadStats().sent; }, 500); // (the queue's count now, for an upload not done yet)
+    setInterval(() => { if (window.OEWorld && OEWorld.uploadStats) { S.sentNow = OEWorld.uploadStats().sent; S.lowNow = (u => u.sent - (u.handed || 0))(OEWorld.uploadStats()); } }, 500); // (the queue's count now, for an upload not done yet)
     const carWatch = setInterval(() => {
       if (S.walkOn == null && document.getElementById('game-stage') && document.getElementById('game-stage').classList.contains('walk-on')) S.walkOn = performance.now() / 1000;
       const c = g.myCar && g.myCar(), grp = c && c.C && c.C.group;
@@ -118,7 +120,8 @@ function carReport(S, now) {
   const c = S && S.car;
   if (!c) return { line: 'your car not made yet', fail: null };
   const up = (S.warm || []).find(e => e.k === 'upload' && e.t >= c.made - 5), upS = up ? (up.done == null ? now : up.done) - up.t : null;
-  const sent1 = up && (up.sent1 != null ? up.sent1 : S.sentNow), ahead = up && up.sent0 != null && sent1 != null ? Math.max(0, sent1 - up.sent0 - (up.done == null ? 0 : up.tex || 0)) : null;
+  const sent1 = up && (up.sent1 != null ? up.sent1 : S.sentNow), low1 = up && (up.low1 != null ? up.low1 : S.lowNow);
+  const ahead = up && up.low0 != null && low1 != null ? Math.max(0, low1 - up.low0) : up && up.sent0 != null && sent1 != null ? Math.max(0, sent1 - up.sent0 - (up.done == null ? 0 : up.tex || 0)) : null; // (others' of a class after the player's: what the player is handed before it is not behind it)
   const from = Math.max(c.made, S.walkOn == null ? Infinity : S.walkOn), wait = c.shown === null ? (from === Infinity ? 0 : now - from) : Math.max(0, c.shown - from);
   const line = `your car: made at ${c.made.toFixed(0)} s, its pictures sent in ${upS == null ? '?' : upS.toFixed(1)} s${ahead == null ? '' : ` with ${ahead} of others' sent meanwhile`}, shown ${c.shown === null ? 'not yet' : `at ${c.shown.toFixed(0)} s (${(c.shown - c.made).toFixed(0)} s after it was made)`}, the walk yours at ${S.walkOn == null ? '-' : S.walkOn.toFixed(0)} s`;
   const fails = [];
@@ -134,4 +137,16 @@ function findsReport(S) {
   const line = `the notebook's things made: ${F.length}${F.length ? ` (first at ${F[0].t} s, the longest ${Array.from(F.map(e => e.ms)).reduce((m, v) => Math.max(m, v), -Infinity)} ms)` : ''}, the walk yours at ${on == null ? '-' : on.toFixed(0)} s`;
   return { line, fail: early.length ? `the notebook made ${early.length} thing(s) before the walk was yours (${early.slice(0, 5).map(e => `${e.id} at ${e.t} s`).join(', ')}): its pictures and programs went in among the load's (${line})` : null };
 }
-module.exports = { wholeWatch, wholeReport, carReport, findsReport };
+// what the player is handed (world.js upload's handed class: your car, a car taken and its driver, the helicopter at its
+// pad, the one you play): each one's pictures sent with no more than CAR_AHEAD of others' going before them, by the
+// queue's order, not the wall's seconds. Sent first, in the levels' class, the helicopter's and the one you play waited
+// behind two hundred pictures and more as the walk set out, as your car's had (issue 289)
+function handedReport(S, now) {
+  const H = ((S && S.warm) || []).filter(e => e.k === 'upload' && e.handed && e.sent0 != null);
+  if (!H.length) return { line: 'nothing handed to the player sent yet', fail: null };
+  const rows = H.map(e => { const l1 = e.low1 != null ? e.low1 : S.lowNow; const ahead = e.low0 == null || l1 == null ? null : Math.max(0, l1 - e.low0); return { name: e.name || (e.handed ? 'handed' : '?'), ahead, s: (e.done == null ? now : e.done) - e.t }; });
+  const bad = rows.filter(r => r.ahead != null && r.ahead > CAR_AHEAD);
+  const line = `handed to the player: ${rows.map(r => `${r.name} after ${r.ahead == null ? '?' : r.ahead} of others' in ${r.s.toFixed(1)} s`).join(', ')}`;
+  return { line, fail: bad.length ? `what the player is handed waited behind others' pictures: ${bad.map(r => `${r.name} after ${r.ahead} (over ${CAR_AHEAD})`).join(', ')}; world.js upload's handed class, issue 289 (${line})` : null };
+}
+module.exports = { wholeWatch, wholeReport, carReport, findsReport, handedReport };

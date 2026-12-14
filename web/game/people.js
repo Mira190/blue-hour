@@ -471,7 +471,8 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     // they are a dictionary from the start, one shape however many names come. As plain objects each name was a new
     // shape, and the renderer's begin, which asks lib.tpl for the loaded stand-ins, was thrown out of its optimised code
     // 51 times a minute on a desktop's walk: tools/deopt_survey.js, issue 220)
-    const lib = { info, clips: { M: aM.animations, W: aW.animations }, lod: {}, far: {}, tpl: Object.create(null), loading: Object.create(null), warming: Object.create(null), hurried: Object.create(null) };
+    const lib = { info, clips: { M: aM.animations, W: aW.animations }, lod: {}, far: {}, tpl: Object.create(null), loading: Object.create(null), warming: Object.create(null), hurried: Object.create(null), handed: Object.create(null) };
+    const hurryOpt = name => (lib.handed[name] ? { handed: true } : { first: true }); // (lib.hurry: handed, the one you play; else first)
     // (lib.setWarm(fn): the game's warm-up, given once its loader has compiled what the first frame shows; lib.warmed
     // resolves with it, for an NPC's character that came before it to wait on: below, ready)
     // (warmLater: the game says it will give one; a page that never does, tools/people_lineup.js, shows them as they come)
@@ -650,7 +651,7 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
       // "not drawn ten minutes after setting out". A frame's hitch as the rest go up on its first draw, not someone missing)
       const warmCap = p => (lib.hurried[name] ? Promise.race([p, new Promise(r => setTimeout(r, WARM_CAP * 1000))]) : p); // (someone named you are near, lib.hurry; the rest wait their turn)
       lib.warming[name] = tpl; // (lib.hurry: its pictures to the head of the queue, if someone named is waiting on it)
-      const warmIt = () => { const w0 = lib.warm ? Promise.resolve(lib.warm) : npc && lib.warmLater ? lib.warmed : null; return w0 ? warmCap(w0.then(w => { tpl.warmGo = true; return Promise.all([w(tpl.scene, lib.hurried[name] ? { first: true } : lib.urged[name] ? URGE : undefined), npc && tpl.textured ? warmDress(lib, tpl, w) : null]); }).catch(() => {})) : Promise.resolve(); };
+      const warmIt = () => { const w0 = lib.warm ? Promise.resolve(lib.warm) : npc && lib.warmLater ? lib.warmed : null; return w0 ? warmCap(w0.then(w => { tpl.warmGo = true; return Promise.all([w(tpl.scene, lib.hurried[name] ? hurryOpt(name) : lib.urged[name] ? URGE : undefined), npc && tpl.textured ? warmDress(lib, tpl, w) : null]); }).catch(() => {})) : Promise.resolve(); };
       // (a character you play keeps its clothes' picture on a phone, seen large from behind all through the game, but not
       // its head's and its hair's at 1024: a phone's canvas is 760 pixels wide and shows that face 300 across at its nearest, in a talk's
       // two-shot, and a texel finer than a pixel is not seen. At 512 a side whatever the phone's level (the cast's go to 256 on the lighter ones): 8 MB of the GPU less: issue 130. ?herotex=full: as they come, to set beside, tools/hero_face_shot.js)
@@ -741,11 +742,13 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     const rewarm = name => {
       const tpl = lib.parked[name]; delete lib.parked[name];
       lib.warming[name] = tpl; tpl.warmGo = true; lib.backN = (lib.backN || 0) + 1;
-      return Promise.resolve(lib.warm(tpl.scene, lib.hurried[name] ? { first: true } : lib.urged[name] ? URGE : undefined)).catch(() => {})
+      return Promise.resolve(lib.warm(tpl.scene, lib.hurried[name] ? hurryOpt(name) : lib.urged[name] ? URGE : undefined)).catch(() => {})
         .then(() => { lib.tpl[name] = tpl; delete lib.warming[name]; return tpl; });
     };
-    lib.hurry = name => { if (lib.hurried[name]) return; lib.hurried[name] = true; // (once: asked every half second, it warmed the model again each time and the helicopter's load waited behind it)
-      const t = lib.warming[name]; if (t && lib.warm) lib.warm(t.scene, { first: true }).catch(() => {}); };
+    // (handed: the one you play, yours in seconds, sent as all the player is handed is, world.js upload; someone named near
+    // you, first: ahead of the city, in the levels' class)
+    lib.hurry = (name, handed = false) => { if (handed) lib.handed[name] = true; if (lib.hurried[name]) return; lib.hurried[name] = true; // (once: asked every half second, it warmed the model again each time and the helicopter's load waited behind it)
+      const t = lib.warming[name]; if (t && lib.warm) lib.warm(t.scene, hurryOpt(name)).catch(() => {}); };
     lib.require = name => {
       const h = lib.heroes[name], c = lib.npcs[name];
       if (lib.parked[name]) return (lib.loading[name] = rewarm(name));

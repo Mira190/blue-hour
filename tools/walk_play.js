@@ -103,7 +103,7 @@ const { chromium } = require('playwright');
 const { worldFor } = require('./world_wait');
 const { landPitch } = require('./land_pitch');
 const { deckWalk } = require('./deck_walk');
-const { wholeWatch, wholeReport, carReport, findsReport } = require('./whole_watch.js');
+const { wholeWatch, wholeReport, carReport, findsReport, handedReport } = require('./whole_watch.js');
 const { tones, flat } = require('./tone');
 const { skip, whole } = require('./draw_skip');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
@@ -1237,6 +1237,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       { await p.waitForFunction(() => { const c = window.__game.myCar(); return c && c.C.group.visible; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
         const C = carReport(await p.evaluate(() => window.__whole), await p.evaluate(() => performance.now() / 1000));
         if (C.fail) fail(C.fail); else ok(C.line); }
+      { const Hd = handedReport(await p.evaluate(() => window.__whole), await p.evaluate(() => performance.now() / 1000)); if (Hd.fail) fail(Hd.fail); else ok(Hd.line); }
       { const F = findsReport(await p.evaluate(() => window.__whole)); if (F.fail) fail(F.fail); else ok(F.line); }
       // beside its driver's door, at the kerb it waits at
       await p.evaluate(() => { const g = window.__game, st = g.myCar().D.st, fx = Math.sin(st.h), fy = Math.cos(st.h); g.player.x = st.x - fy * 2.1; g.player.y = st.y + fx * 2.1; g.player.z = st.z; g.player.speed = 0; });
@@ -1773,6 +1774,8 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     if (!seen) fail(`up on the roof beside the helicopter's pad (${pad.z.toFixed(0)} m), it never stands there: chromium processes ${chromes()}, ${JSON.stringify(await p.evaluate(() => { const g = window.__game, h = g.heli; return { visible: h.group.visible, late: h.late ? h.late() : null, up: window.OEWorld && OEWorld.uploadStats ? OEWorld.uploadStats() : null, gate: window.__gate ? Object.assign({}, window.__gate.n) : null, pageS: Math.round(performance.now() / 1000), player: [g.player.x, g.player.y, g.player.z].map(v => +v.toFixed(1)) }; }))}`);
     else if (!(await waitPrompt(/Board the helicopter/))) fail(`beside the helicopter on the walk, nothing offers to board it ("${await prompt()}")`);
     else {
+      // (and what was handed to you by then, the helicopter's pictures as you came to its pad among it: none behind others', issue 289)
+      { const Hd = handedReport(await p.evaluate(() => window.__whole), await p.evaluate(() => performance.now() / 1000)); if (Hd.fail) fail(Hd.fail); else ok(Hd.line); }
       await act();
       await p.evaluate(() => window.__game.advance(4));
       if ((await mode()) !== 'heli') fail(`E (or a tap) by the helicopter: not at the stick (${await mode()})`);

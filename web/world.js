@@ -3623,7 +3623,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // background's hundreds of pictures, queued once the late models were in, stood ahead of a body asked for a moment after,
   // a frame each. ?wq=fifo keeps the old order, to measure against.
   const sent = new WeakSet(), queue = [], WQ_FIFO = /[?&]wq=fifo\b/.test(location.search);
-  let pumping = false, seq = 0, from = null, upN = 0, upSlots = 0, lastSlot = 0;
+  let pumping = false, seq = 0, from = null, upN = 0, upHanded = 0, upSlots = 0, lastSlot = 0;
   const wqStats = { "-1": [], 0: [], 0.5: [], 1: [], 2: [] }; // (-1: what the player is about to touch, upload now; 0.5: a character the crowd's pick waits on, people.js lib.urge)
   const later = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 16));
   // How much one frame's slot sends (issue 261): pictures until their texels pass a budget, or UP_MS of the page's own
@@ -3656,7 +3656,10 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     return k;
   }
   // the urged job to send next (class 0.5, the one asked for last first), or -1
-  function takeUrged() { let k = -1, ba = -Infinity, bs = Infinity; for (let i = 0; i < queue.length; i++) { const j = queue[i]; if (j.cls !== 0.5) continue; if (j.asked > ba || (j.asked === ba && j.seq < bs)) { k = i; ba = j.asked; bs = j.seq; } } return k; }
+  // (the slot's more after its first: what the player is handed (class -1) before any urged (0.5), the most recently asked
+  // first among the urged. The urged alone were taken here, and so went ahead of a handed picture waiting in the same
+  // queue: your car's pictures sent after 8 of others', issue 289)
+  function takeUrged() { let k = -1, ba = -Infinity, bs = Infinity, h = -1, hs = Infinity; for (let i = 0; i < queue.length; i++) { const j = queue[i]; if (j.cls < 0) { if (j.seq < hs) { h = i; hs = j.seq; } continue; } if (j.cls !== 0.5) continue; if (j.asked > ba || (j.asked === ba && j.seq < bs)) { k = i; ba = j.asked; bs = j.seq; } } return h >= 0 ? h : k; }
   function pump() {
     if (!queue.length) { pumping = false; return; }
     pumping = true;
@@ -3672,7 +3675,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       // larger a share of its frame)
       const k = Math.max(1, Math.min(8, (t0 - (lastSlot || t0)) / 50)); lastSlot = t0;
       let px = 0;
-      const send = job => { try { job.renderer.initTexture(job.tex); } catch (e) { /* uploaded on its first draw instead */ } px += texels(job.tex); upN++; finish(job); };
+      const send = job => { try { job.renderer.initTexture(job.tex); } catch (e) { /* uploaded on its first draw instead */ } px += texels(job.tex); upN++; if (job.cls < 0) upHanded++; finish(job); };
       send(queue.splice(take(), 1)[0]); // (a slot sends one at least, the first in the queue's order)
       // (and then the urged (class 0.5), by the texels and UP_MS, whatever class stands first: a character someone in the view
       // waits on goes up beside the hero levels' pictures, not after all of them. Behind SHIBUYA SKY's roof's 135, a picture
@@ -3693,7 +3696,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   const uploadUrgent = () => queue.some(j => j.cls < 0);
   function uploadStats() {
     const q = (v, f) => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return Math.round(s[Math.min(s.length - 1, Math.floor(f * s.length))]); };
-    const out = { waiting: queue.length, fifo: WQ_FIFO, sent: upN, slots: upSlots, waitingBy: {} };
+    const out = { waiting: queue.length, fifo: WQ_FIFO, sent: upN, handed: upHanded, slots: upSlots, waitingBy: {} }; // (handed: of those sent, the player's, world.js upload)
     for (const j of queue) out.waitingBy[j.cls] = (out.waitingBy[j.cls] || 0) + 1; // (what waits, by class: for the checks)
     for (const c of [-1, 0, 0.5, 1, 2]) { const v = wqStats[c]; out[c] = { n: v.length, p50: q(v, 0.5), p90: q(v, 0.9), max: q(v, 1) }; }
     return out;
@@ -3738,10 +3741,12 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   const onGPU = (renderer, tex) => { try { return !!renderer.properties.get(tex).__webglTexture; } catch (e) { return true; } };
   function upload(renderer, obj, opts) {
     if (!renderer || !renderer.initTexture || !obj) return Promise.resolve();
-    // (now: what the player is about to touch, in seconds: your car called, a car taken and its driver. Before even the
-    // levels' first: those are first too, two hundred pictures and more as the walk sets out, and a picture raised into their
-    // class took its turn after all of them, as raised last. Your car's one picture of 64 texels waited 95 s, issue 289)
-    const now = !!(opts && opts.now), first = now || !!(opts && opts.first), cls = now ? -1 : first ? 0 : opts && opts.cls != null ? opts.cls : 1;
+    // (handed: what the player is handed, to touch in seconds, one rule for all of it: your car called, a car taken and its
+    // driver, the helicopter as you come to its pad, the one you play. Before even the levels' first: those are first too,
+    // two hundred pictures and more as the walk sets out, and a picture raised into their class took its turn after all of
+    // them, as raised last. Your car's one picture of 64 texels waited 95 s, issue 289; the helicopter's, sent first as you
+    // came to its pad, the same. `now` is its older name. Held by tools/whole_watch.js handedReport)
+    const now = !!(opts && (opts.handed || opts.now)), first = now || !!(opts && opts.first), cls = now ? -1 : first ? 0 : opts && opts.cls != null ? opts.cls : 1;
     let at = opts && opts.at;
     if (!at && !first) try { const v = obj.getWorldPosition(_v3 || (_v3 = new THREE.Vector3())); if (obj.parent) at = { x: v.x, y: v.y, z: v.z }; } catch (e) { /* no place */ }
     const waits = [], head = [];

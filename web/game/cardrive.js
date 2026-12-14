@@ -230,7 +230,7 @@ window.OEGameCarDrive = function (g) {
     // (now: at the head of the pictures' queue, before even the levels' first, as a taken car's (prepCar); not behind the
     // whole city's, which is a minute and more long while the walk sets out on a slow GPU: your car was not there to be
     // called in its first minute, issue 289. Shown whole or not at all, as any model marked whole: world.js gate)
-    if (g_) { g_.visible = false; g.warmFor(g_, { now: true }).catch(() => {}).then(() => { g_.visible = true; }); }
+    if (g_) { g_.visible = false; g.warmFor(g_, { handed: true }).catch(() => {}).then(() => { g_.visible = true; }); }
   });
   function parkMyCar(pose) {
     if (g.pilot) g.pilotOff(); // (moved by the phone, the map or R: the autopilot's way is no longer its way)
@@ -408,7 +408,7 @@ window.OEGameCarDrive = function (g) {
     // (its pictures sent at the head of the page's queue, first: in their turn they waited behind the whole city's, which is
     // sent nearest first and was a minute and more long while the walk set out, and the car the previous cut made at E stood
     // unmade round you for all of it, world.js upload)
-    p.warm = g.warmFor(C.group, { now: true }).catch(() => {}).then(() => { p.ready = true; });
+    p.warm = g.warmFor(C.group, { handed: true }).catch(() => {}).then(() => { p.ready = true; });
     return p;
   }
   function prepDrop(p) { g.preps = g.preps.filter(q => q !== p); if (!p.used) { if (p.driver && p.driver.root.parent) p.driver.root.parent.remove(p.driver.root); p.C.dispose(); } }
@@ -431,7 +431,7 @@ window.OEGameCarDrive = function (g) {
     if (have) { // (made before the cast had come in: a driver for it now, warmed before it is ready again)
       have.t = g.clockT;
       if (!have.driver && !have.used && g.clockT - (have.asked || 0) > 2 && (have.asked = g.clockT) && (have.driver = driverFor(have.C))) { // (asked again every 2 s at most)
-        g.warmFor(have.driver.root, { now: true }).catch(() => {}); } // (the car stays ready: a driver come late is drawn a few frames late, as one made at E is, rather than the car held back from E while he warms)
+        g.warmFor(have.driver.root, { handed: true }).catch(() => {}); } // (the car stays ready: a driver come late is drawn a few frames late, as one made at E is, rather than the car held back from E while he warms)
       return;
     }
     if (!prepCalm()) return;
