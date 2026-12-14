@@ -15,7 +15,7 @@ async function dump(page, file, extra = {}) {
     const anims = document.getAnimations().map(a => { const t = a.effect && a.effect.target; const p = t && at(t); return p ? { p, name: a.animationName || a.transitionProperty || '', t: a.currentTime, run: a.playState } : null; }).filter(Boolean);
     const scrolled = [...stage.querySelectorAll('*')].filter(e => e.scrollTop > 0 || e.scrollLeft > 0).map(e => ({ p: at(e), top: e.scrollTop, left: e.scrollLeft }));
     // (the canvas's place among the stage's children, so the overlays go back on the same side of it)
-    return { html: kids.map(e => (e.id === 'game-gl' ? null : e.outerHTML)), stage: stage.className, stageStyle: stage.getAttribute('style') || '', root: document.documentElement.className,
+    return { html: kids.map(e => (e.id === 'game-gl' ? null : e.outerHTML)), stage: stage.className, stageStyle: stage.getAttribute('style') || '', root: document.documentElement.className, lang: document.documentElement.lang,
       body: document.body.className, anims, scrolled, vw: innerWidth, vh: innerHeight, kept: keep.length };
   });
   if (!d) return;
@@ -30,6 +30,10 @@ function lay(d) {
   for (const h of d.html) { if (h === null) { before = false; continue; } const t = document.createElement('template'); t.innerHTML = h; const e = t.content.firstElementChild; if (before) stage.insertBefore(e, gl); else stage.appendChild(e); }
   stage.className = d.stage; stage.setAttribute('style', d.stageStyle || '');
   document.documentElement.className = d.root; document.body.className = d.body;
+  // (and the page's language, which Chinese and Japanese rules key on (:lang): laid out in a fresh English page, a
+  // recording in either was measured with English rules, its type floor and line breaking left out. UI_LANG (ui_fit)
+  // for a recording made before the language was written down, issue 270)
+  if (d.lang || window.__uiLang) document.documentElement.lang = d.lang || window.__uiLang;
   const at = p => p.reduce((e, i) => (e ? e.children[i] : null), stage);
   for (const s of d.scrolled || []) { const e = at(s.p); if (e) { e.scrollTop = s.top; e.scrollLeft = s.left; } }
   // (each animation where it was at the still; one the still did not have had finished)

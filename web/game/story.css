@@ -2130,7 +2130,14 @@ html.bh-leave #g-menu { pointer-events: none; }
 :root:is(:lang(zh), :lang(ja)) body :not(#gt-title, #gt-title *, .loader > div > b, #g-story-card span, h1, h2) { letter-spacing: 0 !important; }
 /* Lines break at kinsoku (no closing mark opens a line), anywhere between characters, and pages and cards do not leave one
    character alone on a last line */
-:root:is(:lang(zh), :lang(ja)) body { line-break: strict; word-break: normal; overflow-wrap: anywhere; }
+:root:is(:lang(zh), :lang(ja)) body { line-break: strict; word-break: normal; overflow-wrap: break-word; }
+/* (and not inside a word: Japanese at its phrases, Chromium's segmenter; a button's label in Chinese, and in Japanese where
+   phrases are not known, kept whole while it fits. overflow-wrap was anywhere, which a box sized by its words counts as a
+   break between every two characters: the camera's 举起相 / 机 and the menu's ブルーア / ワー on a phone, issue 270's
+   zh/ja fit. Held by tools/cjk_breaks.js) */
+:root:lang(ja) body { word-break: auto-phrase; }
+:root:lang(zh) :is(button, .btn, [role="button"]) { word-break: keep-all; }
+@supports not (word-break: auto-phrase) { :root:lang(ja) :is(button, .btn, [role="button"]) { word-break: keep-all; } }
 :root:is(:lang(zh), :lang(ja)) :is(p, .note, #gd-text, #g-story-card, #gt-title ~ *, .gt-blurb, .gt-line) { text-wrap: pretty; }
 :root:is(:lang(zh), :lang(ja)) :is(h1, h2, h3, #gt-title, #g-story-card span) { text-wrap: balance; }
 /* the body's size: a Chinese or Japanese character at the English's size reads smaller than a Latin letter of it */
@@ -2311,14 +2318,6 @@ html.bh-leave #g-menu { pointer-events: none; }
 }
 /* The title is a sheet with the screen to itself: the notebook's slip lay over its buttons as the walk came back to it */
 .game-stage:has(> #g-title:not([hidden])) > :not(#game-gl, #g-title, #g-menu, #g-book, #g-fit, #g-credits, .g-toasts) { visibility: hidden !important; }
-
-/* Chinese and Japanese lines break where a reader expects (kinsoku), not inside a word: Japanese at its phrases
-   (auto-phrase, Chromium's own segmenter; elsewhere it breaks as before), both under the strict rules of what may not end
-   or begin a line; and a button's label in Chinese keeps its run of characters whole while it fits, broken anywhere only
-   when it would not. The menu's hour read ブルーア / ワー and the camera's 举起相 / 机 on a phone (issue 270's zh/ja fit) */
-:root:is(:lang(zh), :lang(ja)) { line-break: strict; }
-:root:lang(ja) { word-break: auto-phrase; }
-:root:lang(zh) :is(button, .btn, [role="button"]) { word-break: keep-all; overflow-wrap: anywhere; }
 
 /* A print developing while someone talks stands at the top and leaves the foot to the talk's box: centred, its foot met the
    box's name and role on a 1024x768 desktop in Chinese (tools/ui_fit.js, the end) */

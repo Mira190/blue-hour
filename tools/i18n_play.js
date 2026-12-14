@@ -41,6 +41,25 @@ const audit = rootSel => {
       if (clipped) break;
       if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).textOverflow === 'ellipsis') { bad.push(`truncated: ${name}`); break; }
     }
+    // (a word broken across two lines: each line's start found character by character, and a line that starts inside a
+    // word of the page's language (Intl.Segmenter, by words) is a fault, unless the word is wider than its line could be.
+    // The camera's 举起相 / 机 and the menu's ブルーア / ワー on a phone; ui_fit, measuring boxes, could not see it. Issue 270)
+    // (Japanese in every line, broken at its phrases; Chinese in a button's label only: running Chinese breaks between any
+    // two characters, as its type is set, and its words are not marked)
+    const label = el.closest('button, .btn, [role="button"], .seg, .chip-btn');
+    if (/[\u3040-\u30ff\u3400-\u9fff]/.test(t) && typeof Intl.Segmenter === 'function' && (/^ja/.test(document.documentElement.lang) || label)) {
+      const v = n.nodeValue, q = document.createRange(), tops = [];
+      for (let i = 0; i < v.length; i++) { q.setStart(n, i); q.setEnd(n, i + 1); const c = q.getClientRects()[0]; tops.push(c ? c.top : null); }
+      const starts = new Set(); let last = null;
+      for (let i = 0; i < v.length; i++) { if (tops[i] == null || /\s/.test(v[i])) continue; if (last != null && tops[i] > last + 4) starts.add(i); last = tops[i]; }
+      if (starts.size) {
+        const wide = el.getBoundingClientRect().width, fs = parseFloat(getComputedStyle(el).fontSize) || 14;
+        for (const w of new Intl.Segmenter(document.documentElement.lang || 'ja', { granularity: 'word' }).segment(v)) {
+          if (!w.isWordLike || w.segment.length < 2 || w.segment.length * fs > wide) continue;
+          for (let i = w.index + 1; i < w.index + w.segment.length; i++) if (starts.has(i)) { bad.push(`a word broken across lines: ${name} "${w.segment.slice(0, i - w.index)} / ${w.segment.slice(i - w.index)}"`); break; }
+        }
+      }
+    }
   }
   return [...new Set(bad)];
 };

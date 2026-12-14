@@ -2374,5 +2374,17 @@
   "timeout": 5400,
   "run": "UNTIL=spacing xvfb-run -a node tools/game_check.js shibuya /tmp/mut-cam",
   "expect": "FAIL the chase camera eases round walls on foot"
+ },
+ {
+  "name": "i18n.word_split",
+  "check": "i18n",
+  "why": "Japanese broken between any two characters, a word split across two lines: the menu's ブルーア / ワー, a who's タート / ルネック on a phone (issue 270's zh/ja fit)",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": ":root:lang(ja) body { word-break: auto-phrase; }",
+    "new": ":root:lang(ja) body { }"
+   }
+  ]
  }
 ]
