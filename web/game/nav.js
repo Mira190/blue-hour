@@ -1185,7 +1185,13 @@ window.OENav = (function () {
       let l = 0, inside = false, top = -Infinity, drawn = false;
       for (const h of lifts) {
         const d = h.r - Math.hypot(x - h.at[0], y - h.at[1]);
-        if (d > 0 && h.shown) {
+        // (and a level loaded but not shown, the camera past its show_m: its own ground still, not the city's paving it hides.
+        // The city's was 2 to 3 cm off the level's at the Scramble (Hachiko Square's plaza, 15.279 over 15.250), and a body
+        // stood on one and then the other as the camera came and went: issue 338's 2.9 cm, budget1's foot. Not shown, the
+        // level is beyond the camera's show distance, where its ground and the city's are not told apart. Before it has come,
+        // the city's ground, which is then what is drawn near the camera too: tools/tier_ground.js HERO=off. A level whose
+        // floor is its own, SKY's hall, only while shown: issues 201 and 258)
+        if (d > 0 && (h.shown || (h.loaded && h.height && !h.floor))) {
           inside = true;
           // (a level whose floor is its own, level where the ground under it slopes: SHIBUYA SKY's hall, game.json hero[].floor.
           // Its drawn floor is what is stood on, under the ground or over it, wherever its model has drawn one: h.height)

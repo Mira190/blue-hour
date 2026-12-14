@@ -279,7 +279,11 @@ const views = JSON.parse(fs.readFileSync(viewsFile, 'utf8'));
         g.hold(true); g.advance(0.05);
       }
       // "hide": [mesh names] not drawn, to see what shows through (a gap in a landmark)
-      for (const n of v.hide || []) { const o = g.Wd.world.getObjectByName(n); if (o) o.visible = false; }
+      // (for this view alone: what the view before hid is drawn again first. Kept hidden, an earlier view's hide stood in every
+      // view after it, and a view of Hachiko Square "as it is" showed it without its landmark's paving, issue 339)
+      for (const o of window.__shotHid || []) o.visible = true;
+      window.__shotHid = [];
+      for (const n of v.hide || []) { const o = g.Wd.world.getObjectByName(n); if (o && o.visible) { o.visible = false; window.__shotHid.push(o); } }
       // "js": run with g = window.__game before the frame (the railway at a second of its timetable:
       // "g.trains.t = 131; g.trains.update(0, g.camera)")
       if (v.js) new Function('g', v.js)(g);

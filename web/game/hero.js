@@ -460,7 +460,7 @@ window.OEHero = (function () {
           .then(() => L.root === root && opts.draw ? opts.draw(root) : null).then(step('draw'));
         Promise.resolve(ready).catch(e => console.warn('hero warm-up:', e)).then(() => {
           if (L.root !== root) return;
-          L.state = 'ready';
+          L.state = 'ready'; L.h.loaded = true; // (its ground stood on, shown or not: nav.js lift)
           console.info(`hero ${L.h.id}: ${L.mats.length} materials, ready in ${Math.round(performance.now() - t0)} ms (${Object.entries(at).map(([k, v]) => `${k} ${v}`).join(', ')})`);
         });
       }, undefined, e => { console.warn(`hero ${L.h.id} unavailable:`, e); L.state = 'failed'; });
@@ -511,7 +511,7 @@ window.OEHero = (function () {
       // frame 4 to the last card)
       if (L.h._probe) { L.h._probe.rt.texture.dispose(); L.h._probe.rt.dispose(); if (L.h._probe.uv) L.h._probe.uv.dispose(); L.h._probe = null; }
       showHidden(L, true);
-      L.h.shown = false; // (let go: nobody stands on its paving)
+      L.h.shown = false; L.h.loaded = false; // (let go: nobody stands on its paving)
       Object.assign(L, { state: 'idle', root: null, mats: [], tubes: [], chases: [], wins: [], fine: 'idle', fineRoot: null, fineMeshes: [] });
     }
 
