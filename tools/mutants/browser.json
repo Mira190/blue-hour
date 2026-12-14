@@ -887,6 +887,22 @@
   "expect": "cars stop"
  },
  {
+  "name": "roads.berth_line",
+  "check": "roads",
+  "why": "a bus berth's end past the line of the junction at it: the west exit pool's buses stood their 150 to 480 s layover 1.9 m inside 802's box, every arm giving way, and a taxi called at Dogenzaka's foot went 3 m in 20 s (issue 328 item 8, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "if (bl.by && a.in) a.back = Math.min(",
+    "new": "if (false) a.back = Math.min("
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:20 xvfb-run -a node tools/berth_play.js shibuya 1 10",
+  "expect": "past junction"
+ },
+ {
   "name": "story.continue_film",
   "check": "story",
   "part": "story2",

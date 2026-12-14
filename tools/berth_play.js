@@ -71,6 +71,18 @@ const at = co.reduce((s, q) => [s[0] + q[0] / co.length, s[1] + q[1] / co.length
     Object.assign(c, keep); J.holdBerth(B, d); d.berth = null; // (the hold given to one not bound for it: lapses at once)
     return { bound, gone };
   });
+  // (where a bus stands its layover, behind the line of the junction at the berth's end: past it, the bus is in that
+  // junction's box for minutes and every arm gives way to it; issue 328 item 8, junctions.js)
+  const over = await p.evaluate(() => {
+    const g = window.__game, L = g.roadNet.L, out = [];
+    for (const i of window.__bp.berths) {
+      const l = L[i], nose = l.len - (l.bs || l.len - 3);
+      for (const e of [0, 1]) { const a = g.junctions.armAt(i, e); if (a && a.in && a.back > nose - 0.2) out.push(`berth ${i}: a bus stands its layover with its nose ${nose.toFixed(1)} m from the end, past junction ${a.j.id} arm ${a.i}'s line ${a.back.toFixed(1)} m from it: in its box, every arm giving way`); }
+    }
+    return out;
+  });
+  if (over.length) { for (const o of over) console.log(`FAIL berth_play: ${o}`); await b.close(); process.exit(1); }
+  console.log(`ok   berth_play: every berth's bus stands its layover behind the line of the junction at its end`);
   if (lapse.skip) console.log(`note berth_play: the hold's lapse not staged (${lapse.skip})`);
   else if (lapse.bound || !lapse.gone) { console.log(`FAIL berth_play: a berth's hold ${lapse.bound ? 'let go by a bus still bound for it' : 'kept by a bus sent elsewhere'} (junctions.js berthFree)`); await b.close(); process.exit(1); }
   else console.log('ok   berth_play: a berth held for a bus bound for it is taken, and free once that bus is sent elsewhere');
