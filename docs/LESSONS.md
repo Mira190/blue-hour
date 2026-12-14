@@ -447,7 +447,7 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   traced, every picture drawn against what it was, and each one let go made again at its size; counterexamples
   `game.ctx_photo` (the photo not remade) and `mem.ctx_bitmap` (a bitmap closed once sent, nothing to remake it).
 
-### L48 The pace a play is stepped at decides what it samples
+### L49 The pace a play is stepped at decides what it samples
 - **Cause:** the game steps its world by the time between frames (0.05 s at most), and a clip probe reads whatever frames
   that pace lands on. A pose fault that lasts a frame or two, or one that a Stop freezes, is found when a frame happens to
   fall on it: by chance, and only at the pace that fell there.

@@ -979,7 +979,7 @@ To play a part here at a runner's pace: read its time a frame from the runner's 
 the line "not drawn N: X ms of the wall each"), and play with `PACE_MS=X` (tools/story_play.js): each frame the play
 flushes is stamped X ms after the last. Only the frames' stamps are the pace's; the wall's clock still runs the waits
 and the loads, so a paced play samples as the runner did without following its every step: the paced play of December
-2026 did not show that toe, and showed three faults of the same kind no play at this machine's pace had (L48). It is a
+2026 did not show that toe, and showed three faults of the same kind no play at this machine's pace had (L49). It is a
 tool for a runner-only red, not a default: two paces cost every pre-flight 20 minutes more.
 
 ### The nightly list
