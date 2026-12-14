@@ -1171,6 +1171,19 @@
   ]
  },
  {
+  "name": "sidep.chip_still",
+  "check": "sidep",
+  "part": "sidep",
+  "why": "the chip said over the lesson and a notice on a phone held sideways: its yielding never run, which no recording upright could see (issue 270)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "      if (!chip.textContent) return;\n",
+    "new": "      return;\n"
+   }
+  ]
+ },
+ {
   "name": "mem.peek_opaque",
   "check": "mem",
   "why": "a thin thing near the lens left opaque between it and the player: the materials never given the fade",

@@ -156,7 +156,7 @@ PORT=${PORT:-8870}
 OUT=${CHECK_OUT:-/tmp/oe-check}
 TIER=${CHECK_TIER:-fast}
 # the browser checks, in the order they run: the quick ones first, so that a failure there is known in minutes
-KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 ride6 flat finds secrets air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
+KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 ride6 flat finds secrets air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game sidep"
 ALL="i18n look hold launch story storyp storyl budget guide walk ride flat air roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
 plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # On a session's machine a run is a job of the machine, not a child of the shell that asked for it (tools/job.sh;
@@ -229,7 +229,7 @@ eta() {
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
   case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 2400 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride6) echo 4500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 2100 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
-    story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
+    story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; sidep) echo 600 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
 # proportional set (PSS: a page shared by Chromium's processes counted once), a line each (kind MB epoch), in this clone
@@ -435,7 +435,8 @@ else
     # (and what lays out the phone's screens, its walk's among them: the phone's walk, whose screens tools/ui_fit.js measures
     # after it; the story's are measured after budget1 to budget3, which a change to the page plays already. Issue 318)
     case "$f" in
-      web/index.html|web/*.css|web/game/*.css|web/i18n/*|web/game/edges.js|web/game/walk.js|web/game/menus.js|web/game/hud.js|web/game/finds.js|web/game/wardrobe.js|web/game/commissions.js|tools/ui_fit.js|tools/ui_dump.js) add walk2 budget1 budget2 budget3 ;;
+      web/index.html|web/*.css|web/game/*.css|web/i18n/*|web/game/edges.js|web/game/walk.js|web/game/menus.js|web/game/hud.js|web/game/finds.js|web/game/wardrobe.js|web/game/commissions.js|tools/ui_fit.js|tools/ui_dump.js) add walk2 budget1 budget2 budget3 sidep ;;
+      web/game/story.js|tools/story_play.js|tools/press.js) add sidep ;;   # (the story on a phone held sideways: the chip's yielding, the landscape rules met live, issue 270)
     esac
   done
   if [ -n "$glbs" ] && [ "$TIER" != full ]; then
@@ -731,6 +732,17 @@ budgetm_part() {   # <part> <FROM> <UPTO>: one of the story's three parts on med
   return 0
 }
 run_budget1() { budget_part budget1 "" 4 "frames 1 to 4 played as a phone plays them"; }
+# The story played on a phone held on its side (issue 270): frame 1 to its first print, at 844x390 with touch, its screens
+# written down and laid out again at 844x390 and a big phone's 932x430, the chip's yielding measured as it runs. The
+# story's other parts are recorded upright only; this one is where the landscape rules meet the story live
+run_sidep() {
+  local n=sidep log="$OUT/sidep.log" ok=1 said=
+  rm -rf "$OUT/$n-ui"; mkdir -p "$OUT/$n-ui"
+  if CHROME_LOG="$OUT/$n-chrome.log" UI_DUMP="$OUT/$n-ui" PHONE=1 TIER=low UPTO=1 STILLS=0 DRAW=${DRAW:-1000} LIMIT=2400 timeout 3000 $X node tools/story_play.js "$OUT/$n" 844x390 >"$log" 2>&1; then
+    UI_SIZES=844x390,932x430 ui_fit "$OUT/$n-ui" "$n" "the story's, on its side," 0
+    [ $ok -eq 1 ] && printf 'ok   %-6s frame 1 to its print played on a phone held sideways (844x390, touch); %s\n' "$n" "$said"
+  else printf 'FAIL %-6s %s   (see %s)\n' "$n" "$(why "$log")" "$log"; fi
+}
 # (budget2 and budget3 enter their frames from the frame before, as a player does: from a case left at frame 4 and at
 # frame 6. A case taken up at frame 5 starts in the air, past the boarding beats, and without what frame 4 leaves held, so
 # a part begun there never counted the beats a phone from the title was over its budget at, 9 to 11 December)
@@ -810,7 +822,7 @@ run_walk2() { walk_on 390x844; }
 ui_fit() {   # <dump dir> <target> <whose screens> [TITLE=0]
   local n; n=$(ls "$1"/*.json 2>/dev/null | wc -l)
   if [ "$n" -eq 0 ]; then echo "FAIL $2 a phone's screens: none written down to measure (UI_DUMP) in $1"; ok=0; return 0; fi
-  if SIZES=390x844,360x740 WORDS=0 STILLS=some TITLE=${4:-1} timeout 1500 $X node tools/ui_fit.js "$1-fit" "$1" >"$1-fit.log" 2>&1; then said="${said:+$said, }$3 $(grep -o 'all [0-9]* screens fit' "$1-fit.log" | tail -1) a phone at 390 and 360 px"
+  if SIZES=${UI_SIZES:-390x844,360x740} WORDS=0 STILLS=some TITLE=${4:-1} timeout 1500 $X node tools/ui_fit.js "$1-fit" "$1" >"$1-fit.log" 2>&1; then said="${said:+$said, }$3 $(grep -o 'all [0-9]* screens fit' "$1-fit.log" | tail -1) a phone at ${UI_SIZES:-390 and 360 px}"
   else ok=0; echo "FAIL $2 $3 screens on a phone: $(grep -E '^FAIL|^  - ' "$1-fit.log" | head -4 | cut -c1-170 | paste -sd ';' -)   (see $1-fit.log, its stills in $1-fit)"; fi
 }
 walk_on() {
