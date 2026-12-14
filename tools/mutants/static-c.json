@@ -659,5 +659,18 @@
     "new": "LASTRUN: ${{ needs.plan.outputs.lastrun }}"
    }
   ]
+ },
+ {
+  "name": "static.asked",
+  "check": "static/defer",
+  "why": "tools/check.sh pushing a branch for its checks without asking for them: the plan, which plays a branch's push only when asked, plays nothing, and the session waits on a result that never comes",
+  "expect": "FAIL defer tools/check.sh does not ask for the checks",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "    for d in 2 4 8 16 0; do git push -q origin \"HEAD:refs/heads/check-asks/$sha\" 2>\"$OUT/push.log\" && break",
+    "new": "    for d in 2 4 8 16 0; do true && break"
+   }
+  ]
  }
 ]
