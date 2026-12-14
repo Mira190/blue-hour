@@ -2128,6 +2128,22 @@
   ]
  },
  {
+  "name": "audio.radio_card_wait",
+  "check": "audio",
+  "why": "the card waited for 5 s of the wall's clock with the timeout swallowed: an overlay over it through the wait, gone the moment before it was read, left it at the start of its fade, opacity 0 with nothing over it (audio, 844x390, run 49341909232)",
+  "serve": false,
+  "timeout": 900,
+  "run": "RADIO_HIDE=5300 xvfb-run -a node tools/radio_check.js /tmp/radio-mutant 844x390",
+  "expect": "FAIL the card at avenue",
+  "edits": [
+   {
+    "file": "tools/radio_check.js",
+    "old": "      const up = await cardUp(want);\n      if (!up.ok) fail(`the card at ${want || 'Off'} never came up (${up.why})`);",
+    "new": "      await p.waitForFunction(() => +getComputedStyle(document.getElementById('g-radio')).opacity >= 0.9, null, { timeout: 5000, polling: 100 }).catch(() => {});"
+   }
+  ]
+ },
+ {
   "name": "ride.locals_back",
   "check": "ride",
   "part": "ride4",
