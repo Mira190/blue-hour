@@ -26,14 +26,21 @@ const probe = (e, offset) => {
   return { why: `under ${name} at ${Math.round(x)},${Math.round(y)}` };
 };
 
+const LOOKS = 5; // (the page's answers a press waits for at least, however slow it answers)
 // target: a CSS selector (its nth match) or a Playwright locator
 async function onTop(p, target, { timeout = 15000, offset = null, nth = 0 } = {}) {
   const t0 = Date.now(), loc = typeof target === 'string' ? p.locator(target).nth(nth) : target, name = typeof target === 'string' ? target : String(target);
-  let last = null;
+  // (each look waits as long as the press has left, and the press gives up only once its time is out and the page has
+  // answered LOOKS of them: a phone's page on a runner answers in a second and more, and a look cut at 1000 ms never had
+  // an answer, which was said as "not in the page" of a button that was there: walk2's Radio, the prompt's #gp-main and
+  // #gp-alt, train-5, December 2026. A look not answered says so, and whether the element is in the page at all)
+  let last = null, answered = 0;
   for (;;) {
-    last = await loc.evaluate(probe, offset, { timeout: 1000 }).catch(e => ({ why: /Timeout|waiting for/.test(String(e)) ? 'not in the page' : String(e).slice(0, 120) }));
+    const left = Math.max(1000, timeout - (Date.now() - t0)), ta = Date.now();
+    last = await loc.evaluate(probe, offset, { timeout: left }).catch(e => ({ why: String(e).slice(0, 120), late: /Timeout|waiting for/.test(String(e)) }));
     if (last.ok) return { x: last.x, y: last.y };
-    if (Date.now() - t0 > timeout) throw new Error(`press ${name}: ${last.why} after ${Math.round(timeout / 1000)} s`);
+    if (last.late) { const n = await loc.count().catch(() => null); last.why = n === 0 ? 'not in the page' : `the page did not answer in ${Date.now() - ta} ms (${n} in the page)`; } else answered++;
+    if (Date.now() - t0 > timeout && (answered >= LOOKS || last.late)) throw new Error(`press ${name}: ${last.why} after ${Math.round((Date.now() - t0) / 1000)} s (${answered} looks answered)`);
     await p.waitForTimeout(150);
   }
 }
