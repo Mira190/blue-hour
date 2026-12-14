@@ -503,8 +503,7 @@ window.OEHud = (function () {
   // Placed as it is put and again whenever what stands there changes (an observer, before the frame is drawn): never a
   // frame across the corner's words. The story's own lanes (the finder, a talk's box, the camera's column) keep theirs.
   // Held by tools/lane_unit.js
-  const LANE_GAP = 14, LANE_ABOVE = ['#g-story-goal', '#g-walk-where', '#g-story-slip', '#g-story-teach.on', '#g-walk-told.on', '#g-radio.on'];
-  const LANE_BELOW = ['#g-prompt', '#g-walk-keys.on', '#g-story-keys.on', '#g-story-chip.on'];
+  const LANE_GAP = 14;
   let laneObs = null;
   function lane() {
     const box = $('#g-toasts'), st = $('#game-stage');
@@ -516,25 +515,25 @@ window.OEHud = (function () {
     if (!laneObs && typeof MutationObserver !== 'undefined') { laneObs = new MutationObserver(() => lane()); laneObs.observe(st, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] }); }
     const S = st.getBoundingClientRect(), B = box.getBoundingClientRect();
     const need = live[live.length - 1].getBoundingClientRect().bottom - live[0].getBoundingClientRect().top;
-    const shown = e => { if (!e) return false; const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > 0.05; };
-    const across = r => r.height > 0 && r.width > 0 && r.left < B.right && r.right > B.left;
-    const above = [];
-    for (const q of LANE_ABOVE) {
-      const e = st.querySelector(q); if (!shown(e)) continue;
-      const parts = q === '#g-radio.on' ? [e] : [...e.children].filter(shown);
-      for (const k of (parts.length ? parts : [e])) { const r = k.getBoundingClientRect(); if (across(r)) above.push({ top: r.top - S.top, bottom: r.bottom - S.top, el: k }); }
-    }
-    let limit = S.height * 0.8;
-    for (const q of LANE_BELOW) { const e = st.querySelector(q); if (!shown(e) || e.hidden) continue; const r = e.getBoundingClientRect(); if (across(r) && r.top - S.top > S.height * 0.3) limit = Math.min(limit, r.top - S.top); }
-    above.sort((a, b) => a.top - b.top);
+    // (what the screen shows now, every element of it across the notice's width, edges.js screen(): above and below it)
+    const things = (window.OEEdges && OEEdges.screen ? OEEdges.screen(st, box) : []).map(o => ({ top: o.r.top - S.top, bottom: o.r.bottom - S.top, el: o.el, btn: o.btn, r: o.r }))
+      .filter(o => o.r.left < B.right && o.r.right > B.left).sort((a, b) => a.top - b.top);
+    const H = S.height, fits = (y) => things.filter(o => o.top < y + need + LANE_GAP && o.bottom > y - LANE_GAP);
+    // (the first gap from the top, under the first thing there, that holds the notice with its room both sides)
     let at = null, cursor = 0;
-    for (const o of above.filter(o => o.top < limit).concat([{ top: limit, bottom: limit }])) {
-      if (o.top - cursor >= need + 2 * LANE_GAP && cursor > 0) { at = cursor + LANE_GAP; break; }
+    for (const o of things.concat([{ top: H, bottom: H }])) {
+      if (cursor > 0 && o.top - cursor >= need + 2 * LANE_GAP) { at = cursor + LANE_GAP; break; }
       cursor = Math.max(cursor, o.bottom);
     }
     if (at == null) {
-      at = Math.max(LANE_GAP, limit - LANE_GAP - need);
-      for (const o of above) if (o.top < at + need + LANE_GAP && o.bottom > at - LANE_GAP) { o.el.setAttribute('data-yield', ''); o.el.setAttribute('data-lane-yield', ''); }
+      // (no gap holds it: where it lies on no button and on fewest things, the words it lies on giving way while it stands)
+      let best = null;
+      for (const y of [...new Set(things.map(o => o.bottom + LANE_GAP).concat(things.map(o => o.top - LANE_GAP - need)))].filter(y => y >= LANE_GAP && y + need <= H - LANE_GAP)) {
+        const on = fits(y), score = on.filter(o => o.btn).length * 100 + on.length;
+        if (!best || score < best.score) best = { y, on, score };
+      }
+      at = best ? best.y : Math.max(LANE_GAP, H * 0.5 - need / 2);
+      for (const o of (best ? best.on : [])) if (!o.btn) { o.el.setAttribute('data-yield', ''); o.el.setAttribute('data-lane-yield', ''); }
     }
     box.style.setProperty('--lane-top', `${Math.round(at)}px`);
     if (!st.classList.contains('toast-lane')) st.classList.add('toast-lane'); // (only when it changes: a class written again is a mutation, and the observer would call this again)

@@ -1,9 +1,9 @@
 // A notice and a bubble said at the worst time, on the real page at a phone's 360x740 and 390x844 (walk2, December 2026):
-//  - a notice put at the wheel, on the screen the runner wrote down when one went wrong (tools/lane_fixture: the corner
+//  - a notice put on each screen the runner wrote down when one went wrong (tools/lane_fixture; at the wheel: the corner
 //    tall with its errand, the radio's card under it, Get out up): "Officer at the koban" stood across the corner's
 //    last line ("35 m"), placed over the prompt by a fixed room. hud.js lane() places it in the gap the screen leaves,
-//    as it is put; measured in the same task, before any frame: it meets none of the corner's lines that have not given
-//    way, nor the radio's card, nor the prompt.
+//    as it is put; measured in the same task, before any frame: it meets no words and no button the screen shows (the
+//    calico's: an errand's slip, FOR THE KOBAN'S NIGHT OFFICER) that have not given way.
 //  - a bubble overheard (places.js chatter) said where the walk's menu (Hour · sky · story) stands: in the frame it is
 //    placed it has given way (data-yield), not at the sweep's next turn, as a still of walk2 caught it.
 // Fails on any of them.
@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const { lay } = require('./ui_dump');
 const PORT = process.env.PORT || 8800;
-const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'lane_fixture', 'walk-7c-car-taken.json'), 'utf8'));
+const FIXES = fs.readdirSync(path.join(__dirname, 'lane_fixture')).filter(f => f.endsWith('.json')).sort().map(f => ({ name: f.replace(/\.json$/, ''), d: JSON.parse(fs.readFileSync(path.join(__dirname, 'lane_fixture', f), 'utf8')) }));
 
 (async () => {
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
@@ -29,23 +29,35 @@ const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'lane_fixture', 'wal
   await p.evaluate(() => { window.__hold = true; });
   for (const [w, h] of [[360, 740], [390, 844]]) {
     await p.setViewportSize({ width: w, height: h });
-    // the notice
-    await p.evaluate(lay, FIX);
-    const r = await p.evaluate(() => {
-      const st = document.getElementById('game-stage'), box = document.getElementById('g-toasts');
-      box.innerHTML = '';
-      OEHud.toast('<b>Officer at the koban</b><span>Hey! That car isn\'t yours. Bring it back, please.</span>');
-      const t = box.lastElementChild; if (!t) return { err: 'no notice put' };
-      const T = t.getBoundingClientRect(), out = [];
-      const vis = e => { for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.08 || x.hidden) return false; } return true; };
-      const meets = (R, g = 8) => R.width > 0 && R.height > 0 && R.left < T.right + g && R.right > T.left - g && R.top < T.bottom + g && R.bottom > T.top - g;
-      for (const e of st.querySelectorAll('#g-walk-where > *, #g-story-goal > *, #g-story-slip')) if (vis(e) && !e.closest('[data-yield]') && meets(e.getBoundingClientRect())) out.push(`the corner's "${e.textContent.trim().slice(0, 40)}"`);
-      for (const q of ['#g-radio.on', '#g-prompt']) { const e = st.querySelector(q); if (e && vis(e) && !e.closest('[data-yield]') && meets(e.getBoundingClientRect(), 4)) out.push(q); }
-      return { at: [Math.round(T.top), Math.round(T.bottom)], out, yielded: st.querySelectorAll('[data-lane-yield]').length };
-    });
-    if (r.err) bad.push(`${w}x${h}: ${r.err}`);
-    else if (r.out.length) bad.push(`at ${w}x${h} the notice put at the wheel (${r.at.join('..')}) meets ${r.out.join(', ')}`);
-    else said.push(`${w}x${h} notice at ${r.at.join('..')}${r.yielded ? `, ${r.yielded} of the corner's lines given way` : ''}`);
+    // the notice, on each screen written down when one went wrong (tools/lane_fixture), put as the page puts it
+    for (const F of FIXES) {
+      await p.evaluate(lay, F.d);
+      const r = await p.evaluate(() => {
+        const st = document.getElementById('game-stage'), box = document.getElementById('g-toasts');
+        const was = box.querySelector('.g-toast'), say = was ? was.innerHTML : '<b>Officer at the koban</b><span>Hey! That car isn\'t yours. Bring it back, please.</span>';
+        box.innerHTML = '';
+        OEHud.toast(say);
+        const t = box.lastElementChild; if (!t) return { err: 'no notice put' };
+        const T = t.getBoundingClientRect(), out = [];
+        const vis = e => { for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.08 || x.hidden) return false; } return true; };
+        const meets = (R, g) => R.width > 0 && R.height > 0 && R.left < T.right + g && R.right > T.left - g && R.top < T.bottom + g && R.bottom > T.top - g;
+        // (whatever the screen shows: every element with words of its own, and every button, not the notice's, not a label
+        // pinned to the world, not one that has given way; this check's own reading, not edges.js's)
+        const own = e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+        const S = st.getBoundingClientRect();
+        for (const e of st.querySelectorAll('*')) {
+          if (box.contains(e) || e.closest('.g-chatter, .g-labels, .g-walk-marks, #g-story-mark, #g-car-mark, #g-fare-mark, .g-walk-bark, .g-air-sight, [data-yield]')) continue;
+          const btn = e.matches('button, [role="button"]');
+          if (!(btn || own(e)) || !vis(e)) continue;
+          const R = e.getBoundingClientRect(); if (R.width * R.height > S.width * S.height * 0.5) continue;
+          if (meets(R, btn ? 4 : 8)) out.push(`${btn ? 'the button' : 'the words'} "${e.textContent.trim().slice(0, 40)}" (${e.id || e.className || e.tagName})`);
+        }
+        return { at: [Math.round(T.top), Math.round(T.bottom)], out: out.slice(0, 4), yielded: st.querySelectorAll('[data-lane-yield]').length };
+      });
+      if (r.err) bad.push(`${F.name} ${w}x${h}: ${r.err}`);
+      else if (r.out.length) bad.push(`${F.name} at ${w}x${h}: the notice put (${r.at.join('..')}) meets ${r.out.join(', ')}`);
+      else said.push(`${F.name} ${w}x${h} notice at ${r.at.join('..')}${r.yielded ? `, ${r.yielded} given way` : ''}`);
+    }
     // the bubble
     const q = await p.evaluate(() => {
       const st = document.getElementById('game-stage'), acts = st.querySelector('#g-walk-acts.on button:last-child') || st.querySelector('#g-walk-acts button:last-child');

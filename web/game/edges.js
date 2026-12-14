@@ -35,13 +35,39 @@ window.OEEdges = (function () {
   // the screen's words is a fault unless it has faded (data-yield)
   const WORLD = '#g-story-mark, .g-walk-mark, .g-walk-bark, .g-air-sight, .g-bubble'; // (a bubble too: places.js chatter, faded where it meets the screen's words, never moved onto its speaker)
   const HUD = '#g-story-goal.on, #g-story-teach.on, #g-walk-where.on, #g-toasts .g-toast, .g-dialog:not([hidden]), #g-story-keys.on, #g-walk-keys.on, #g-story-chip.on, #g-walk-told.on';
+  // The screen as it is drawn now, against which a notice is placed (hud.js lane()) and a label said in the world gives
+  // way (the sweep, meets): every element of the stage that draws something, read through a bare container to what is
+  // in it, less the picture itself, the labels pinned to the world and a sheet that fills the screen (the ground, not a
+  // thing on it). A list of the known ones was a list of the cases met: the walk's menu, its corner, then an errand's
+  // slip at the calico (walk2, December 2026); whatever the walk shows at the moment counts
+  const PINNED = WORLD + ', #game-gl, canvas, .g-chatter, .g-labels, .g-walk-marks, #g-car-mark, #g-fare-mark, [data-yield]';
+  const bareBg = c => c.backgroundImage === 'none' && (c.backgroundColor === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c.backgroundColor)) && !(parseFloat(c.borderTopWidth) > 0 && c.borderTopStyle !== 'none') && c.boxShadow === 'none';
+  function screen(stage, skip) {
+    stage = stage || document.getElementById('game-stage');
+    if (!stage) return [];
+    const S = stage.getBoundingClientRect(), A = S.width * S.height, out = [];
+    const visit = (e, d) => {
+      if (e.hidden || e === skip || e.matches(PINNED)) return;
+      const c = getComputedStyle(e);
+      if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return;
+      const r = e.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0)) { if (c.display === 'contents') for (const k of e.children) visit(k, d + 1); return; }
+      const big = r.width * r.height > A * 0.5, bare = bareBg(c), btn = e.matches('button, [role="button"], a[href], #gt-joy');
+      if ((big || (bare && !btn)) && e.children.length && d < 5) { for (const k of e.children) visit(k, d + 1); if (!bare || big) return; if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) out.push({ el: e, r, btn }); return; }
+      if (big) return;
+      if (bare && !btn && !e.textContent.trim() && !e.matches('img, svg, i, b, s, kbd')) return;
+      out.push({ el: e, r, btn });
+    };
+    for (const k of stage.children) visit(k, 0);
+    return out;
+  }
   let sweepAt = 0;
   function sweep(t, now) {
     if (!now) requestAnimationFrame(sweep);
     if (!now && t - sweepAt < 120) return; sweepAt = t;
     const labels = document.querySelectorAll(WORLD); if (!labels.length) return;
     // (the screen's words, and its buttons at the corner and the thumbs)
-    const words = []; for (const e of document.querySelectorAll(HUD + ', #g-walk-acts.on, #g-touch .gt-btns')) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden') words.push(r); }
+    const words = screen().map(o => o.r);
     // (every box read first, then every attribute set: a write between two reads made the next read lay the page out again,
     // and layout was half a phone's main thread in its first minute)
     const hits = [...labels].map(el => { const b = el.getBoundingClientRect(); return b.width > 0 && words.some(r => r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4); });
@@ -73,13 +99,10 @@ window.OEEdges = (function () {
   // story) for up to a tenth of a second, as a still of walk2 caught it (December 2026). A label placed by a script each
   // frame asks this as it is placed (places.js), and the sweep keeps the rest
   function meets(b) {
-    for (const e of document.querySelectorAll(KEEP)) {
-      const r = e.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0 && r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4 && getComputedStyle(e).visibility !== 'hidden') return true;
-    }
+    for (const { r } of screen()) if (r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4) return true;
     return false;
   }
   // (and one sweep now, for a screen laid out again at another size: tools/ui_fit.js)
   const sweepNow = () => sweep(performance.now(), true);
-  return { span, clampX, under, meets, sweepNow, GAP, WORLD };
+  return { span, clampX, under, meets, screen, sweepNow, GAP, WORLD };
 })();
