@@ -192,6 +192,12 @@ window.OECompanion = (function () {
         const k = (CLEAR - od) / CLEAR, side = Math.sign(ox * vy - oy * vx) || 1;
         vx += (ox / od) * k * 1.0 + (oy / od) * side * k * 1.3; vy += (oy / od) * k * 1.0 - (ox / od) * side * k * 1.3;
       }
+      // (pushed aside by the crowd, never turned back through it: in a knot of people round him the pushes summed to a heading
+      // that went round with the frames, and he turned on the spot after it, a whole turn in under two seconds at the Scramble's
+      // kerb (guide4's f7 and f3 on the runners, December 2026; tools/guide_spin.js's knot). His heading stays within a right
+      // angle of his way; a crowd that blocks that much is one he goes through after a second, as below)
+      { const fx = (tx - s.x) / d, fy = (ty - s.y) / d, along = vx * fx + vy * fy, across = vx * -fy + vy * fx;
+        if (along < 0) { const sd = Math.sign(across) || 1, m = Math.hypot(vx, vy); vx = -fy * sd * m; vy = fx * sd * m; } }
       // (and off the edge of the way he is beside, leading: a wall, a kerb, a well within EDGE_KEEP of his flank, and none on
       // the other, and he bears away from it; pushed round the crowd and the player he ran along the kerb at Hachiko)
       if (edge && s.state === 'lead') {
