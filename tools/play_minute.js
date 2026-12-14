@@ -53,6 +53,14 @@ function host() { // (web/ as a host serves it: text gzipped)
   // pixels drawn are the GPU's, which is not what is weighed)
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('oe3d-telemetry', 'off'); localStorage.setItem('bh-onboard', '1'); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'low');
+  // MUT=1: what the page's script changes in the document over the minute, by element and attribute (a MutationObserver from
+  // the tap on): style and layout a frame have a cause in what was changed, which the frames' causes do not name
+  if (process.env.MUT) await ctx.addInitScript(() => {
+    const M = window.__pmM = new Map(), who = n => { const e = n.nodeType === 1 ? n : n.parentElement; if (!e) return '?'; return `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.classList && e.classList.length ? '.' + [...e.classList].slice(0, 2).join('.') : ''}`; };
+    const go = () => new MutationObserver(list => { if (!window.__pmTap) return; for (const m of list) { const k = `${who(m.target)} ${m.type}${m.attributeName ? ' ' + m.attributeName : ''}`; M.set(k, (M.get(k) || 0) + 1); } })
+      .observe(document, { subtree: true, attributes: true, childList: true, characterData: true });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  });
   await ctx.addInitScript(() => {
     const F = window.__pmF = [], E = window.__pmE = [], L = window.__pmL = [], H = window.__pmH = [];
     window.__pmG = 0; let last = 0;
@@ -104,6 +112,7 @@ function host() { // (web/ as a host serves it: text gzipped)
   if (process.env.PROFILE) fs.writeFileSync(process.env.PROFILE, JSON.stringify(profile)); // (PROFILE=file: the CPU profile of the minute, for DevTools)
   const r = await p.evaluate(t0 => ({ F: window.__pmF.filter(f => f[0] >= t0 - 1), E: window.__pmE.filter(e => e[0] >= t0 - 1), L: window.__pmL.filter(l => l.t + l.d >= t0), H: window.__pmH.filter(h => h[0] >= t0) }), t0);
   const wallS = (Date.now() - wall0) / 1000;
+  if (process.env.MUT) { const m = await p.evaluate(() => [...window.__pmM.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30)); console.log(`  what the script changed in the document over the minute (MUT): ${m.map(([k, n]) => `${k} x${n}`).join('; ')}`); }
   await b.close(); if (sv) sv.close();
   // the profile's samples on the page's clock: its start lies between the two reads taken round Profiler.start
   const off = (a0 + a1) / 2 - profile.startTime / 1000, byId = new Map(profile.nodes.map(n => [n.id, n]));
