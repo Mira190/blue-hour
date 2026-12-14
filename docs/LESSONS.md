@@ -415,7 +415,7 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   back). A step is baked only with every write it makes carried in the bake and put back where it was made; one that
   only fills a memo of a pure function (nav's roof and tile memos, the crowd's shut lines) needs nothing carried.
 
-### A question to GL that waits stalls the frame it is asked in
+### L46 A question to GL that waits stalls the frame it is asked in
 - **Cause:** the shader gate (world.js predraw) draws a part beforehand through a scissor of one pixel, and read the
   scissor box and its test back from GL around each such draw. A state read, an error, pixels or a buffer read into the
   page, a finish: each waits for the GPU process to do everything sent before it, the programs still compiling among it.
