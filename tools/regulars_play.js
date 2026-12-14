@@ -98,11 +98,11 @@ const size = process.argv.find(a => /^\d+x\d+$/.test(a)) || '1440x900';
           // a place to stand 115 m off (just beyond reach), then 10 m off: the first of sixteen ways round with ground under it
           const spot = d => { for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8 + 0.4, x = pl.x + Math.sin(a) * d, y = pl.y + Math.cos(a) * d, q = g.nav.walk(x, y, g.nav.terrain(x, y) + 0.6, true); if (q.ok && Math.abs(q.z - g.nav.terrain(pl.x, pl.y)) < 3) return [x, y]; } return [pl.x + d, pl.y]; };
           const far = spot(reg.IN + 5), near = spot(10);
-          // (you walk in as a player does, at a walker's pace, facing where they will be, the camera behind you: whoever is
+          // (you come in as a player does, at a run (3 m/s), facing where they will be, the camera behind you: whoever is
           // lent on the way is first seen where they were put, and that must be out of the camera's sight)
           const aim = () => { const q = reg.plan(id, g.clock.min, sky === 'rain') || pl; me.h = Math.atan2(q.x - me.x, q.y - me.y); Object.assign(g.cam, { mode: 'chase', yaw: me.h, pitch: 0.1, dist: 3.2, distTo: 0, yawTo: null, lastInput: -10 }); };
           // (set off so as to be ten metres from them at the minute looked at: the walk in takes a minute and more of the world)
-          const len = Math.hypot(near[0] - far[0], near[1] - far[1]), step = 2, pace = 1.4;
+          const len = Math.hypot(near[0] - far[0], near[1] - far[1]), step = 2, pace = 3;
           g.setClock(g.clock.y, g.clock.m, g.clock.d, (t - (len / pace + 0.5) / 60 + 1440) % 1440);
           put(far[0], far[1]); aim(); g.advance(0.5);
           let popped = null, lentAt = null, seenLent = [];
