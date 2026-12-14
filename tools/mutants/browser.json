@@ -1093,7 +1093,7 @@
  },
  {
   "name": "ride.green_even_react",
-  "check": "ride1",
+  "check": "ride",
   "why": "the crowd's reaction drawn evenly from 0.2 to 2.4 s as before: no long tail of walkers late on their phones",
   "edits": [
    {
@@ -1105,11 +1105,12 @@
   "serve": true,
   "timeout": 900,
   "run": "xvfb-run -a node tools/green_wave.js 6",
-  "expect": "step off late, not about one in eight"
+  "expect": "step off late, not about one in eight",
+  "part": "ride1"
  },
  {
   "name": "ride.green_wave_half",
-  "check": "ride1",
+  "check": "ride",
   "why": "the start travels back through the crowd at 2 m/s, half a second a metre as before",
   "edits": [
    {
@@ -1121,6 +1122,7 @@
   "serve": true,
   "timeout": 900,
   "run": "xvfb-run -a node tools/green_wave.js 6",
-  "expect": "the start travels back at"
+  "expect": "the start travels back at",
+  "part": "ride1"
  }
 ]

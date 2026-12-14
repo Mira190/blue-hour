@@ -1,0 +1,68 @@
+// The Scramble's green as a set piece, played in the story's first frame (greenset.js; docs/STORY.md "The Scramble's
+// green as a set piece"): the episode from the title to the office's call at the kerb, then the Scramble's walk brought
+// round (junctions.js walkIn: every arm to red, the walk next), as it comes round every cycle. Stills of the held
+// breath, the green, the ride and the chase view given back, and every frame's camera recorded. Fails unless:
+//   - the held breath comes as the change to the walk begins, the goal line stepped back (under half its opacity);
+//   - the green comes, and with you standing at the kerb the ride follows: a long lens (under 25 degrees) beside you;
+//   - the ride gives the chase view back without a cut: no frame's camera more than CUT_M from the last's after it;
+//   - the goal line is back (over 0.9) once the ride is over;
+//   - and a second walk in the same frame is not staged again.
+//   JOB_LIGHT=1 tools/job.sh run serve -- python3 -m http.server 8800 --directory web
+//   xvfb-run -a node tools/green_play.js out_dir [WxH]          (390x844: a phone, by touch)  TIER=low
+const { chromium } = require('playwright');
+const fs = require('fs');
+const [,, out = '/tmp/green-play', size = '1440x900'] = process.argv;
+const CUT_M = 2.5;
+(async () => {
+  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
+  const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
+  const errors = [], fail = m => { errors.push(m); console.log('FAIL', m); };
+  p.on('pageerror', e => fail(`pageerror: ${String(e).slice(0, 200)}`));
+  fs.mkdirSync(out, { recursive: true });
+  await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
+  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0&preface=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
+  await p.evaluate(() => document.getElementById('gt-play').click());
+  await p.waitForFunction(() => !['idle', 'dressed'].includes(window.__game.story.state.phase), null, { timeout: 900000, polling: 500 });
+  // (the order in the hand put away, as a player does; then the office's call, hands-free at the kerb)
+  for (let i = 0; i < 40 && await p.evaluate(() => window.__game.story.state.beat === 'order'); i++) { await p.waitForTimeout(1500); if (phone) await p.touchscreen.tap(w / 2, h * 0.83); else await p.keyboard.press('KeyE'); }
+  await p.waitForFunction(() => window.__game.story.state.beat === 'job', null, { timeout: 600000, polling: 500 });
+  const snap = name => p.screenshot({ path: `${out}/${name}.png` }).catch(() => console.log(`(no still ${name})`));
+  // every frame: the set piece's state and the camera, from the game's own frames
+  await p.evaluate(() => {
+    const g = window.__game; window.__gp = [];
+    const rec = () => { const c = g.camera; window.__gp.push({ s: g.greenSet.state, x: c.position.x, y: c.position.y, z: c.position.z, fov: c.fov, goal: +getComputedStyle(document.getElementById('g-story-goal')).opacity }); if (window.__gp.length > 20000) window.__gp.shift(); requestAnimationFrame(rec); };
+    requestAnimationFrame(rec);
+  });
+  const S = () => p.evaluate(() => ({ s: window.__game.greenSet.state, log: window.__game.greenSet.log.map(e => e.what + (e.why ? `: ${e.why}` : '')) }));
+  const walkIn = () => p.evaluate(() => { const g = window.__game, j = g.scramble(); if (!j) return false; g.junctions.walkIn(j, 6); return true; });
+  if (!(await walkIn())) { fail('no Scramble found'); await b.close(); process.exit(1); }
+  const until = async (f, ms, what) => { const t0 = Date.now(); for (;;) { const q = await S(); if (f(q)) return q; if (Date.now() - t0 > ms) { fail(`waited ${ms / 1000} s for ${what}: ${JSON.stringify(q)}`); return null; } await p.waitForTimeout(150); } };
+  let q = await until(q => q.s === 'breath', 60000, 'the held breath');
+  if (q) { await p.waitForTimeout(phone ? 3000 : 2500); await snap('1-breath'); const o = await p.evaluate(() => +getComputedStyle(document.getElementById('g-story-goal')).opacity); console.log(`the held breath: the goal at ${o.toFixed(2)}`); if (!(o < 0.5)) fail(`in the held breath the goal line stands at ${o.toFixed(2)}, not stepped back`); }
+  q = await until(q => q.log.some(l => l === 'green'), 120000, 'the green');
+  if (q) { await snap('2-green'); console.log(`the green: ${q.log.join(' · ')}`); }
+  q = await until(q => q.s === 'ride' || q.log.some(l => l.startsWith('no ride')), 30000, 'the ride');
+  if (q && q.s === 'ride') {
+    await p.waitForTimeout(phone ? 2500 : 1800); await snap('3-ride');
+    const f = await p.evaluate(() => window.__game.camera.fov); console.log(`the ride: a lens of ${f.toFixed(1)} degrees`);
+    if (!(f < 25)) fail(`the ride's lens is ${f.toFixed(1)} degrees, not a long one`);
+  } else if (q) fail(`no ride, standing at the kerb: ${q.log.join(' · ')}`);
+  q = await until(q => q.s !== 'ride', 60000, 'the chase view given back');
+  await p.waitForTimeout(phone ? 4000 : 3000); await snap('4-back');
+  // the frames after the ride: the camera's largest step from one frame to the next
+  const R = await p.evaluate(() => { const a = window.__gp; let i = a.length - 1; while (i > 0 && a[i].s !== 'ride') i--; const after = a.slice(i + 1); let jump = 0, at = -1; for (let k = 0; k < after.length; k++) { const b = k ? after[k - 1] : a[i]; const d = Math.hypot(after[k].x - b.x, after[k].y - b.y, after[k].z - b.z); if (d > jump) { jump = d; at = k; } } return { n: after.length, jump, at, goal: after.length ? after[after.length - 1].goal : -1, rides: a.filter(e => e.s === 'ride').length }; });
+  console.log(`given back: ${R.n} frames after the ride's ${R.rides}, the largest step ${R.jump.toFixed(2)} m (frame ${R.at}); the goal at ${R.goal.toFixed(2)}`);
+  if (R.jump > CUT_M) fail(`the chase view came back by a cut: the camera stepped ${R.jump.toFixed(2)} m in one frame`);
+  if (!(R.goal > 0.9)) fail(`after the ride the goal line stands at ${R.goal.toFixed(2)}`);
+  // once a frame: the next walk is the street's
+  const before = (await S()).log.filter(l => l === 'breath').length;
+  await walkIn(); await p.waitForTimeout(12000);
+  const again = (await S()).log.filter(l => l === 'breath').length;
+  if (again !== before) fail('a second walk in the same frame was staged again'); else console.log('once a frame: the next walk not staged');
+  console.log(`${errors.length ? 'FAIL' : 'ok'}: ${errors.length} failures`);
+  await b.close();
+  process.exit(errors.length ? 1 : 0);
+})();

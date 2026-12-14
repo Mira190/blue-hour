@@ -76,7 +76,7 @@ window.OEGreenSet = (function () {
       if (o.clear(q.pos, [o.player.x, o.player.y, o.player.z + 1.2]) < 0.9) { stop('the view shut'); return null; }
       return { pos: q.pos, look: q.look, fov: FOV };
     }
-    return { tick, shot, stop, log, get state() { return ride ? 'ride' : st; }, get done() { return done; } };
+    return { tick, shot, stop, log, scramble: () => o.scramble(), get state() { return ride ? 'ride' : st; }, get done() { return done; } };
   }
   return { create, NEAR_M, RIDE_S };
 })();
