@@ -50,6 +50,7 @@
 // under its ceiling (tools/ceiling_watch.js); a frame with it through fails the play.
 const { chromium } = require('playwright');
 const { worldFor } = require('./world_wait');
+const { titleUp } = require('./start_play'); // (the title's wait, which ends on a page that did not boot)
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
 const fs = require('fs');
 const { audit: escalators } = require('./escalator_route');
@@ -410,7 +411,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   if (+process.env.BACK > 1) await p.addInitScript(n => { try { if (sessionStorage.getItem('bh-back-seeded')) return; sessionStorage.setItem('bh-back-seeded', '1'); localStorage.setItem('bh-story-late', JSON.stringify({ fi: n - 1, left: 8 - n, prints: Array.from({ length: n - 1 }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } }, +process.env.BACK);
   if (process.env.PLAYER) await p.addInitScript(k => { try { localStorage.setItem('bh-player', k); } catch (e) { /* storage blocked */ } }, process.env.PLAYER);
   await p.goto(`http://localhost:${process.env.PORT || 8800}/${process.env.Q || ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-  await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
+  await titleUp(p, { timeout: 900000, game: true });
   await p.waitForTimeout(2000);
   // (which GPU drew this play: a number from a real device is worth nothing without it)
   console.log(`renderer: ${await p.evaluate(() => { const d = document.createElement('canvas').getContext('webgl2'), x = d && d.getExtension('WEBGL_debug_renderer_info'); return d ? (x ? d.getParameter(x.UNMASKED_RENDERER_WEBGL) : d.getParameter(d.RENDERER)) : 'no WebGL2'; })}`);
@@ -984,7 +985,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       logWas = r.lines;
       if (process.env.LOGRELOAD) { // the page opened again in the middle of the case: the log is as it was
         expectReload(p, 'LOGRELOAD: the page opened again in the middle of the case'); await p.reload({ waitUntil: 'domcontentloaded', timeout: 120000 });
-        await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
+        await titleUp(p, { timeout: 900000, game: true });
         await p.waitForTimeout(1500); await listen(); await begin();
         await p.waitForFunction(() => !['idle', 'dressed'].includes(window.__game.story.state.phase), null, { timeout: 900000, polling: 500 });
         const back = await p.evaluate(() => window.__game.storyLog.entries.filter(q => q.kind === 'line' || q.kind === 'q').map(q => q.text));

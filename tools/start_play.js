@@ -10,8 +10,28 @@
 // A player starts at the place's own time, in real time (game.js clock). The harnesses were written for a day
 // that runs: unless `asIs`, the game's day runs 30 times faster here, and after dark the morning is picked on
 // the card, so a run does not depend on the hour it is started at.
+// titleUp: the wait for the title card, which ends at once on a page that did not boot (index.html's loader, OEBoot.fail)
+// and throws its reason. A boot that failed (a module's error before the first frame) puts the loader's notice up and
+// never the card: the wait went on for its whole timeout, 15 minutes of a story's play on a page dead in its first ten
+// seconds (a name used before its line in people.js, December 2026). `game`: and the game is made; `opaque`: and the card
+// has faded in.
+async function titleUp(p, { timeout = 600000, game = false, opaque = false } = {}) {
+  const said = []; const hear = m => { if (/^boot: /.test(m.text())) said.push(m.text()); };
+  p.on('console', hear);
+  try {
+    const h = await p.waitForFunction(([game, opaque]) => {
+      const B = window.OEBoot; if (B && B.failed) return 'boot';
+      const t = document.getElementById('g-title');
+      return !!((!game || window.__game) && t && !t.hidden && (!opaque || getComputedStyle(t).opacity > 0.9)) && 'up';
+    }, [game, opaque], { timeout, polling: 250 });
+    if (await h.jsonValue() === 'boot') {
+      const shown = await p.evaluate(() => { const L = document.getElementById('g-loader'); return L ? L.innerText.replace(/\s+/g, ' ').slice(-160) : ''; }).catch(() => '');
+      throw new Error(`the page did not boot: ${said.join('; ') || '(its console said nothing heard here)'}; the loader shows "${shown}"`);
+    }
+  } finally { p.off('console', hear); }
+}
 async function startPlay(p, { timeout = 600000, button = '#gt-play', asIs = false } = {}) {
-  await p.waitForFunction(() => { const t = document.getElementById('g-title'); return t && !t.hidden; }, null, { timeout, polling: 250 });
+  await titleUp(p, { timeout });
   const started = await p.evaluate(([sel, asIs]) => {
     const b = document.querySelector(sel), g = window.__game;
     if (!b) return 'no button';
@@ -25,4 +45,4 @@ async function startPlay(p, { timeout = 600000, button = '#gt-play', asIs = fals
   }, [button, asIs]);
   if (started !== 'ok') throw new Error(`Play: ${started}`);
 }
-module.exports = { startPlay };
+module.exports = { startPlay, titleUp };

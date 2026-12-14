@@ -1703,7 +1703,7 @@ ${PAT_GLSL}`)
     // the GPU skins it: the sixteen lowest points of each foot and toe as bound) is held to the root's own height, which is
     // the walker's floor, and the body lifted by what it is under, never lowered: no floor asked, nothing cast, only the
     // feet's bones brought up to date.
-    const SOLE_N = 16, sv = new THREE.Vector3(), sq = new THREE.Vector3();
+    const SOLE_N = 16, sv = new THREE.Vector3(), soleP = new THREE.Vector3();
     let soleAt = null, soleBones = null;
     rig.soles = () => {
       if (!soleAt) {
@@ -1733,7 +1733,7 @@ ${PAT_GLSL}`)
       let low = Infinity;
       for (const pt of soleAt) {
         const sk = pt.o.skeleton; sv.set(0, 0, 0);
-        for (const [j, w] of pt.on) sv.addScaledVector(sq.copy(pt.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);
+        for (const [j, w] of pt.on) sv.addScaledVector(soleP.copy(pt.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);
         sv.applyMatrix4(pt.o.bindMatrixInverse).applyMatrix4(pt.o.matrixWorld);
         if (sv.y < low) low = sv.y;
       }

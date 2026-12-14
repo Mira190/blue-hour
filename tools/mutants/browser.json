@@ -2134,6 +2134,58 @@
   ]
  },
  {
+  "name": "budget.sweep_plant",
+  "check": "budget",
+  "part": "budget1",
+  "why": "plant() does nothing: the soles of the one you play as the clip leaves them, a toe 3 to 6 cm into the paving at fixed phases of a walk or an idle, seen only by the frame that happens to be drawn there. The phase sweep poses every body at eight moments of its clips at each Stop and must find it (tools/phase_sweep.js)",
+  "serve": true,
+  "timeout": 1800,
+  "env": {
+   "PHONE": "1",
+   "DPR": "3",
+   "TIER": "low",
+   "FROM": "1",
+   "UPTO": "2",
+   "STILLS": "0",
+   "DRAW": "1000"
+  },
+  "run": "xvfb-run -a node tools/story_play.js /tmp/sweepplant-mutant 390x844",
+  "expect": "phase sweep",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  function plant(rig, z) {\n",
+    "new": "  function plant(rig, z) { return;\n"
+   }
+  ]
+ },
+ {
+  "name": "budget.sweep_soles",
+  "check": "budget",
+  "part": "budget1",
+  "why": "the crowd's soles not held to their floor (people.js rig.soles): a walker frozen by a Stop with a toe in the paving, every walker of a character at the same phase of its stride (December 2026)",
+  "serve": true,
+  "timeout": 1800,
+  "env": {
+   "PHONE": "1",
+   "DPR": "3",
+   "TIER": "low",
+   "FROM": "1",
+   "UPTO": "2",
+   "STILLS": "0",
+   "DRAW": "1000"
+  },
+  "run": "xvfb-run -a node tools/story_play.js /tmp/sweepsoles-mutant 390x844",
+  "expect": "sunk walker",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "        if (how === 'ground' && r.soles) r.soles(); // (the soles on the floor the walker stands on: rig.soles)\n",
+    "new": ""
+   }
+  ]
+ },
+ {
   "name": "walk.photo_hud_fade",
   "check": "walk",
   "part": "walk1",
