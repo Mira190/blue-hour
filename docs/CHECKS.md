@@ -983,6 +983,13 @@ runner), in a step of its own: no page change's run reaches it and `tools/check.
 runner for over a hundred runs while one of its steps failed on main (the NPCs it counted that the free game keeps away,
 December 2026). A target that only a hand reaches is a target nothing runs.
 
+And it plays the Scramble's strays by the cars at its lines in the world's own traffic (`tools/stray_clear.js` with
+`SEED=random REPEAT=3`, about 25 min on a runner), and reports their rate of failure. The roads target plays those cases
+staged (every arm held red, the junction's cars put far off and the arm's own laid as the case asks, the draws seeded):
+the same cars round the stray at every play, so that a failure there replays from its `SEED`, and the check is evidence
+of the rule, not of the evening's luck. A one-in-eighty tail in the random traffic failed train-5's roads three times in
+a day (December 2026); here it is measured, and a night past 2 % is red.
+
 A new harness goes into a target in the branch that writes it (`tools/check.sh`, its part's list in
 `tools/check_cache.py`), or into the list with a why. A listed entry that a target reaches fails too: take it out when it
 is wired.
