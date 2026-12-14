@@ -913,6 +913,22 @@
   "expect": "FAIL 801 3>2, its count across lost"
  },
  {
+  "name": "air.bounds_keep",
+  "check": "air",
+  "why": "the places the rides, the autopilot and the map offer not kept inside the planned area's ground: a destination past its edge, where the street stops being built (bounds_check, issue 325, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/bounds.js",
+    "old": "return !p || api.inside(p[0], p[1], 'ground', m); });",
+    "new": "return true; });"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/bounds_check.js /tmp/bounds-mutant 1440x900",
+  "expect": "offered past the edge"
+ },
+ {
   "name": "roads.box_full",
   "check": "roads",
   "why": "no room asked of a way out at the stop line: cars let into 800's box with the 7.6 m before 803's red full stand in it, the gridlock family (box_full, December 2026)",
