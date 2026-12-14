@@ -789,6 +789,22 @@
   "expect": "loaded again|not drawn again"
  },
  {
+  "name": "mem.tex_drop",
+  "check": "mem",
+  "why": "a texture sent and let go of without dispose as the title comes (a picture made for a moment and dropped): three.js still counts it, and WebGL holds it until the collector takes its handle (issue 316)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    preTitle = false; titledNow();\n",
+    "new": "    preTitle = false; titledNow(); { const t = new THREE.DataTexture(new Uint8Array(4 * 256 * 256), 256, 256); t.needsUpdate = true; renderer.initTexture(t); }\n"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "DROP_MAX=0 xvfb-run -a node tools/tex_drop.js",
+  "expect": "textures let go of without dispose"
+ },
+ {
   "name": "mem.dead_link",
   "check": "mem",
   "why": "a program made before the loss asked whether it linked after the restore, as a runner's GPU asked it (hud-writes' mem): the guard sparing no question of a program's",
