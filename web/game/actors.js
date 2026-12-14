@@ -802,7 +802,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // and the engine reads a field quickly only where the objects it meets there are laid out in one way or a few.
       // Nothing reads a walker's keys; a field not yet given is undefined here as it was when it was absent)
       pz: undefined, g: undefined, gc: undefined, ph: undefined, lst: undefined, react: undefined, T: undefined,
-      cars: undefined, posts: undefined, hashed: undefined, roadCk: undefined, roadT: undefined, roadOut: undefined, outStill: undefined, outX: undefined, outY: undefined, outBad: undefined, outWhy: undefined, outHow: undefined,
+      cars: undefined, posts: undefined, hashed: undefined, roadCk: undefined, roadT: undefined, roadOut: undefined, outStill: undefined, outX: undefined, outY: undefined, outBad: undefined, outWhy: undefined, outHow: undefined, outFx: undefined, outFy: undefined,
       stuck: undefined, umbPush: undefined, jam: undefined, tight: undefined, ejected: undefined, kerbT: undefined,
       held: undefined, umbSlot: undefined, umbChk: undefined, lh: undefined, fx: undefined, fy: undefined,
       gzS: undefined, gzT: undefined, gz: undefined, landT: undefined, gx: undefined, gy: undefined, av: undefined,
@@ -2151,6 +2151,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               // from any, the queue behind and ahead in the way, and the walker stood in the lane 40 s, train-4's roads on a runner. Only
               // with no step clear, it stands and looks again; why is kept on the walker for a harness to read)
               if (G) { q.outHow = 'kerb'; q.sTries = 0; q.roadOut = true; q.squeeze = 4; q.outWhy = null; } else if (near) { q.outHow = 'near'; q.outWhy = null; q.T.x = near[0]; q.T.y = near[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; } else if (Gs.length) { q.outWhy = `no pavement by a straight way; ${stepOk} of ${stepN} steps round clear (${stepNo[0]} into a solid, ${stepNo[1]} through a car, ${stepNo[2]} a way held on), none reaching one or nearer a kerb; ${Gs.length} kerbs, none by a way clear of cars`; toGate(q, Gs[0][1]); q.ph = 'wait'; q.T.x = q.x; q.T.y = q.y; } }
+            if (q.roadOut) { q.outFx = q.x; q.outFy = q.y; } // (where the way off was given from: a harness judges it from there, tools/stray_clear.js)
           }
         } else { q.roadT = 0; q.roadOut = false; q.outBad = null; q.outWhy = null; }
       }
