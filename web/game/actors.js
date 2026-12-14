@@ -489,6 +489,20 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       out.hx = bx - ax; out.hy = by - ay;
       const h = Math.hypot(out.hx, out.hy) || 1;
       out.hx /= h; out.hy /= h;
+      // (the heading eased across each vertex, half and half at the vertex, within the smaller of a metre and half of either stretch:
+      // a walker's place is off the line by its side along the normal of this heading, and with each stretch's own heading the place
+      // jumped at every bend, by its side times the bend: 0.27 m in a frame at s 48.3 on line 2274 by Hachiko, where the line
+      // turns in three half-metre stretches, the free game's crowd check, issue 328)
+      const sl = l.cum[k] - l.cum[k - 1], d0 = s - l.cum[k - 1], d1 = l.cum[k] - s;
+      const ease = (j, d) => { // toward stretch j's heading, d from the shared vertex
+        if (j < 1 || j > n - 1) return;
+        const R = Math.min(1, sl / 2, (l.cum[j] - l.cum[j - 1]) / 2);
+        if (!(R > 1e-3) || d >= R) return;
+        let jx = l.pts[3 * j] - l.pts[3 * j - 3], jy = l.pts[3 * j + 1] - l.pts[3 * j - 2]; const jl = Math.hypot(jx, jy) || 1; jx /= jl; jy /= jl;
+        const w = 0.5 * (1 - d / R), mx = out.hx * (1 - w) + jx * w, my = out.hy * (1 - w) + jy * w, ml = Math.hypot(mx, my);
+        if (ml > 1e-6) { out.hx = mx / ml; out.hy = my / ml; }
+      };
+      if (d0 <= d1) ease(k - 1, d0); else ease(k + 1, d1);
       return out;
     }
     // lines with a vertex in the ring between rMin and rMax around (x, y)
