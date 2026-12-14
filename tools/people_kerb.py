@@ -120,12 +120,43 @@ def main():
         hit = inside(grid, at[0], at[1], at[2] if len(at) > 2 else None)
         if hit:
             bad.append(f"npcs {npc['id']}: ({at[0]},{at[1]}) is {hit[0]:.1f} m into a carriageway")
+    # and each of the street's own people in a body the crowd walks on every tier: regulars.js lends one of the crowd's
+    # walkers, and the crowd walks the first four of each sex of game.crowd.cast on a phone (game.js realCast, LOW_CAST),
+    # never a body the story or the map's people wear (a second Aoi at her kerb is a lie). The busker, the shop's worker
+    # and the one who comes to Hachiko were cast in Aoi's and two other NPCs' bodies, and were never lent at all.
+    cast = (G.get('crowd') or {}).get('cast') or {}
+    named = set()
+    def walk(o):
+        if isinstance(o, list):
+            for v in o:
+                walk(v)
+        elif isinstance(o, dict):
+            for k, v in o.items():
+                if k == 'character' and isinstance(v, str):
+                    named.add(v)
+                else:
+                    walk(v)
+    walk(G.get('story'))
+    named |= {q['look']['character'] for q in G.get('npcs', []) if (q.get('look') or {}).get('character')}
+    phone = {c for k in ('f', 'm') for c in [c for c in cast.get(k, []) if c not in named][:4]}
+    for person in (G.get('regulars') or {}).get('people', []):
+        body = (person.get('wear') or {}).get('cast')
+        n += 1
+        if body and cast and body not in phone:
+            bad.append(f"regulars {person['id']}: cast as {body}, {'a body the story or an NPC wears' if body in named else 'not among the bodies the crowd walks on a phone'} (the crowd's first four of each sex: {', '.join(sorted(phone))})")
+    seen = {}
+    for person in (G.get('regulars') or {}).get('people', []):
+        w = person.get('wear') or {}
+        k = (w.get('cast'), w.get('dress'))
+        if k in seen:
+            bad.append(f"regulars {person['id']}: in {seen[k]}'s body and clothes ({k[0]}, dress {k[1]})")
+        seen[k] = person['id']
     for b in bad:
         print('FAIL ' + b)
     if bad:
-        print(f'FAIL people_kerb: {len(bad)} placed people or legs in a carriageway, of {n} places looked at')
+        print(f'FAIL people_kerb: {len(bad)} placed people or legs in a carriageway, or regulars in a body the crowd does not walk, of {n} looked at')
         sys.exit(1)
-    print(f'ok   people_kerb {n} places of the street\'s people, the visitors and the NPCs, none in a carriageway')
+    print(f'ok   people_kerb {n} places and bodies of the street\'s people, the visitors and the NPCs: none in a carriageway, every regular in a body the crowd walks on a phone')
 
 
 if __name__ == '__main__':

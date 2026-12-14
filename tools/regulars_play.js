@@ -73,7 +73,7 @@ const size = process.argv.find(a => /^\d+x\d+$/.test(a)) || '1440x900';
   const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
   for (const r of R.people) { if (r.bad.length) for (const e of r.bad) fail(`${r.id}: ${e}`); else ok(`${r.id}: ${r.rows.filter(q => q.at).length} places, each to stand on, each leg walked straight`); }
   const hm = m => { const k = Math.round(m) % 1440; return `${String(Math.floor(k / 60)).padStart(2, '0')}${String(k % 60).padStart(2, '0')}`; };
-  let most = 0;
+  let most = 0, unseen = 0;
   for (const r of R.people) {
     if (only && !only.includes(r.id)) continue;
     for (const sky of ['clear', 'rain']) {
@@ -137,7 +137,10 @@ const size = process.argv.find(a => /^\d+x\d+$/.test(a)) || '1440x900';
         if (res.n > R.cap) fail(`${at}: ${res.n} lent at once (the cap is ${R.cap})`);
         if (res.popped) fail(`${at}: lent where the camera sees them, ${res.popped.d.toFixed(0)} m off at (${res.popped.x.toFixed(1)}, ${res.popped.y.toFixed(1)})`);
         if (res.seenLent > (res.popped ? 1 : 0)) fail(`${at}: ${res.seenLent - (res.popped ? 1 : 0)} other routine(s) lent where the camera sees them on the way in`);
-        if (res.off2 == null) fail(`${at}: nobody is lent to the routine with you ten metres from where the clock puts them${res.why ? ` (${res.why})` : ''}${res.lent ? ', though one was lent with your back to them' : ''}`);
+        // (left unlent where their place is in sight with no way in from out of sight: the rule, regulars.js, said and counted,
+        // never a regular put where you look)
+        if (res.off2 == null && res.why && /is in sight, with no way in/.test(res.why)) { unseen++; console.log(`note ${at}: not lent (${res.why})`); }
+        else if (res.off2 == null) fail(`${at}: nobody is lent to the routine with you ten metres from where the clock puts them${res.why ? ` (${res.why})` : ''}${res.lent ? ', though one was lent with your back to them' : ''}`);
         else if (res.off2 > (res.walking ? 12 : 1.5)) fail(`${at}: ${res.off2.toFixed(1)} m from where the clock puts them`);
         else ok(`${at}: ${res.walking ? 'on the way' : 'standing'}, ${res.off2.toFixed(1)} m from where the clock puts them after ${res.waited.toFixed(0)} s (${res.n} lent; lent ${res.lentAt ? `${res.lentAt.d.toFixed(0)} m off${res.lentAt.from ? `, ${res.lentAt.from}` : ''}` : 'before'}, out of sight)`);
         if (out && res.off2 != null) {
@@ -173,7 +176,7 @@ const size = process.argv.find(a => /^\d+x\d+$/.test(a)) || '1440x900';
       }
     }
   }
-  console.log(`${fails ? `FAIL ${fails}` : 'ok  '} the street's own people: ${R.people.length} routines, at most ${most} lent at once (cap ${R.cap})`);
+  console.log(`${fails ? `FAIL ${fails}` : 'ok  '} the street's own people: ${R.people.length} routines, at most ${most} lent at once (cap ${R.cap}), ${unseen} beat(s) left unlent, their place in sight with no way in`);
   await b.close();
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

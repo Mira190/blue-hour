@@ -595,5 +595,17 @@
     "new": "\"at\":[362.0,-1035.0]"
    }
   ]
+ },
+ {
+  "name": "static.people_kerb_body",
+  "check": "static/people_kerb",
+  "why": "a regular cast in a body the crowd never walks: the busker in an NPC's body (R_Male_Adult_20_m008) is never lent, and regulars_play found nobody of that body free in the crowd (December 2026)",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"wear\":{\"cast\":\"R_Male_Adult_01\",\"dress\":3}",
+    "new": "\"wear\":{\"cast\":\"R_Male_Adult_20_m008\",\"dress\":3}"
+   }
+  ]
  }
 ]
