@@ -79,11 +79,14 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
     // (and on an arm of two lanes, one set down between the two cars standing first at its line, one in each lane, the kerb's
     // rail beside: on train-4's runner one stood there 40 s, every way off refused, past the first car or the second)
     for (const a of j.arms.filter(x => x.in && JN.lanesOf(L[x.line]) > 1)) CASES.push({ a, lat: 0, kind: 'pair' });
+    // (and between a bus first in the lane nearest the kerb and a car beside it, staged: the gap between their bodies under a
+    // body and the room a walker keeps from each, issue 336)
+    for (const a of j.arms.filter(x => x.in && JN.lanesOf(L[x.line]) > 1)) CASES.push({ a, lat: 1, kind: 'pair' });
     // (REPEAT=n: each case n times, at the arm's next greens: the cars come differently each time)
     let rep = 0, lastKey = '';
     for (const { a, lat, kind } of CASES.filter(c => !window.__only || window.__only === `${c.a.i} ${c.kind}`).flatMap(c => Array(Math.max(1, +window.__rep || 1)).fill(c))) {
       { const key = `${a.i} ${kind} ${lat}`; rep = key === lastKey ? rep + 1 : 0; lastKey = key; if (window.__reseed) { let h = (+window.__seed0 || 1) >>> 0; for (const ch of `${key} ${rep}`) h = Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0; window.__reseed(h); } }
-      const label = kind === 'pair' ? `${a.i} between the two cars first at its line` : kind === 'car' ? `${a.i} by its first car, ${lat * 45} degrees round from its nose` : kind === 'box' ? `${a.i} in the box` : kind === 'group' ? `${a.i} a group` : `${a.i} ${lat} m out`;
+      const label = kind === 'pair' ? `${a.i} between the ${lat ? 'bus and the car' : 'two cars'} first at its line` : kind === 'car' ? `${a.i} by its first car, ${lat * 45} degrees round from its nose` : kind === 'box' ? `${a.i} in the box` : kind === 'group' ? `${a.i} a group` : `${a.i} ${lat} m out`;
       // (the cars' turn of this arm about to begin: the world on until it is)
       // (or, by a car, the scramble's walk kept off for the case and the arm's light held red: the walker is on its own to get
       // off, and the car stands for its own reason, as it stood for a crossing and for room on the runner)
@@ -100,7 +103,9 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
         const lanes = JN.lanesOf(L[a.line]), dir = a.end ? 1 : -1, sLine = a.end ? L[a.line].len - a.back : a.back;
         const want = kind === 'pair' ? [...Array(lanes).keys()].slice(0, 2) : [(lat + rep) % lanes];
         const cars0 = near.filter(c => !c.bus), spare = cars0.length >= 4 ? cars0.slice() : cars0.concat(g.cars.live.filter(c => c.line >= 0 && !near.includes(c) && !c.bus).sort((u, v) => Math.hypot(u.x - j.x, u.y - j.y) - Math.hypot(v.x - j.x, v.y - j.y)).slice(0, 4 - cars0.length)); // (cars, not buses: four at least, a lane's two, both lanes')
-        for (const ln of want) for (let n = 0; n < 2 && spare.length; n++) { const c = spare.shift(); g.cars.putOn(c, a.line, sLine - dir * (c.half + 0.6 + n * (2 * c.half + 2.5)), dir, ln, 0); }
+        const bus = kind === 'pair' && lat ? g.cars.live.filter(c => c.bus && c.line >= 0 && !c.dwell).sort((u, v) => Math.hypot(u.x - j.x, u.y - j.y) - Math.hypot(v.x - j.x, v.y - j.y))[0] : null;
+        if (kind === 'pair' && lat && !bus) { pz.walk = W0; JN.light = L0; out.push({ arm: label, skip: 'no bus in the traffic to lay' }); continue; }
+        for (const ln of want) for (let n = 0; n < 2 && spare.length; n++) { const c = bus && ln === 0 && n === 0 ? bus : spare.shift(); g.cars.putOn(c, a.line, sLine - dir * (c.half + 0.6 + n * (2 * c.half + 2.5)), dir, ln, 0); }
         for (let k = 0; k < 8; k++) g.advance(0.25); // (settled at the red)
       }
       else for (let k = 0; k < 600 && !(j.ph === a.phase && j.st === 'g' && j.t < 1.5); k++) g.advance(0.25);
@@ -190,7 +195,7 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
     const ok = o.clear != null && o.clear <= CLEAR_S && !o.through;
     if (!ok) bad++;
     if (!ok || process.env.TRACE) for (const l of o.tr || []) console.log('       ' + l);
-    console.log(`${ok ? 'ok  ' : 'FAIL'} arm ${o.arm}: ${o.n > 1 ? `${o.n} set down` : 'set down'} at ${o.from.join(',')} ${/by its first car|between the two/.test(o.arm) ? 'with the cars held at their red' : 'as the cars\' green began'}, ${o.clear != null ? `off the road in ${o.clear} s` : `still on it after 40 s (at ${o.end.join(',')}, ${o.ph})`}; a car stood for it ${o.held} s${o.clear == null && o.why ? `; no way given: ${o.why}` : ''}${o.through ? `; its way off given through a standing car ${o.through} time(s) (first ${o.thru})` : ''}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} arm ${o.arm}: ${o.n > 1 ? `${o.n} set down` : 'set down'} at ${o.from.join(',')} ${/by its first car|between the /.test(o.arm) ? 'with the cars held at their red' : 'as the cars\' green began'}, ${o.clear != null ? `off the road in ${o.clear} s` : `still on it after 40 s (at ${o.end.join(',')}, ${o.ph})`}; a car stood for it ${o.held} s${o.clear == null && o.why ? `; no way given: ${o.why}` : ''}${o.through ? `; its way off given through a standing car ${o.through} time(s) (first ${o.thru})` : ''}`);
   }
   console.log(bad ? 'FAIL' : `ok   every stray of the Scramble's crowd off its road within ${CLEAR_S} s of the cars' green, and by a standing car on no way through it`);
   await b.close();

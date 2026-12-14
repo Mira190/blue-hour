@@ -1546,6 +1546,7 @@ rm -rf "$OUT/keep"
     st walkintro walk_intro - '^FAIL|Error' python3 tools/walk_intro_check.py   # (a harness that sets out on the walk has the office's call heard or says it plays it)
     st obccompose obc_compose - '^FAIL|Error' python3 tools/obc_compose_check.py   # (each wrapper of Material's onBeforeCompile laid over the one already there: glcare.js's fitting kept)
     st worldclock world_clock - '^FAIL|Error' python3 tools/world_clock_check.py   # (a harness that steps the world waits on the world's clock, the wall only a guard: tools/world_wait.js)
+    st clearance clearance "a stray off its walk is kept from a car and sent off the road by one room round the car, CAR_ROOM (issue 336)" '^FAIL|Error' python3 tools/clearance_check.py
     st peoplekerb people_kerb "no one placed by hand stands or walks in a carriageway: the street's own people, the visitors, the NPCs (issue 325)" '^FAIL|Error' python3 tools/people_kerb.py
     st offerwait offer_wait - '^FAIL|Error' python3 tools/offer_wait_check.py   # (a harness waiting for a place's offer lets a pursuit's pass: L43)
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)

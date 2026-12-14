@@ -942,5 +942,17 @@
     "new": "      net.at(p.line, p.s, tmp); p.hand = null;"
    }
   ]
+ },
+ {
+  "name": "static.clearance",
+  "check": "static/clearance",
+  "why": "the way-finder looking for a stray's way off at 0.3 m from a car while the step's push keeps KERB and a quarter metre: a stray sent down a gap between a bus and a car that it could not walk stood there 40 s (issue 336)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "const carsOn = (x0, y0, x1, y1, z, m = CAR_ROOM, ahead = true) =>",
+    "new": "const carsOn = (x0, y0, x1, y1, z, m = 0.3, ahead = true) =>"
+   }
+  ]
  }
 ]
