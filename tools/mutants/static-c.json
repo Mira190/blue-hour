@@ -893,5 +893,17 @@
     "new": "      if (true) { o[0] = Math.cos(a);"
    }
   ]
+ },
+ {
+  "name": "static.crowd_walkat",
+  "check": "static/crowd_bends",
+  "why": "the walk step reads its walkers' point and heading through a function of its own, not net.walkAt: the function crowd_bends measures is not the one the walkers use (lineAt's easing, issue 328)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (!net.walkAt(p.line, p.s, p.dir, p.handL === p.line ? p.hand : null, Math.abs(p.s - p.handS), tmp)) p.hand = null;",
+    "new": "      net.at(p.line, p.s, tmp); p.hand = null;"
+   }
+  ]
  }
 ]
