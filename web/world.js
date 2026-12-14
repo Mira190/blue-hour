@@ -3979,7 +3979,25 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     bufStats.waited += performance.now() - t0;
   }
   // (what a slice still made or read inside its render, for the log and tools/late_buffers.js)
-  const unreadIn = (renderer, slice) => { let k = 0; const seen = new Set(); for (const o of slice) for (const m of [].concat(o.material)) { const mp = m && renderer.properties.get(m); for (const p of mp && mp.programs ? mp.programs.values() : []) if (p && p.program && !seen.has(p)) { seen.add(p); if (!firstDone.has(p)) k++; } } return k; };
+  // (what a slice still read for the first time inside its render, for the log and tools/late_buffers.js: each of its
+  // materials' programs not yet read is watched through the render, and counted when three.js asks for its uniforms there,
+  // which is its first use. Not every program a material has not read yet: a material can hold a variant the slice does not
+  // draw with, the frame's own target's, made by the gate between the settle and the slice; counted as read in the slice, it
+  // failed mem on no read at all, "made 0 and first-read 1", mutants-t4's run 49174929421)
+  const watchReads = (renderer, slice) => {
+    const hit = new Set(), back = [], seen = new Set();
+    for (const o of slice) for (const m of [].concat(o.material)) {
+      const mp = m && renderer.properties.get(m);
+      for (const p of mp && mp.programs ? mp.programs.values() : []) {
+        if (!p || !p.program || seen.has(p) || firstDone.has(p) || typeof p.getUniforms !== 'function') continue;
+        seen.add(p);
+        const f = p.getUniforms;
+        p.getUniforms = function () { hit.add(p); return f.apply(this, arguments); };
+        back.push(() => { p.getUniforms = f; });
+      }
+    }
+    return () => { for (const b of back) b(); for (const p of hit) firstDone.add(p); return hit.size; };
+  };
   const DRAWS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'];
   // late: a model come after the loader's own set (a hero level, game.js sendBuffers): its line in the log says so,
   // and the loader's line stays what the loader sent, whenever a late model happens to arrive (issue 159).
@@ -4010,7 +4028,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       while (i < objs.length && (sb < budget || !slice.length)) { const o = objs[i++], n = bytes(o), k = nameOf(o); sb += n; by.set(k, (by.get(k) || 0) + n); slice.push(o); }
       await settle(renderer, slice, scene, camera, target, lights);
       await caughtUp(renderer); // (sent behind queued compiles, the uploads wait for them: uploadSliced)
-      const pn = renderer.info.programs ? renderer.info.programs.length : 0, un = unreadIn(renderer, slice);
+      const pn = renderer.info.programs ? renderer.info.programs.length : 0, reads = watchReads(renderer, slice);
       const s0 = performance.now(), sm = renderer.shadowMap, keep = { render: sm.render, own: Object.prototype.hasOwnProperty.call(sm, 'render'), clear: renderer.autoClear, bg: scene.isScene ? scene.background : null, rt: renderer.getRenderTarget(), mask: camera.layers.mask };
       const was = slice.map(o => o.frustumCulled), gl = renderer.getContext(), draws = DRAWS.filter(k => gl[k]);
       try {
@@ -4036,7 +4054,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         for (const k of draws) delete gl[k];
         slice.forEach((o, k) => { o.layers.disable(LAYER); o.frustumCulled = was[k]; });
       }
-      const dt = performance.now() - s0, made = (renderer.info.programs ? renderer.info.programs.length : 0) - pn;
+      const dt = performance.now() - s0, made = (renderer.info.programs ? renderer.info.programs.length : 0) - pn, un = reads();
       bufStats.slices++; bufStats.made += Math.max(0, made); bufStats.unread += un; if (made > 0 || un > 0) log.push(`(made ${Math.max(0, made)}, read ${un})`);
       slices++; longest = Math.max(longest, dt); total += sb; log.push(`${(sb / 1048576).toFixed(1)}/${Math.round(dt)}`);
       if (progress) try { progress(Math.min(1, i / Math.max(1, objs.length))); } catch (e) { /* the caller's */ } // (the loader's bar: game.js warmTo)
