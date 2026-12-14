@@ -1124,5 +1124,53 @@
   "run": "xvfb-run -a node tools/green_wave.js 6",
   "expect": "the start travels back at",
   "part": "ride1"
+ },
+ {
+  "name": "green.staged_twice",
+  "check": "green",
+  "why": "the frame is not remembered: every walk in it staged again, the held breath and the ride each cycle",
+  "edits": [
+   {
+    "file": "web/game/greenset.js",
+    "old": "o.breath(false); o.hush(false); st = 'idle'; done.add(fr);",
+    "new": "o.breath(false); o.hush(false); st = 'idle';"
+   }
+  ],
+  "serve": true,
+  "timeout": 2700,
+  "run": "xvfb-run -a node tools/green_play.js /tmp/mut-green 390x844",
+  "expect": "staged again"
+ },
+ {
+  "name": "green.cut_back",
+  "check": "green",
+  "why": "the ride gives the chase view back by a cut",
+  "edits": [
+   {
+    "file": "web/game/greenset.js",
+    "old": "o.handBack(HAND_S);",
+    "new": "o.handBack(0.001);"
+   }
+  ],
+  "serve": true,
+  "timeout": 2700,
+  "run": "xvfb-run -a node tools/green_play.js /tmp/mut-green 390x844",
+  "expect": "came back by a cut"
+ },
+ {
+  "name": "green.no_hush",
+  "check": "green",
+  "why": "the held breath without the goal line stepped back",
+  "edits": [
+   {
+    "file": "web/game/greenset.js",
+    "old": "st = 'breath'; fr = f; o.breath(true); o.hush(true);",
+    "new": "st = 'breath'; fr = f; o.breath(true);"
+   }
+  ],
+  "serve": true,
+  "timeout": 2700,
+  "run": "xvfb-run -a node tools/green_play.js /tmp/mut-green 390x844",
+  "expect": "not stepped back"
  }
 ]

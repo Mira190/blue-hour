@@ -3,7 +3,7 @@
 // round (junctions.js walkIn: every arm to red, the walk next), as it comes round every cycle. Stills of the held
 // breath, the green, the ride and the chase view given back, and every frame's camera recorded. Fails unless:
 //   - the held breath comes as the change to the walk begins, the goal line stepped back (under half its light);
-//   - the green comes, and with you standing at the kerb the ride follows: a long lens (under 25 degrees);
+//   - the green comes, and with you standing at the kerb the ride follows: a long lens (under 32 degrees on its narrower side);
 //   - the ride gives the chase view back without a cut: no frame's step more than CUT of the camera's whole way back;
 //   - the goal line is back (over 0.9) once the ride is over;
 //   - and a second walk in the same frame is not staged again.
@@ -49,8 +49,8 @@ const CUT = 0.3; // (a cut covers the whole of the camera's way back in one fram
   q = await until(q => q.s === 'ride' || q.log.some(l => l.startsWith('no ride')), 120000, 'the ride');
   if (q && q.s === 'ride') {
     await p.waitForFunction(() => window.__game.greenSet.rideT > 2.4 || window.__game.greenSet.state !== 'ride', null, { timeout: 600000, polling: 100 }); await snap('3-ride'); // (2.4 s into it: the wave under way)
-    const f = await p.evaluate(() => window.__game.camera.fov); console.log(`the ride: a lens of ${f.toFixed(1)} degrees`);
-    if (!(f < 25)) fail(`the ride's lens is ${f.toFixed(1)} degrees, not a long one`);
+    const f = await p.evaluate(() => { const c = window.__game.camera; return [c.fov, 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect) * 180 / Math.PI]; }); console.log(`the ride: a lens of ${f[0].toFixed(1)} degrees high, ${f[1].toFixed(1)} across`);
+    if (!(Math.min(f[0], f[1]) < 32)) fail(`the ride's lens is ${f[0].toFixed(1)} by ${f[1].toFixed(1)} degrees, not a long one`);
   } else if (q) fail(`no ride, standing at the kerb: ${q.log.join(' · ')}`);
   q = await until(q => q.s !== 'ride', 600000, 'the chase view given back');
   await p.waitForFunction(() => { const a = window.__gp; let n = 0; for (let i = a.length - 1; i >= 0 && a[i].s !== 'ride'; i--) n++; return n >= 40; }, null, { timeout: 600000, polling: 500 }); await snap('4-back'); // (40 frames on: the blend over)

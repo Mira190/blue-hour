@@ -2740,3 +2740,32 @@ with its heading unbroken; any input ends it, and it is never used while the pla
 **Open work looked at, not adopted.** recast-navigation-js (MIT; upstream Recast/Detour, zlib) and its crowd; Yuka
 (MIT); RVO2 (Apache-2.0). The game's own crowd (`actors.js`) already holds a plaza's thousand walkers; none of these is
 taken in.
+
+### The set piece as built (`greenset.js`, December 2026)
+
+Once in each frame of the story, standing on foot within 45 m of the Scramble's middle as its walk comes round:
+
+- **The held breath**, from the moment the change to the walk begins (every arm at amber, then the walk's longer all
+  red) to the green: the street's sound and the score let down 4.4 dB over about a second (`audio.js` `breath`, a ramp
+  on the gain the dialogue ducks, which is always there: nothing is made, decoded or connected then, so a phone's audio
+  thread is not asked for anything new), and the goal line stepped back to a third of its light (`story.css`
+  `.green-hush`, a filter, since the goal's entrance animation holds its opacity). The cars stop and the crowd stands at
+  the kerbs as every cycle; the screens are left as they are.
+- **The green**: the sound back in a quarter of a second under the walk's own calls, and the crowd's wave off the kerbs
+  (above). No swell of the score: the calls are the cue the place itself gives, and a swell on a phone would be a
+  second media element started late against the green (a media element does not start on a sample).
+- **The ride**: 3.5 s of a long lens (17 degrees high on a desktop; 30 across on a phone held upright, which keeps the
+  width) from 12 m out on the crossing and a little to one side, 1 m up, looking back at you as you step off with the
+  kerb's crowd stacked behind you. It is laid over the chase view, which runs on beneath, and eased back into over 1.6 s
+  with its heading unbroken. The crowd keeps clear of the lens and of its view of you as it would of a camera stood in
+  the crossing (`game.js` `crowdKeep`). There is no ride where the lens would stand in a wall or behind one, or while
+  you walk away from the crossing against the crowd; a change in your steering (a press, a release, the stick turned)
+  ends it, and holding the walk on carries you through.
+- **Once a frame**: a second walk in the same frame is the street's as ever. Never in a Stop, a talk, with the camera
+  raised or off your feet.
+
+`tools/green_play.js` (the target `green`) plays it in the first frame on a desktop and a phone, with stills of the
+breath, the green, the ride and the chase view given back (`docs/images/green-set.jpg`), and fails unless the goal steps
+back, the ride comes on a long lens, no frame of the hand-back takes more than 30 per cent of the camera's way back (a
+cut takes all of it), the goal comes back and the next walk is not staged. Counterexamples: `green.staged_twice`,
+`green.cut_back`, `green.no_hush`.
