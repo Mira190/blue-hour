@@ -378,6 +378,11 @@ window.OEGameRides = function (g) {
     // (and a slow one rather than none, the app saying so)
     return best && best.plan.T < 120 ? newRide(kind, best.pl, best.pickup, best.plan, dest) : null;
   }
+  // (a car of the traffic in its way there: on its piece and its way, ahead of it within 25 m standing or 12 m moving, or just
+  // behind it, or any within 8 m. Any slow car within 25 m, a queue across the street or round the corner too, ruled out
+  // every place within 20 s of a pick-up by the Scramble's queues, and a taxi came from 222 m round, 40 s: the free game's
+  // hail, issue 328)
+  const busyAt = pl => g.cars.live.some(c => { if (c.line < 0 || Math.abs(c.z - (pl.z ?? c.z)) >= 3) return false; const d = Math.hypot(c.x - pl.x, c.y - pl.y); if (d < 8) return true; if (c.line !== pl.line || pl.dir == null || Math.sign(c.dir) !== Math.sign(pl.dir)) return false; const a = (c.s - pl.s) * pl.dir; return a > -6 && a < (c.v < 3 ? 25 : 12); });
   function bestFrom(pickup) {
     const fx = Math.sin(g.cam.yaw), fy = Math.cos(g.cam.yaw); // the way the camera looks, on the map
     // streets 110 to 270 m from the pick-up by road (the network searched backwards from it), each timed
@@ -385,11 +390,7 @@ window.OEGameRides = function (g) {
     for (let k = 0; cand.length < 6 && k < 12; k++) { const pl = g.roads.around(pickup.x, pickup.y, 120, 280); if (pl) cand.push(pl); } // (a pick-up the search can't leave)
     let best = null;
     // (not where it would pull out into a car of the traffic, or a queue: one at a crawl or stopped close by)
-    // (a car of the traffic in its way there: on its piece and its way, ahead of it within 25 m standing or 12 m moving, or just
-    // behind it, or any within 8 m. Any slow car within 25 m, a queue across the street or round the corner too, ruled out
-    // every place within 20 s of a pick-up by the Scramble's queues, and a taxi came from 222 m round, 40 s: the free game's
-    // hail, issue 328)
-    const busy = pl => g.cars.live.some(c => { if (c.line < 0 || Math.abs(c.z - (pl.z ?? c.z)) >= 3) return false; const d = Math.hypot(c.x - pl.x, c.y - pl.y); if (d < 8) return true; if (c.line !== pl.line || pl.dir == null || Math.sign(c.dir) !== Math.sign(pl.dir)) return false; const a = (c.s - pl.s) * pl.dir; return a > -6 && a < (c.v < 3 ? 25 : 12); });
+    const busy = busyAt;
     let any = false;
     const pick = list => {
       for (const pl of list) {
@@ -1213,5 +1214,5 @@ window.OEGameRides = function (g) {
     photoNote.removeAttribute('data-i18n-html'); photoNote.setAttribute('data-i18n', 'ride.touch.photo_note');
     photoNote.textContent = OEI18n.t('ride.touch.photo_note');
   }
-  return { HELI_IDLE, HELI_REACH, altAction, backAgain, backIn, boardRide, cancelRide, destinations, driverStep, eta, groundZ, hail, kerbAction, leaveRide, orderRide, placeOnRoute, rideAway, rideCar, rideClock, rideGuard, rideStep, skipRide, srnd, turnRound };
+  return { busyAt, HELI_IDLE, HELI_REACH, altAction, backAgain, backIn, boardRide, cancelRide, destinations, driverStep, eta, groundZ, hail, kerbAction, leaveRide, orderRide, placeOnRoute, rideAway, rideCar, rideClock, rideGuard, rideStep, skipRide, srnd, turnRound };
 };
