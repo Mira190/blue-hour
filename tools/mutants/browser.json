@@ -1996,5 +1996,47 @@
   "timeout": 1800,
   "run": "UNTIL=lifts xvfb-run -a node tools/game_check.js shibuya /tmp/mutant-game",
   "expect": "SHIBUYA SKY 46F.*offered at its door: false"
+ },
+ {
+  "name": "mem.bake_side",
+  "check": "mem",
+  "why": "the walking model's landmark cells baked and read back without landmarkCells' side effect, the triangles it files for the fine tiles: a page from the bake had no wall at the Hachiko gate's card machine and no ceiling in the Scramble's passage, while the baked values compared alike (phone-title, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/nav.js",
+    "old": "  function create(D, DSM) {",
+    "new": "  function create(D, DSM, { bake = null } = {}) {"
+   },
+   {
+    "file": "web/game/nav.js",
+    "old": "    const coarse = landmarkCells(solidMeshes, slabs);",
+    "new": "    const coarse = bake ? new Map(bake('landmarkCells', () => [...landmarkCells(solidMeshes, slabs)])) : landmarkCells(solidMeshes, slabs);"
+   },
+   {
+    "file": "web/game/game.js",
+    "old": "  const tNav = performance.now(), nav = OENav.create(D, DSM);",
+    "new": "  if (!BK) BK = await bakeP;\n  const tNav = performance.now(), nav = OENav.create(D, DSM, { bake: bakeIn });"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do cp $f $f.mut; done; xvfb-run -a node tools/bake_setup.js >/dev/null 2>&1; xvfb-run -a node tools/bake_setup.js --compare; s=$?; for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do mv $f.mut $f; done; exit $s",
+  "expect": "the walking model from the bake is not the one computed"
+ },
+ {
+  "name": "mem.bake_decks",
+  "check": "mem",
+  "why": "the decks baked as their runs and pieces alone, without what decks.js plan writes into the lines it lays (each footway's and road's heights, its cut ends, the points put in over a surface, its off-the-ground flags): a page read from the bake walked and drove on the lines as mapped (bake-guard, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  if (BK && BK.decks && BK.decks.lines) lineKinds.forEach(",
+    "new": "  if (false) lineKinds.forEach("
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do cp $f $f.mut; done; xvfb-run -a node tools/bake_setup.js >/dev/null 2>&1; xvfb-run -a node tools/bake_setup.js --compare; s=$?; for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do mv $f.mut $f; done; exit $s",
+  "expect": "the set-up's foot from the bake is not the one computed"
  }
 ]
