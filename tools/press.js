@@ -27,6 +27,11 @@ const probe = (e, offset) => {
 };
 
 const LOOKS = 5; // (the page's answers a press waits for at least, however slow it answers)
+// a press gives up only once its time is out and the page has answered LOOKS looks (or three times its time is out: a page
+// that has stopped). One rule for onTop and pressAt: given up on the wall's clock alone, a press on a page a busy runner
+// slowed was given up before the page had answered once, and a harness that swallowed the error went on with no press
+// made (walk1's pause, issue 333; tools/press_check.py plays both against a slow page)
+const late = (t0, timeout, answered) => Date.now() - t0 > timeout && (answered >= LOOKS || Date.now() - t0 > 3 * timeout);
 // target: a CSS selector (its nth match) or a Playwright locator
 async function onTop(p, target, { timeout = 15000, offset = null, nth = 0 } = {}) {
   const t0 = Date.now(), loc = typeof target === 'string' ? p.locator(target).nth(nth) : target, name = typeof target === 'string' ? target : String(target);
@@ -42,7 +47,7 @@ async function onTop(p, target, { timeout = 15000, offset = null, nth = 0 } = {}
     if (last.late) { const n = await loc.count().catch(() => null); last.why = n === 0 ? 'not in the page' : `the page did not answer in ${Date.now() - ta} ms (${n} in the page)`;
       if (process.env.PRESS_DEBUG) { const t1 = Date.now(); const d = await p.evaluate(() => { const t = performance.now(); document.body.getBoundingClientRect(); const lay = performance.now() - t; const t2 = performance.now(); document.elementFromPoint(10, 10); return { lay: +lay.toFixed(1), hit: +(performance.now() - t2).toFixed(1), nodes: document.getElementsByTagName('*').length }; }).catch(e => String(e).slice(0, 60)); console.log('press-debug', name, 'plain evaluate', Date.now() - t1, 'ms', JSON.stringify(d)); }
     } else answered++;
-    if (Date.now() - t0 > timeout && (answered >= LOOKS || Date.now() - t0 > 3 * timeout)) throw new Error(`press ${name}: ${last.why} after ${Math.round((Date.now() - t0) / 1000)} s (${answered} looks answered)`);
+    if (late(t0, timeout, answered)) throw new Error(`press ${name}: ${last.why} after ${Math.round((Date.now() - t0) / 1000)} s (${answered} looks answered)`);
     await p.waitForTimeout(150);
   }
 }
@@ -61,14 +66,17 @@ async function press(p, target, { touch = false, timeout = 15000, offset = null,
 // map), once what is on top there is `sel` or inside it (t.closest(sel)): a dialogue or a veil over the canvas waits.
 async function pressAt(p, x, y, sel, { touch = false, timeout = 15000 } = {}) {
   const t0 = Date.now();
+  let answered = 0;
   for (;;) {
+    let said = true;
     const why = await p.evaluate(([x, y, sel]) => {
       const t = document.elementFromPoint(x, y);
       if (t && t.closest(sel)) return '';
       return t ? `under ${t.tagName.toLowerCase()}${t.id ? '#' + t.id : ''}` : 'nothing there';
-    }, [x, y, sel]).catch(e => String(e).slice(0, 120));
+    }, [x, y, sel]).catch(e => { said = false; return String(e).slice(0, 120); });
     if (!why) break;
-    if (Date.now() - t0 > timeout) throw new Error(`press at ${Math.round(x)},${Math.round(y)} on ${sel}: ${why} after ${Math.round(timeout / 1000)} s`);
+    if (said) answered++;
+    if (late(t0, timeout, answered)) throw new Error(`press at ${Math.round(x)},${Math.round(y)} on ${sel}: ${why} after ${Math.round((Date.now() - t0) / 1000)} s (${answered} looks answered)`);
     await p.waitForTimeout(150);
   }
   if (touch) await p.touchscreen.tap(x, y);
