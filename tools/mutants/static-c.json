@@ -771,6 +771,19 @@
   ]
  },
  {
+  "name": "static.lessons",
+  "check": "static/lessons",
+  "why": "three branches in flight each wrote an L48 (December 2026); merged, one name would mean two lessons",
+  "expect": "FAIL lessons L47 is two lessons",
+  "edits": [
+   {
+    "file": "docs/LESSONS.md",
+    "old": "### L50 A probe on a lighter model",
+    "new": "### L47 A probe on a lighter model"
+   }
+  ]
+ },
+ {
   "name": "static.reach_sh",
   "check": "static/reach",
   "why": "a shell harness a target runs left out of its list: look's tools/saloon_window.sh and the measure it joins into the page, so a change to the measure kept look's pass and was never played (December 2026)",

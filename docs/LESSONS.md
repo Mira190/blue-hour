@@ -7,7 +7,8 @@ failure mode. Whole rewrites collapse a playbook, and short summaries drop exact
 worth having.
 
 **Updating it.** Each change to this file is a delta of one of four kinds, in the commit that warrants it:
-- *add* a lesson, with the next free id;
+- *add* a lesson, with the next free id: free on every branch in flight too, not only here (static `lessons`,
+  `tools/lesson_check.py`, fails on two lessons under one id);
 - *bite* an existing one: add a commit or issue to its "bit";
 - *enforce* one: name the check that now holds it, and run its counterexample in `tools/mutants/`;
 - *retire* one: say why it no longer applies, and keep the entry.
@@ -447,7 +448,7 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   traced, every picture drawn against what it was, and each one let go made again at its size; counterexamples
   `game.ctx_photo` (the photo not remade) and `mem.ctx_bitmap` (a bitmap closed once sent, nothing to remake it).
 
-### L48 A probe on a lighter model than the one drawn measures another body
+### L50 A probe on a lighter model than the one drawn measures another body
 - **Cause:** a probe of where a body touches the world (its soles on a floor, a paw on the paving, a hand on a rail) was
   run on a page whose character was another build of it: a lower tier's, with fewer vertices, other ones at the edge of
   the sole. The probe passed on that body; the one the beat draws has vertices it never measured.
