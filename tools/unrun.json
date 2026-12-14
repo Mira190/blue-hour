@@ -203,6 +203,10 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
+ "page_cost.js": {
+  "kind": "probe",
+  "why": "a probe: what the walk's page costs on a phone or a desktop (long tasks, frames, a harness's answer, a forced layout and a hit test) on the street, on SKY's roof and at the helicopter's stick, with COST_PROBE=1 what walk_play puts in the page beside it; run by hand on two commits to find what made a page dearer; it holds no rule"
+ },
  "page_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
