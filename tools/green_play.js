@@ -1,6 +1,8 @@
 // The Scramble's green as a set piece, played in the story's first frame (greenset.js; docs/STORY.md "The Scramble's
-// green as a set piece"): the episode from the title to the office's call at the kerb, then the Scramble's walk brought
-// round (junctions.js walkIn: every arm to red, the walk next), as it comes round every cycle. Stills of the held
+// green as a set piece"): the episode from the title to the office's call at the kerb, then the Scramble's cycle sought to
+// its walk: the clock of each traffic turn's green run on until the controller ends it by its own rules, and the amber, the
+// all red held till the box is clear, and the walk played as they come (a walk forced at once had people still out on the
+// stripes in the held breath's still, which play never shows: the coordinator's review). Stills of the held
 // breath, the green, the ride and the chase view given back, and every frame's camera recorded. Fails unless:
 //   - the held breath comes as the change to the walk begins, the goal line stepped back (under 0.7 of its light, and over 0.4: legible);
 //   - the green comes, and with you standing at the kerb the ride follows: a long lens (under 32 degrees on its narrower side);
@@ -39,11 +41,14 @@ const CUT = 0.3; // (a cut covers the whole of the camera's way back in one fram
     requestAnimationFrame(rec);
   });
   const S = () => p.evaluate(() => ({ s: window.__game.greenSet.state, log: window.__game.greenSet.log.map(e => e.what + (e.why ? `: ${e.why}` : '')) }));
-  // (the walk brought round as the story brings it: OPENING.walkIn's 2.2 s, the crowd gathered at the kerbs)
-  const walkIn = () => p.evaluate(() => { const g = window.__game, j = g.scramble(); if (!j) return false; g.junctions.walkIn(j, 2.2); g.musterScramble(); return true; });
-  if (!(await walkIn())) { fail('no Scramble found'); await b.close(); process.exit(1); }
+  // (the cycle sought to the walk: while a traffic turn is green its clock is run on, two seconds a look, so that the
+  // controller ends it as it would; nothing after that is touched, and the crowd at the kerbs is the one play gathered)
+  const seek = () => p.evaluate(() => { const g = window.__game, j = g.scramble(); if (!j) return null; const J = j.co || j; if (J.ph !== 3 && J.st === 'g' && J.nxt !== 3) J.t += 2; return `${J.ph}${J.st}${J.nxt}`; });
+  const seekWalk = async (until, ms) => { const t0 = Date.now(); for (let i = 0; i < 20000 && Date.now() - t0 < ms; i++) { if (await until()) return true; if ((await seek()) == null) return false; await p.waitForTimeout(300); } return false; };
+  if ((await seek()) == null) { fail('no Scramble found'); await b.close(); process.exit(1); }
   const until = async (f, ms, what) => { const t0 = Date.now(); for (;;) { const q = await S(); if (f(q)) return q; if (Date.now() - t0 > ms) { fail(`waited ${ms / 1000} s for ${what}: ${JSON.stringify(q)}`); return null; } await p.waitForTimeout(150); } };
-  let q = await until(q => q.s === 'breath', 120000, 'the held breath');
+  await seekWalk(async () => (await S()).s === 'breath', 900000);
+  let q = await until(q => q.s === 'breath', 60000, 'the held breath');
   if (q) { await p.waitForTimeout(phone ? 3000 : 2500); await snap('1-breath'); const o = await p.evaluate(() => window.__goalLit()); console.log(`the held breath: the goal at ${o.toFixed(2)}`); if (o < 0.4) fail(`in the held breath the goal line is at ${o.toFixed(2)}: too faint to read`); if (!(o < 0.7)) fail(`in the held breath the goal line stands at ${o.toFixed(2)}, not stepped back`); }
   q = await until(q => q.log.some(l => l === 'green'), 900000, 'the green');
   if (q) { await snap('2-green'); console.log(`the green: ${q.log.join(' · ')}`); }
@@ -69,7 +74,8 @@ const CUT = 0.3; // (a cut covers the whole of the camera's way back in one fram
   if (!(R.goal > 0.9)) fail(`after the ride the goal line stands at ${R.goal.toFixed(2)}`);
   // once a frame: the next walk is the street's
   const before = (await S()).log.filter(l => l === 'breath').length;
-  await walkIn(); await p.waitForFunction(() => { const j = window.__game.scramble(); return j.ph === 3 && j.st === 'g'; }, null, { timeout: 600000, polling: 500 }); await p.waitForTimeout(1500);
+  await p.waitForFunction(() => { const j = window.__game.scramble(); return !(j.ph === 3 && j.st === 'g'); }, null, { timeout: 900000, polling: 500 }); // (this walk over)
+  await seekWalk(() => p.evaluate(() => { const j = window.__game.scramble(); return j.ph === 3 && j.st === 'g'; }), 900000); await p.waitForTimeout(1500);
   const again = (await S()).log.filter(l => l === 'breath').length;
   if (again !== before) fail('a second walk in the same frame was staged again'); else console.log('once a frame: the next walk not staged');
   console.log(`${errors.length ? 'FAIL' : 'ok'}: ${errors.length} failures`);
