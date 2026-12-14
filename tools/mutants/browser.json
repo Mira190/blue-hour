@@ -218,6 +218,22 @@
   ]
  },
  {
+  "name": "look.far_bands",
+  "check": "look",
+  "why": "a far tower's floors lit in cells again, each a floor group by a run along it and lit or dark at random: from the helicopter at night every far tower is the same grey-blue checkerboard of pixel squares (issue 281's review, December 2026)",
+  "edits": [
+   {
+    "file": "web/farcity.js",
+    "old": "float litB = step(fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0)), fcShare)",
+    "new": "float litB = step(fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0 + floor(floor(max(vFc.x, 0.0) / 9.0) / fcG) * 0.13)), fcShare)"
+   }
+  ],
+  "serve": true,
+  "timeout": 300,
+  "run": "xvfb-run -a node tools/far_bands.js 390x844",
+  "expect": "FAIL far_bands"
+ },
+ {
   "name": "look.stop_near",
   "check": "look",
   "why": "what hangs in the stopped air drawn whatever its size on the screen (stopfx.js oeNear): a handbill half a metre off a film's camera fills a phone's frame, grey and blocky (the first-minute session's stills, December 2026)",

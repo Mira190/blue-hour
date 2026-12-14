@@ -101,25 +101,24 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
     float occ = clamp(occ0 * (0.3 + 1.4 * fract(fcS * 13.7)), 0.0, 0.9);
     float fl = floor(fcQ), run = floor(max(vFc.x, 0.0) / 9.0);
     float lit = step(mix(fcH(vec2(fl, fcS * 97.0)), fcH(vec2(run, fl + fcS * 31.0)), 0.6), occ);   // by the run along a floor
-    // a storey under a pixel: floors lit together in groups of a pixel or more (a power of two of storeys, so a group
-    // keeps its floors as the camera nears), each group lit at the building's share. A tower at night from kilometres
-    // off is bands of lit and dark floors, not one even tone: with the share's mean on every pixel each far tower was a
-    // pale flat block (issue 281)
+    // a storey under about two pixels: the face is a body lit to its share, banded by floor and by nothing else. It was
+    // lit in cells, floors and runs grouped to a pixel or more and each cell lit or dark at random, and every far tower
+    // read as the same grey-blue checkerboard of pixel squares (issue 281's review, December 2026): variation the eye
+    // cannot explain. A photograph of the skyline at night from SHIBUYA SKY has its towers as soft lit bodies with fine
+    // horizontal bands, each tower to its own share and in its own light. So: floors in groups of a pixel or more (a
+    // power of two of storeys, so a group keeps its floors as the camera nears), each group lit or dark at the building's
+    // share and lit a little more or less (0.75 to 1), the same the whole way along the floor. (Each band at the share's
+    // mean instead made every tower one dim grey slab.) The cells come back
+    // as a storey nears two pixels, where they are read as windows
     float fcG = exp2(max(0.0, ceil(log2(fcW * 1.25)))), fcGq = floor(fcQ / fcG);
-    // (and the runs along a floor in groups of a pixel or more too, or a run under a pixel lit at random sparkled as the
-    // camera moved)
-    float fcRw = max(fwidth(max(vFc.x, 0.0) / 9.0), 1e-4), fcRG = exp2(max(0.0, ceil(log2(fcRw * 1.25)))), fcRq = floor(floor(max(vFc.x, 0.0) / 9.0) / fcRG);
-    float litG = step(fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0 + fcRq * 0.13 + fcRG)), occ);
-    // the near band's blocks (pipeline/far_city.py: the city of ten- to forty-metre blocks just past the frame) are not
-    // the skyline's towers: from a height at dusk they are dark masses going into the haze with their lit windows the
-    // thing read, a few warm dots, fewer the further off, as the map's own far rooms are. Their whole share lit and
-    // spread under a pixel, the band was a flat grey-white sheet brighter than the lit city in front of it (the walk's
-    // review, December 2026). So a low block's groups under a pixel are lit only as dots, a share that falls with the
-    // distance, dimmer and warmer than a tower's
     float fcLow = 1.0 - smoothstep(45.0, 90.0, vFc.w), fcDep = gl_FragCoord.z / gl_FragCoord.w;
-    float fcDot = step(fcH(vec2(fcGq * 3.17 + fcRq * 1.71, fcS * 19.0 + fcG)), mix(0.45, 0.1, smoothstep(2000.0, 9000.0, fcDep)));
-    litG *= mix(1.0, fcDot, fcLow);
-    lit = mix(lit, litG, smoothstep(0.6, 1.4, fcW));
+    // the near band's blocks (pipeline/far_city.py: ten- to forty-metre blocks just past the frame) are not the skyline's
+    // towers: from a height they are dark masses going into the haze, their lit rooms a few, fewer the further off,
+    // dimmer and warmer than a tower's (the walk's review, December 2026: the whole share lit made the band a flat
+    // grey-white sheet brighter than the lit city in front of it). Their share is the rooms', falling with the distance
+    float fcShare = occ * mix(1.0, mix(0.45, 0.1, smoothstep(2000.0, 9000.0, fcDep)), fcLow);
+    float litB = step(fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0)), fcShare) * (0.75 + 0.25 * fcH(vec2(fcGq * 2.71 + fcG, fcS * 43.0)));
+    lit = mix(lit, litB, smoothstep(0.3, 0.55, fcW));
     float win = mix(fcP(fcQ, 0.3, 0.85, fcW), 0.55, fcFar);
     // in more than one light, as a skyline is (issue 125: from SKY's roof every far tower was one cool white): by the
     // building, offices under cool white with a touch of the tubes' green or a neutral white, a tower of flats or a
