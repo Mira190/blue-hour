@@ -902,7 +902,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     const act = async () => {
       if (phone) {
         const over = await p.evaluate(() => { const b = document.getElementById('gp-main'), r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return `nothing: it is off the screen at (${Math.round(x)}, ${Math.round(y)})`; const e = document.elementFromPoint(x, y); return e && !b.contains(e) ? (e.id || e.className || e.tagName) : ''; });
-        if (over) fail(`on a phone, ${over} lies over the prompt ("${await prompt()}")`);
+        if (over) { // (and why: the prompt's way up to the page, each with what lets a tap through it or hides it)
+          const why = await p.evaluate(() => { const out = []; for (let e = document.getElementById('gp-main'); e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); out.push(`${e.id || e.className || e.tagName}[${c.display} ${c.visibility} pe:${c.pointerEvents} op:${c.opacity} z:${c.zIndex}${e.hidden ? ' hidden' : ''}]`); } const g = window.__game; return `${out.join(' < ')}; mode ${g.player.mode}, stage ${document.getElementById('game-stage').className}`; }).catch(e => String(e).slice(0, 80));
+          fail(`on a phone, ${over} lies over the prompt ("${await prompt()}"; ${why})`);
+        }
         await press('#gp-main');
       } else await p.keyboard.press('KeyE');
       await p.waitForTimeout(400);

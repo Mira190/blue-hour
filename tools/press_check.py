@@ -39,6 +39,22 @@ def main():
             continue
         for n, line in scan(f):
             bad.append(f'{os.path.relpath(f, ROOT)}:{n}: {line}')
+    # (and press.js waits on a slow page's answers: played against a page that answers each look in 1.3 s, as a phone's did
+    # on a runner, a press with 4 s must find its button; a look cut at 1000 ms said "not in the page" of a button that was
+    # there, walk2's Radio, train-5, December 2026)
+    slow = r"""
+const { onTop } = require(process.argv[1]);
+const late = ms => new Promise(r => setTimeout(r, ms));
+const loc = { evaluate: (fn, off, o) => Promise.race([late(1300).then(() => ({ ok: true, x: 5, y: 5 })),
+  late(o && o.timeout || 30000).then(() => { throw new Error(`TimeoutError: locator.evaluate: Timeout ${o.timeout}ms exceeded`); })]),
+  count: () => late(300).then(() => 1) };
+const p = { waitForTimeout: ms => late(ms) };
+onTop(p, loc, { timeout: 4000 }).then(r => { console.log('found'); }, e => { console.log('missed: ' + e.message); });
+"""
+    import subprocess
+    r = subprocess.run(['node', '-e', slow, os.path.join(ROOT, 'tools', 'press.js')], capture_output=True, text=True, timeout=60)
+    if r.stdout.strip() != 'found':
+        bad.append(f"tools/press.js: on a page that answers in 1.3 s, a press with 4 s did not find its button ({(r.stdout or r.stderr).strip()[:160]})")
     for b in bad:
         print(f'FAIL press    a raw press at an element\'s box, not through tools/press.js: {b}')
     if bad:
