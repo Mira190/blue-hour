@@ -2306,5 +2306,21 @@
   "timeout": 600,
   "run": "xvfb-run -a node tools/pass_queue.js",
   "expect": "still behind it"
+ },
+ {
+  "name": "roads.queue_on_you",
+  "check": "roads",
+  "why": "a car stuck in a queue whose head waits on you backed out, and the cars behind it after it, one by one: one-way 4267 on the drive from the north (road_drive, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "let youAhead = false; for (let h = c.front, k = 0;",
+    "new": "let youAhead = false; for (let h = null, k = 0;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "GAME_TIME=17:57 TIMED=1 TRACE=1 TO=268,-998.6 FROM=\"480,-722;480,-722;480,-722\" xvfb-run -a node tools/road_drive.js shibuya",
+  "expect": "backed out of a queue whose head waits on you"
  }
 ]

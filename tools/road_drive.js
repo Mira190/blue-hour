@@ -165,6 +165,9 @@ function driveFor({ secs, mark, crawl }) {
         // (the backings out begun round the drive's way while it drove: what asked each, how the car and the one in front of
         // it stood, #198)
         const revs = await p.evaluate(() => (window.__game.cars.revLog || []).splice(0));
+        // (a queue that waits on you, or on a ride, at its head is never backed out of: it moves on once you have, actors.js youAhead)
+        const onYou = revs.filter(r => r.you && /^stuck/.test(r.tag));
+        if (onYou.length) { bad++; console.log(`FAIL start ${k + 1}: ${onYou.length} car(s) backed out of a queue whose head waits on you (${onYou.slice(0, 3).map(r => `car ${r.i} on piece ${r.line}, ${r.tag}`).join('; ')})`); }
         for (const r of revs) console.log(`   backing out: car ${r.i} on piece ${r.line} (${r.tag}), it ${r.why}${r.q ? ' queued' : ''} stuck ${r.stuck} s; in front ${r.front ? `car ${r.front.i} ${r.front.why}${r.front.q ? ' queued' : ''}${r.front.rev ? ' backing' : ''} on ${r.front.line}` : 'none'}`);
       }
       console.log(`${ok ? 'ok  ' : 'FAIL'} start ${k + 1}: from ${leg.from} by road ${Math.round(leg.len)} m with ${leg.turns} turn${leg.turns === 1 ? '' : 's'}, ${r.t.toFixed(0)} s${process.env.TIMED ? ` (${slow ? 'over' : 'within'} ${limit.toFixed(0)} s)` : ''}; ended ${d.toFixed(0)} m from ${TO} (${r.done || 'still driving'}${r.why ? ', ' + r.why : ''})${S.bad.length ? ' ' + JSON.stringify(S.bad.slice(0, 4)) : ''}`);

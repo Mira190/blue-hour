@@ -4280,7 +4280,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     let postQ = null;
     function reverse(c, tag = '') {
       if (!canReverse(c)) return false;
-      { const f = c.front; revLog.push({ t: +tick, i: C.indexOf(c), tag, line: c.line, why: c.why, q: !!c.q, stuck: +(c.stuck || 0).toFixed(1), front: f ? { i: C.indexOf(f), why: f.why, q: !!f.q, line: f.line, rev: !!f.rev } : null }); if (revLog.length > 60) revLog.shift(); }
+      { const f = c.front; let you = false; for (let h = f, k = 0; h && h.line != null && k < 30 && !you; h = h.front, k++) if (h.why === 'you' || h.heldBy === 'you') you = true; revLog.push({ t: +tick, i: C.indexOf(c), tag, line: c.line, why: c.why, q: !!c.q, stuck: +(c.stuck || 0).toFixed(1), you, front: f ? { i: C.indexOf(f), why: f.why, q: !!f.q, line: f.line, rev: !!f.rev } : null }); if (revLog.length > 60) revLog.shift(); }
       JN.forget(c);
       c.rev = { v: 0, d: 0, wait: 0 }; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = null; c.stuck = 0; c.q = false;
       revs++;
@@ -5387,8 +5387,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         }
         if (c.stuck > (tangled > 0 ? 2 : why === 'narrow' ? 10 : STUCK)) { // a jam that won't clear: turn round, or out of sight on a one-way street, come back elsewhere
           c.stuck = 0;
-          if (!l.ow && !away && why !== 'you' && (why === 'narrow' || c.narrowF > 0.2) && reverse(c, 'stuck-narrow')) { reverseStep(c, i, dt, cx, cy); continue; } // (a street with no room to turn round in: backed out to the junction behind, as on a one-way street)
-          if (!l.ow) dir = -dir;
+          // (nor backed out when the queue it stands in waits on you, or on a ride, at its head: that moves on. On one-way 4267
+          // a car behind one that stood for your car on the autopilot backed out, and four behind it after it, one by one, the
+          // queue up the street reversing as you went by; the Scramble's arms in the drives' traces, issue 328)
+          let youAhead = false; for (let h = c.front, k = 0; h && h.line != null && k < 30 && !youAhead; h = h.front, k++) if (h.why === 'you' || h.heldBy === 'you') youAhead = true;
+          if (!l.ow && !away && why !== 'you' && !youAhead && (why === 'narrow' || c.narrowF > 0.2) && reverse(c, 'stuck-narrow')) { reverseStep(c, i, dt, cx, cy); continue; } // (a street with no room to turn round in: backed out to the junction behind, as on a one-way street)
+          if (youAhead) { /* it waits: the head goes on once you have */ }
+          else if (!l.ow) dir = -dir;
           else if (away) { respawn(c, cx, cy, radius * 0.6); continue; }
           else if (why !== 'you' && reverse(c, 'stuck-oneway')) { reverseStep(c, i, dt, cx, cy); continue; } // (in sight on a one-way street: back out to the junction behind, #283; not one held by a ride, or you, which will move on: backing out, it went into a ride's own way back, Sydney)
         }
