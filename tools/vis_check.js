@@ -75,7 +75,7 @@ const [w, h] = size.split('x').map(Number);
   let worst = 0, bad = 0, drawn = 0, skipped = 0;
   const sum = { gt: 0, gc: 0, ut: 0, uc: 0, hidden: 0, gated: 0 };
   for (const [vi, v] of views.entries()) {
-    if (process.env.ONLY && +process.env.ONLY !== vi) continue;
+    if (process.env.ONLY && !process.env.ONLY.split(",").map(Number).includes(vi)) continue; // (ONLY=9,10: those stops alone)
     const r = await p.evaluate(async v => {
       const g = window.__game, Rn = window.__renderer, cam = g.camera, W = (x, y, z) => new THREE.Vector3(x, z, -y), gl = Rn.getContext();
       g.hold(true);
@@ -88,8 +88,11 @@ const [w, h] = size.split('x').map(Number);
       // (the player put at the stop and the buildings built round it, as round a player who walks or drives there: the cells stream
       // round the player, and from a camera 1 km from them the raster's buildings stood unbuilt round it, and what they would hide
       // showed through, read as the gates' fault, issue 280. The new cells then gated, a few frames)
-      { const pl = g.player, st = window.__buildings && window.__buildings.stream; pl.x = v.x; pl.y = v.y; pl.z = g.nav.terrain(v.x, v.y);
-        if (st && st.near) for (let k = 0; k < 600; k++) { const pr = st.near(v.x, v.y, 1); if (pr) { await pr; break; } if (Math.hypot(st.at[0] - v.x, st.at[1] - v.y) < 1) break; await new Promise(r => setTimeout(r, 100)); }
+      // (waited on by the stream's count of builds: the game's own loop asks for the build round the player too, and when it asked
+      // first the cells were taken for built as soon as the stream stood at the stop, and the stop was judged among buildings not yet in)
+      { const pl = g.player, st = window.__buildings && window.__buildings.stream, b0 = st ? st.builds : 0, moved = st && Math.hypot(st.at[0] - v.x, st.at[1] - v.y) >= 1;
+        pl.x = v.x; pl.y = v.y; pl.z = g.nav.terrain(v.x, v.y);
+        if (st && st.near && moved) for (let k = 0; k < 600 && st.builds === b0; k++) { const pr = st.near(v.x, v.y, 1); if (pr) await pr; else await new Promise(r => setTimeout(r, 100)); }
         for (let k = 0; k < 20; k++) await new Promise(r => requestAnimationFrame(r)); }
       const z = Math.max(v.z, g.nav.terrain(v.x, v.y) + 1.2);
       const pose = (ox, oy, turn) => { const a = Math.atan2(v.dy, v.dx) + turn; cam.position.copy(W(v.x + ox, v.y + oy, z)); cam.lookAt(W(v.x + ox + 50 * Math.cos(a), v.y + oy + 50 * Math.sin(a), z + 2)); cam.updateMatrixWorld(); };
