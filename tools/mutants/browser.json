@@ -608,6 +608,19 @@
   ]
  },
  {
+  "name": "game.ctx_photo",
+  "check": "game",
+  "why": "the roofs' photo, its canvas let go once sent, not put together again on a restored context: three.js sends the empty canvas again (INVALID_VALUE, issue 328 item 16)",
+  "edits": [
+   {
+    "file": "web/buildings.js",
+    "old": "OEGLCare.letGo(tex, () => { cv.width = cv.height = 0; }, () => remake())",
+    "new": "OEGLCare.letGo(tex, () => { cv.width = cv.height = 0; }, () => null)"
+   }
+  ],
+  "expect": "a restored context on a desktop refuses no call|and on a desktop it sends every picture again"
+ },
+ {
   "name": "game.crowd_inside",
   "check": "game",
   "why": "the crowd's shoulder's turn back to 0.40 m centre to centre, inside the two bodies' room, and taken on the one in front in a queue too: walkers stood inside each other at the Scramble's kerbs (issue 328, 597 frames)",
@@ -774,6 +787,22 @@
   "timeout": 900,
   "run": "xvfb-run -a node tools/phone_restore.js",
   "expect": "loaded again|not drawn again"
+ },
+ {
+  "name": "mem.ctx_bitmap",
+  "check": "mem",
+  "why": "a phone's far copy of a person, its ImageBitmap closed once sent and nothing to make it again (through letGo, so the static check passes it): a restored context sends a closed bitmap",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "        .then(bm => { t.image = bm; t.needsUpdate = true; if (im.close) im.close(); }).catch(() => {});",
+    "new": "        .then(bm => { t.image = bm; t.needsUpdate = true; if (im.close) im.close(); OEGLCare.letGo(t, () => bm.close(), () => null); }).catch(() => {});"
+   }
+  ],
+  "run": "xvfb-run -a node tools/glcare_phone.js",
+  "expect": "a restored context on a phone refuses no call|and on a phone it sends every picture again",
+  "serve": true,
+  "timeout": 900
  },
  {
   "name": "mem.lost_death",

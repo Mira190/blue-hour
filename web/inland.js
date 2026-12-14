@@ -169,48 +169,55 @@ window.OEInland = (function () {
       const m = inWalled, { nx, ny, cell, x0, y1 } = m, N = nx * ny;
       // (the distances within twice the band, in sixteen bits: a tenth of a millimetre a step, and half the 94 MB two
       // float grids of Shibuya's mask held while this ran)
-      const QD = 65535 / (SDF_BAND * 2), dW = new Uint16Array(N).fill(65535), dD = new Uint16Array(N).fill(65535);
-      const band = (rings, D) => { // the unsigned distance to every edge of `rings`, within SDF_BAND
-        for (const r of rings) for (let i = 0, n = r.length; i < n; i++) {
-          const [ax, ay] = r[i], [bx, by] = r[(i + 1) % n], ex = bx - ax, ey = by - ay, L2 = ex * ex + ey * ey || 1e-9;
-          const ca = Math.max(0, Math.floor((Math.min(ax, bx) - SDF_BAND - x0) / cell)), cb = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + SDF_BAND - x0) / cell));
-          const ra = Math.max(0, Math.floor((y1 - Math.max(ay, by) - SDF_BAND) / cell)), rb = Math.min(ny - 1, Math.ceil((y1 - Math.min(ay, by) + SDF_BAND) / cell));
-          for (let rr = ra; rr <= rb; rr++) for (let cc = ca; cc <= cb; cc++) {
-            const px = x0 + (cc + 0.5) * cell, py = y1 - (rr + 0.5) * cell;
-            const t = Math.max(0, Math.min(1, ((px - ax) * ex + (py - ay) * ey) / L2));
-            const d = Math.min(65535, Math.round(Math.hypot(px - ax - t * ex, py - ay - t * ey) * QD)), k = rr * nx + cc;
-            if (d < D[k]) D[k] = d;
+      const half = !/[?&]holemask=full\b/.test(location.search);
+      const tw = half ? Math.ceil(nx / 2) : nx, th = half ? Math.ceil(ny / 2) : ny;
+      // (the bytes worked out by bytes(), and again by it where a phone let them go once sent and a lost context is back:
+      // world.js, glcare.js letGo)
+      const bytes = () => {
+        const QD = 65535 / (SDF_BAND * 2), dW = new Uint16Array(N).fill(65535), dD = new Uint16Array(N).fill(65535);
+        const band = (rings, D) => { // the unsigned distance to every edge of `rings`, within SDF_BAND
+          for (const r of rings) for (let i = 0, n = r.length; i < n; i++) {
+            const [ax, ay] = r[i], [bx, by] = r[(i + 1) % n], ex = bx - ax, ey = by - ay, L2 = ex * ex + ey * ey || 1e-9;
+            const ca = Math.max(0, Math.floor((Math.min(ax, bx) - SDF_BAND - x0) / cell)), cb = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + SDF_BAND - x0) / cell));
+            const ra = Math.max(0, Math.floor((y1 - Math.max(ay, by) - SDF_BAND) / cell)), rb = Math.min(ny - 1, Math.ceil((y1 - Math.min(ay, by) + SDF_BAND) / cell));
+            for (let rr = ra; rr <= rb; rr++) for (let cc = ca; cc <= cb; cc++) {
+              const px = x0 + (cc + 0.5) * cell, py = y1 - (rr + 0.5) * cell;
+              const t = Math.max(0, Math.min(1, ((px - ax) * ex + (py - ay) * ey) / L2));
+              const d = Math.min(65535, Math.round(Math.hypot(px - ax - t * ex, py - ay - t * ey) * QD)), k = rr * nx + cc;
+              if (d < D[k]) D[k] = d;
+            }
+          }
+        };
+        for (const b of walled) band(b.rings, dW);
+        band(decks, dD);
+        const px = new Uint8Array(N);
+        for (let k = 0; k < N; k++) {
+          const c = k % nx, r = (k - c) / nx, x = x0 + (c + 0.5) * cell, y = y1 - (r + 0.5) * cell;
+          const w = (m.px[k] > 127 ? 1 : -1) * dW[k] / QD;
+          const dk = inDeck ? (inDeck.at(x, y) > 127 ? 1 : -1) * dD[k] / QD : -SDF_BAND * 2;
+          px[k] = Math.max(0, Math.min(255, Math.round(128 + SDF_K * Math.min(w + HOLE_PAD, -dk))));
+        }
+        // The mask goes to the GPU at half the size, each texel the mean of four (issue 130, on a phone; issue 118, everywhere):
+        // it is a distance, which filtered follows a straight wall as closely from metre to metre as from half metre to half
+        // metre, and over Shibuya's channels' box it was 4096 x 2849 texels, 11 MB, for a few strips of water, sent in the
+        // draw that first showed them (the Stop's shot, on the governor's phone tier). The raster walking and the terrain read
+        // (inWalled) is as it was. ?holemask=full: whole, to set beside.
+        let tp = px;
+        if (half) {
+          tp = new Uint8Array(tw * th);
+          for (let r = 0; r < th; r++) for (let c = 0; c < tw; c++) {
+            const c1 = Math.min(nx - 1, 2 * c + 1), r1 = Math.min(ny - 1, 2 * r + 1);
+            tp[r * tw + c] = (px[2 * r * nx + 2 * c] + px[2 * r * nx + c1] + px[r1 * nx + 2 * c] + px[r1 * nx + c1] + 2) >> 2;
           }
         }
+        return tp;
       };
-      for (const b of walled) band(b.rings, dW);
-      band(decks, dD);
-      const px = new Uint8Array(N);
-      for (let k = 0; k < N; k++) {
-        const c = k % nx, r = (k - c) / nx, x = x0 + (c + 0.5) * cell, y = y1 - (r + 0.5) * cell;
-        const w = (m.px[k] > 127 ? 1 : -1) * dW[k] / QD;
-        const dk = inDeck ? (inDeck.at(x, y) > 127 ? 1 : -1) * dD[k] / QD : -SDF_BAND * 2;
-        px[k] = Math.max(0, Math.min(255, Math.round(128 + SDF_K * Math.min(w + HOLE_PAD, -dk))));
-      }
-      // The mask goes to the GPU at half the size, each texel the mean of four (issue 130, on a phone; issue 118, everywhere):
-      // it is a distance, which filtered follows a straight wall as closely from metre to metre as from half metre to half
-      // metre, and over Shibuya's channels' box it was 4096 x 2849 texels, 11 MB, for a few strips of water, sent in the
-      // draw that first showed them (the Stop's shot, on the governor's phone tier). The raster walking and the terrain read
-      // (inWalled) is as it was. ?holemask=full: whole, to set beside.
-      const half = !/[?&]holemask=full\b/.test(location.search);
-      let tw = nx, th = ny, tp = px;
-      if (half) {
-        tw = Math.ceil(nx / 2); th = Math.ceil(ny / 2); tp = new Uint8Array(tw * th);
-        for (let r = 0; r < th; r++) for (let c = 0; c < tw; c++) {
-          const c1 = Math.min(nx - 1, 2 * c + 1), r1 = Math.min(ny - 1, 2 * r + 1);
-          tp[r * tw + c] = (px[2 * r * nx + 2 * c] + px[2 * r * nx + c1] + px[r1 * nx + 2 * c] + px[r1 * nx + c1] + 2) >> 2;
-        }
-      }
+      const tp = bytes();
       const tex = new THREE.DataTexture(tp, tw, th, THREE.RedFormat, THREE.UnsignedByteType);
       tex.colorSpace = THREE.NoColorSpace; tex.flipY = false; tex.generateMipmaps = false;
       tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.unpackAlignment = 1;
       tex.needsUpdate = true;
-      hole = { tex, box: [x0, y1, tw * (half ? 2 : 1) * cell, th * (half ? 2 : 1) * cell] };
+      hole = { tex, bytes, box: [x0, y1, tw * (half ? 2 : 1) * cell, th * (half ? 2 : 1) * cell] };
       return hole;
     }
 

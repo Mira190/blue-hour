@@ -517,6 +517,7 @@ window.OEBuildings = (function () {
     const g = cv.getContext('2d');
     const dir = `data/${scene.city.id}/`;
     const draw = (t, im) => { if (im) g.drawImage(im, (t.x0 - fr.x[0]) * k, (fr.y[1] - t.y1) * k, (t.x1 - t.x0) * k, (t.y1 - t.y0) * k); return !!im; };
+    const W = cv.width, H = cv.height;
     let tex = null, stage = Promise.resolve();
     // (a phone, tex.js: each stage's picture in ASTC blocks, a quarter of the GPU's memory, the stage before let go
     // once the next is in; the canvas is read as it stands when the stage's turn comes)
@@ -549,11 +550,16 @@ window.OEBuildings = (function () {
     const draws = scene.ground.map((t, i) => lo.then(() => tiles[i]).then(im => draw(t, im))); // (each tile over the overview)
     const part = which => Promise.all(draws.filter((d, i) => which(i))).then(ok => ok.some(Boolean));
     const first = pics ? i => pics.first[i] : () => true;
+    // (put together again as it was, once a lost context is back and the canvas was let go: the overview and every tile,
+    // a tile a phone has let go of read once more from the browser's cache; glcare.js letGo)
+    const remake = () => { cv.width = W; cv.height = H;
+      const ov = pics && pics.overview ? pics.overview.then(im => draw(scene.ground_lo, im)) : Promise.resolve();
+      return ov.then(() => Promise.all(scene.ground.map((t, i) => (pics ? pics.tiles[i].then(im => im || pics.again(i)) : tiles[i]).then(im => draw(t, im))))); };
     // resolves when every tile that came is on the photo
     return Promise.all([lo, part(first)]).then(([low, any]) => {
       if (any || low) sent(); // (the overview, at least, if it came)
       return pics && pics.first.some(f => !f) ? part(i => !first(i)).then(more => { if (more) sent(); }) : null;
-    }).then(() => (packed ? stage.then(() => { if (letGo) cv.width = cv.height = 0; }) : (letGo && tex ? (tex.onUpdate = () => { tex.onUpdate = null; cv.width = cv.height = 0; }) : null))).catch(() => {});
+    }).then(() => (packed ? stage.then(() => { if (letGo) cv.width = cv.height = 0; }) : (letGo && tex ? OEGLCare.letGo(tex, () => { cv.width = cv.height = 0; }, () => remake()) : null))).catch(() => {});
   }
 
   // ------------------------------------------------------------ the facade and roof shader

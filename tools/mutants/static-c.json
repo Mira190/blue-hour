@@ -835,6 +835,18 @@
   ]
  },
  {
+  "name": "static.release",
+  "check": "static/release",
+  "why": "a picture let go once sent as it was before December 2026, on its own (the street tile's canvas shrunk in its onUpdate): a restored context sends it again as a blank",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    if (QC.lean) OEGLCare.letGo(tex, () => { cv.width = cv.height = 1; }, () => { const n = streetTexture(i); tex.image = n.image; n.dispose(); });",
+    "new": "    if (QC.lean) tex.onUpdate = () => { cv.width = cv.height = 1; };"
+   }
+  ]
+ },
+ {
   "name": "static.people_kerb",
   "check": "static/people_kerb",
   "why": "Chloe and Sam's place put back where it was laid before the roads were widened to the surveyed carriageway: 3.6 m into the Scramble's southern arm (issue 325)",

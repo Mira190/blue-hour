@@ -427,3 +427,22 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   In the beats, `tools/beat_count.js` counts what a drawn frame asks outside a load and `tools/beat_budget.py` allows none.
   The page asks three.js for the state it set, or reads into a buffer and asks once a fence says it is done.
   Counterexample: `static.glsync`.
+
+### L47 A picture let go once it is sent cannot be sent again
+- **Cause:** to keep a phone's memory, a texture's picture was let go once the GPU had it (a canvas shrunk to 0 x 0 or
+  1 x 1, a mask's bytes dropped), each place on its own, in the texture's onUpdate. A lost context takes the GPU's copy,
+  and three.js sends every texture again from its picture: a canvas of 0 x 0 is refused, INVALID_VALUE; one of 1 x 1, or
+  a mask with no bytes, is sent as a blank, and nothing refuses or says it.
+- **Bit:** issue 328 item 16 (December 2026): the roofs' aerial photo, let go wherever the buildings come in cells, a
+  desktop's too, and sent again from 0 x 0 after a restore; the game's watch saw the flag once, the roofs lost their
+  photo. The same rule had five more places, all silent: a phone's street tiles and lean-capped pictures (1 x 1), the
+  water's cover mask (0 x 0), and the clip regions' and the channels' masks (no bytes). A phone's rebuild on restore
+  (world.js rebuildGPU) looked for blank pictures in the materials' maps only, and these were in uniforms or not blank
+  by its measure.
+- **Enforced by:** one place lets a picture go: glcare.js letGo(tex, free, remake), which frees it once sent, keeps
+  its size, and remakes it before a restored context's next frame (world.js restoreGPU, the frames held meanwhile);
+  a picture nothing can make again is kept (hero.js's halved canvas, its source closed). Static `release`
+  (tools/release_check.py, counterexample `static.release`): no texture's onUpdate and no dropped bytes outside it. And
+  tools/restore_watch.js on a desktop (game_check) and a phone (glcare_phone): every call of the restored context
+  traced, every picture drawn against what it was, and each one let go made again at its size; counterexamples
+  `game.ctx_photo` (the photo not remade) and `mem.ctx_bitmap` (a bitmap closed once sent, nothing to remake it).

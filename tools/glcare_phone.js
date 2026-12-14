@@ -79,17 +79,25 @@ const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if
   const errs0 = errors.length;
   await p.evaluate(() => { try { sessionStorage.removeItem('bh-gl-reload'); } catch (e) { /* storage blocked */ } window.__same = true; });
   const lv1 = await p.evaluate(() => window.OEQuality.city().lighter), d1 = await p.evaluate(() => window.__game.care.stats.drawn);
+  // (what the restored context sends again, watched: tools/restore_watch.js, as on a desktop; on a phone what was let go of
+  // once sent is made again first, world.js rebuildGPU and glcare.js letGo)
+  const RW = require('./restore_watch');
+  await RW.start(p);
+  await p.waitForTimeout(1500);
   const nav2 = p.waitForNavigation({ timeout: 60000 }).then(() => true).catch(() => false);
   await lose();
   await p.waitForTimeout(300);
   const held = await p.evaluate(() => !!(window.__game && window.__game.care.lost)).catch(() => null);
   await restore();
   await p.waitForFunction(n => window.__game.care.stats.drawn > n, d1, { timeout: 180000, polling: 250 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  const rw = await RW.finish(p).catch(e => ({ refused: [String(e.message || e).slice(0, 200)], less: [], lost: false, letGo: 0, remade: 0, failed: 0 }));
   const seenDied = await died(), seen = await p.evaluate(() => ({ same: !!window.__same, drawn: window.__game.care.stats.drawn, reloads: window.__game.care.stats.reloads, note: !!document.querySelector('.gl-note:not([hidden])') })).catch(() => ({}));
   check(!!seenDied && seenDied.lv === lv1 && seenDied.gl === true, `lost while seen at level ${lv1}: a death noted at it (${JSON.stringify(seenDied)})`);
   check(held !== false, `the frames hold while it is away (holding ${held})`);
   check(!(await Promise.race([nav2, new Promise(r => setTimeout(() => r(false), 500))])) && seen.same && seen.drawn > d1 && !seen.reloads && !seen.note, `restored in place: drawn again, the note gone, nothing reloaded (${JSON.stringify(seen)})`);
   check(!errors.slice(errs0).some(e => /byteLength|null is not an object|Cannot read properties of null/.test(e)), `no script error from what the phone let go of (${errors.slice(errs0).length} errors)`);
+  RW.checks(rw, check, 'on a phone');
   await p.reload({ waitUntil: 'domcontentloaded' });
   await loaded();
   const lv2 = await p.evaluate(() => window.OEQuality.city().lighter);
