@@ -82,11 +82,14 @@ if (require.main === module) (async () => {
   await startPlay(p);
   await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 60; i++) g.advance(1 / 30); });
 
+  let bad = 0;
   for (const mode of ['foot', 'car']) {
     const r = await swing(p, mode);
     if (!r) { console.log(`${mode}: no swing`); continue; }
+    if (!(r.pitch < 5 && r.move < 0.6)) bad++;
     console.log(`${r.pitch < 5 && r.move < 0.6 ? 'ok  ' : 'FAIL'} ${mode}: ${r.spots} spots ${JSON.stringify(r.at || [])}, worst ${r.pitch.toFixed(1)}° pitch, ${r.move.toFixed(2)} m jolt, lift up to ${r.lifted.toFixed(2)}`);
     if (r.worst) console.log(`  worst frame: ${JSON.stringify(r.worst)}`);
   }
   await b.close();
+  process.exit(bad ? 1 : 0);
 })().catch(e => { console.log(String(e).slice(0, 300)); process.exit(1); });
