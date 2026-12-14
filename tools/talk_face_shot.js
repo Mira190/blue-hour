@@ -117,7 +117,7 @@ const PORT = process.env.PORT || 8800;
         return '';
       }, id);
       if (!why) {
-        if (phone) { const r = await p.locator('#gp-main').boundingBox().catch(() => null); if (r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } else await p.keyboard.press('KeyE');
+        if (phone) await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => {}); else await p.keyboard.press('KeyE');
         await p.waitForTimeout(300);
         if (!(await p.evaluate(() => !!window.__game.dlg.open))) why = 'E opened no talk';
       }
