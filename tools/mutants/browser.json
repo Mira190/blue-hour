@@ -2014,8 +2014,8 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "hud('#gp-main').hidden = !a; hud('#gp-alt').hidden = !alt;",
-    "new": "hud('#gp-main').hidden = !a; hud('#gp-alt').hidden = true;"
+    "old": "steady(hud('#gp-main')).hidden = !a; steady(hud('#gp-alt')).hidden = !alt;",
+    "new": "steady(hud('#gp-main')).hidden = !a; steady(hud('#gp-alt')).hidden = true;"
    }
   ]
  },
