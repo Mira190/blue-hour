@@ -294,6 +294,12 @@ window.OEJunctions = (function () {
       // corners on the footway laid across its mouth, issue 251)
       const fw = L[a.line].fw, f = fw ? fw[a.end] : 0;
       if (f > 0) a.back = Math.max(a.back, Math.min(L[a.line].len * 0.6, f + 0.4));
+      // (and at a bus berth's end, behind where a bus stands its layover with its nose at the end of the berth's line, l.bs
+      // (pipeline/bus_ways.py; actors.js stands it there): past the line, the bus was in the junction's box for its 150 to
+      // 480 s, and every arm gave way to it. By the west exit's pool, berth 4868's buses stood 1.9 m into 802's box and the
+      // street from Dogenzaka's foot queued behind them: a taxi called there went 3 m in 20 s, issue 328 item 8)
+      const bl = L[a.line];
+      if (bl.by && a.in) a.back = Math.min(a.back, Math.max(0.5, bl.len - (bl.bs || bl.len - 3) - 0.3));
     }
     // ------------------------------------------------ signals and signs
     const near = (flat, fn) => { for (let i = 0; i + 2 < flat.length; i += 3) fn(flat[i] / 10, flat[i + 1] / 10); };
