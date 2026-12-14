@@ -1,0 +1,1881 @@
+{
+ "made": "2026-12-14T23:09Z",
+ "runs": 2437,
+ "from": "2026-11-16T08:33:44Z",
+ "to": "2026-12-14T20:23:00Z",
+ "failed_shards": 1664,
+ "checks": {
+  "air": {
+   "runs": 61,
+   "fail": 2,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "astc": {
+   "runs": 107,
+   "fail": 15,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "audio": {
+   "runs": 384,
+   "fail": 35,
+   "flaky": 1,
+   "flaky_steps": 0,
+   "rate": 0.003
+  },
+  "budget": {
+   "runs": 346,
+   "fail": 66,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "budget1": {
+   "runs": 1254,
+   "fail": 56,
+   "flaky": 1,
+   "flaky_steps": 0,
+   "rate": 0.001
+  },
+  "budget2": {
+   "runs": 1256,
+   "fail": 28,
+   "flaky": 2,
+   "flaky_steps": 0,
+   "rate": 0.002
+  },
+  "budget3": {
+   "runs": 1261,
+   "fail": 27,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "budgetm": {
+   "runs": 9,
+   "fail": 0,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "budgetm1": {
+   "runs": 217,
+   "fail": 8,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "budgetm2": {
+   "runs": 219,
+   "fail": 4,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "budgetm3": {
+   "runs": 220,
+   "fail": 4,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "clip": {
+   "runs": 468,
+   "fail": 18,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "ctx": {
+   "runs": 1089,
+   "fail": 4,
+   "flaky": 1,
+   "flaky_steps": 0,
+   "rate": 0.001
+  },
+  "finds": {
+   "runs": 178,
+   "fail": 21,
+   "flaky": 1,
+   "flaky_steps": 0,
+   "rate": 0.006
+  },
+  "flat": {
+   "runs": 335,
+   "fail": 11,
+   "flaky": 3,
+   "flaky_steps": 0,
+   "rate": 0.009
+  },
+  "gates": {
+   "runs": 11,
+   "fail": 4,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "gl": {
+   "runs": 487,
+   "fail": 26,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "green": {
+   "runs": 1,
+   "fail": 0,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "guide": {
+   "runs": 14,
+   "fail": 5,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "guide1": {
+   "runs": 451,
+   "fail": 31,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "guide2": {
+   "runs": 419,
+   "fail": 3,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "guide3": {
+   "runs": 343,
+   "fail": 6,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "guide4": {
+   "runs": 337,
+   "fail": 19,
+   "flaky": 2,
+   "flaky_steps": 0,
+   "rate": 0.006
+  },
+  "guide5": {
+   "runs": 346,
+   "fail": 12,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "hold": {
+   "runs": 308,
+   "fail": 19,
+   "flaky": 2,
+   "flaky_steps": 0,
+   "rate": 0.006
+  },
+  "i18n": {
+   "runs": 913,
+   "fail": 14,
+   "flaky": 2,
+   "flaky_steps": 0,
+   "rate": 0.002
+  },
+  "launch": {
+   "runs": 717,
+   "fail": 23,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "look": {
+   "runs": 363,
+   "fail": 2,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "mem": {
+   "runs": 1330,
+   "fail": 67,
+   "flaky": 3,
+   "flaky_steps": 0,
+   "rate": 0.002
+  },
+  "metrics": {
+   "runs": 27,
+   "fail": 0,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "prune": {
+   "runs": 272,
+   "fail": 0,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "pursuit": {
+   "runs": 311,
+   "fail": 118,
+   "flaky": 7,
+   "flaky_steps": 0,
+   "rate": 0.023
+  },
+  "ride": {
+   "runs": 237,
+   "fail": 14,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "ride1": {
+   "runs": 933,
+   "fail": 35,
+   "flaky": 4,
+   "flaky_steps": 0,
+   "rate": 0.004
+  },
+  "ride2": {
+   "runs": 844,
+   "fail": 109,
+   "flaky": 13,
+   "flaky_steps": 0,
+   "rate": 0.015
+  },
+  "ride3": {
+   "runs": 575,
+   "fail": 52,
+   "flaky": 4,
+   "flaky_steps": 0,
+   "rate": 0.007
+  },
+  "ride4": {
+   "runs": 440,
+   "fail": 26,
+   "flaky": 5,
+   "flaky_steps": 0,
+   "rate": 0.011
+  },
+  "ride5": {
+   "runs": 201,
+   "fail": 20,
+   "flaky": 1,
+   "flaky_steps": 0,
+   "rate": 0.005
+  },
+  "ride6": {
+   "runs": 20,
+   "fail": 4,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "roads": {
+   "runs": 478,
+   "fail": 170,
+   "flaky": 8,
+   "flaky_steps": 0,
+   "rate": 0.017
+  },
+  "secrets": {
+   "runs": 138,
+   "fail": 8,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "seek": {
+   "runs": 1,
+   "fail": 0,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "sidep": {
+   "runs": 14,
+   "fail": 3,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "static": {
+   "runs": 1716,
+   "fail": 105,
+   "flaky": 3,
+   "flaky_steps": 0,
+   "rate": 0.002
+  },
+  "story": {
+   "runs": 388,
+   "fail": 52,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "story1": {
+   "runs": 1407,
+   "fail": 45,
+   "flaky": 6,
+   "flaky_steps": 0,
+   "rate": 0.004
+  },
+  "story2": {
+   "runs": 1389,
+   "fail": 30,
+   "flaky": 4,
+   "flaky_steps": 0,
+   "rate": 0.003
+  },
+  "story3": {
+   "runs": 1391,
+   "fail": 30,
+   "flaky": 1,
+   "flaky_steps": 0,
+   "rate": 0.001
+  },
+  "storyl": {
+   "runs": 313,
+   "fail": 19,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "storyp": {
+   "runs": 317,
+   "fail": 30,
+   "flaky": 1,
+   "flaky_steps": 0,
+   "rate": 0.003
+  },
+  "talk": {
+   "runs": 1,
+   "fail": 1,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "then": {
+   "runs": 3,
+   "fail": 2,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "touch": {
+   "runs": 438,
+   "fail": 0,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "walk": {
+   "runs": 27,
+   "fail": 17,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
+  "walk1": {
+   "runs": 1325,
+   "fail": 44,
+   "flaky": 1,
+   "flaky_steps": 0,
+   "rate": 0.001
+  },
+  "walk2": {
+   "runs": 745,
+   "fail": 97,
+   "flaky": 1,
+   "flaky_steps": 0,
+   "rate": 0.001
+  },
+  "walk3": {
+   "runs": 1187,
+   "fail": 11,
+   "flaky": 1,
+   "flaky_steps": 0,
+   "rate": 0.001
+  },
+  "walk4": {
+   "runs": 1146,
+   "fail": 92,
+   "flaky": 17,
+   "flaky_steps": 0,
+   "rate": 0.015
+  }
+ },
+ "clusters": [
+  {
+   "step": "walk",
+   "signature": "walk no line: log gone",
+   "n": 261,
+   "flaky": 20,
+   "shards": [
+    "walk",
+    "walk1",
+    "walk2",
+    "walk3",
+    "walk4"
+   ],
+   "branches": 110,
+   "on_main": 67,
+   "first": "2026-11-18T14:22:54Z",
+   "last": "2026-12-14T17:12:39Z",
+   "example": "FAIL walk (no FAIL line: log gone)",
+   "fix": {
+    "passed": "d6ab10cbd1",
+    "at": "2026-12-11T16:46:08Z",
+    "commits": 21,
+    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac"
+   },
+   "relapses": 54,
+   "open_relapses": 54
+  },
+  {
+   "step": "ride",
+   "signature": "ride no line: log gone",
+   "n": 260,
+   "flaky": 27,
+   "shards": [
+    "ride",
+    "ride1",
+    "ride2",
+    "ride3",
+    "ride4",
+    "ride5",
+    "ride6"
+   ],
+   "branches": 105,
+   "on_main": 40,
+   "first": "2026-11-18T06:19:45Z",
+   "last": "2026-12-14T19:13:07Z",
+   "example": "FAIL ride (no FAIL line: log gone)",
+   "fix": null,
+   "relapses": 34,
+   "open_relapses": 34
+  },
+  {
+   "step": "budget",
+   "signature": "budget no line: log gone",
+   "n": 177,
+   "flaky": 3,
+   "shards": [
+    "budget",
+    "budget1",
+    "budget2",
+    "budget3"
+   ],
+   "branches": 46,
+   "on_main": 77,
+   "first": "2026-11-21T18:05:29Z",
+   "last": "2026-12-14T19:13:07Z",
+   "example": "FAIL budget (no FAIL line: log gone)",
+   "fix": null,
+   "relapses": 71,
+   "open_relapses": 71
+  },
+  {
+   "step": "roads",
+   "signature": "roads no line: log gone",
+   "n": 170,
+   "flaky": 8,
+   "shards": [
+    "roads"
+   ],
+   "branches": 72,
+   "on_main": 39,
+   "first": "2026-11-23T05:16:09Z",
+   "last": "2026-12-14T19:13:07Z",
+   "example": "FAIL roads (no FAIL line: log gone)",
+   "fix": null,
+   "relapses": 37,
+   "open_relapses": 37
+  },
+  {
+   "step": "story",
+   "signature": "story no line: log gone",
+   "n": 157,
+   "flaky": 11,
+   "shards": [
+    "story",
+    "story1",
+    "story2",
+    "story3"
+   ],
+   "branches": 54,
+   "on_main": 64,
+   "first": "2026-11-16T08:33:44Z",
+   "last": "2026-12-14T16:15:46Z",
+   "example": "FAIL story (no FAIL line: log gone)",
+   "fix": {
+    "passed": "e521858a67",
+    "at": "2026-12-13T01:18:38Z",
+    "commits": 1,
+    "last": "e521858a Keep only a branch's newest failure record"
+   },
+   "relapses": 50,
+   "open_relapses": 50
+  },
+  {
+   "step": "pursuit",
+   "signature": "pursuit no line: log gone",
+   "n": 118,
+   "flaky": 7,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 43,
+   "on_main": 22,
+   "first": "2026-12-06T15:44:09Z",
+   "last": "2026-12-14T16:59:32Z",
+   "example": "FAIL pursuit (no FAIL line: log gone)",
+   "fix": {
+    "passed": "fd552a3adc",
+    "at": "2026-12-13T04:22:56Z",
+    "commits": 40,
+    "last": "fd552a3a The set-up baked again, from the page at this commit"
+   },
+   "relapses": 20,
+   "open_relapses": 20
+  },
+  {
+   "step": "static",
+   "signature": "static no line: log gone",
+   "n": 105,
+   "flaky": 3,
+   "shards": [
+    "static"
+   ],
+   "branches": 64,
+   "on_main": 7,
+   "first": "2026-11-23T08:24:32Z",
+   "last": "2026-12-14T15:36:01Z",
+   "example": "FAIL static (no FAIL line: log gone)",
+   "fix": {
+    "passed": "13da6e3a38",
+    "at": "2026-12-12T20:21:03Z",
+    "commits": 35,
+    "last": "13da6e3a Merge box-room: a car enters a junction's box only where its way out has room for it, so the 800/803 box no lon"
+   },
+   "relapses": 2,
+   "open_relapses": 2
+  },
+  {
+   "step": "guide",
+   "signature": "guide no line: log gone",
+   "n": 76,
+   "flaky": 2,
+   "shards": [
+    "guide",
+    "guide1",
+    "guide2",
+    "guide3",
+    "guide4",
+    "guide5"
+   ],
+   "branches": 20,
+   "on_main": 37,
+   "first": "2026-11-19T05:23:02Z",
+   "last": "2026-12-14T16:15:46Z",
+   "example": "FAIL guide (no FAIL line: log gone)",
+   "fix": {
+    "passed": "97da37aa5f",
+    "at": "2026-11-30T12:22:01Z",
+    "commits": 3,
+    "last": "97da37aa Merge gate-full: the draw gate counts a transparent double-sided mesh's two programs when it lets the mesh in"
+   },
+   "relapses": 32,
+   "open_relapses": 32
+  },
+  {
+   "step": "mem",
+   "signature": "mem no line: log gone",
+   "n": 67,
+   "flaky": 3,
+   "shards": [
+    "mem"
+   ],
+   "branches": 44,
+   "on_main": 8,
+   "first": "2026-11-18T11:57:10Z",
+   "last": "2026-12-14T10:23:33Z",
+   "example": "FAIL mem (no FAIL line: log gone)",
+   "fix": {
+    "passed": "513f53edd0",
+    "at": "2026-12-12T16:43:43Z",
+    "commits": 8,
+    "last": "513f53ed Merge fare-again: a hail asked again looks only at the kerb ahead of the taxi on its way, as an ordinary hail d"
+   },
+   "relapses": 7,
+   "open_relapses": 7
+  },
+  {
+   "step": "audio",
+   "signature": "audio no line: log gone",
+   "n": 35,
+   "flaky": 1,
+   "shards": [
+    "audio"
+   ],
+   "branches": 16,
+   "on_main": 18,
+   "first": "2026-11-20T01:55:41Z",
+   "last": "2026-12-14T19:13:07Z",
+   "example": "FAIL audio (no FAIL line: log gone)",
+   "fix": {
+    "passed": "61165804e3",
+    "at": "2026-12-07T11:46:28Z",
+    "commits": 6,
+    "last": "61165804 Merge seat-facing: the seated legs laid the way the body faces and the hips at their height from the first fram"
+   },
+   "relapses": 17,
+   "open_relapses": 17
+  },
+  {
+   "step": "storyp",
+   "signature": "storyp no line: log gone",
+   "n": 30,
+   "flaky": 1,
+   "shards": [
+    "storyp"
+   ],
+   "branches": 4,
+   "on_main": 27,
+   "first": "2026-11-22T05:52:44Z",
+   "last": "2026-12-09T16:11:20Z",
+   "example": "FAIL storyp (no FAIL line: log gone)",
+   "fix": {
+    "passed": "d871b01588",
+    "at": "2026-12-09T17:07:20Z",
+    "commits": 9,
+    "last": "d871b015 Merge rail-lineside: the JR viaduct's track form at the Scramble, signals and ATS beacons; train sound measured"
+   },
+   "relapses": 25,
+   "open_relapses": 25
+  },
+  {
+   "step": "gl",
+   "signature": "gl no line: log gone",
+   "n": 26,
+   "flaky": 0,
+   "shards": [
+    "gl"
+   ],
+   "branches": 1,
+   "on_main": 26,
+   "first": "2026-11-16T08:33:44Z",
+   "last": "2026-12-13T12:05:47Z",
+   "example": "FAIL gl (no FAIL line: log gone)",
+   "fix": null,
+   "relapses": 20,
+   "open_relapses": 20
+  },
+  {
+   "step": "launch",
+   "signature": "launch no line: log gone",
+   "n": 23,
+   "flaky": 0,
+   "shards": [
+    "launch"
+   ],
+   "branches": 16,
+   "on_main": 2,
+   "first": "2026-11-28T22:46:29Z",
+   "last": "2026-12-14T09:21:24Z",
+   "example": "FAIL launch (no FAIL line: log gone)",
+   "fix": {
+    "passed": "d9445237f6",
+    "at": "2026-12-06T19:04:22Z",
+    "commits": 7,
+    "last": "d9445237 Merge shift: a night shift behind the corner shop's counter, on the walk"
+   },
+   "relapses": 0,
+   "open_relapses": 0
+  },
+  {
+   "step": "finds",
+   "signature": "finds no line: log gone",
+   "n": 21,
+   "flaky": 1,
+   "shards": [
+    "finds"
+   ],
+   "branches": 13,
+   "on_main": 1,
+   "first": "2026-12-06T13:11:36Z",
+   "last": "2026-12-14T02:52:37Z",
+   "example": "FAIL finds (no FAIL line: log gone)",
+   "fix": {
+    "passed": "c299e7d46b",
+    "at": "2026-12-07T02:05:21Z",
+    "commits": 40,
+    "last": "c299e7d4 Merge purse-red2: main's ride3 green again, the purse harness's press one step in the page"
+   },
+   "relapses": 0,
+   "open_relapses": 0
+  },
+  {
+   "step": "storyl",
+   "signature": "storyl no line: log gone",
+   "n": 19,
+   "flaky": 0,
+   "shards": [
+    "storyl"
+   ],
+   "branches": 1,
+   "on_main": 19,
+   "first": "2026-11-22T04:45:33Z",
+   "last": "2026-12-09T00:52:07Z",
+   "example": "FAIL storyl (no FAIL line: log gone)",
+   "fix": {
+    "passed": "350e0bdeda",
+    "at": "2026-12-09T01:42:18Z",
+    "commits": 7,
+    "last": "350e0bde Merge pursuit: a pursued vehicle moved on out of sight only by the pursuit's own rule of sight"
+   },
+   "relapses": 17,
+   "open_relapses": 17
+  },
+  {
+   "step": "hold",
+   "signature": "hold no line: log gone",
+   "n": 19,
+   "flaky": 2,
+   "shards": [
+    "hold"
+   ],
+   "branches": 13,
+   "on_main": 5,
+   "first": "2026-11-28T21:35:32Z",
+   "last": "2026-12-14T13:49:38Z",
+   "example": "FAIL hold (no FAIL line: log gone)",
+   "fix": {
+    "passed": "13da6e3a38",
+    "at": "2026-12-12T20:21:03Z",
+    "commits": 35,
+    "last": "13da6e3a Merge box-room: a car enters a junction's box only where its way out has room for it, so the 800/803 box no lon"
+   },
+   "relapses": 3,
+   "open_relapses": 3
+  },
+  {
+   "step": "clip",
+   "signature": "clip no line: log gone",
+   "n": 18,
+   "flaky": 0,
+   "shards": [
+    "clip"
+   ],
+   "branches": 4,
+   "on_main": 14,
+   "first": "2026-11-16T11:03:35Z",
+   "last": "2026-12-11T03:30:27Z",
+   "example": "FAIL clip (no FAIL line: log gone)",
+   "fix": {
+    "passed": "5f91dd060f",
+    "at": "2026-11-21T16:18:18Z",
+    "commits": 16,
+    "last": "5f91dd06 Merge claude/serene-keller-zjg5lp: a phone's lost context reloads lighter and never from a tab put away; a page"
+   },
+   "relapses": 5,
+   "open_relapses": 5
+  },
+  {
+   "step": "budgetm",
+   "signature": "budgetm no line: log gone",
+   "n": 16,
+   "flaky": 0,
+   "shards": [
+    "budgetm1",
+    "budgetm2",
+    "budgetm3"
+   ],
+   "branches": 1,
+   "on_main": 16,
+   "first": "2026-11-24T21:02:23Z",
+   "last": "2026-12-12T07:36:31Z",
+   "example": "FAIL budgetm2 (no FAIL line: log gone)",
+   "fix": {
+    "passed": "86c9a7f130",
+    "at": "2026-12-12T08:21:27Z",
+    "commits": 6,
+    "last": "86c9a7f1 Merge depth-only: the shadow maps hold no colour image, 32 MB less on a desktop; the desktop title's budget say"
+   },
+   "relapses": 15,
+   "open_relapses": 15
+  },
+  {
+   "step": "astc",
+   "signature": "astc no line: log gone",
+   "n": 15,
+   "flaky": 0,
+   "shards": [
+    "astc"
+   ],
+   "branches": 2,
+   "on_main": 14,
+   "first": "2026-11-16T08:33:44Z",
+   "last": "2026-12-11T03:30:27Z",
+   "example": "FAIL astc (no FAIL line: log gone)",
+   "fix": {
+    "passed": "c5f651762a",
+    "at": "2026-11-23T09:17:03Z",
+    "commits": 4,
+    "last": "c5f65176 Merge fix-mates-umbrella: a friend with an umbrella of their own stands an umbrella's room from the leader; the"
+   },
+   "relapses": 5,
+   "open_relapses": 5
+  },
+  {
+   "step": "in",
+   "signature": "in no line: log gone",
+   "n": 14,
+   "flaky": 2,
+   "shards": [
+    "i18n"
+   ],
+   "branches": 13,
+   "on_main": 1,
+   "first": "2026-11-29T01:43:08Z",
+   "last": "2026-12-13T23:26:40Z",
+   "example": "FAIL i18n (no FAIL line: log gone)",
+   "fix": {
+    "passed": "68a3cd805f",
+    "at": "2026-12-07T06:10:11Z",
+    "commits": 6,
+    "last": "68a3cd80 Merge ginza: every stamp stand within arm's reach of its stamp, and a check on the distance"
+   },
+   "relapses": 0,
+   "open_relapses": 0
+  },
+  {
+   "step": "flat",
+   "signature": "flat no line: log gone",
+   "n": 11,
+   "flaky": 3,
+   "shards": [
+    "flat"
+   ],
+   "branches": 10,
+   "on_main": 0,
+   "first": "2026-12-07T02:04:01Z",
+   "last": "2026-12-13T22:50:23Z",
+   "example": "FAIL flat (no FAIL line: log gone)",
+   "fix": null,
+   "relapses": 0,
+   "open_relapses": 0
+  },
+  {
+   "step": "secrets",
+   "signature": "secrets no line: log gone",
+   "n": 8,
+   "flaky": 0,
+   "shards": [
+    "secrets"
+   ],
+   "branches": 5,
+   "on_main": 1,
+   "first": "2026-12-06T13:11:36Z",
+   "last": "2026-12-14T19:13:07Z",
+   "example": "FAIL secrets (no FAIL line: log gone)",
+   "fix": {
+    "passed": "53ca7195fa",
+    "at": "2026-12-11T02:55:13Z",
+    "commits": 20,
+    "last": "53ca7195 Merge pursuit-steady: your car set behind a taxi along its lane, a driver's reason renewed each step, a tail th"
+   },
+   "relapses": 0,
+   "open_relapses": 0
+  },
+  {
+   "step": "ctx",
+   "signature": "ctx no line: log gone",
+   "n": 4,
+   "flaky": 1,
+   "shards": [
+    "ctx"
+   ],
+   "branches": 4,
+   "on_main": 0,
+   "first": "2026-12-05T03:03:17Z",
+   "last": "2026-12-12T08:48:30Z",
+   "example": "FAIL ctx (no FAIL line: log gone)",
+   "fix": null,
+   "relapses": 0,
+   "open_relapses": 0
+  },
+  {
+   "step": "gates",
+   "signature": "gates no line: log gone",
+   "n": 4,
+   "flaky": 0,
+   "shards": [
+    "gates"
+   ],
+   "branches": 4,
+   "on_main": 0,
+   "first": "2026-12-14T09:21:24Z",
+   "last": "2026-12-14T11:02:37Z",
+   "example": "FAIL gates (no FAIL line: log gone)",
+   "fix": null,
+   "relapses": 0,
+   "open_relapses": 0
+  },
+  {
+   "step": "sidep",
+   "signature": "sidep no line: log gone",
+   "n": 3,
+   "flaky": 0,
+   "shards": [
+    "sidep"
+   ],
+   "branches": 3,
+   "on_main": 0,
+   "first": "2026-12-14T06:08:46Z",
+   "last": "2026-12-14T11:02:37Z",
+   "example": "FAIL sidep (no FAIL line: log gone)",
+   "fix": null,
+   "relapses": 0,
+   "open_relapses": 0
+  },
+  {
+   "step": "then",
+   "signature": "then no line: log gone",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "then"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-04T01:19:53Z",
+   "last": "2026-12-04T02:52:53Z",
+   "example": "FAIL then (no FAIL line: log gone)",
+   "fix": null,
+   "relapses": 0,
+   "open_relapses": 0
+  },
+  {
+   "step": "air",
+   "signature": "air no line: log gone",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "air"
+   ],
+   "branches": 2,
+   "on_main": 1,
+   "first": "2026-12-07T11:46:28Z",
+   "last": "2026-12-11T03:30:27Z",
+   "example": "FAIL air (no FAIL line: log gone)",
+   "fix": {
+    "passed": "cd03f5ed78",
+    "at": "2026-12-07T12:53:43Z",
+    "commits": 2,
+    "last": "cd03f5ed Merge cjk-talk: a goal read for its length in Chinese and Japanese; the i18n play judges a folding goal at rest"
+   },
+   "relapses": 0,
+   "open_relapses": 0
+  },
+  {
+   "step": "look",
+   "signature": "look no line: log gone",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "look"
+   ],
+   "branches": 2,
+   "on_main": 0,
+   "first": "2026-12-12T15:55:00Z",
+   "last": "2026-12-13T18:07:25Z",
+   "example": "FAIL look (no FAIL line: log gone)",
+   "fix": null,
+   "relapses": 0,
+   "open_relapses": 0
+  },
+  {
+   "step": "talk",
+   "signature": "talk no line: log gone",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "talk"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-14T02:52:37Z",
+   "last": "2026-12-14T02:52:37Z",
+   "example": "FAIL talk (no FAIL line: log gone)",
+   "fix": null,
+   "relapses": 0,
+   "open_relapses": 0
+  }
+ ],
+ "flakes": [
+  {
+   "shard": "guide4",
+   "sha": "a594e80cdd",
+   "branch": "walk-floor",
+   "run": 49187398749,
+   "at": "2026-12-14T02:35:19Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "finds",
+   "sha": "62305aff27",
+   "branch": "phone-gap",
+   "run": 49167196221,
+   "at": "2026-12-13T23:03:19Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "story1",
+   "sha": "e18b997354",
+   "branch": "harness-325",
+   "run": 49151941960,
+   "at": "2026-12-13T19:50:10Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride1",
+   "sha": "57bd91a89f",
+   "branch": "world-clock",
+   "run": 49136981630,
+   "at": "2026-12-13T17:06:52Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "15855b9e25",
+   "branch": "phone-fit",
+   "run": 49127416926,
+   "at": "2026-12-13T15:53:46Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride4",
+   "sha": "c95e557dcd",
+   "branch": "train-4",
+   "run": 49122250249,
+   "at": "2026-12-13T15:45:40Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride4",
+   "sha": "c95e557dcd",
+   "branch": "train-4",
+   "run": 49122250249,
+   "at": "2026-12-13T15:45:40Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "e25f219137",
+   "branch": "route-gentle",
+   "run": 49123242018,
+   "at": "2026-12-13T15:30:30Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "e25f219137",
+   "branch": "route-gentle",
+   "run": 49123242018,
+   "at": "2026-12-13T15:07:58Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "roads",
+   "sha": "00337b0675",
+   "branch": "kerb-twins",
+   "run": 49119426382,
+   "at": "2026-12-13T15:02:10Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "i18n",
+   "sha": "4cbb9b16a2",
+   "branch": "gl-fit",
+   "run": 49116776780,
+   "at": "2026-12-13T14:24:15Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "4cbb9b16a2",
+   "branch": "gl-fit",
+   "run": 49116776780,
+   "at": "2026-12-13T14:17:52Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride3",
+   "sha": "77da4f6237",
+   "branch": "press-ontop",
+   "run": 49114707729,
+   "at": "2026-12-13T13:50:54Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "flat",
+   "sha": "c7beebd0b3",
+   "branch": "walk-hold",
+   "run": 49108664168,
+   "at": "2026-12-13T13:21:13Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride1",
+   "sha": "023cd1a183",
+   "branch": "train-3",
+   "run": 49092966684,
+   "at": "2026-12-13T11:37:56Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "story1",
+   "sha": "023cd1a183",
+   "branch": "train-3",
+   "run": 49092966684,
+   "at": "2026-12-13T11:35:29Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "story1",
+   "sha": "023cd1a183",
+   "branch": "train-3",
+   "run": 49092966684,
+   "at": "2026-12-13T10:11:39Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "roads",
+   "sha": "023cd1a183",
+   "branch": "train-3",
+   "run": 49092966684,
+   "at": "2026-12-13T09:59:38Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride3",
+   "sha": "023cd1a183",
+   "branch": "train-3",
+   "run": 49092966684,
+   "at": "2026-12-13T09:57:54Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride1",
+   "sha": "023cd1a183",
+   "branch": "train-3",
+   "run": 49092966684,
+   "at": "2026-12-13T09:46:48Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "pursuit",
+   "sha": "007db3177b",
+   "branch": "play-minute",
+   "run": 49078934270,
+   "at": "2026-12-13T08:22:38Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "i18n",
+   "sha": "007db3177b",
+   "branch": "play-minute",
+   "run": 49078934270,
+   "at": "2026-12-13T07:52:06Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride3",
+   "sha": "007db3177b",
+   "branch": "play-minute",
+   "run": 49078934270,
+   "at": "2026-12-13T07:09:08Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "roads",
+   "sha": "3d0fc8dbe2",
+   "branch": "train-3",
+   "run": 49068951617,
+   "at": "2026-12-13T05:30:56Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "pursuit",
+   "sha": "fd552a3adc",
+   "branch": "train-2",
+   "run": 49059290002,
+   "at": "2026-12-13T04:08:27Z",
+   "fail": [],
+   "how": "another run passed"
+  },
+  {
+   "shard": "roads",
+   "sha": "fd552a3adc",
+   "branch": "train-2",
+   "run": 49059290002,
+   "at": "2026-12-13T03:48:10Z",
+   "fail": [],
+   "how": "another run passed"
+  },
+  {
+   "shard": "pursuit",
+   "sha": "56381ff19b",
+   "branch": "ride-pass",
+   "run": 49047643904,
+   "at": "2026-12-13T02:21:37Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride4",
+   "sha": "56381ff19b",
+   "branch": "ride-pass",
+   "run": 49047643904,
+   "at": "2026-12-13T01:24:18Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "56381ff19b",
+   "branch": "ride-pass",
+   "run": 49047643904,
+   "at": "2026-12-13T01:17:35Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "56381ff19b",
+   "branch": "ride-pass",
+   "run": 49047643904,
+   "at": "2026-12-13T01:04:42Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "story2",
+   "sha": "56381ff19b",
+   "branch": "ride-pass",
+   "run": 49047643904,
+   "at": "2026-12-13T00:55:37Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride5",
+   "sha": "6a9507c7ab",
+   "branch": "train-1",
+   "run": 49028990597,
+   "at": "2026-12-12T21:53:42Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "guide4",
+   "sha": "23e6c793fd",
+   "branch": "west-terminal",
+   "run": 48996685874,
+   "at": "2026-12-12T17:05:00Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "mem",
+   "sha": "5f07425844",
+   "branch": "warm-cut",
+   "run": 48989943647,
+   "at": "2026-12-12T16:26:59Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "story2",
+   "sha": "5f07425844",
+   "branch": "warm-cut",
+   "run": 48989943647,
+   "at": "2026-12-12T15:50:31Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "story2",
+   "sha": "847730b539",
+   "branch": "first-use",
+   "run": 48973044524,
+   "at": "2026-12-12T12:34:45Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "story1",
+   "sha": "e343225fcb",
+   "branch": "setup-placing",
+   "run": 48930616623,
+   "at": "2026-12-12T04:37:24Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk2",
+   "sha": "75b6ecd0eb",
+   "branch": "rail-window",
+   "run": 48920944077,
+   "at": "2026-12-12T03:14:13Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "roads",
+   "sha": "54be640cab",
+   "branch": "take-at-once",
+   "run": 48903918771,
+   "at": "2026-12-12T01:26:26Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "e0e6d34e40",
+   "branch": "walk-drawn-tiles",
+   "run": 48894660811,
+   "at": "2026-12-12T00:25:44Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "pursuit",
+   "sha": "cdcf8a7c7e",
+   "branch": "cut-interaction",
+   "run": 48886849121,
+   "at": "2026-12-12T00:06:34Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "faf79d2bd8",
+   "branch": "plate-steps",
+   "run": 48857954190,
+   "at": "2026-12-11T19:48:31Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride3",
+   "sha": "42c61f50fb",
+   "branch": "cut-interaction",
+   "run": 48850220562,
+   "at": "2026-12-11T19:40:43Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride1",
+   "sha": "42c61f50fb",
+   "branch": "cut-interaction",
+   "run": 48850220562,
+   "at": "2026-12-11T19:21:37Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "story1",
+   "sha": "42c61f50fb",
+   "branch": "cut-interaction",
+   "run": 48850220562,
+   "at": "2026-12-11T18:58:23Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "mem",
+   "sha": "3cdf09b32d",
+   "branch": "phone-restore",
+   "run": 48839933491,
+   "at": "2026-12-11T18:49:34Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride4",
+   "sha": "3cdf09b32d",
+   "branch": "phone-restore",
+   "run": 48839933491,
+   "at": "2026-12-11T18:31:11Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "pursuit",
+   "sha": "d7bb79a509",
+   "branch": "cut-interaction",
+   "run": 48798410108,
+   "at": "2026-12-11T15:21:13Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "3367c1e220",
+   "branch": "phone-restore",
+   "run": 48781051014,
+   "at": "2026-12-11T13:01:48Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "budget2",
+   "sha": "3367c1e220",
+   "branch": "phone-restore",
+   "run": 48781051014,
+   "at": "2026-12-11T12:35:28Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "story2",
+   "sha": "3367c1e220",
+   "branch": "phone-restore",
+   "run": 48781051014,
+   "at": "2026-12-11T12:32:59Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "pursuit",
+   "sha": "1a73308ddc",
+   "branch": "cut-walkwire",
+   "run": 48741966671,
+   "at": "2026-12-11T10:17:37Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "flat",
+   "sha": "54c15ad770",
+   "branch": "phone-restore",
+   "run": 48729766663,
+   "at": "2026-12-11T07:08:42Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "pursuit",
+   "sha": "48536eedd6",
+   "branch": "cut-walkwire",
+   "run": 48719867877,
+   "at": "2026-12-11T06:49:00Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "33e0809c64",
+   "branch": "stray",
+   "run": 48706353845,
+   "at": "2026-12-11T04:14:27Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "31058e4688",
+   "branch": "pickup-box",
+   "run": 48700582401,
+   "at": "2026-12-11T03:12:38Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "978f60eccf",
+   "branch": "loose-atlas-phone",
+   "run": 48692855789,
+   "at": "2026-12-11T02:54:32Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "roads",
+   "sha": "39cbfb5a1f",
+   "branch": "ride-door",
+   "run": 48692051785,
+   "at": "2026-12-11T02:42:39Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ctx",
+   "sha": "117a563c48",
+   "branch": "fast-plays",
+   "run": 48492943868,
+   "at": "2026-12-10T07:38:12Z",
+   "fail": [],
+   "how": "another run passed"
+  },
+  {
+   "shard": "story3",
+   "sha": "7d9db9b159",
+   "branch": "far-lights-281",
+   "run": 48482131771,
+   "at": "2026-12-10T05:51:49Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "ab49d0aeff",
+   "branch": "deck-walk-212",
+   "run": 48455928060,
+   "at": "2026-12-10T02:45:27Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride4",
+   "sha": "ab30b8ad97",
+   "branch": "commissions",
+   "run": 48429100769,
+   "at": "2026-12-10T00:14:22Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "static",
+   "sha": "96687066c6",
+   "branch": "station-look",
+   "run": 48424132895,
+   "at": "2026-12-09T22:54:49Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "story1",
+   "sha": "26098942f2",
+   "branch": "hail-drift",
+   "run": 48418889036,
+   "at": "2026-12-09T22:34:38Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "static",
+   "sha": "26098942f2",
+   "branch": "hail-drift",
+   "run": 48418889036,
+   "at": "2026-12-09T22:24:47Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "static",
+   "sha": "d617916b27",
+   "branch": "rail-phone-mem",
+   "run": 48415803632,
+   "at": "2026-12-09T22:07:55Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "hold",
+   "sha": "f2985fb6d3",
+   "branch": "root-yaw",
+   "run": 48396131893,
+   "at": "2026-12-09T21:46:33Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "6ef01c35c9",
+   "branch": "rail-sound",
+   "run": 48292801659,
+   "at": "2026-12-09T12:00:22Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "flat",
+   "sha": "d5ba191d04",
+   "branch": "stage",
+   "run": 47733056444,
+   "at": "2026-12-07T02:56:34Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "b415f1fed7",
+   "branch": "pursuit",
+   "run": 47691713137,
+   "at": "2026-12-06T21:30:22Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "d7572c18ab",
+   "branch": "stage",
+   "run": 47662400850,
+   "at": "2026-12-06T15:57:29Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "c9e4aba3d9",
+   "branch": "ramen-rush",
+   "run": 47652489483,
+   "at": "2026-12-06T14:10:20Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "d7080edc29",
+   "branch": "fare-taxi",
+   "run": 47487569185,
+   "at": "2026-12-05T07:24:53Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "a0ff48257e",
+   "branch": "far-tone",
+   "run": 47439965961,
+   "at": "2026-12-04T23:08:10Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "5b9064c9a1",
+   "branch": "ride-kerb",
+   "run": 47370957107,
+   "at": "2026-12-04T17:11:41Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk3",
+   "sha": "5b9064c9a1",
+   "branch": "ride-kerb",
+   "run": 47370957107,
+   "at": "2026-12-04T16:07:21Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "d79a6be7ef",
+   "branch": "locals-memory",
+   "run": 47342965834,
+   "at": "2026-12-04T13:49:51Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "audio",
+   "sha": "92366d3574",
+   "branch": "bike",
+   "run": 47329740697,
+   "at": "2026-12-04T12:27:24Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "a3f4ae8f59",
+   "branch": "bike",
+   "run": 47314780710,
+   "at": "2026-12-04T11:06:06Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "6446a00ab6",
+   "branch": "fare-hail",
+   "run": 47313525575,
+   "at": "2026-12-04T10:49:38Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "eabdbbcdf9",
+   "branch": "city-voice",
+   "run": 47310387593,
+   "at": "2026-12-04T10:46:13Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "a3f4ae8f59",
+   "branch": "bike",
+   "run": 47314780710,
+   "at": "2026-12-04T10:36:41Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "hold",
+   "sha": "0423abdcb6",
+   "branch": "bike",
+   "run": 47303325689,
+   "at": "2026-12-04T09:30:20Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "caa10af05e",
+   "branch": "claude/epic-mayer-ldm4yq",
+   "run": 47290188060,
+   "at": "2026-12-04T07:51:19Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "13c9af2a35",
+   "branch": "city-voice",
+   "run": 47284832529,
+   "at": "2026-12-04T07:13:40Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "ride2",
+   "sha": "c3ab2685ae",
+   "branch": "wardrobe",
+   "run": 47275592804,
+   "at": "2026-12-04T06:33:31Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "8bab5368cd",
+   "branch": "locals",
+   "run": 47278790385,
+   "at": "2026-12-04T06:29:05Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "roads",
+   "sha": "4eb773c900",
+   "branch": "wardrobe",
+   "run": 47247850942,
+   "at": "2026-12-04T03:03:12Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "roads",
+   "sha": "f26fd72cd9",
+   "branch": "pass-room",
+   "run": 46373320006,
+   "at": "2026-11-30T09:21:41Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "mem",
+   "sha": "c11759cba4",
+   "branch": "vis-air",
+   "run": 46381038430,
+   "at": "2026-11-30T09:16:08Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk1",
+   "sha": "f26fd72cd9",
+   "branch": "pass-room",
+   "run": 46373320006,
+   "at": "2026-11-30T09:01:37Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "budget2",
+   "sha": "cc94de8359",
+   "branch": "red774",
+   "run": 46331938953,
+   "at": "2026-11-30T01:02:40Z",
+   "fail": [],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "5c1f27205f",
+   "branch": "stall3",
+   "run": 46303245961,
+   "at": "2026-11-29T20:19:21Z",
+   "fail": [],
+   "how": "another run passed"
+  },
+  {
+   "shard": "storyp",
+   "sha": "44c7176dd0",
+   "branch": "main",
+   "run": 46289983372,
+   "at": "2026-11-29T17:45:00Z",
+   "fail": [],
+   "how": "another run passed"
+  },
+  {
+   "shard": "budget1",
+   "sha": "544e54a936",
+   "branch": "main",
+   "run": 45564786534,
+   "at": "2026-11-25T07:06:05Z",
+   "fail": [],
+   "how": "re-run passed"
+  }
+ ],
+ "flaky_steps": []
+}
