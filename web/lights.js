@@ -27,12 +27,16 @@ window.OELights = (function () {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBeamZ;')
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vBeamZ = -mvPosition.z;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBeamZ;')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.a *= smoothstep(25.0, 140.0, vBeamZ) * vBeamSoft;');
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.a *= smoothstep(25.0, 140.0, vBeamZ) * smoothstep(2.5, 8.0, length(vBeamP)) * pow(abs(dot(normalize(vBeamN), normalize(vBeamP))), 1.6);');
     // a beam is light scattered by the air inside a cone: most where the eye looks through the cone's middle and none
     // at its edge, where the way through it is nothing. The cone's faces take that from the angle they are seen at
-    sh.vertexShader = sh.vertexShader.replace('varying float vBeamZ;', 'varying float vBeamZ; varying float vBeamSoft;')
-      .replace('vBeamZ = -mvPosition.z;', 'vBeamZ = -mvPosition.z;\n  vec3 beamN = normal;\n  #ifdef USE_INSTANCING\n  beamN = mat3(instanceMatrix) * beamN;\n  #elif defined(USE_BATCHING)\n  beamN = mat3(batchingMatrix) * beamN;\n  #endif\n  vBeamSoft = pow(abs(dot(normalize(normalMatrix * beamN), normalize(mvPosition.xyz))), 1.6);');
-    sh.fragmentShader = sh.fragmentShader.replace('varying float vBeamZ;', 'varying float vBeamZ; varying float vBeamSoft;');
+    // (worked out for each pixel from the face's normal and the eye's way to it, both in the camera's frame: worked out at the
+    // vertices, a beam's 1600 m faces carried the angle at their ends across their whole length, and from the helicopter by
+    // SHIBUYA SKY the cone showed its planes as pale flat sheets; and none of it within a few metres of the lens, faded in by
+    // eight, so that seen from beside or inside one it is a haze, never a card over the view: the walk's review, December 2026)
+    sh.vertexShader = sh.vertexShader.replace('varying float vBeamZ;', 'varying float vBeamZ; varying vec3 vBeamN, vBeamP;')
+      .replace('vBeamZ = -mvPosition.z;', 'vBeamZ = -mvPosition.z;\n  vec3 beamN = normal;\n  #ifdef USE_INSTANCING\n  beamN = mat3(instanceMatrix) * beamN;\n  #elif defined(USE_BATCHING)\n  beamN = mat3(batchingMatrix) * beamN;\n  #endif\n  vBeamN = normalMatrix * beamN; vBeamP = mvPosition.xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('varying float vBeamZ;', 'varying float vBeamZ; varying vec3 vBeamN, vBeamP;');
   }
 
   function create(world, D, Wd) {

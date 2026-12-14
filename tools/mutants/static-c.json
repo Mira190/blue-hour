@@ -242,6 +242,18 @@
   ]
  },
  {
+  "name": "static.press",
+  "check": "static/press",
+  "why": "a harness that presses at an element's box the moment it is laid out, under whatever the page put over it: the veil took ux_flow's tap on the pause (docs/LESSONS.md L40)",
+  "edits": [
+   {
+    "file": "tools/title_who.js",
+    "old": "  const press = async sel => { await require('./press').press(p, sel, { touch: phone }).catch(e => fail(e.message)); }; // (once on top where it is pressed: tools/press.js)",
+    "new": "  const press = async sel => { const r = await p.locator(sel).boundingBox(); if (!r) return fail(`${sel}: not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };"
+   }
+  ]
+ },
+ {
   "name": "static.preflight",
   "check": "static/reach",
   "why": "a script a target runs left out of its harness list, found only on the runners after a queue (hero_barred.js under ride2, ride_pass.js under ride1, 12 December 2026): the preflight before the push must refuse it",
@@ -581,6 +593,83 @@
     "file": "tools/purse_play.js",
     "old": "!((a = g.currentAction()) && !chase(a) && new RegExp(w, 'i').test(a.text)",
     "new": "!((a = g.currentAction()) && new RegExp(w, 'i').test(a.text)"
+   }
+  ]
+ },
+ {
+  "name": "static.hero_albedo",
+  "check": "static/hero_albedo",
+  "why": "the crossings' paint tinted back to 0.92: 0.75 of the light back, and at dusk the bars glow peach under the street lamps against a blue street (issue 320)",
+  "edits": [
+   {
+    "file": "cities/shibuya/hero.py",
+    "old": "\"ground_paint\": {\"tex\": \"paint\", \"tint\": (0.73, 0.73, 0.715)}",
+    "new": "\"ground_paint\": {\"tex\": \"paint\", \"tint\": (0.92, 0.92, 0.9)}"
+   }
+  ]
+ },
+ {
+  "name": "static.unrun",
+  "check": "static/unrun",
+  "why": "a harness that no target plays and nobody said why: ui_fit.js, face_check.js and talk_check.js held nothing for days (December 2026)",
+  "expect": "FAIL unrun tools/arena_probe.js: no target plays it",
+  "edits": [
+   {
+    "file": "tools/unrun.json",
+    "old": "\"arena_probe.js\": {",
+    "new": "\"arena_probe_gone.js\": {"
+   }
+  ]
+ },
+ {
+  "name": "static.reach_sh",
+  "check": "static/reach",
+  "why": "a shell harness a target runs left out of its list: look's tools/saloon_window.sh and the measure it joins into the page, so a change to the measure kept look's pass and was never played (December 2026)",
+  "expect": "FAIL look runs tools/saloon_window.sh",
+  "edits": [
+   {
+    "file": "tools/check_cache.py",
+    "old": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/saloon_window.sh']",
+    "new": "'look': ['tools/look_check.js', 'tools/stop_near.js']"
+   }
+  ]
+ },
+ {
+  "name": "static.defer",
+  "check": "static/defer",
+  "why": "a run that defers to any other run of its commit, a newer one too: two branches pushed at one commit each defer to the other and nothing is checked",
+  "expect": "FAIL defer defer, only a newer run",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "select(.id < $GITHUB_RUN_ID and .head_branch",
+    "new": "select(.id != $GITHUB_RUN_ID and .head_branch"
+   }
+  ]
+ },
+ {
+  "name": "static.passruns",
+  "check": "static/defer",
+  "why": "a shard that takes its pass from the branch's last run that passed whole only: a pass from a run later failed or cancelled thrown away, the target played again (7,700 runner-minutes of passes in cancelled runs over 9 to 13 December)",
+  "expect": "FAIL defer checks.yml's shard does not take its pass from the run plan's passruns",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "LASTRUN: ${{ fromJSON(needs.plan.outputs.passruns || '{}')[matrix.target] || needs.plan.outputs.lastrun }}",
+    "new": "LASTRUN: ${{ needs.plan.outputs.lastrun }}"
+   }
+  ]
+ },
+ {
+  "name": "static.asked",
+  "check": "static/defer",
+  "why": "tools/check.sh pushing a branch for its checks without asking for them: the plan, which plays a branch's push only when asked, plays nothing, and the session waits on a result that never comes",
+  "expect": "FAIL defer tools/check.sh does not ask for the checks",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "    for d in 2 4 8 16 0; do git push -q origin \"HEAD:refs/heads/check-asks/$sha\" 2>\"$OUT/push.log\" && break",
+    "new": "    for d in 2 4 8 16 0; do true && break"
    }
   ]
  },

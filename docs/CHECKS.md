@@ -14,6 +14,7 @@ the script is short: a set of checks that open no browser, and a handful that op
 | `guide` | Leads the story's guide along each frame's way (frame 4's as the story gives it, and four others from the story's data) with a player behind him on his trail: every quarter second a ray down onto the drawn scene under his feet (a fault more than 6 cm above it or 8 cm into it), his room either side across the way (`ways.room`: a fault where the way is wider than 3.2 m and he, or the way he plans, runs within 0.8 m of a wall, a drop, a well, a kerb or a post for more than 1.5 m; not within 2.5 m of where the way steps onto or off a crossing, where it crosses the kerb's line), and the mark with the signs out as for a lost player, the view turned four ways: what it points at must be on the way and walkable to in a straight line, its metres the way's. Then frame 4 once more with a player who runs their own way from the west side of Hachiko Square's north planter (`tools/guide_own.js`, issue 207): a fault if he stands with a step asked for and not gone for 1.5 s, waits while the player is further along the way than he is, or holds them at his flank; `tools/guide_follow.js` sweeps every side of both planters and two whole leads, by hand. Stills behind the player. Run when the guide, the routes, the walking grid or the marks change (`companion.js`, `route.js`, `nav.js`, `story.js`) | `tools/guide_way.js` |
 | `roads` | The road plan in the game (docs/ROADS.md, issue 167). From two kerbs for three minutes each: no vehicle made on a quiet street, at a wall or within 120 m, buses made on bus streets and keeping to them, no two vehicles one inside the other for over 3 s, no queue held for good, traffic coming in and going out. Then the Scramble counted at its stop lines for four minutes: no cycle over 130 s, no arm whose greens pass nobody of a queue (issue 175). Then the walk's drive to 109 on the autopilot from three starts and one back across the Scramble, each arriving within its road at 6 m/s and one cycle of the Scramble; a failed drive is run a second time, and fails only where the same start failed both times (else `FLAKY`). About fifteen minutes | `tools/road_traffic_watch.js`, `tools/junction_flow.js`, `tools/road_drive.js` And the street watched as a player's page watches it (`tools/street_watch.js`, the watch of `web/telemetry.js` version 11), at the Scramble and the signals within 120 m with the player on a kerb and in the carriageway, on a desktop's page and a phone's: no vehicle moving into a person, walkers in a wall or a post under 1 s a minute, walkers in each other under 2 s a minute. |
 | `ride` | Takes frame 6's car (the one the story sends) from where the flight sets you down to Hachiko, stepping the world on and checking every car (the ride, your own, the traffic) against every person (the crowd, the NPCs, you) at every step: it fails on any car standing in someone. `PIN=5` plays the skip's case instead: five of the crowd held where the car will stand at its stop, then F (#50). You get in from the kerb seat's door; `PASS=1 SIDE=road` plays #94 instead: you stood off the car's road-side flank as a car of the traffic passes over the spot, which fails every run (`tools/lane_you_probe.js`: a walker set down in a lane ahead of a car, which the traffic never drives into, and one set down inside a car, counted for the one frame before its step moves them out). When the car gives way to a car across its way, each step's line names that car (`xb`: its speed, why it stands and for whom); a ride that did not arrive ends with what held it up, ten cars down the chain (#97). The cause found was a car inside another when it came into sight; the driver now has a bound on standing that no change of reason sets back, and the story one of its own (docs/STORY.md, "The car always comes"); `tools/ride_come.js [trials]` sends for the car again and again and prints what each stood for (`FORCE=overlap`, `FORCE=hold`: the two cases made to happen). Against the rails as drawn too (#208): the ride's box, every step from when it is sent, against the guard rails and posts the hero levels draw (`tools/rails_drawn.js`), and at the door where you get in and where it sets you down, no rail between the door and the pavement; then, set down by Hachiko, you walk the station's free passage (frame 4's way to SKY's lift) in and turn and drag the view at its far end, the lens never over or through its ceiling, as drawn and as built (`tools/cam_ceiling.js`; `PASSAGE=all` the whole walk, `PASSAGE=0` none). Prints the ride's mean speed on the move; stills from behind the car. Then a ride ordered from each of twelve kerbs round the Scramble, Hachiko, the station and Miyamasu, held against the rails, bollards and posts as drawn on every step: none drives through one or stops with one between its door and you (issue 208). Run when the drivers, the cars or the crowd change (`web/game/cars.js`, `actors.js`, `game.js`) | `tools/ride_people.js`, `tools/ride_rails.js` |
+| `ride6` | The walk's street things, on a desktop and a phone (part of `ride`): the share cycle taken from its port, ridden, steered, braked, rung, walked and docked (`tools/bike_play.js`, docs/BIKE.md); the loose things and the works yard, a board walked into and set right, three knocked over in the koban's sight, everything put back out of sight, the crane by the clock (`tools/loose_play.js`, at night in the rain on a desktop, docs/LOOSE.md); the walk's replay, kept, opened, played back where everyone stood, cut, slowed and filmed (`tools/replay_check.js`, docs/REPLAY.md). Unplayed by any target before December 2026 (issue 325); counterexamples (of `ride`) `ride6.bike.brake`, `ride6.loose.back`, `ride6.replay.rate`. |
 | `finds` | The field notebook on the walk (docs/FINDS.md): every thing of `game.finds` visited from its stand at its hour, on a desktop (1440×900) and a phone (390×844, the low tier, by touch). It fails on a thing floating or buried against the drawn meshes (a ray down at its feet or its corners, into the face it is on, into the post a sticker is round; on a phone, where the meshes let their vertices go once drawn, what cannot be read is left to the desktop's run, as `tools/drawn_seat.js` does), on one unreachable on foot (its stand not a place a walker stands, out of its reach, or no walk on the grid from it to the walk's start), on one not noticed with the chase camera turned to it, on a photographed one whose page did not take the photograph, on a thing of the day made at night, and on the notebook not opening whole, not closing or not kept. Run when the notebook, its data or the hero levels change; about twenty minutes a page on a session's machine | `tools/finds_play.js` |
 | `pursuit` | The pursuits on the walk (docs/PURSUIT.md), on a desktop at dusk in the rain (1440×900) and a phone at night (390×844, the low tier): a taxi of the traffic tailed after the phone rings, followed to where it pulls in and whoever gets out seen, and lost on its bumper, by reds run behind it and by letting it go; a phone snatcher chased, cut off by car and stood in the way of on foot, and lost by ramming the bicycle, by a person hit, by letting them get away and by not giving chase. It fails on a pursuit that ends another way than the one played, never ends, stood 45 s at a dead end (at no red light), or drove through anyone of the crowd; on the corner having no panel; and on a win not scored and kept, the thanks not in the purse or the payoff not said. Run when the pursuits, the bicycle, the koban, the rides' driver, the traffic or the game change; about twenty-five minutes a page on a session's machine | `tools/pursuit_play.js` |
 | `secrets` | The hidden places on the walk (docs/SECRETS.md): from the walk's start along the walk's own ways, holding the key (or the stick, on a phone at 390×844), to Nonbei Yokocho's west lane and up it, round to the east lane and up it, and on to the Shibuya River's head. It fails on a way not found or not walked, a place not built as you come to it or not let go, the game not knowing you are in it, its sound not the place's, its notebook page not taken, its floor or fronts or the culvert's mouth off what the city draws (rays through the drawn meshes), and the lens, turned 16 ways at three pitches along each lane and at the head, through anything drawn. About fifteen minutes a page on a session's machine, three on a phone's | `tools/secrets_play.js` |
@@ -770,6 +771,38 @@ said so, and a run that skipped a target for any other reason would have read as
 (`tools/remote_cover.py`; static `cover`, counterexample `static.cover`). A result written before `since:` was recorded
 covers only what it played itself.
 
+### A check asked for
+
+A branch's push is played on the runners only when `tools/check.sh` asked for it: it pushes a branch
+`check-asks/<commit>` before its own (a session may push branches only), which the result job takes away once read,, and the plan of a run whose commit has no such ref plays nothing, writes no result and says so ("no
+check asked"). A plain `git push` of a branch, to keep it or to share work not done, costs a minute of one runner for
+the plan. Main's pushes, a run by hand (dispatch), mutants and the nightly list are played as before. A branch pushed at
+a commit before its checks were asked has a run that played nothing; when `tools/check.sh` then asks at that commit, its
+push moves nothing, so it runs that run again. On one afternoon of December 2026 fifteen runs held the runners while a
+train's waited with 27 jobs queued, and branches pushed only to keep them (bounds-wire, regulars-kerb, game-npcs) were
+among them; nothing told the two kinds of push apart, so how many of the 680 branch runs of 9 to 13 December were of
+the second kind cannot be counted. The plan's line counts them from now. Held by static `defer`, counterexample
+`static.asked`.
+
+### A commit checked once, and a pass kept from any run
+
+Measured over 798 pushes' runs of 9 to 13 December 2026 (158 of them to the job): 318 were cancelled, and of the
+50,200 runner-minutes of the 158, 20,000 went to runs that were cancelled after; 7,700 of those were shards that had
+passed, and 12,300 more were shards that passed in a run another shard failed. Both kinds of pass were thrown away: a
+branch's next run judged each target by the last run that had passed whole, or by none, and `prune` deleted the rest.
+And a commit pushed on two branches (a train fast-forwarded to a member's head) was played twice, 45 jobs each.
+
+- **Each target's pass from the newest run it passed in.** The plan looks through the branch's last twenty runs of
+  commits behind this one, whatever their end, and names for each target the newest in which its shard passed
+  (`passruns`); the shard takes its pass from that run, and `prune` keeps those runs' passes.
+- **A commit checked once.** A branch's run whose commit an older run on another branch is checking, or has passed,
+  plays nothing and says which run it defers to; that run writes the commit's result, `refs/checks/<commit>`, and
+  `tools/check.sh` waits on it, passing over the run that deferred. Main is not deferred, and nothing defers to main's
+  run, which writes no branch's result.
+
+Held by static `defer` (`tools/defer_check.py`: the plan's filter played with jq on made-up runs, and the jobs that
+must skip or keep), counterexamples `static.defer` and `static.passruns`.
+
 ## Memory, by measure
 
 For what still plays here, a lane starts by the memory it will take, not by a count fixed at the start. Each check's
@@ -921,6 +954,35 @@ et al., "Taming Google-Scale Continuous Testing" (ICSE-SEIP 2017), on reading a 
 verdict; and near-miss reporting in aviation safety, where the miss is the signal before the accident. Adopted: a value
 and its limit from each check, a history of values rather than verdicts, a threshold of headroom, a flag for a series
 that straddles its limit, and an owner named for each flag.
+
+## Harnesses no target plays
+
+A harness in `tools/` that judges the page holds its rule only while a target plays it. Static `unrun`
+(`tools/unrun_check.py`) fails on a harness named `*_check`, `*_play`, `*_probe`, `*_fit` or `*_unit` that no target
+reaches and that `tools/unrun.json` does not list with its kind and why:
+
+- `probe`: prints what it finds at a place or a moment, run by hand while a fault is traced;
+- `manual`: a sweep, a film, a soak or a survey for a person to look at, or a step another target already plays;
+- `wiring`: a branch in flight puts it into a target (its why names it);
+- `unwired`: holds a rule and no target plays it. These are debt, named on every run, until each is wired into a target
+  or cut.
+- `nightly`: holds a rule, passes, and is too long for a page change's run (more than a few minutes): on the nightly list
+  below.
+
+### The nightly list
+
+Harnesses that pass and hold a rule, but whose run is too long to add to every page change's `tools/check.sh` (the
+budget for what issue 325 wires is about five minutes in all). `.github/workflows/nightly.yml` plays each, against main,
+once a night (and by hand, and on a push to a branch `nightly/<anything>`): the entries of kind `nightly` in
+`tools/unrun.json`, each with the command that plays it (`run`). A red night is worked as a red main is.
+
+| Harness | What it holds | Its run here |
+|---|---|---|
+| `tools/tonight_play.js` | tonight on the walk (`tonight.js`): each moment's line before it and as it comes, the searchlights, the last Yamanote trains and none of theirs after, the menu's timetable | 11 min on a desktop |
+
+A new harness goes into a target in the branch that writes it (`tools/check.sh`, its part's list in
+`tools/check_cache.py`), or into the list with a why. A listed entry that a target reaches fails too: take it out when it
+is wired.
 
 ## The set-up's bake (issue 194)
 

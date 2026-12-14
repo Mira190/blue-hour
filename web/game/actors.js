@@ -1363,18 +1363,28 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // neighbouring gate's. Before, every walker of a gate was sent to one point drawn in towards the stripes' line
     // (spotAt below, its depth in a road shrinking to the same spot behind the kerb), and twenty stood there in a heap
     // a few metres across with the paving round them empty (Hachiko's corner under the viaduct, tools/crowd_spread.js).
+    // Two of one body side by side is not a crowd: the crowd is cast once (people.js crowdRenderer, a few dozen bodies over
+    // its hundreds), and any two of one body who walk the same way meet. At a kerb they stood shoulder to shoulder, the same
+    // face and ponytail in two colours (issue 321, far-band's and hero-albedo's sheets at dusk). So a place within TWIN_R of
+    // where someone of one's own body stands, at this kerb or the next or on the square, is not free (slotFree, in the one pass over the crowd it makes: a kerb's places and the square's alike): another free place is
+    // nearly always there, and with none the wait goes on as before (tools/kerb_twins.js). Shoulder to shoulder, 1.5 m, and
+    // not the few metres the issue asked: on a desktop the crowd has twelve bodies and some three hundred wait round the
+    // crossing at dusk, a person a square metre, so any three metres hold two of one body; of the five or six beside
+    // each, twelve bodies leave room for none to be one's own
+    const TWIN_R = 1.5;
     const SLOT = 0.9;
     function slotFree(q, x, y, r = SLOT) {
       if (keepRoom(x, y, r) < r) return false; // (nor on one of those not of the crowd: a pace past the room each needs)
       // (a place at a kerb, r the pace: kept from each stranger by the mean of the two's own room, from 0.8 to 1.25 m, and
       // from one of its own group by a shoulder's width. All at one pace, 0.9 m, the front row stood ruled along the
       // kerb one person every pace, issue 75)
-      const own = r === SLOT && q, gq = q ? (q.lead >= 0 ? q.lead : q.id) : -1;
+      const own = r === SLOT && q, gq = q ? (q.lead >= 0 ? q.lead : q.id) : -1, body = q && q.look && q.look.character;
       for (let k = 0; k < api.active; k++) {
         const o = P[k];
         if (o === q || !o.pz || !o.T || (o.ph !== 'wait' && o.ph !== 'stroll' && o.ph !== 'linger')) continue;
         const ex = o.T.x - x, ey = o.T.y - y;
         let rr = (o.lead >= 0 ? o.lead : o.id) === gq ? MATE_NEAR : own ? (q.room + o.room) / 2 : r;
+        if (body && o.look && o.look.character === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)
         // (in the rain, two who will both put an umbrella up are given an umbrella's room: the two canopies' radii and a
         // little more, p.umbW, which the crowd's renderer writes. A crowd under umbrellas stands looser at a kerb, as it
         // does in the rain, and canopies meet at most at their rims; issue 165)
@@ -2069,7 +2079,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // (none: round the car first, a step of 1.5 or 3 m clear of cars and solids to a place a pavement is reached from. Behind
             // a car stood at the Scramble's northern stop line, the kerb's rail beside it, every straight way off went through the
             // car, and the walker sent through it walked on the spot against it, the car standing for it: tools/stray_clear.js)
-            let stepN = 0, stepOk = 0; if (!to && api.cars) { let bd = Infinity; const D = round(); for (const r of [1.5, 3, 4.5]) for (const [ux, uy] of D) { const wx = q.x + ux * r, wy = q.y + uy * r; stepN++; if (!wayFree(q.x, q.y, wx, wy, q.z) || carsOn(q.x, q.y, wx, wy, q.z, 0.3, false) || (q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7))) continue; stepOk++; const p2 = pave(wx, wy, 1, 8, false) || kerbFrom(wx, wy); if (p2) { const c = r + Math.hypot(p2[0] - wx, p2[1] - wy); if (c < bd) { bd = c; to = [wx, wy]; } } } }
+            let stepN = 0, stepOk = 0, near = null; if (!to && api.cars) { let bd = Infinity; const D = round(), kd = (x, y) => gatesOf(pz).reduce((m, g) => Math.min(m, Math.hypot(g.x - x, g.y - y)), Infinity); let nd = kd(q.x, q.y) - 0.5; for (const r of [1.5, 3, 4.5]) for (const [ux, uy] of D) { const wx = q.x + ux * r, wy = q.y + uy * r; stepN++; if (!wayFree(q.x, q.y, wx, wy, q.z) || carsOn(q.x, q.y, wx, wy, q.z, 0.3, false) || (q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7))) continue; stepOk++; { const d = kd(wx, wy); if (d < nd) { nd = d; near = [wx, wy]; } } const p2 = pave(wx, wy, 1, 8, false) || kerbFrom(wx, wy); if (p2) { const c = r + Math.hypot(p2[0] - wx, p2[1] - wy); if (c < bd) { bd = c; to = [wx, wy]; } } } }
             if (to) { q.T.x = to[0]; q.T.y = to[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; }
             // (no pavement within 8 m: out in the box itself, to the nearest kerb its crossings land at, at a crosser's
             // pace through the press. Looked for only 4 m off, one stranded 4 m from the Scramble's middle strolled there
@@ -2086,8 +2096,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               // Sent through the car beside it when a car going by shut its way round for a moment, one walked on the spot against it)
               let G = null; for (const [, g] of Gs) { toGate(q, g); if (wayFree(q.x, q.y, q.T.x, q.T.y, q.z) && !(api.cars && carsOn(q.x, q.y, q.T.x, q.T.y, q.z, 0.3, false))) { G = g; break; } }
               if (!G) for (const [, g] of Gs) { toGate(q, g); if (!(api.cars && carsOn(q.x, q.y, q.T.x, q.T.y, q.z, 0.3, false))) { G = g; break; } }
-              // (and why, kept on the walker for a harness to read: a runner's case that stands names its cause)
-              if (G) { q.sTries = 0; q.roadOut = true; q.squeeze = 4; q.outWhy = null; } else if (Gs.length) { q.outWhy = `no pavement by a straight way; ${stepOk} of ${stepN} steps round clear, none reaching one; ${Gs.length} kerbs, none by a way clear of cars`; toGate(q, Gs[0][1]); q.ph = 'wait'; q.T.x = q.x; q.T.y = q.y; } }
+              // (and with none, the clear step round that brings it nearest a kerb of the scramble, and a look again from there: between
+              // two cars at arm 4's line, the kerb's rail beside, 15 of 60 steps were clear but no pavement or kerb was in a straight line
+              // from any, the queue behind and ahead in the way, and the walker stood in the lane 40 s, train-4's roads on a runner. Only
+              // with no step clear, it stands and looks again; why is kept on the walker for a harness to read)
+              if (G) { q.sTries = 0; q.roadOut = true; q.squeeze = 4; q.outWhy = null; } else if (near) { q.outWhy = null; q.T.x = near[0]; q.T.y = near[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; } else if (Gs.length) { q.outWhy = `no pavement by a straight way; ${stepOk} of ${stepN} steps round clear, none reaching one or nearer a kerb; ${Gs.length} kerbs, none by a way clear of cars`; toGate(q, Gs[0][1]); q.ph = 'wait'; q.T.x = q.x; q.T.y = q.y; } }
           }
         } else { q.roadT = 0; q.roadOut = false; q.outBad = null; q.outWhy = null; }
       }

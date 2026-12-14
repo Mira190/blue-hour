@@ -26,7 +26,9 @@ function wholeWatch() {
             const e = { k, name: obj.name || (obj.children[0] && obj.children[0].name) || '', t: +(performance.now() / 1000).toFixed(1), waiting: OEWorld.uploadStats ? OEWorld.uploadStats().waiting : null, first: !!(arguments[2] && arguments[2].first) };
             if (k === 'upload') { const ts = new Set(); obj.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture && !v.isRenderTargetTexture && v.image) ts.add(v); }); e.tex = ts.size; e.texKinds = [...ts].slice(0, 12).map(t => `${t.name || t.constructor.name}:${(t.image && (t.image.width || (t.image[0] && t.image[0].width))) || '?'}`); }
             S.warm.push(e);
-            Promise.resolve(out).then(() => { e.done = +(performance.now() / 1000).toFixed(1); });
+            // (and how many pictures the queue sent between the ask and the last of these: its order, what a slow frame does not change)
+            if (k === 'upload' && OEWorld.uploadStats) e.sent0 = OEWorld.uploadStats().sent;
+            Promise.resolve(out).then(() => { e.done = +(performance.now() / 1000).toFixed(1); if (e.sent0 != null) e.sent1 = OEWorld.uploadStats().sent; });
           }
           return out;
         };
@@ -40,6 +42,7 @@ function wholeWatch() {
       const mk = OEFindKit.make;
       OEFindKit.make = function (f) { const t0 = performance.now(), out = mk.apply(this, arguments); if (S.finds.length < 80) { const st = document.getElementById('game-stage'); S.finds.push({ id: f && f.id, t: +(t0 / 1000).toFixed(1), ms: Math.round(performance.now() - t0), on: !!(st && st.classList.contains('walk-on')) }); } return out; }; // (on: the walk yours as it was made, read then: the watch's own clock comes late in a long frame)
     }
+    setInterval(() => { if (window.OEWorld && OEWorld.uploadStats) S.sentNow = OEWorld.uploadStats().sent; }, 500); // (the queue's count now, for an upload not done yet)
     const carWatch = setInterval(() => {
       if (S.walkOn == null && document.getElementById('game-stage') && document.getElementById('game-stage').classList.contains('walk-on')) S.walkOn = performance.now() / 1000;
       const c = g.myCar && g.myCar(), grp = c && c.C && c.C.group;
@@ -102,18 +105,25 @@ function wholeReport(S) {
   for (const s of S.split.slice(0, 8)) lines.push(`  frame ${s.at}${s.walk ? ' (the walk handed over)' : ''}: ${s.name} at (${s.where.join(', ')}) drew ${s.drawn.join(', ')} and held ${s.held.join(', ')}`);
   return { lines, fail: S.splitFrames ? `${S.splitFrames} frames drew a person or a model in part (some of its meshes drawn, others held: a head with no body, issue 241)` : null };
 }
-// your own car (issue 289): its pictures sent within CAR_UP seconds of being asked for (they waited 95 to 123 s behind the
-// levels' and the city's), and the car shown within CAR_S seconds of the walk being yours (or of being made, if later).
-// What is left between the two is its shaders' compile, a GPU's own time (30 to 60 s on a software renderer)
-const CAR_UP = +(process.env.CAR_UP || 10), CAR_S = +(process.env.CAR_S || 60);
+// your own car (issue 289): its pictures sent ahead of the queue, not behind the levels' and the city's (they waited 95 to
+// 123 s there), and the car shown within CAR_S seconds of the walk being yours (or of being made, if later). What is left
+// between the two is its shaders' compile, a GPU's own time (30 to 60 s on a software renderer).
+// The order is judged by count, not by the clock: of the pictures the queue sent between the car's ask and the last of
+// its own, no more than CAR_AHEAD were not the car's (the slot the ask came in, and what another 'now' asked with it).
+// Seconds were the measure first (CAR_UP, 10 s), and a slow runner's frames alone took it to 22 s with the order right
+// (walk4 on gl-fit, run 49116776780, passed when run again): the queue sends a picture a slot, a slot a frame, and a
+// frame on a software renderer is a second or two. The seconds stay as a guard against a queue that stopped (CAR_HANG).
+const CAR_AHEAD = +(process.env.CAR_AHEAD || 4), CAR_HANG = +(process.env.CAR_HANG || 120), CAR_S = +(process.env.CAR_S || 60);
 function carReport(S, now) {
   const c = S && S.car;
   if (!c) return { line: 'your car not made yet', fail: null };
   const up = (S.warm || []).find(e => e.k === 'upload' && e.t >= c.made - 5), upS = up ? (up.done == null ? now : up.done) - up.t : null;
+  const sent1 = up && (up.sent1 != null ? up.sent1 : S.sentNow), ahead = up && up.sent0 != null && sent1 != null ? Math.max(0, sent1 - up.sent0 - (up.done == null ? 0 : up.tex || 0)) : null;
   const from = Math.max(c.made, S.walkOn == null ? Infinity : S.walkOn), wait = c.shown === null ? (from === Infinity ? 0 : now - from) : Math.max(0, c.shown - from);
-  const line = `your car: made at ${c.made.toFixed(0)} s, its pictures sent in ${upS == null ? '?' : upS.toFixed(1)} s, shown ${c.shown === null ? 'not yet' : `at ${c.shown.toFixed(0)} s (${(c.shown - c.made).toFixed(0)} s after it was made)`}, the walk yours at ${S.walkOn == null ? '-' : S.walkOn.toFixed(0)} s`;
+  const line = `your car: made at ${c.made.toFixed(0)} s, its pictures sent in ${upS == null ? '?' : upS.toFixed(1)} s${ahead == null ? '' : ` with ${ahead} of others' sent meanwhile`}, shown ${c.shown === null ? 'not yet' : `at ${c.shown.toFixed(0)} s (${(c.shown - c.made).toFixed(0)} s after it was made)`}, the walk yours at ${S.walkOn == null ? '-' : S.walkOn.toFixed(0)} s`;
   const fails = [];
-  if (upS != null && upS > CAR_UP) fails.push(`its pictures sent ${upS.toFixed(0)} s after they were asked for (over ${CAR_UP} s: behind the levels' and the city's, issue 289)`);
+  if (ahead != null && ahead > CAR_AHEAD) fails.push(`its pictures sent after ${ahead} of others' (over ${CAR_AHEAD}: behind the levels' and the city's, issue 289)`);
+  if (upS != null && upS > CAR_HANG) fails.push(`its pictures not sent ${upS.toFixed(0)} s after they were asked for (over ${CAR_HANG} s: the queue stopped)`);
   if (wait > CAR_S) fails.push(`not shown ${wait.toFixed(0)} s after the walk was yours (over ${CAR_S} s, issue 289)`);
   return { line, fail: fails.length ? `your car on the walk: ${fails.join('; ')} (${line})` : null };
 }

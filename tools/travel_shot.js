@@ -62,8 +62,7 @@ const [,, city = 'shibuya', outDir = '.', width = '1440', height = '900'] = proc
   await p.screenshot({ path: path.join(outDir, `${city}-map.png`), timeout: 180000 }).catch(e => console.log(`map still: ${e.message.split('\n')[0]}`));
   const pin = await p.evaluate(() => { const q = window.__game.mapPins().find(q => q.d.kind === 'landmark'); return q && { x: q.x, y: q.y }; });
   if (pin) {
-    const r = await p.evaluate(() => { const b = document.getElementById('g-bigmap-c').getBoundingClientRect(); return { x: b.left, y: b.top }; });
-    await p.mouse.click(r.x + pin.x, r.y + pin.y);
+    await require('./press').press(p, '#g-bigmap-c', { offset: [pin.x, pin.y] }); // (once the map is on top at the pin: tools/press.js)
     await frames(2);
     await p.screenshot({ path: path.join(outDir, `${city}-map-pick.png`), timeout: 180000 }).catch(e => console.log(`map still: ${e.message.split('\n')[0]}`));
   }

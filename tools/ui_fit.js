@@ -39,6 +39,10 @@ function audit() {
   const words = e => (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
   const seen = e => {
     if (e.closest('[hidden]')) return false;
+    // (what a closed <details> holds is not drawn, though the page may lay it out: the walk menu's Any hour, any sky, folded)
+    for (let d = e.closest('details:not([open])'); d; d = d.parentElement && d.parentElement.closest('details:not([open])')) if (!e.closest('summary') || e.closest('summary').parentElement !== d) return false;
+    // (nor a name kept for a screen reader alone, clipped to a point: a colour chip's, in the wardrobe)
+    { const c = getComputedStyle(e); if (/rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)/.test(c.clip) || (c.position === 'absolute' && parseFloat(c.width) <= 1 && parseFloat(c.height) <= 1 && c.overflow === 'hidden')) return false; }
     let o = 1;
     for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none') return false; o *= +c.opacity; if (o < 0.08) return false; }
     const c = getComputedStyle(e); if (c.visibility !== 'visible') return false;
@@ -54,7 +58,16 @@ function audit() {
   const blockOf = e => { let x = e; while (x && x !== stage && getComputedStyle(x).display === 'inline') x = x.parentElement; return x; };
   const textRect = e => { let L = 1e9, T = 1e9, R = -1e9, B = -1e9, any = false; for (const n of e.childNodes) { if (n.nodeType !== 3 || !n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); for (const r of rg.getClientRects()) { if (r.width < 0.5) continue; any = true; L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); } } return any ? { left: L, top: T, right: R, bottom: B } : null; };
   const els = [...stage.querySelectorAll('*')].filter(e => e.id !== 'game-gl' && !e.closest('svg, canvas'));
-  const shown = new Set(els.filter(seen));
+  // (laid in at a width it was not written down at, what a script placed over the picture where something in the world is
+  // (a bark over a driver, the sight on the next gate: its own translate) stands where the game put it for the other width,
+  // and is placed again at this one: not measured there. tools/ui_fit.js measures it at its own width; edges.js keeps it)
+  // (placed by a script for the width it was recorded at: a translate of its own or a parent's, or a length the script
+  // wrote on the stage as a custom property, the finder's toast at --finder-toast-top. At another width it is not where
+  // the page would put it, so it is left out there; at the width recorded it is checked)
+  const stageVars = [...stage.style].filter(k => k.startsWith('--'));
+  const varPlaced = e => { if (!stageVars.length) return false; const r0 = e.getBoundingClientRect(), keep = stageVars.map(k => [k, stage.style.getPropertyValue(k)]); keep.forEach(([k]) => stage.style.removeProperty(k)); const r1 = e.getBoundingClientRect(); keep.forEach(([k, v]) => stage.style.setProperty(k, v)); return Math.abs(r0.top - r1.top) + Math.abs(r0.left - r1.left) + Math.abs(r0.width - r1.width) > 1; };
+  const moved = e => { if (!window.__recW || window.__recW === innerWidth) return false; for (let x = e; x && x !== stage; x = x.parentElement) if (x.style && /translate/.test(x.style.transform || '')) return true; return varPlaced(e); };
+  const shown = new Set(els.filter(e => seen(e) && !moved(e)));
   // is any of it the top thing on the screen at some point? (a card over the map's buttons hides them: not theirs to fit)
   const onTop = e => { const r = e.getBoundingClientRect(); const pts = [[0.5, 0.5], [0.15, 0.2], [0.85, 0.2], [0.15, 0.8], [0.85, 0.8]]; return pts.some(([a, b]) => { const x = r.left + r.width * a, y = r.top + r.height * b; if (x < 0 || y < 0 || x >= W || y >= H) return false; const t = document.elementFromPoint(x, y); return t && (t === e || e.contains(t)); }); };
   const covered = e => { const r = e.getBoundingClientRect(); const x = Math.min(W - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(H - 1, Math.max(0, r.top + r.height / 2)); const t = document.elementFromPoint(x, y); if (!t || t === e || e.contains(t) || t.contains(e) || t === stage || t.id === 'game-gl') return false; return !t.contains(e); };
@@ -96,8 +109,14 @@ function audit() {
   // buttons over buttons, and buttons off the screen
   const act = [...shown].filter(e => e.matches('button, a[href], input, select, textarea, [role=button], [role=radio], [role=tab], [tabindex]:not([tabindex="-1"])') && getComputedStyle(e).pointerEvents !== 'none' && onTop(e));
   for (const e of act) { const r = e.getBoundingClientRect(); if (r.left < -T || r.right > W + T || r.top < -T || r.bottom > H + T) { let inScroll = false; for (let x = e.parentElement; x && x !== stage; x = x.parentElement) if (scroller(getComputedStyle(x))) { inScroll = true; break; } if (!inScroll) bad.push(`button off the screen: "${words(e)}" (${where(e)})`); } }
+  // (what a sheet's content scrolls under: a bar stuck at the sheet's foot, solid (its colour, or a fade that ends solid
+  // behind its buttons), in the same scroller. It is passed by,
+  // not lain across, and the sheet's last row comes out over it at the scroll's end: the wardrobe's Done on a phone)
+  const barOf = x => { for (let y = x; y && y !== stage; y = y.parentElement) { const c = getComputedStyle(y); if (c.position === 'sticky') { const alpha = t => { const m = /rgba?\(([^)]+)\)/.exec(t || ''); return m ? (m[1].split(',')[3] != null ? +m[1].split(',')[3] : 1) : 0; }; const stops = (c.backgroundImage.match(/rgba?\([^)]+\)/g) || []); return Math.max(alpha(c.backgroundColor), stops.length ? alpha(stops[stops.length - 1]) : 0) >= 0.9 ? y : null; } } return null; };
+  const scrollOf = x => { for (let y = x && x.parentElement; y && y !== stage; y = y.parentElement) if (/(auto|scroll)/.test(getComputedStyle(y).overflowY) && y.scrollHeight > y.clientHeight + 4) return y; return null; };
+  const underBar = (a, b) => { for (const [p, q] of [[a, b], [b, a]]) { const bar = barOf(p); if (bar && !bar.contains(q) && scrollOf(bar) && scrollOf(bar) === scrollOf(q)) return true; } return false; };
   for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
-    const a = act[i], b = act[j]; if (a.contains(b) || b.contains(a)) continue;
+    const a = act[i], b = act[j]; if (a.contains(b) || b.contains(a) || underBar(a, b)) continue;
     const A = a.getBoundingClientRect(), B = b.getBoundingClientRect();
     const ix = Math.min(A.right, B.right) - Math.max(A.left, B.left), iy = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
     if (ix > 2 && iy > 2) bad.push(`buttons overlap: "${words(a)}" (${where(a)}) and "${words(b)}" (${where(b)}) by ${Math.round(ix)}x${Math.round(iy)}`);
@@ -110,7 +129,7 @@ function audit() {
     const tr = textRect(e);
     if (!tr) continue;
     for (const k of ctl) {
-      if (k.contains(e) || e.contains(k)) continue;
+      if (k.contains(e) || e.contains(k) || underBar(e, k)) continue;
       const K = k.getBoundingClientRect(), ix = Math.min(tr.right, K.right) - Math.max(tr.left, K.left), iy = Math.min(tr.bottom, K.bottom) - Math.max(tr.top, K.top);
       if (ix > 4 && iy > 4) { bad.push(`words over a button: "${words(e)}" (${where(e)}) across "${words(k)}" (${where(k)}) by ${Math.round(ix)}x${Math.round(iy)}`); break; }
     }
@@ -242,10 +261,10 @@ const setWords = n => { const s = document.getElementById('game-stage'); s.class
     };
     // (each state on the screen it is about: the press as the title opens, else the menu or who you play, game.js titleScreen)
     const toScreen = scr => async () => { await p.evaluate(s => { window.__game.titleScreen(s === 'sure' ? 'story' : s); if (s === 'sure') document.getElementById('gt-eps').classList.add('sure'); }, scr); await p.waitForTimeout(400); await p.evaluate(() => document.getAnimations().forEach(a => { try { if (a.effect.getComputedTiming().iterations !== Infinity) a.finish(); } catch (e) { /* */ } })); };
-    for (const [name, prep, scr] of TITLES) { if (ONLY && !ONLY.test(name)) continue; await open(prep); await check(name, scr ? toScreen(scr) : null); }
+    for (const [name, prep, scr] of TITLES) { if (ONLY && !ONLY.test(name)) continue; await open(prep); await p.evaluate(() => { window.__recW = 0; }); await check(name, scr ? toScreen(scr) : null); }
     if (dumps[src].length) {
       if (!p) await open(null);
-      for (const { name, d, then } of dumps[src]) await check(name, async () => { await p.evaluate(lay, d); if (then) await p.evaluate(then); });
+      for (const { name, d, then } of dumps[src]) await check(name, async () => { await p.evaluate(lay, d); await p.evaluate(w => { window.__recW = w; }, d.vw || 0); if (then) await p.evaluate(then); });
     }
     await ctx.close();
   }

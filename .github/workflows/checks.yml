@@ -16,7 +16,7 @@ on:
     # (main: the full tier after landing. Any other branch: its checks before landing, the fast tier tools/check.sh
     # routes for it, a runner a target, so that a session's machine does not play them two at a time; docs/CHECKS.md,
     # "Before landing, on the runners")
-    branches: ['**', '!live', '!check-passes', '!check-metrics', '!check-digest', '!mutants/**']
+    branches: ['**', '!live', '!check-passes', '!check-metrics', '!check-digest', '!mutants/**', '!check-asks/**']
   workflow_dispatch:
     inputs:
       targets:
@@ -46,6 +46,9 @@ jobs:
       base: ${{ steps.plan.outputs.base }}
       lastrun: ${{ steps.plan.outputs.lastrun }}
       since: ${{ steps.plan.outputs.since }}
+      defer: ${{ steps.plan.outputs.defer }}
+      asked: ${{ steps.plan.outputs.asked }}
+      passruns: ${{ steps.plan.outputs.passruns }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,6 +59,32 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TARGETS: ${{ inputs.targets }}
         run: |
+          # (the same commit checked once: a branch pushed at a commit that another branch's run checks now, or has passed,
+          # defers to that run, which writes the commit's result, refs/checks/<commit>, where tools/check.sh waits for it.
+          # A train fast-forwarded to a member's head played the member's run over again, each of 45 jobs, December 2026
+          # (stray-ln and train-4 at 28089280, runs 49169123103 and 49169220263). The older run is the one kept, so two
+          # pushed together do not both defer; main is not deferred, and a run is not deferred to main's, which writes no
+          # result of a branch's; tools/defer_check.py)
+          # (a branch's push is checked only when tools/check.sh asked for it: it pushes a branch check-asks/<commit> before the
+          # branch (a session may push branches only). A push to keep a branch, or of work not done, started a run of some 45 jobs all the same, and on one
+          # afternoon of December 2026 fifteen runs held the runners while a train's waited with 27 jobs queued. A plain
+          # push plays nothing now, writes no result, and says how to ask; main and a run by hand are played as before;
+          # tools/defer_check.py)
+          if [ "$GITHUB_REF" != refs/heads/main ] && [ "$GITHUB_EVENT_NAME" = push ] && ! git ls-remote --exit-code origin "refs/heads/check-asks/$GITHUB_SHA" >/dev/null 2>&1; then
+            echo "no check asked for ${GITHUB_SHA:0:8}: a push of $GITHUB_REF_NAME that keeps the branch plays nothing; tools/check.sh asks for its checks (docs/CHECKS.md, 'A check asked for')"
+            echo "asked=no" >>"$GITHUB_OUTPUT"; echo "shards=[]" >>"$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$GITHUB_REF" != refs/heads/main ] && [ "$GITHUB_EVENT_NAME" = push ]; then
+            defer=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=30" \
+              --jq "[.workflow_runs[] | select(.id < $GITHUB_RUN_ID and .head_branch != \"main\" and (.status != \"completed\" or .conclusion == \"success\"))] | sort_by(.id) | .[0] // empty | \"\(.id) \(.head_branch) \(.status)\"" 2>/dev/null || true)
+            # (and only to a run that plays: one whose push nobody asked a check of plays nothing and writes no result)
+            if [ -n "$defer" ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${defer%% *}/jobs?per_page=100" --jq '[.jobs[] | select(.name != "plan" and .conclusion != "skipped")] | length' 2>/dev/null || echo 0)" = 0 ]; then defer=; fi
+            if [ -n "$defer" ]; then
+              read -r did dbr dst <<<"$defer"
+              echo "the same commit, ${GITHUB_SHA:0:8}, is checked by run $did on $dbr ($dst): this run defers to it, and plays nothing ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$did)"
+              echo "defer=$did" >>"$GITHUB_OUTPUT"; echo "shards=[]" >>"$GITHUB_OUTPUT"; exit 0
+            fi
+          fi
           # (the story in three parts, each its own runner: a runner played the whole of it in 75 minutes, #51)
           export CHECK_SPLIT=1
           base=
@@ -82,6 +111,21 @@ jobs:
               echo "since=$last" >>"$GITHUB_OUTPUT"
               echo "the branch's last pass, $last (run $lastrun): each shard judges its check by its pass there"
             fi
+            # (and for each target, the newest run of the branch in which it passed, of a commit behind this one, whatever
+            # that run's end: a shard that passed in a run later failed or cancelled had its pass thrown away, the next run
+            # judging it by the last run that passed whole, or by none. Over 158 runs of 9 to 13 December, 7,700 of the
+            # runners' minutes were shards that passed in a run cancelled after, and 12,300 in a run another shard failed;
+            # tools/defer_check.py)
+            passruns='{}'
+            for rid in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?branch=$GITHUB_REF_NAME&event=push&per_page=20" \
+                --jq ".workflow_runs[] | select(.id < $GITHUB_RUN_ID) | \"\(.id):\(.head_sha)\"" 2>/dev/null || true); do
+              git merge-base --is-ancestor "${rid#*:}" HEAD 2>/dev/null || continue
+              got=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${rid%%:*}/jobs?per_page=100&filter=all" \
+                --jq '[.jobs[] | select(.conclusion == "success") | .name] | join(" ")' 2>/dev/null || true)
+              passruns=$(jq -c --arg r "${rid%%:*}" --arg n "$got" '. as $m | reduce ($n | split(" ")[] | select(length > 0)) as $t ($m; if has($t) then . else . + {($t): $r} end)' <<<"$passruns")
+            done
+            echo "passruns=$passruns" >>"$GITHUB_OUTPUT"
+            echo "each target's pass from the newest run of the branch it passed in: $passruns"
             plan=$(tools/check.sh --plan)
           else
             # the commit of this workflow's last pass on this branch (of a push: a run by hand of a few targets
@@ -131,11 +175,11 @@ jobs:
       # ran there, kept in the clone as a session keeps its own, so that tools/check.sh plays it again only where the
       # change since can reach it. A shard that failed left no pass, so its check is played)
       - name: The branch's last pass
-        if: github.ref != 'refs/heads/main' && matrix.target != 'static' && needs.plan.outputs.lastrun != ''
+        if: github.ref != 'refs/heads/main' && matrix.target != 'static' && (needs.plan.outputs.lastrun != '' || needs.plan.outputs.passruns != '{}')
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET: ${{ matrix.target }}
-          LASTRUN: ${{ needs.plan.outputs.lastrun }}
+          LASTRUN: ${{ fromJSON(needs.plan.outputs.passruns || '{}')[matrix.target] || needs.plan.outputs.lastrun }}
         run: |
           gh run download "$LASTRUN" --repo "$GITHUB_REPOSITORY" --pattern 'passes-*' --dir "$RUNNER_TEMP/branch-passes" 2>/dev/null || true
           f=$(find "$RUNNER_TEMP/branch-passes" -name "$TARGET.json" 2>/dev/null | head -1)
@@ -391,7 +435,8 @@ jobs:
   # repository's uploads share. It cannot fail the run.
   prune:
     needs: [plan, shard]
-    if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push' && needs.shard.result != 'cancelled'
+    # (not for a run that deferred to another of the same commit: it found no pass of its branch's to keep, and would drop them all)
+    if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push' && needs.shard.result != 'cancelled' && needs.plan.outputs.defer == '' && needs.plan.outputs.asked != 'no'
     runs-on: ubuntu-latest
     continue-on-error: true
     permissions:
@@ -400,6 +445,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           LASTRUN: ${{ needs.plan.outputs.lastrun }}
+          PASSRUNS: ${{ needs.plan.outputs.passruns }}
         run: |
           kept=
           gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs" -f branch="$GITHUB_REF_NAME" \
@@ -410,7 +456,8 @@ jobs:
               --jq '.artifacts[] | "\(.id) \(.name)"') || continue
             drop=
             # (passes: only runs older than this one, and never the one this run's shards took theirs from)
-            if [ "$run" != "$GITHUB_RUN_ID" ] && [ "$run" != "$LASTRUN" ]; then
+            # (nor those the plan took each target's pass from: its newest run that passed it, plan's passruns)
+            if [ "$run" != "$GITHUB_RUN_ID" ] && [ "$run" != "$LASTRUN" ] && ! printf '%s' "$PASSRUNS" | jq -e --arg r "$run" 'any(.[]; . == $r)' >/dev/null 2>&1; then
               drop=$(echo "$arts" | awk '$2 ~ /^passes-/ {print $1}')
             fi
             # (failure records: every one of the newest run that has any, none of an older run)
@@ -426,7 +473,8 @@ jobs:
   # session fetches with git (no API, no token). Also when the run failed or found nothing to check.
   result:
     needs: [plan, shard]
-    if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push'
+    # (not for a run that deferred to another of the same commit: that one writes the commit's result)
+    if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push' && needs.plan.outputs.defer == '' && needs.plan.outputs.asked != 'no'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -466,6 +514,18 @@ jobs:
           git -c user.name=Mira190 -c user.email=163523387+Mira190@users.noreply.github.com commit -q \
             -m "Checks of ${GITHUB_SHA:0:8}: $verdict" -m "$run"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" "HEAD:refs/checks/$GITHUB_SHA"
+          # (and the ask for it taken away, read: its branch, check-asks/<commit>, held no more than the asking)
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" ":refs/heads/check-asks/$GITHUB_SHA" 2>/dev/null || true
+          # (and any other ask whose runs have all ended: one cancelled before its result job left its branch behind. An
+          # ask an hour old or more, its commit's runs none going, is taken away)
+          now=$(date +%s)
+          git ls-remote "https://github.com/${GITHUB_REPOSITORY}" 'refs/heads/check-asks/*' 2>/dev/null | while read -r _ ref; do
+            c=${ref#refs/heads/check-asks/}; [ "$c" = "$GITHUB_SHA" ] && continue
+            going=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?head_sha=$c&per_page=20" --jq '[.workflow_runs[] | select(.status != "completed")] | length' 2>/dev/null || echo 1)
+            newest=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?head_sha=$c&per_page=1" --jq '.workflow_runs[0].updated_at // empty' 2>/dev/null || true)
+            age=$(( now - $(date -d "${newest:-@0}" +%s 2>/dev/null || echo 0) ))
+            if [ "$going" = 0 ] && [ "$age" -gt 3600 ]; then git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" ":$ref" 2>/dev/null && echo "an ask left behind taken away: $ref"; fi
+          done || true
 
   report:
     needs: [plan, shard]

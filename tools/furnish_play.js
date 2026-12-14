@@ -188,7 +188,7 @@ const ok = m => console.log('ok  ', m);
   // ---- turned a quarter by its button, then put down
   {
     const a = await item('lowtable'), sf = await aim(a.a, a.b, 0.37);
-    if (!phone) { await p.mouse.click(sf[0], sf[1]); } else { await p.touchscreen.tap(sf[0], sf[1]); }
+    await require('./press').pressAt(p, sf[0], sf[1], 'canvas, #fu-hit', { touch: phone }); // (on the 3D scene, or the furnishing's hit layer over it, which takes the scene's presses: once nothing else lies over it there)
     await frames(4);
     if ((await held()).held !== 'lowtable') fail(`a tap on the table did not pick it up (${JSON.stringify(await held())})`);
     await press('Turn left'); await press('Put down');
@@ -214,7 +214,7 @@ const ok = m => console.log('ok  ', m);
   // ---- the sofa recoloured
   {
     const s = await item('sofa'), sf = await aim(s.a, s.b, 0.45);
-    if (!phone) await p.mouse.click(sf[0], sf[1]); else await p.touchscreen.tap(sf[0], sf[1]);
+    await require('./press').pressAt(p, sf[0], sf[1], 'canvas, #fu-hit', { touch: phone });
     await frames(4);
     const h = await held();
     if (h.held !== 'sofa') fail(`a tap on the sofa took ${h.held}`);
@@ -228,7 +228,7 @@ const ok = m => console.log('ok  ', m);
   // ---- a piece put away, and taken out again; an undo
   {
     const c = await item('chair'), sf = await aim(c.a, c.b, 0.45);
-    if (!phone) await p.mouse.click(sf[0], sf[1]); else await p.touchscreen.tap(sf[0], sf[1]);
+    await require('./press').pressAt(p, sf[0], sf[1], 'canvas, #fu-hit', { touch: phone });
     await frames(4);
     if ((await held()).held !== 'chair') fail(`a tap on the chair took ${(await held()).held}`);
     await press('Put away');
@@ -241,7 +241,7 @@ const ok = m => console.log('ok  ', m);
     if (!back) fail('the chair taken out of the closet is not in the room'); else ok(`the chair out of the closet at (${back.a.toFixed(2)}, ${back.b.toFixed(2)})`);
     const before = await G(() => JSON.stringify(window.__game.home().furnish.state.items));
     const s = await item('desk'), sf2 = await aim(s.a, s.b, 0.73);
-    if (!phone) await p.mouse.click(sf2[0], sf2[1]); else await p.touchscreen.tap(sf2[0], sf2[1]);
+    await require('./press').pressAt(p, sf2[0], sf2[1], 'canvas, #fu-hit', { touch: phone });
     await frames(4); await press('Put away');
     await press('Undo');
     const now = await G(() => JSON.stringify(window.__game.home().furnish.state.items));

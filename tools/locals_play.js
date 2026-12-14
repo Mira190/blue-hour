@@ -58,7 +58,7 @@ const PORT = process.env.PORT || 8800;
     return [Math.round(g.player.x * 10) / 10, Math.round(g.player.y * 10) / 10];
   }, [id, d, side]);
   const prompt = () => p.evaluate(() => { const m = document.getElementById('g-prompt'), t = document.getElementById('gp-text'); return m && !m.hidden && t ? t.textContent : ''; });
-  const act = async () => { if (phone) { const r = await p.locator('#gp-main').boundingBox(); if (r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } else await p.keyboard.press('KeyE'); await p.waitForTimeout(400); };
+  const act = async () => { if (phone) { await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null); } else await p.keyboard.press('KeyE'); await p.waitForTimeout(400); };
   const box = () => p.evaluate(() => { const b = document.getElementById('gd'); return b && !b.hidden ? { name: document.getElementById('gd-name').textContent, line: (window.__game.dlg.line || {}).text || '', choices: [...document.querySelectorAll('#gd-choices button')].map(e => e.textContent) } : null; });
   const toChoices = () => p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 80 && g.dlg.open && !g.dlg.hasChoices; i++) { g.dlg.next(false); for (let k = 0; k < 3; k++) g.frame(0.05); await new Promise(r => setTimeout(r, 0)); } return g.dlg.hasChoices; });
   const through = () => p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 80 && g.dlg.open; i++) { g.dlg.next(false); g.frame(0.05); await new Promise(r => setTimeout(r, 0)); } return g.dlg.open; });

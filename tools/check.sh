@@ -113,7 +113,9 @@
 #   walk1, walk3, walk2, guide1, guide3, guide4, guide5, guide2  the walk's desktop page in two halves and its phone's, the guide's legs in four parts and his body: a runner each
 #   flat    room 801 furnished by the pointer and by touch: placed, moved, refused, bought, recoloured, put away, undone and
 #           kept, every piece read from its drawn meshes against the walls and the others (tools/furnish_play.js), on a desktop and a phone
-#   ride1-5 frame 6's ride (ride1), and the called cars at the rails and the posts, and the koban (ride2), the city's voice, the pastimes, the karaoke box and the ramen counter, the regulars and a fare (ride4), the walk's purse, its machines and its shop on a desktop and a phone, a night at the bar in Nonbei Yokocho paid into it and a whole night shift behind the shop's counter (ride3, tools/purse_play.js, tools/bar_play.js, tools/shift_play.js): ride in three, a runner each And from the street to the stage (ride5, tools/stage_play.js).
+#   ride1-6 frame 6's ride (ride1), and the called cars at the rails and the posts, and the koban (ride2), the city's voice, the pastimes, the karaoke box and the ramen counter, the regulars and a fare (ride4), the walk's purse, its machines and its shop on a desktop and a phone, a night at the bar in Nonbei Yokocho paid into it and a whole night shift behind the shop's counter (ride3, tools/purse_play.js, tools/bar_play.js, tools/shift_play.js): ride in three, a runner each And from the street to the stage (ride5, tools/stage_play.js).
+#           and the walk's street things (ride6): the share cycle taken, ridden and docked, the loose things and the works yard,
+#           the walk's replay, each on a desktop and a phone (tools/bike_play.js, tools/loose_play.js, tools/replay_check.js)
 #   finds   the field notebook on the walk (docs/FINDS.md): every thing of game.finds visited from its stand at its hour, on a
 #           desktop and a phone, on what is drawn (not floating, not buried), reached on foot, noticed with the camera turned
 #           to it, one photographed; the notebook opened, read, closed and kept (tools/finds_play.js)
@@ -161,7 +163,7 @@ PORT=${PORT:-8870}
 OUT=${CHECK_OUT:-/tmp/oe-check}
 TIER=${CHECK_TIER:-fast}
 # the browser checks, in the order they run: the quick ones first, so that a failure there is known in minutes
-KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 flat finds secrets talk seek air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
+KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 ride6 flat finds secrets talk seek air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
 ALL="i18n look hold launch story storyp storyl budget guide walk ride flat air roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
 plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # On a session's machine a run is a job of the machine, not a child of the shell that asked for it (tools/job.sh;
@@ -233,7 +235,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 1500 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 2400 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride6) echo 4500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 2100 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; talk) echo 1500 ;; seek) echo 1500 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -371,12 +373,13 @@ else
       # street's light on both, night.js: soffit-light's facing parted them at night and no hold ran, December 2026)
       web/game/weather.js|web/night.js|tools/far_tone.js|tools/crowd_colour.js|pipeline/crowd_cast.py|pipeline/crowd_cast.mjs) static=1; [ "${f#web}" != "$f" ] && page; add hold ;;
       # (how the page is loaded, kept and published: issue 116)
-      vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
+      vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js|tools/telemetry_story_check.js|tools/opening_play.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
       pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/first_use.js|tools/late_model.js|tools/late_buffers.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
-      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/title_path.js|tools/play_minute.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
+      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/title_path.js|tools/play_minute.js|tools/route_gentle.js|tools/world_wait.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
+      web/game/pad.js|tools/pad_check.js) static=1; [ "${f#web}" != "$f" ] && page; add touch ;;   # (the story with a controller, issue 325)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|tools/radio_files.js|tools/radio_synth.js|tools/radio_render.js|web/assets/radio/stations.json|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py|tools/train_sound.js|tools/offline_clock.js) static=1; add audio ;;
       web/game/audio.js|web/game/music.js|web/game/overture.js|web/film-score.js|web/game/trains.js|web/game/walkcalls.js|web/game/radio.js) static=1; page; add audio ;;   # (the sound)
       web/game/cars.js|web/game/actors.js) static=1; page; add ride roads walk2 pursuit ;;   # (the drivers, the cars, the crowd; and where the traffic is made and goes)
@@ -399,7 +402,7 @@ else
       web/game/aerial.js|web/game/chute.js|tools/air_play.js) static=1; [ "${f#web}" != "$f" ] && page; add air ;;
       web/game/vehicles.js) static=1; page; add air ;;   # (the helicopter flown, and carried by a course's wind)
       web/game/junctions.js|web/game/trips.js|web/game/rides.js|web/game/pilot.js|web/game/autopilot.js|cities/$MAP/road_plan.json|cities/$MAP/road_measured.json|cities/$MAP/roads_osm.json|pipeline/road_plan.py|cities/$MAP/rail.py|cities/$MAP/road_surface.json|cities/$MAP/bus_lines.json|pipeline/road_width.py|pipeline/footway_clear.py|pipeline/road_survey.py|pipeline/bus_lines.py|pipeline/bus_ways.py|pipeline/road_routes.py) static=1; [ "${f#web}" != "$f" ] && page; add roads; [ "$f" = web/game/rides.js ] && add pursuit ;;   # (the road plan and what drives by it; the rides' driver drives the pursued)
-      web/game/companion.js|web/game/route.js|web/game/story.js|tools/guide_way.js|tools/guide_own.js|tools/guide_body.js|web/assets/animals/*) static=1; [ "${f#tools}" = "$f" ] && page; add guide; [ "$f" = web/game/story.js ] && add launch talk seek ;;   # (the guide, the ways, the marks; the story's save)
+      web/game/companion.js|web/game/route.js|tools/route_check.js|web/game/story.js|tools/guide_way.js|tools/guide_own.js|tools/guide_body.js|web/assets/animals/*) static=1; [ "${f#tools}" = "$f" ] && page; add guide; [ "$f" = web/game/story.js ] && add launch talk seek ;;   # (the guide, the ways, the marks; the story's save)
       # The people's models, their clips and their index, behind their contract (contracts/people.json, held by
       # tools/people_contract.py with the static checks): a model or a whole set replaced by one that gives what the page
       # asks of it is loaded, looked at and weighed, and the story is not played, whatever its nodes are called
@@ -419,7 +422,10 @@ else
       web/game/secrets.js|web/assets/secrets/*|tools/secrets_play.js|pipeline/hidden.py) static=1; [ "${f#web}" != "$f" ] && page; add secrets ;;
       # (the pursuits on the walk: a taxi tailed, a snatcher chased, by the rides' driver on the traffic's lanes; the bicycle's
       # other rider and the koban's word for a chase driven hard)
-      web/game/pursuit.js|web/game/bike.js|web/game/koban.js|tools/pursuit_play.js) static=1; [ "${f#web}" != "$f" ] && page; add pursuit ;;
+      web/game/pursuit.js|web/game/koban.js|tools/pursuit_play.js) static=1; [ "${f#web}" != "$f" ] && page; add pursuit ;;
+      web/game/bike.js) static=1; page; add pursuit ride6 ;;   # (the pursuits ride its rider; the share cycle is its own)
+      # (the walk's street things: the share cycle, the loose things and the works yard, the replay: ride6)
+      web/game/loose.js|web/game/site.js|web/game/replay.js|web/game/replay.css|tools/bike_play.js|tools/loose_play.js|tools/replay_check.js) static=1; [ "${f#web}" != "$f" ] && page; add ride6 ;;
       # (what frame 6's ride and the passage after it read as solid: the landmarks' feet and posts, the game's rails and
       # its hero levels' posts. A landmark's pack changed on hachiko-213 reached the page's checks and not the ride's, #213)
       web/data/$MAP/landmarks.*|web/data/$MAP/game.*|web/data/$MAP/setup.bin) static=1; page; add ride finds ;;
@@ -435,6 +441,11 @@ else
       tools/check.sh) static=1; for k in $(git diff "$base" -- tools/check.sh | grep -oE '^[-+]run_[a-z0-9]+\(\)' | sed 's/^[-+]run_//; s/()$//' | sort -u); do is_in "$k" "$KINDS" && add "$k"; done ;;
       # (the builders' sources: the page sees only what they write under web/, which is in the diff once it is built)
       cities/*|tools/*|pipeline/*|blender/*|.github/*|requirements.txt) static=1 ;;   # the checks' own plumbing and the build: the static ones
+    esac
+    # (and what lays out the phone's screens, its walk's among them: the phone's walk, whose screens tools/ui_fit.js measures
+    # after it; the story's are measured after budget1 to budget3, which a change to the page plays already. Issue 318)
+    case "$f" in
+      web/index.html|web/*.css|web/game/*.css|web/i18n/*|web/game/edges.js|web/game/walk.js|web/game/menus.js|web/game/hud.js|web/game/finds.js|web/game/wardrobe.js|web/game/commissions.js|tools/ui_fit.js|tools/ui_dump.js) add walk2 budget1 budget2 budget3 ;;
     esac
   done
   if [ -n "$glbs" ] && [ "$TIER" != full ]; then
@@ -458,8 +469,8 @@ if [ $plan -eq 1 ]; then   # the targets of this run, each one an argument to th
     # walk a runner for each page, and the guide one for his ways and one for his body: no runner the long pole)
     # (and the story whole on a runner of its own: a case carried in one page from frame 4 to 5 and from 6 to 7, which the
     # fast tier, playing the parts, no longer plays before landing)
-    if [ "${CHECK_SPLIT:-0}" = 1 ]; then case $k in story) echo story1; echo story2; echo story3; echo story ;; budget) echo budget1; echo budget2; echo budget3; echo budget; echo budgetm1; echo budgetm2; echo budgetm3 ;; budgetm) echo budgetm1; echo budgetm2; echo budgetm3 ;; walk) echo walk1; echo walk3; echo walk4; echo walk2 ;; guide) echo guide1; echo guide3; echo guide4; echo guide5; echo guide2 ;; ride) echo ride1; echo ride2; echo ride4; echo ride3; echo ride5 ;; *) echo "$k" ;; esac
-    elif [ "${CHECK_SPLIT:-0}" = parts ]; then case $k in guide) echo guide1; echo guide3; echo guide4; echo guide5; echo guide2 ;; budgetm) echo budgetm1; echo budgetm2; echo budgetm3 ;; ride) echo ride1; echo ride2; echo ride4; echo ride3; echo ride5 ;; *) echo "$k" ;; esac
+    if [ "${CHECK_SPLIT:-0}" = 1 ]; then case $k in story) echo story1; echo story2; echo story3; echo story ;; budget) echo budget1; echo budget2; echo budget3; echo budget; echo budgetm1; echo budgetm2; echo budgetm3 ;; budgetm) echo budgetm1; echo budgetm2; echo budgetm3 ;; walk) echo walk1; echo walk3; echo walk4; echo walk2 ;; guide) echo guide1; echo guide3; echo guide4; echo guide5; echo guide2 ;; ride) echo ride1; echo ride2; echo ride4; echo ride3; echo ride5; echo ride6 ;; *) echo "$k" ;; esac
+    elif [ "${CHECK_SPLIT:-0}" = parts ]; then case $k in guide) echo guide1; echo guide3; echo guide4; echo guide5; echo guide2 ;; budgetm) echo budgetm1; echo budgetm2; echo budgetm3 ;; ride) echo ride1; echo ride2; echo ride4; echo ride3; echo ride5; echo ride6 ;; *) echo "$k" ;; esac
     else echo "$k"; fi
   done | awk '!seen[$0]++'   # (each target once: budgetm came both from a change to story_play.js and from the budget's split, two runners played it, and the passes' job read the two files the download joined as one, 19:15 on 24 November)
   exit 0
@@ -506,8 +517,18 @@ remote() {
   if ! git ls-remote --exit-code origin "refs/checks/$sha" >/dev/null 2>&1; then
     [ "${CHECK_PREFLIGHT:-1}" = 0 ] || preflight || { echo "FAIL preflight  not pushed: fix the rules above first (CHECK_PREFLIGHT=0 pushes anyway)"; exit 1; }
     main_first "$slug"
+    # (the commit's checks asked for first: a push of a branch without it plays nothing, .github/workflows/checks.yml plan)
+    for d in 2 4 8 16 0; do git push -q origin "HEAD:refs/heads/check-asks/$sha" 2>"$OUT/push.log" && break
+      [ "$d" = 0 ] && { echo "FAIL push  the checks could not be asked for: $(tail -1 "$OUT/push.log")"; exit 1; }; sleep "$d"; done
     for d in 2 4 8 16 0; do git push -q origin "HEAD:refs/heads/$br" 2>"$OUT/push.log" && break
       [ "$d" = 0 ] && { echo "FAIL push  the branch could not be pushed for its checks: $(tail -1 "$OUT/push.log")"; exit 1; }; sleep "$d"; done
+    # (a branch pushed at this commit before, to keep it, had its run play nothing, no check asked; the push above moved
+    # nothing and started no run. Asked now, that run is run again, and plays)
+    sleep 8
+    local old; old=$(gh api "repos/$slug/actions/workflows/checks.yml/runs?head_sha=$sha&event=push&per_page=10" --jq "[.workflow_runs[] | select(.head_branch == \"$br\")] | .[0] // empty | select(.status == \"completed\") | .id" 2>/dev/null || true)
+    if [ -n "$old" ] && [ "$(gh api "repos/$slug/actions/runs/$old/jobs?per_page=100" --jq '[.jobs[] | select(.name != "plan" and .conclusion != "skipped")] | length' 2>/dev/null || echo 1)" = 0 ]; then
+      gh api -X POST "repos/$slug/actions/runs/$old/rerun" >/dev/null 2>&1 && echo "... the branch was pushed at ${sha:0:8} before, with no check asked: its run $old is run again, asked" >&2
+    fi
   fi
   echo "checks: on GitHub's runners, a runner a target, for $br at ${sha:0:8}: what the change reaches since the branch's last pass there (from here: static $(echo $want))" >&2
   t0=$(date +%s)
@@ -516,11 +537,20 @@ remote() {
     [ "$waited" -gt "${CHECK_REMOTE_WAIT:-9000}" ] && { echo "FAIL remote  no result from the runners in $((waited / 60)) min: see https://github.com/$slug/actions?query=branch%3A$br"; exit 1; }
     # (each shard as it ends, from the public API: two requests every two minutes, and nothing lost when it does not answer)
     if [ $((waited % 120)) -lt 20 ]; then
-      line=$(curl -s -m 15 "https://api.github.com/repos/$slug/actions/workflows/checks.yml/runs?head_sha=$sha&event=push&per_page=1" | python3 -c '
+      # (the run that checks the commit: a run of a branch pushed at a commit another branch's run checks defers to that
+      # one and plays nothing, .github/workflows/checks.yml plan; it is passed over for the run it deferred to)
+      line=$(curl -s -m 15 "https://api.github.com/repos/$slug/actions/workflows/checks.yml/runs?head_sha=$sha&event=push&per_page=10" | python3 -c '
 import json, sys, urllib.request
 try:
-    r = json.load(sys.stdin)["workflow_runs"][0]
-    j = json.load(urllib.request.urlopen(r["jobs_url"] + "?per_page=100", timeout=15))["jobs"]
+    runs = json.load(sys.stdin)["workflow_runs"]
+    r = j = None
+    for c in runs:
+        cj = json.load(urllib.request.urlopen(c["jobs_url"] + "?per_page=100", timeout=15))["jobs"]
+        deferred = c["status"] == "completed" and not any(x["name"] != "plan" and x["conclusion"] not in ("skipped", None) for x in cj)
+        if not deferred:
+            r, j = c, cj
+            break
+    if r is None: sys.exit(0)
 except Exception: sys.exit(0)
 print(r["html_url"])
 if r["status"] == "completed": print("RUN:%s" % r["conclusion"])
@@ -722,6 +752,7 @@ budget_part() {   # <name> <FROM> <UPTO> <what a pass says>
   # picture: frames 5 and 6 took 461 s drawn and 250 s dry, frame 7 264 s and 173 s, with the same counts. Main's full
   # tier draws them, one frame in sixty, as the budgets were measured)
   local n=$1 log="$OUT/$1.log" still=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} draw=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || { [ "$TIER" = full ] && echo 60 || echo 1000; })}
+  rm -rf "$OUT/$n-ui"; mkdir -p "$OUT/$n-ui"   # (the story's screens on a phone written down for tools/legible.js and tools/ui_fit.js, below)
   if CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" HITCH="$OUT/$n-hitch.jsonl" UI_DUMP="$OUT/$n-ui" PHONE=1 DPR=3 TIER=low FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 390x844 >"$log" 2>&1; then
     printf 'ok   %-6s %s; %s\n' "$n" "$4" "$(grep -o 'played in [0-9]* s' "$log" | tail -1)"
     grep -E "^the story's blank moments|^the screen's tenths" "$log" | sed "s/^/note $n   /" | cut -c1-600   # (tools/story_blank.js: recorded, not yet held)
@@ -729,6 +760,8 @@ budget_part() {   # <name> <FROM> <UPTO> <what a pass says>
     legible_of "$n" "$OUT/$n-ui"
     # (each beat's longest frame and its p99, recorded and not yet held: issue 220)
     [ -s "$OUT/$n-hitch.jsonl" ] && printf 'note %-6s hitches, recorded: %s\n' "$n" "$(python3 tools/beat_hitch.py line "$OUT/$n-hitch.jsonl" 2>&1 | cut -c1-400)"
+    # (and its screens laid out again at a phone's 390x844 and a narrow 360x740: tools/ui_fit.js, issue 318)
+    local ok=1 said=; ui_fit "$OUT/$n-ui" "$n" "the story's" 0; [ $ok -eq 1 ] && printf 'ok   %-6s %s\n' "$n" "$said"
   else printf 'FAIL %-6s %s   (see %s)\n' "$n" "$(why "$log")" "$log"; fi
 }
 # The story on a phone's page, by touch (issue 120): the win played with a finger, as the desktop's is with keys. No
@@ -769,6 +802,11 @@ guide_ways() {   # <log name> <what a pass says> [<size>]
 run_guide2() {
   if CHROME_LOG="$OUT/guide-body-chrome.log" timeout 1800 $X node tools/guide_body.js "$OUT/guide-body" 800x500 >"$OUT/guide-body.log" 2>&1; then echo "ok   guide  $(grep -c '^ok' "$OUT/guide-body.log") ways of meeting him (sitting, at heel, leading, against a wall): his model never in the player, measured by its own vertices"
   else echo "FAIL guide  body: $(why "$OUT/guide-body.log")   (see $OUT/guide-body.log)"; fi
+  # (and the ways the guide plans, as a walker can walk them: from the walk's start to everyone and between random places on
+  # the footways, no stretch through a wall; the flights clear, the drives with room for the car, tools/route_check.js. A
+  # way eased off the walls cut 2.9 m through a building's corner, issue 325)
+  if timeout 1200 $X node tools/route_check.js "$MAP" "$OUT/route-check" >"$OUT/route-check.log" 2>&1; then echo "ok   guide  the ways planned: $(grep '^on foot:' "$OUT/route-check.log" | cut -c10-140)"
+  else echo "FAIL guide  the ways planned: $(grep '^FAIL\|^page:' "$OUT/route-check.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/route-check.log)"; fi
 }
 run_walk() { walk_on 800x500 390x844; }   # the walk's way in and out on the street, on a small desktop page (and the last card's fresh page) and a phone's, by touch
 # (the desktop's page in two halves, a runner each since issue 192 made the whole near its cap: tools/walk_play.js WALK_PART)
@@ -776,13 +814,23 @@ run_walk1() { WALK_PART=1 walk_on 800x500; }   # (a runner each: CHECK_SPLIT=1)
 run_walk3() { WALK_PART=2 walk_on 800x500; }
 run_walk4() { WALK_PART=3 walk_on 800x500; }   # (from your car on: walk3 grew to 35 of its 40 minutes on a runner, 25 November)
 run_walk2() { walk_on 390x844; }
+# a phone's screens as one of the plays wrote them down (UI_DUMP), laid out again at 390x844 and at a narrow 360x740:
+# words that run out of their box or off the screen, words cut, words across a button, buttons over buttons (tools/ui_fit.js,
+# issue 318: it ran in no target, and the phone's menu, notebook, wardrobe and title had words over their buttons)
+ui_fit() {   # <dump dir> <target> <whose screens> [TITLE=0]
+  local n; n=$(ls "$1"/*.json 2>/dev/null | wc -l)
+  if [ "$n" -eq 0 ]; then echo "FAIL $2 a phone's screens: none written down to measure (UI_DUMP) in $1"; ok=0; return 0; fi
+  if SIZES=390x844,360x740 WORDS=0 STILLS=some TITLE=${4:-1} timeout 1500 $X node tools/ui_fit.js "$1-fit" "$1" >"$1-fit.log" 2>&1; then said="${said:+$said, }$3 $(grep -o 'all [0-9]* screens fit' "$1-fit.log" | tail -1) a phone at 390 and 360 px"
+  else ok=0; echo "FAIL $2 $3 screens on a phone: $(grep -E '^FAIL|^  - ' "$1-fit.log" | head -4 | cut -c1-170 | paste -sd ';' -)   (see $1-fit.log, its stills in $1-fit)"; fi
+}
 walk_on() {
   local ok=1 d n said= half=
   case ${WALK_PART:-} in 1) half=", its first part" ;; 2) half=", its second part" ;; 3) half=", its third part" ;; esac
   for d in "$@"; do
     n=$d${WALK_PART:+-$WALK_PART}
     # (one frame in twenty drawn and no still taken, tools/draw_skip.js: the beats read the page's state; STILLS=1 DRAW=0 for its pictures)
-    if ! CHROME_LOG="$OUT/walk-$n-chrome.log" STILLS=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} timeout 2400 $X node tools/walk_play.js "$OUT/walk${WALK_PART:+-$WALK_PART}" $d night rain >"$OUT/walk-$n.log" 2>&1; then ok=0; echo "FAIL walk   $d$half: $(why "$OUT/walk-$n.log")   (see $OUT/walk-$n.log)"; fi
+    local dump=; [ "$d" = 390x844 ] && dump="$OUT/ui-walk$n" && rm -rf "$dump" && mkdir -p "$dump"   # (a phone's screens written down for tools/ui_fit.js, below)
+    if ! UI_DUMP=$dump CHROME_LOG="$OUT/walk-$n-chrome.log" STILLS=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} timeout 2400 $X node tools/walk_play.js "$OUT/walk${WALK_PART:+-$WALK_PART}" $d night rain >"$OUT/walk-$n.log" 2>&1; then ok=0; echo "FAIL walk   $d$half: $(why "$OUT/walk-$n.log")   (see $OUT/walk-$n.log)"; fi
     said="${said:+$said and }$(grep -c '^ok' "$OUT/walk-$n.log") $([ "$d" = 390x844 ] && echo "beats on a phone's page" || echo "beats on a desktop's page")$half"
     # (the title's ways in, their presses counted and each screen measured against docs/UX.md: the desktop's with the walk's
     # first part, the phone's with its phone page; tools/ux_flow.js, against the ratchet tools/ux_baseline.json)
@@ -791,6 +839,19 @@ walk_on() {
       if SCREENS=$uxs timeout 1200 $X node tools/ux_flow.js "$OUT/ux-$uxs" >"$OUT/ux-$uxs.log" 2>&1; then said="$said, $(grep -c '^ok.*presses' "$OUT/ux-$uxs.log") ways in within their presses"
       else ok=0; echo "FAIL walk   the ways in ($uxs, docs/UX.md): $(grep '^FAIL\|Error\|exceeded' "$OUT/ux-$uxs.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/ux-$uxs.log)"; fi
     fi
+    # (the people a place keeps, visitors.js: made when the camera comes near and none before, on the floor and the seats
+    # drawn, the roof's overheard lines given speakers, Hachiko's wall, a phone's own few, nobody moving with time held;
+    # with the phone's page, tools/visitors_check.js, about a minute here. Not yet with a desktop's: beside a second
+    # browser the roof's nine on a desktop were 0 drawn in a minute and a half, their characters asked for and never
+    # come (visitors.js need, people.js lib.require), where alone they come in seconds: the owner's to look into, issue 325)
+    local vph=; [ "$d" = 390x844 ] && vph=1
+    if [ -n "$vph" ]; then
+      if PHONE=$vph timeout 900 $X node tools/visitors_check.js >"$OUT/visitors-$n.log" 2>&1; then said="$said, $(grep -c '^ok' "$OUT/visitors-$n.log") of the people a place keeps"
+      else ok=0; echo "FAIL walk   the people a place keeps ($d): $(grep '^FAIL\|Error\|pageerror' "$OUT/visitors-$n.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/visitors-$n.log)"; fi
+    fi
+    # (and every screen the phone's walk showed, at a phone's 390x844 and a narrow 360x740: words in their boxes and on the
+    # screen, none across a button, the title's own states with them; tools/ui_fit.js, issue 318)
+    if [ -n "$dump" ]; then ui_fit "$dump" walk "the walk's"; fi
   done
   [ $ok -eq 1 ] && echo "ok   walk   $said: two ways in, the hour and the sky, out with no story"
   return 0
@@ -855,7 +916,7 @@ run_flat() {   # room 801 furnished: pieces placed, moved, refused, bought, reco
 # (in two parts, a runner each where the plan splits it, CHECK_SPLIT: the four plays in a row had grown to 29 to 53
 # minutes on main's runners by 27 November, the slowest shard, and a branch's ride was cancelled past 40 with no line
 # printed; issue 250)
-run_ride() { run_ride1; run_ride2; run_ride4; run_ride3; run_ride5; }
+run_ride() { run_ride1; run_ride2; run_ride4; run_ride3; run_ride5; run_ride6; }
 run_ride3() {   # the walk's purse: its drink machines, the station's card machine and the corner shop, on a desktop and on a phone (docs/PURSE.md)
   local sz
   for sz in 1440x900 390x844; do
@@ -876,6 +937,12 @@ run_ride3() {   # the walk's purse: its drink machines, the station's card machi
 # jump landed on its mark and off it, against the drawn meshes; on a desktop and a phone
 run_air() {
   local sz
+  # (and the planned area's edge, walked, driven and flown at from several sides, and nothing offered past it: docs/BOUNDS.md,
+  # tools/bounds_check.js, issue 325. It is the walk's edge as the helicopter meets it, so it is played with the air's courses)
+  for sz in 1440x900 390x844; do
+    if timeout 1500 $X node tools/bounds_check.js "$OUT/bounds-$sz" $sz >"$OUT/bounds-$sz.log" 2>&1; then echo "ok   air    the planned area's edge on $sz: $(grep -c '^ok' "$OUT/bounds-$sz.log") cases, on foot, by car and in the helicopter"
+    else echo "FAIL air    the planned area's edge on $sz: $(grep '^FAIL\|pageerror' "$OUT/bounds-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/bounds-$sz.log)"; fi
+  done
   for sz in 1440x900 390x844; do
     if timeout 1800 $X node tools/air_play.js "$OUT/air-$sz" $sz blue clear >"$OUT/air-$sz.log" 2>&1; then echo "ok   air    the walk's air challenges on $sz: $(grep -c ' gates flown in ' "$OUT/air-$sz.log") courses flown, $(grep -c ': on the mark,' "$OUT/air-$sz.log") jumps on their marks, the feet on what is drawn"
     else echo "FAIL air    the walk's air challenges on $sz: $(grep '^FAIL\|pageerror' "$OUT/air-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/air-$sz.log)"; fi
@@ -920,6 +987,19 @@ run_ride2() {
   # noticed, then forgotten; the pavement, the walk's own phase and the far streets not; a red run in sight; koban.js)
   if timeout 900 $X node tools/koban_play.js "$OUT/koban" 390x844 >"$OUT/koban.log" 2>&1; then echo "ok   ride   the koban: $(grep -c '^ok' "$OUT/koban.log") cases on a phone, a walk against the light noticed and forgotten"
   else echo "FAIL ride   the koban: $(grep '^FAIL\|pageerror' "$OUT/koban.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/koban.log)"; fi
+}
+run_ride6() {   # the walk's street things, on a desktop and a phone: the share cycle (docs/BIKE.md), the loose things and the works yard (docs/LOOSE.md), the replay (docs/REPLAY.md)
+  local sz h
+  for sz in 1440x900 390x844; do
+    if timeout 1200 $X node tools/bike_play.js "$OUT/bike-$sz" $sz blue clear >"$OUT/bike-$sz.log" 2>&1; then echo "ok   ride   the share cycle on $sz: $(grep -c '^ok' "$OUT/bike-$sz.log") cases, $(grep -o 'pedalled [0-9.]* s: [0-9.]* m/s' "$OUT/bike-$sz.log" | head -1), $(grep -o 'braked from [0-9.]* m/s to a stop in [0-9.]* m' "$OUT/bike-$sz.log" | head -1)"
+    else echo "FAIL ride   the share cycle on $sz: $(grep '^FAIL\|pageerror' "$OUT/bike-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/bike-$sz.log)"; fi
+    # (the loose things at night in the rain on a desktop, as the walk's own beat plays the board wet; at dusk on a phone)
+    h=blue; [ $sz = 1440x900 ] && h=night
+    if HOUR=$h SKY=$([ $h = night ] && echo rain || echo clear) timeout 1200 $X node tools/loose_play.js "$OUT/loose-$sz" $sz >"$OUT/loose-$sz.log" 2>&1; then echo "ok   ride   the loose things and the works yard on $sz: $(grep -c '^ok' "$OUT/loose-$sz.log") cases, $(grep -o 'the physics. step: [0-9.]* ms a frame' "$OUT/loose-$sz.log" | head -1)"
+    else echo "FAIL ride   the loose things and the works yard on $sz: $(grep '^FAIL\|pageerror' "$OUT/loose-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/loose-$sz.log)"; fi
+    if timeout 2400 $X node tools/replay_check.js "$OUT/replay-$sz" $sz blue rain >"$OUT/replay-$sz.log" 2>&1; then echo "ok   ride   the walk's replay on $sz: $(grep -c '^ok' "$OUT/replay-$sz.log") cases, $(grep -o 'a sample costs [0-9.]* ms on average' "$OUT/replay-$sz.log" | head -1), $(grep -o 'a film of [0-9x]*, [0-9.]* s' "$OUT/replay-$sz.log" | head -1)"
+    else echo "FAIL ride   the walk's replay on $sz: $(grep '^FAIL\|pageerror' "$OUT/replay-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/replay-$sz.log)"; fi
+  done
 }
 run_ride5() {   # from the street to the stage: a busk, the followers night by night, the live house's set and the big screen, on a desktop and a phone (docs/STAGE.md)
   local sz
@@ -1020,6 +1100,10 @@ run_mem() {
   # 68 on a runner, December 2026)
   if HITCH=2 LONG_MAX=${PLAY_LONG_MAX:-90} timeout 1200 $X node tools/play_minute.js "$OUT/play_minute.json" >"$OUT/play_minute.log" 2>&1; then echo "ok   mem    $(head -1 "$OUT/play_minute.log" | cut -c1-260)"
   else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/play_minute.log" | head -2 | cut -c1-260 | paste -sd ';' -)   (see $OUT/play_minute.log)"; fi
+  # (and the guide's routes built gently while the player cannot walk yet or a picture asked for now waits: at full pace the build held
+  # the picture queue's slots, and your car's were sent 20 s after they were asked for on a slow runner, walk4, December 2026)
+  if timeout 1200 $X node tools/route_gentle.js >"$OUT/route_gentle.log" 2>&1; then echo "ok   mem    $(tail -1 "$OUT/route_gentle.log" | sed 's/^ok   //' | cut -c1-220)"
+  else echo "FAIL mem    $(grep '^FAIL' "$OUT/route_gentle.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/route_gentle.log)"; fi
   # (a browser that stops answering is closed at its deadline and killed: tools/close_deadline.js, which every node a check
   # starts has preloaded; here, where a browser is, since the static checks' runner has none)
   if timeout 120 node tools/close_deadline_unit.js >"$OUT/closing.log" 2>&1; then echo "ok   mem    $(tail -1 "$OUT/closing.log" | sed 's/^ok: //')"
@@ -1129,6 +1213,11 @@ run_touch() {
   if timeout 1500 $X node tools/touch_check.js "$MAP" "$OUT/touch" >"$OUT/touch.log" 2>&1; then
     echo "ok   touch  $(grep -c '^ok' "$OUT/touch.log") steps on a phone's page"
   else echo "FAIL touch  $(grep '^FAIL' "$OUT/touch.log" | head -2 | cut -c6-140 | paste -sd ';' -)   (see $OUT/touch.log)"; fi
+  # (and the story played with a controller alone, a virtual pad: the title, the order, both sticks, a line passed, the camera
+  # raised and frame 1 taken with the triggers, a question answered with the d-pad, tools/pad_check.js; issue 325)
+  if timeout 1500 $X node tools/pad_check.js "$OUT/pad" >"$OUT/pad.log" 2>&1; then
+    echo "ok   touch  the story with a controller alone: $(grep -c . "$OUT/pad.log") beats, $(grep -o 'left stick: [^;]*' "$OUT/pad.log" | head -1)"
+  else echo "FAIL touch  the story with a controller: $(grep '^FAIL' "$OUT/pad.log" | head -2 | cut -c6-180 | paste -sd ';' -)   (see $OUT/pad.log)"; fi
 }
 run_look() {   # the models, pictures and sounds changed, loaded as the page loads them and set beside themselves as they were
   # (no file named by the diff, as on a runner's shard: every one under web/assets and the hero levels, decoded)
@@ -1153,6 +1242,20 @@ run_launch() {
   if OUT="$OUT/launch" SERVER_LOG="$OUT/server.log" timeout 1500 $X node tools/launch_check.js >"$OUT/launch.log" 2>&1; then
     echo "ok   launch $(grep -c '^ok' "$OUT/launch.log") steps: a cache of the commit before, a start that fails, a case of another story, storage full, the page's own keys (stills in $OUT/launch)"
   else echo "FAIL launch $(grep '^FAIL' "$OUT/launch.log" | head -2 | cut -c6-170 | paste -sd ';' -)   (see $OUT/launch.log)"; fi
+  # (and what the page reports of a player's load and first interaction, on a desktop and a phone: the load's stages and
+  # warm-up, and the slowest interaction named, tools/telemetry_story_check.js; docs/OBSERVABILITY.md "Testing", issue 325)
+  local sz
+  # (and the opening as a new player meets it, on a desktop and a phone by touch: the order, the call said hands-free while
+  # they walk, the camera raised, the Stop, her talk, the first print, the story's name once with no line under it, and the
+  # second frame's goal, tools/opening_play.js; issue 325)
+  for sz in 1440x900 390x844; do
+    if timeout 2400 $X node tools/opening_play.js "$OUT/opening-$sz" $sz >"$OUT/opening-$sz.log" 2>&1; then echo "ok   launch the opening $sz: $(grep -o "the story's name fell: [^(]*" "$OUT/opening-$sz.log" | head -1 | cut -c1-80)"
+    else echo "FAIL launch the opening $sz: $(grep '^FAIL\|Error' "$OUT/opening-$sz.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/opening-$sz.log)"; fi
+  done
+  for sz in 1440x900 390x844; do
+    if timeout 900 $X node tools/telemetry_story_check.js $sz >"$OUT/telemetry-$sz.log" 2>&1; then echo "ok   launch telemetry $sz: $(grep '^load:\|^slowest' "$OUT/telemetry-$sz.log" | cut -c1-110 | paste -sd ';' -)"
+    else echo "FAIL launch telemetry $sz: $(grep '^FAIL\|Error' "$OUT/telemetry-$sz.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/telemetry-$sz.log)"; fi
+  done
 }
 # The first talk as a hand works it (issue 325): the dialogue's presses on a desktop and its taps on a phone, and the talk's
 # end by E, by taps and by an impatient F (MASH=1), which must not raise the camera off the light (docs/CHECKS.md)
@@ -1231,6 +1334,12 @@ run_hold() {   # every cast avatar through every held clip: no limb in its own t
   # dusk and night and on a wet street, a phone's tier and a desktop's: one tone, band by band. A far copy wound inside
   # out, simplified out of its legs, its picture shrunk darker or wetted as paving is, December 2026: tools/far_tone.js)
   local sz
+  # (and two of one body side by side at the Scramble's kerbs, as often as chance or less: a place beside one's own body
+  # is passed over, actors.js slotFree, TWIN_R; issue 321, tools/kerb_twins.js)
+  for sz in 1440x900 390x844; do
+    if timeout 1500 $X node tools/kerb_twins.js $sz >"$OUT/kerb_twins_$sz.log" 2>&1; then echo "$(tail -1 "$OUT/kerb_twins_$sz.log" | sed 's/^ok   /ok   hold   /') ($sz)"
+    else echo "FAIL hold   $(grep '^FAIL' "$OUT/kerb_twins_$sz.log" | head -1 | cut -c6-200) ($sz)   (see $OUT/kerb_twins_$sz.log)"; fi
+  done
   for sz in 390x844 1440x900; do
     if timeout 1800 $X node tools/far_tone.js $sz >"$OUT/far_tone_$sz.log" 2>&1; then echo "ok   hold   $(tail -1 "$OUT/far_tone_$sz.log" | sed 's/^ok: //')"
     else echo "FAIL hold   $(grep '^FAIL' "$OUT/far_tone_$sz.log" | head -2 | cut -c1-150 | paste -sd ';' -)   (see $OUT/far_tone_$sz.log)"; fi
@@ -1380,6 +1489,7 @@ rm -rf "$OUT/keep"
     st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)
     st films films "the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)" '^FAIL|Error' python3 tools/film_length.py
     st farband far_band "the city goes on past the map's frame: no line where it ends from the air" '^FAIL|Error' python3 tools/far_band.py
+    st heroalbedo hero_albedo "the hero levels' ground sends back the light its real surface does: the crossings' paint not a lamp's mirror at dusk (issue 320)" '^FAIL|Error' python3 tools/hero_albedo.py
     st titles titles "no other game named in the repository: a reference described by its design, not its title (issues 293, 300)" '^FAIL|Error' python3 tools/game_titles.py
     st batch batchframe - '^FAIL|Error' python3 tools/batch_frame_check.py   # (a shader taking an object's frame from instanceMatrix takes it from batchingMatrix too)
     st stills stills - '^FAIL|Error' python3 tools/still_check.py   # (a harness's still once the renderer has drawn what it set: tools/drawn_still.js)
@@ -1447,6 +1557,9 @@ rm -rf "$OUT/keep"
     st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
     st margins margins - '^FAIL|Error' python3 tools/mine_margins.py unit   # (the margins ledger's alarm on made-up series, and docs/margins.json's flags said, not failed: docs/CHECKS.md "Margins")
     st cover cover - '^FAIL|Error' python3 tools/remote_cover.py unit   # (a stored result of the runners counts only for the targets it, or a pass behind it, played)
+    st unrun unrun - '^FAIL|Error' python3 tools/unrun_check.py   # (every harness in tools/ played by a target, or listed in tools/unrun.json with why not)
+    st press press - '^FAIL|Error' python3 tools/press_check.py   # (a harness presses at an element through tools/press.js, once it is on top: docs/LESSONS.md L40)
+    st defer defer - '^FAIL|Error' python3 tools/defer_check.py   # (a commit checked once on the runners: a branch pushed at it defers to the run going or passed)
     st seams seams - '^FAIL|Error' python3 tools/seams.py
     st mutants mutants - '^FAIL|Error' python3 tools/check_mutants.py --listed   # (every check has a counterexample that must make it fail, its anchors found once: docs/LEARNING.md)
     st cityvoice cityvoice "the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network" '^FAIL|Error' python3 tools/cityvoice_check.py

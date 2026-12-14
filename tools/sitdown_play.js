@@ -22,6 +22,7 @@ const { chromium } = require('playwright');
 const { worldWait } = require('./world_wait');
 const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
+const front = require('./drawn_front');
 const [,, out = '/tmp/sitdown-play', size = '1440x900', hour = '19:10'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
 const phone = VW < 600;
@@ -35,6 +36,7 @@ const ok = m => console.log('ok  ', m);
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('sd-once')) { sessionStorage.setItem('sd-once', '1'); localStorage.removeItem('bh.karaoke.v1'); localStorage.removeItem('bh.ramen.v1'); localStorage.removeItem('bh.purse.v1'); } } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   const p = await ctx.newPage();
+  await front.install(p); // (the rays that find a door's front read only what stands: tools/drawn_front.js)
   p.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error' || /karaoke|ramen/i.test(m.text())) console.log('console:', m.text().slice(0, 300)); });
   const URL = `http://localhost:${process.env.PORT || 8800}/?overture=0&lang=${process.env.LANG_ || 'en'}`;
@@ -50,9 +52,9 @@ const ok = m => console.log('ok  ', m);
   const frames = (n = 8, dt = 0.05) => G(([n, dt]) => { for (let i = 0; i < n; i++) window.__game.frame(dt); }, [n, dt]);
   const quiet = () => G(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); });
   const still = async name => { if (!process.env.STILLS) return; await p.waitForTimeout(500); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 85 }); };
-  const tapBtn = async i => { const L = p.locator('#gp-acts .btn'); if (i < 0 || i >= await L.count()) return false; const bb = await L.nth(i).boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) return false; if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await L.nth(i).click(); return true; };
+  const tapBtn = async i => { const L = p.locator('#gp-acts .btn'); if (i < 0 || i >= await L.count()) return false; if (phone) return !!(await require('./press').press(p, '#gp-acts .btn', { touch: true, nth: i, timeout: 5000 }).catch(() => null)); await L.nth(i).click(); return true; };
   const press = async (key, btn) => { if (phone && btn != null) { if (!(await tapBtn(btn))) fail(`no button ${btn} to tap for ${key}`); } else await p.keyboard.press(key); };
-  const prompt = async () => { if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) { await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
+  const prompt = async () => { if (phone) { if (await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null)) return; await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
   const ready = () => worldWait(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, { seconds: 90, why: REST_WHY }).then(r => r.met || fail(`the walk never came to rest (a talk or a shot still up) in ${r.s} s of the world's time (${r.wall} s of the wall${r.stopped ? ', the world stopped' : ''}): ${r.why}`));
 
   // ---- a door: built as you come near, on the ground, against its building as walked and as drawn, its offer
@@ -71,22 +73,14 @@ const ok = m => console.log('ok  ', m);
       const T = window.THREE, rc = new T.Raycaster(), hits = [], names = [], gone = []; let cells = false;
       const mine = new Set(); g.world.traverse(m => { if (/^pastime_/.test(m.name)) m.traverse(c => mine.add(c)); });
       // (a mesh whose positions live on the GPU only, as the city's own buildings do once sent, is kept as its box: tools/drawn_seat.js)
-      const meshes = []; g.world.traverse(m => {
-        if (!m.isMesh || mine.has(m) || m.isSkinnedMesh || (m.material && m.material.transparent) || !m.geometry || !m.geometry.attributes.position) return;
-        for (let o = m; o; o = o.parent) if (!o.visible) return;
-        if (m.geometry.attributes.position.array) meshes.push(m);
-        else if (m.geometry.boundingSphere && !isFinite(m.geometry.boundingSphere.radius)) cells = true;
-        else if (m.geometry.boundingBox) gone.push(new T.Box3().copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));
-        else if (m.geometry.boundingSphere && !isFinite(m.geometry.boundingSphere.radius)) cells = true; // (the city's buildings drawn from their footprints by a shader: buildings-cells, bounded by nothing)
-        else if (m.geometry.boundingSphere) { const sp = m.geometry.boundingSphere.clone().applyMatrix4(m.matrixWorld); gone.push(new T.Box3().setFromCenterAndSize(sp.center, new T.Vector3(1, 1, 1).multiplyScalar(sp.radius * 2))); }
-        else { try { gone.push(new T.Box3().setFromObject(m)); } catch (e) { /* nothing to bound it by */ } }
-      });
+      // (what stands only: a car or a body that goes by between the ray's start and the front is not its front)
+      const F = window.__front, got = F.collect(g, mine), meshes = got.meshes; gone.push(...got.gone); cells = got.cells;
       for (const [along, h] of [[-0.6, 0.6], [0, 1.6], [0.6, 0.6], [0, 2.4]]) {
         const x = q.at[0] + q.n[0] * 6 + q.d[0] * along, y = q.at[1] + q.n[1] * 6 + q.d[1] * along;
         rc.set(new T.Vector3(x, q.z + h, -y), new T.Vector3(-q.n[0], 0, q.n[1])); rc.far = 9;
         const hit = rc.intersectObjects(meshes, false)[0];
         const hb = new T.Vector3(), blind = !hit && (cells && behind && !behind.ok) || !hit && gone.some(bx => rc.ray.intersectBox(bx, hb) && hb.distanceTo(rc.ray.origin) < 9);
-        hits.push(hit ? +(6 - hit.distance).toFixed(2) : blind ? 'gpu' : null); if (hit && !names.includes(hit.object.name)) names.push(hit.object.name || hit.object.type);
+        hits.push(hit ? +(6 - hit.distance).toFixed(2) : blind ? 'gpu' : null); if (hit && !names.includes(F.chain(hit.object))) names.push(F.chain(hit.object));
       }
       let walkable = null; for (let k = 0; k <= 30 && walkable == null; k++) { const w = g.nav.walk(q.at[0] + q.n[0] * k * 0.1, q.at[1] + q.n[1] * k * 0.1, q.z, true); if (w && w.ok) walkable = +(k * 0.1).toFixed(1); }
       return { z: q.z, foot: fl ? +(q.z - fl.z).toFixed(3) : null, behind: !(behind && behind.ok), before: !!(before && before.ok), walkable, drawn: hits, names };

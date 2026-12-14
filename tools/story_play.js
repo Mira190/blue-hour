@@ -668,7 +668,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       console.log('  then:', JSON.stringify(await p.evaluate(sel => { const e = document.querySelector(sel), g = window.__game, st = document.querySelector('.game-stage'), out = []; for (let x = e; x && x !== document.body && out.length < 4; x = x.parentElement) { const b = x.getBoundingClientRect(), cs = getComputedStyle(x); out.push(`${x.id || x.className}: ${Math.round(b.left)},${Math.round(b.top)} ${Math.round(b.width)}x${Math.round(b.height)}${x.hidden ? ' hidden' : ''} ${cs.display}/${cs.visibility}`); } const a = g && g.currentAction ? g.currentAction() : null, d = document.getElementById('gd'); return { chain: out, stage: st ? st.className : '', act: a ? a.text : null, dlg: !!d && !d.hidden, cine: g && g.cine ? `${g.cine.active}/${g.cine.label}` : '', mode: g ? g.player.mode : '', view: [innerWidth, innerHeight] }; }, sel))); await p.evaluate(([sel, n]) => { const e = document.querySelectorAll(sel)[n]; if (e) e.click(); }, [sel, n]); return false; }
     if (r.small < 40 && !small.has(sel)) { small.add(sel); console.log(`note touch: ${sel} is ${Math.round(r.small)} px across where it is tapped`); }
     if (process.env.TAPLOG) console.log(`tap ${sel}${n ? `[${n}]` : ''} at ${Math.round(r.x)},${Math.round(r.y)}: ${await p.evaluate(([sel, n]) => (document.querySelectorAll(sel)[n].textContent || '').trim().slice(0, 40), [sel, n])}`); // (TAPLOG=1: each tap, where and on what)
-    await p.touchscreen.tap(r.x, r.y); taps++;
+    await p.touchscreen.tap(r.x, r.y); taps++; // press: on top asked just above, and a tap that is not is the check's failure (cannot be tapped)
     { // (the page and its stage never scroll: a stage moved by a scroll took everything laid over the picture with it, out of a thumb's reach)
       const sc = await p.evaluate(() => [document.scrollingElement, document.body, document.querySelector('.game-stage')].map(e => e ? `${Math.round(e.scrollLeft)},${Math.round(e.scrollTop)}` : '0,0'));
       if (sc.some(v => v !== '0,0') && !small.has('scrolled')) { small.add('scrolled'); const m = `touch: the page scrolled (document, body, stage: ${sc.join(' / ')}) after a tap on ${sel}`; errors.push(m); console.log(m); }
@@ -928,7 +928,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       if (!was.last.wrong || !was.last.struck) bad('nothing is written in the file against the player');
       if (!/file/.test(was.paid) || (was.phase === 'stop' && !/Stop/.test(was.paid))) bad(`the card does not say what it cost ("${was.paid}")`);
       if (!was.fits) bad('the card does not fit the screen');
-      const roll = s.fi === 4 && was.buttons.length > 1, tapAt = async sel => { const r = await p.locator(sel).first().boundingBox(); if (w < 500 && r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await p.evaluate(sel => document.querySelector(sel).click(), sel); };
+      const roll = s.fi === 4 && was.buttons.length > 1, tapAt = async sel => { if (w < 500) { await require('./press').press(p, sel, { touch: true, timeout: 8000 }).catch(e => { const m = `touch: ${e.message}`; if (!errors.includes(m)) { errors.push(m); console.log(m); } }); } else await p.evaluate(sel => document.querySelector(sel).click(), sel); }; // (a phone's tap once on top where it is pressed: tools/press.js)
       await tapAt(roll ? '#g-story-fail [data-fail="roll"]' : '#g-story-fail [data-fail="go"]'); await p.waitForTimeout(600);
       if (roll) {
         const on = await p.evaluate(() => document.getElementById('g-story-album').classList.contains('on'));
@@ -1596,7 +1596,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // the menu from the story's own button, by touch on a phone (issue 48): it opens, and its close button shuts it
       if (!seen.has('menu')) {
         seen.add('menu');
-        const tap = async sel => { const r = await p.locator(sel).first().boundingBox(); if (!r) return false; const x = r.x + r.width / 2, y = r.y + r.height / 2; if (w < 500) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); return true; };
+        const tap = async sel => { const r = await p.locator(sel).first().boundingBox(); if (!r) return false; const x = r.x + r.width / 2, y = r.y + r.height / 2; if (w < 500) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); return true; }; // press: what lies on top there is judged below as the check's own failure (#248), not waited out
         await p.waitForFunction(() => { const e = document.getElementById('g-story-menu'); return e && getComputedStyle(e).display !== 'none'; }, null, { timeout: 8000, polling: 200 }).catch(() => {});
         // (what lies at the button's middle as it is tapped: a card, a folded goal or a note over it is a phone player's tap
         // lost, and said so; #248)

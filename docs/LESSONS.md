@@ -309,12 +309,26 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
     (`walk-intro: played`). 18 were given the mark; 6 play a first visit's way in; 20 had it already;
   - `tools/ux_flow.js`'s press waits until the thing pressed is on top at the point pressed (`elementFromPoint`).
     Counterexample `walk.pause_two`: a menu button that opens on its second press.
-- **The same pattern, not yet held:** these harnesses press at an element's box and do not ask whether it is on top:
-  answer, dialogue_check, first_minute, flight_cost, frame_idle, furnish_play, load_probe, load_score, map_shot,
-  seek_play, talk_end_probe, telemetry_story_check, title_inplace, title_menu, travel_shot, walk_review. Five ask once
-  (opening_audio, purse_play, radio_check, shift_play, ux_flow) and two ask in their own way (story_play, walk_play). The
-  next step is one shared press for every harness (a module in `tools/`) and a static check that a harness taps through
-  it.
+- **The same pattern, held since:** the harnesses that pressed at an element's box without asking whether it was on top
+  press through one module now (L40). None of the sixteen named here is left; what still presses outside it is a tap that
+  is not at an element (a tap anywhere on the title, load_score's and title_menu's tap at the screen's middle) or one a
+  check judges itself (story_play's taps), each saying so on its line.
+
+### L40 A harness presses through one module, once the thing pressed is on top where it is pressed
+- **Cause:** L39's veil over ux_flow's pause was one case of a pattern: a harness pressed at an element's box the moment
+  it was laid out, under whatever the page had put over it (a veil, a film's plate, a dialogue), and the press went to
+  that instead.
+- **Bit:** sixteen harnesses named in L39 (answer, dialogue_check, first_minute, flight_cost, frame_idle, furnish_play,
+  load_probe, load_score, map_shot, seek_play, talk_end_probe, telemetry_story_check, title_inplace, title_menu,
+  travel_shot, walk_review), and eighteen more a scan found (the walk's rooms: the prompt's action and the bar's buttons
+  in bar_play, sitdown_play, stage_play, pastime_play, locals_play, walk_line, purse_play, shift_play; and radio_check,
+  title_who, opening_audio, ux_flow, walk_play), 13 December 2026.
+- **Enforced by:** one module, `tools/press.js` (`press`: the element on top at its middle or at a point of it, waited
+  for, then tapped or clicked; `pressAt`: a point of the 3D scene or the map once the canvas is on top there; a failure
+  names what lies on top). Static `press` (`tools/press_check.py`, counterexample `static.press`) fails a raw press at an
+  element's box outside it; a raw press that is not at an element says why on its line (`// press: ...`): a tap anywhere
+  on the title, a drag across the scene, and story_play's own judged taps, where a tap not on top is that check's
+  failure. Static `prompt_tap` reads presses through the module too.
 
 ### L41 A wrapper of a shared hook takes it from the one before
 - **Cause:** three.js's `Material.prototype.onBeforeCompile` is one property. glcare.js's guard made it an accessor that fits
@@ -357,3 +371,15 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** static `offer_wait` (`tools/offer_wait_check.py`): a loop in `tools/` that steps the world until
   `currentAction()` answers asks `chase()` of what it answered, and lets a pursuit's offer pass; each waits 20 s of the world,
   past the 10 s a snatch's offer lasts. Counterexample: `static.offer_wait`.
+
+### L44 A check that nothing runs holds nothing
+- **Cause:** a harness written for a fault, passed once by hand and never put into a target of `tools/check.sh`: what it
+  was written to hold was free to break again, and its name said it was held.
+- **Bit:** `tools/ui_fit.js`, `tools/face_check.js` and `tools/talk_check.js`, found in two days (December 2026). A
+  survey then found sixteen more harnesses that judge the page and that no target plays (`tools/unrun.json`, kind
+  `unwired`).
+- **Enforced by:** static `unrun` (`tools/unrun_check.py`, counterexample `static.unrun`): every harness in `tools/`
+  named `*_check`, `*_play`, `*_probe`, `*_fit` or `*_unit` is reached by a target (`tools/check_cache.py`'s lists, or
+  named outside a comment in `tools/check.sh` or a workflow), or is listed in `tools/unrun.json` with its kind (probe,
+  manual, wiring, unwired) and why. A listed one that a target reaches fails too, so the list stays true; the unwired
+  are named on every run.

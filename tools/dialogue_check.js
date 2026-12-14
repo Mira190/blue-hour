@@ -35,7 +35,7 @@ const [,, out = '/tmp/dialogue-check', size = '1440x900'] = process.argv;
   await p.waitForTimeout(1500);
   const snap = name => p.screenshot({ path: `${out}/${name}.png` });
   // a press: a tap on the words on a phone, E on a desktop
-  const press = async () => { if (phone) { const r = await p.evaluate(() => { const q = document.getElementById('gd-text').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }); await p.touchscreen.tap(r[0], r[1]); } else await p.keyboard.press('KeyE'); await p.waitForTimeout(120); };
+  const press = async () => { if (phone) await require('./press').press(p, '#gd-text', { touch: true }); else await p.keyboard.press('KeyE'); await p.waitForTimeout(120); };
   const D = () => p.evaluate(() => ({ open: window.__game.dlg.open, text: document.getElementById('gd-text').textContent, back: document.getElementById('gd').classList.contains('back'), choices: document.querySelectorAll('#gd-choices button').length, name: document.getElementById('gd-name').textContent }));
   const A = 'Kagami left the camera with the stationmaster at a quarter past five, and said that whoever came for it would know what it was for.';
   const B = 'Nobody came. The stationmaster kept it in a drawer for sixty years, with the film still in it.';

@@ -165,7 +165,7 @@ window.OETaken = (function () {
       const at = d ? project(d.x, d.y, d.z + 2.05) : null;
       const on = sayT > 0 && !!at && !hide;
       if (at) { // (kept inside the screen, its pointer still over the head: by the edge of a phone's screen the driver's words ran off it)
-        const half = bw / 2, x = Math.max(half + 8, Math.min((stage ? stage.clientWidth : innerWidth) - half - 8, at.x));
+        const half = bw / 2, x = window.OEEdges ? OEEdges.clampX(stage, at.x, half, at.y - el.offsetHeight, at.y) : Math.max(half + 8, Math.min((stage ? stage.clientWidth : innerWidth) - half - 8, at.x)); // (and clear of the keys at the screen's edge: edges.js)
         el.style.transform = `translate3d(${(x - half).toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translateY(-100%)`;
         el.style.setProperty('--ax', `${Math.max(-half + 12, Math.min(half - 12, at.x - x)).toFixed(1)}px`);
       }

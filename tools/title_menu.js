@@ -61,7 +61,7 @@ const ok = m => console.log(`ok   ${m}`);
       ok(`${screen} ${what}: one list led by ${lead}, ${l.length} rows each ${l[0].w}x${l[0].h} (${l.map(r => r.id).join(', ')})`);
     };
     // (a button pressed as the hand would: a click on a desktop, a tap on a phone)
-    const hit = async sel => { const r = await p.locator(sel).first().boundingBox(); if (!r) return fail(`${screen}: ${sel} is not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
+    const hit = async sel => { await require('./press').press(p, sel, { touch }).catch(e => fail(`${screen}: ${e.message}`)); }; // (once on top where it is pressed: tools/press.js)
 
     await open(false);
     let s = await rows();
