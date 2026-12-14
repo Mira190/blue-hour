@@ -1434,6 +1434,22 @@
   "expect": "a place to wait for the walk in the drawn carriageway"
  },
  {
+  "name": "roads.box_lanes_blind",
+  "check": "roads",
+  "why": "a short two-lane way out counted lane-blind, whoever changes lane on it: the evening's queue to the Scramble's west arm stood in its outer lane for room on the 31 m before the arm, its inner lane empty, and a bus for the west exit's pool stood minutes in it (issue 324, December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/box_lanes.js 4 25",
+  "expect": "FAIL box_lanes",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (!two && JN.lanesOf(ml) > 1 && (e === c.ex",
+    "new": "      if (false && !two && JN.lanesOf(ml) > 1 && (e === c.ex"
+   }
+  ]
+ },
+ {
   "name": "mem.late_buffers",
   "check": "mem",
   "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",
