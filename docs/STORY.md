@@ -2692,3 +2692,47 @@ Sources read: the ghost-ship deduction game's article on Wikipedia and Film Stor
 Gamer's guide to the courtroom series' later collection (Story Mode) and StrategyWiki's gameplay pages on the series
 (the five marks); reviews of the fill-in-the-blanks deduction game at waytoomany.games and Softpedia (the gated
 hints); Screen Rant and TechCrunch on the 1940s detective game's interrogations.
+
+## The Scramble's green as a set piece: the survey (December 2026)
+
+The moment the Scramble turns to walk is staged once in each frame whose way crosses it: a held breath at red, the green
+as a wave, a camera that rides it. Before it was built, what the place and the people really do was looked up; what
+follows is what was found, its source, and what the game takes from it.
+
+**The signal.** The Scramble's cycle is about two minutes (Asahi Shimbun 2016, through Wikipedia "Shibuya Crossing";
+the Straits Times through Asia News Network, asianews.network/?p=315569). Its walk is 40 to 50 s and varies with the
+crowd (LIVE JAPAN, livejapan.com/en/in-shibuya/article-a0002128; the Straits Times says about 50). Large Japanese
+junctions run cycles of 120 to 150 s (IATSS Research 40, iatss.or.jp). The flashing green is set in Japan at half the
+crossing's length at 1.0 m/s (Nihon University, cst.nihon-u.ac.jp); no figure for Shibuya itself, nor its all-red, was
+found. Every approach stops at once (歩車分離). Up to 3,000 people cross in one green. The game keeps its own timing
+(`junctions.js` `SCR_CYCLE` 120, the walk as long as its crowd takes at the game's pace), which this agrees with.
+
+**The calls.** The National Police Agency's guideline (npa.go.jp, 音響式信号機) has the bird calls sound only while the
+walk is steady green, the two ends of a crosswalk answering about 1.5 s apart; a scramble plays piyo, piyo-piyo, kakko,
+ka-kakko in turn round its crosswalks and nothing along its diagonals (Shimane prefectural police's directive, 2019).
+`walkcalls.js` already does this. Whether the Scramble's own heads have calls was not confirmed; the game keeps them.
+
+**The first step.** Measured start-up times from the walk signal: a mean of 1.55 s with a long tail (Texas
+Transportation Institute, FHWA/TX-1296-2F, 1994); a design value of 3 s, and 2.5 s at the median for older walkers
+(Knoblauch, Pietrucha and Nitzburg, TRR 1538, 1996, read second-hand). Japanese walkers step off sooner than French
+ones, and the first to step off draws the rest (Pelé, Deneubourg and Sueur, arXiv 1805.11828, at crossings in Nagoya and
+Strasbourg). In a packed crowd a start travels back at a little over 1 m/s without fading (Bain and Bartolo, Science
+2019). About one walker in eight is on a phone (NYC DOT); a phone adds little to a reaction in the laboratory (about
+0.13 s, Larue et al. 2020) but its walker looks up late.
+
+**What the game takes.** The crowd at a kerb already sets off as a wave from the front (`actors.js`, each row behind
+the first later by its depth and only once whoever stands ahead has stepped off). For the set piece: the front row on
+its own reaction, 0.2 to 0.6 s; each metre back a second later (the wave at 1 m/s); one walker in eight on a phone,
+stepping off 1.5 to 4 s late. Before it, the held breath: the cars stopped on every arm, the street's sound let down by
+a gain ramp on nodes that already exist, the goal line stepped back; the screens left as they are. The call on the
+green is the walk's own (the bird calls), and the score's swell is part of the frame's music, never a sound made on a
+phone's context at that moment (docs/SOUND.md).
+
+**The camera.** A crowd shot from far off on a long lens stacks its rows into one body (the compression is the
+camera's distance, not the lens: Fujifilm's and Photography Life's explainers); the subject is kept sharp and the crowd
+a mass closing in. The ride holds a long lens low beside the player for a few seconds and gives the chase view back
+with its heading unbroken; any input ends it, and it is never used while the player steers against the crowd.
+
+**Open work looked at, not adopted.** recast-navigation-js (MIT; upstream Recast/Detour, zlib) and its crowd; Yuka
+(MIT); RVO2 (Apache-2.0). The game's own crowd (`actors.js`) already holds a plaza's thousand walkers; none of these is
+taken in.
