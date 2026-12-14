@@ -1050,7 +1050,7 @@
   "edits": [
    {
     "file": "web/world.js",
-    "old": "    const farLoad = farMetaP.then(m => (m ? OEFarLand.load(D.DATA) : null));",
+    "old": "    const farLoad = farMetaP.then(m => (m ? OEFarLand.load(D.DATA, farMetaP) : null));",
     "new": "    const farLoad = Promise.resolve(null);"
    },
    {
@@ -1097,6 +1097,26 @@
   "timeout": 1200,
   "run": "TITLE_MAX=60 WAIT_MAX=1.5 AHEAD_MAX=0 xvfb-run -a node tools/title_path.js",
   "expect": "the title's files were never asked for ahead"
+ },
+ {
+  "name": "mem.title_twice",
+  "check": "mem",
+  "why": "a file of the page's downloaded twice before the title: the set-up's bake asked for by the page before the world was made and again by the preload (931 KB twice on a phone's Fast 4G), the far land's list by the world and by farland.js. The counterexample: the bake asked for before the world is made again, and the preload not told what the page has on its way (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  const Wd = await OEWorld.create(D, renderer, {",
+    "new": "  bakeP();\n  const Wd = await OEWorld.create(D, renderer, {"
+   },
+   {
+    "file": "web/index.html",
+    "old": "return u && !asked(u) && !mine[u] && !waiting[u] && !pre[u]; });",
+    "new": "return u && !asked(u) && !waiting[u] && !pre[u]; });"
+   }
+  ],
+  "timeout": 1200,
+  "run": "TITLE_MAX=60 WAIT_MAX=1.5 TWICE_MAX=0 xvfb-run -a node tools/title_path.js",
+  "expect": "files downloaded twice before a phone's title"
  },
  {
   "name": "roads.walk_crawl",
@@ -2268,7 +2288,7 @@
    {
     "file": "web/game/game.js",
     "old": "  const tNav = performance.now(), nav = OENav.create(D, DSM);",
-    "new": "  if (!BK) BK = await bakeP;\n  const tNav = performance.now(), nav = OENav.create(D, DSM, { bake: bakeIn });"
+    "new": "  if (!BK) BK = await bakeP();\n  const tNav = performance.now(), nav = OENav.create(D, DSM, { bake: bakeIn });"
    }
   ],
   "serve": true,

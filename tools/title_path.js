@@ -157,6 +157,13 @@ function host() {
   // waits on a file the preload has on its way, no file further down the list is started beside it, to share the wire with
   // the one the build stands on. From the preload's own log: each start inside an open wait. AHEAD_MAX=n fails over n; and a
   // list of the title's files asked for nothing ahead fails too (the preload never let go of its list)
+  // and no file of the page's downloaded twice before the title: the set-up's bake was, asked for by the page before the
+  // world was made and again by the preload, whose list was let go while the page's own was still on its way (931 KB twice,
+  // a second of a phone's wire); and the far land's list, asked for by the world and by farland.js. TWICE_MAX=n fails over n
+  { const by = new Map(); for (const f of files) if (f.start <= T && f.f.startsWith('/') && f.bytes > 0) by.set(f.f, (by.get(f.f) || 0) + 1);
+    const twice = [...by].filter(([, n]) => n > 1);
+    console.log(`  downloaded twice before the title: ${twice.length ? twice.map(([f, n]) => `${f} (${n})`).join(', ') : 'none'}`);
+    if (process.env.TWICE_MAX != null && twice.length > +process.env.TWICE_MAX) { console.log(`FAIL title: ${twice.length} files downloaded twice before a phone's title (TWICE_MAX ${process.env.TWICE_MAX}): ${twice.slice(0, 3).map(([f]) => f).join(', ')}`); fail = true; } }
   if (r.wire) {
     const open = new Map(); let ahead = [], longest = null;
     for (const w of r.wire) {

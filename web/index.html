@@ -182,15 +182,15 @@
   var held = 0, kicks = [];
   // (the wire's log, read by tools/title_path.js: each file of a list started, each wait of the page on one still on its way,
   // and each of those in: a start inside a wait is one the rule let past)
-  var wire = boot.preWire = [], landed = {}, now_ = function () { return Math.round(performance.now()); };
+  var wire = boot.preWire = [], landed = {}, mine = {}, now_ = function () { return Math.round(performance.now()); };
   var hold = function (e, k) {
     if (landed[k]) return; // (in already: nothing waited on)
     held++; stats.held++; wire.push({ t: now_(), e: 'wait', u: k });
     var free = function () { wire.push({ t: now_(), e: 'in', u: k }); if (--held === 0) for (var i = 0; i < kicks.length; i++) kicks[i](); };
     e.then(free, free);
   };
-  var preKey = function (input, init) {
-    if (!preN) return null;
+  var preKey = function (input, init, always) {
+    if (!preN && !always) return null;
     if (init && ((init.method && String(init.method).toUpperCase() !== 'GET') || init.body || (init.cache && init.cache !== 'default'))) return null;
     try {
       if (typeof input === 'string' || input instanceof URL) return window.OEV(new URL(input, doc.baseURI).href);
@@ -199,7 +199,8 @@
     return null;
   };
   window.fetch = function (input, init) {
-    var k = preKey(input, init), e = k && pre[k], self = this, args = arguments;
+    var k = preKey(input, init, true), e = k && pre[k], self = this, args = arguments;
+    if (k && !e) mine[k] = 1; // (asked for by the page itself: a list released later leaves it to the page, never asked twice)
     if (!e) { if (k && waiting[k]) { delete waiting[k]; preN--; } return net.apply(self, args); } // (asked for by the page before the preload came to it: the page's own, and not asked again)
     delete pre[k]; preN--; hold(e, k);
     // (what the preload had is the page's answer, as its own fetch would have had it: the bytes, the server's refusal, or
@@ -246,7 +247,7 @@
     var gone = false; kicks.push(function () { if (gone) next(); }); // (a list not yet released is not walked: its paths are not yet the page's)
     var asked = function (u) { try { return performance.getEntriesByName(u, 'resource').length > 0; } catch (e) { return false; } };
     var go = function () {
-      q = q.map(function (p) { try { return window.OEV(new URL(p, root).href); } catch (e) { return null; } }).filter(function (u) { return u && !asked(u) && !waiting[u] && !pre[u]; });
+      q = q.map(function (p) { try { return window.OEV(new URL(p, root).href); } catch (e) { return null; } }).filter(function (u) { return u && !asked(u) && !mine[u] && !waiting[u] && !pre[u]; });
       for (var i = 0; i < q.length; i++) { waiting[q[i]] = 1; preN++; } // (preN: what is queued or held; while it is 0 the page's fetch is not looked up at all)
       stats.asked += q.length; if (!now) stats.listed = (stats.listed || 0) + q.length; gone = true; next(); // (listed: the title's, not the packs')
     };

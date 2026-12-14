@@ -887,7 +887,7 @@ vec3 steepRock(vec3 c, float k) {
     // the open water past the frame (edgeHaze); without it everything past the frame is haze
     const seaLoad = new Promise(res => new THREE.TextureLoader().load(D.DATA + 'sea.jpg', t => { t.colorSpace = THREE.NoColorSpace; res(t); }, undefined, () => res(null)));
     // and the land past it (farland.js, far.*), but for ?far=off, to compare
-    const farLoad = farMetaP.then(m => (m ? OEFarLand.load(D.DATA) : null));
+    const farLoad = farMetaP.then(m => (m ? OEFarLand.load(D.DATA, farMetaP) : null));
     // and what stands on it: the towers past the frame, Tokyo Tower and the Skytree (farcity.js), but for ?farcity=off
     const farCityLoad = farMetaP.then(m => (m && window.OEFarCity && new URLSearchParams(location.search).get('farcity') !== 'off' ? OEFarCity.load(D.DATA, 'assets/', small, D.district ? D.PACKS + 'band.bin' : null) : null));
     // the title's files after these, not beside them: the boot's preload starts on oe:farland (index.html), set once they are in
@@ -2534,7 +2534,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     if (NU) {
       loadMsg(tr('world.load.lights', null, 'Street lights, traffic and the towers\' lights'), 0.68);
       await idle();
-      const NB = bake ? await bake.P : null; // (the lamps placed, from the set-up's bake where it has them: night.js)
+      const NB = bake ? await bake.P() : null; // (the lamps placed, from the set-up's bake where it has them: night.js)
       try { night = OENight.create({ world, U }, D, renderer, NU, { small, game, nearCars, lamps: (NB && NB.night) || null }); if (bake && bake.out && night) bake.out.v.night = night.lampsOut; }
       catch (e) { console.warn('night lights unavailable:', e); NU.uNightOn.value = 0; }
     }

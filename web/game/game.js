@@ -246,9 +246,12 @@ window.OpenEarthGame = async function game(cityId) {
   // BAKE_V (bumped when what the set-up means by them changes); tools/check.sh fails on a bake stale against the packs, and
   // compares one with the page computing. ?bake=1: computed, and put on window.__bake (the tool's), ?bake=off: computed
   const BAKE_V = 7, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
-  const bakeP = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
-    : fetch(D.PACKS + 'setup.bin', { priority: 'low' }).then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
-  // (fetched before the world is made: the street lights' lamps are in it, placed in the world's making, night.js lampsOut)
+  // (asked for where it is first waited on, the world's street lights, night.js lampsOut: its bytes are on their way before
+  // that in the boot's preload, after the build's pictures and the trees it waits on first, data/<map>/first.json. Asked for
+  // before the world was made, it took the wire beside them, and the preload asked for it a second time: docs/PERFORMANCE.md
+  // "The first load, split")
+  const bakeP = (() => { let p = null; return () => p || (p = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
+    : fetch(D.PACKS + 'setup.bin', { priority: 'low' }).then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null)); })();
   const Wd = await OEWorld.create(D, renderer, { onMsg: loadMsg, small: QC.small, shadow: QC.shadow, game: true, nearCars: ((G.crowd || {}).radius_m || 450) + 100,
     groundAt: G.start && G.start.at, bake: { P: bakeP, out: bakeOut } }); // (the aerial tiles round the start before the game opens, the rest after it: issue 335)
   const world = Wd.world, U = Wd.U;
@@ -1198,7 +1201,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // bridge over a ferry's course clears the boats with someone standing on the upper deck
   const FI = vlib && vlib.ferryInfo, fstyle = G.ferry_style || {};
   const boatTop = (FI ? FI.upper_deck_m * (fstyle.length_m ? fstyle.length_m / FI.length_m : 1) : 4.2) + 2.2;
-  BK = await bakeP;
+  BK = await bakeP();
   // (decks.js plan lays every footway and road on what it crosses: each line's heights, its ends cut back, points put in
   // over a surface, and its off-the-ground flags o.d are written into G.paths. The bake carries those lines as plan left
   // them, or a page read from the bake walked and drove on the lines as mapped: docs/LESSONS.md L45)
