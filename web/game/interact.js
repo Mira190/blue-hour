@@ -143,6 +143,14 @@ window.OEGameInteract = function (g) {
       if (sd.door && Math.hypot(sd.at[0] - sd.door[0], sd.at[1] - sd.door[1]) > 0.5) { g.cam.yawTo = g.hallYaw(Math.atan2(sd.at[0] - sd.door[0], sd.at[1] - sd.door[1])); g.cam.pitchTo = g.FOOT.pitch; }
       else g.cam.seek = true;
     }
+    // (a lift that goes up to a place with hours, game.hours "lift": out of them its street stop says so, and when it opens,
+    // and takes nobody up to an empty deck; the way down runs at every hour. SHIBUYA SKY lets its last in at 21:20, issue 327)
+    // (the one exception: the story's own way up. Its episode dresses the clock at the blue hour of 10 October, 17:39, and
+    // its frames up SKY come minutes after; but the clock runs on at the wall's pace and a bench's wait moves it, so a slow
+    // player could reach the lift after the last entry, and a refused lift would be a dead end in the story: while a frame
+    // is in play the lift takes them up)
+    const shut_ = ls_ && ls_.i === 0 && !(g.story && g.story.at) && Object.values(g.G.hours || {}).find(h => h && h.lift === ls_.l.id && window.OEVisitors && !OEVisitors.openAt({ open: h.open, close: h.last || h.close }, g.clock.min));
+    if (shut_) return { key: '', text: OEI18n.t('game.act.lift_closed', { name: shut_.name, open: shut_.open, last: shut_.last || shut_.close }) };
     if (ls_) { const to = (ls_.i + 1) % ls_.l.stops.length; return { key: 'E', story: true, text: ls_.l.verb ? `${ls_.l.verb} ${ls_.l.stops[to].name}` : OEI18n.t('game.act.lift', { to: ls_.l.stops[to].name }), act: () => g.rideLift(ls_.l, ls_.i, to) }; } // (a flight of stairs the game does not draw is climbed as a lift is ridden: game.json lifts[].verb)
     const seatHere = g.shows && g.shows.near(g.player.x, g.player.y, g.player.z);
     if (seatHere) return { key: 'E', text: seatHere.verb || OEI18n.t('game.act.sit'), act: () => g.sitDown(seatHere) };

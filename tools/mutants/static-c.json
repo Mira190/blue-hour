@@ -242,6 +242,18 @@
   ]
  },
  {
+  "name": "static.press_slow",
+  "check": "static/press",
+  "why": "press.js cut each look at 1000 ms and called it 'not in the page': on a phone's page answering in 1.3 s on a runner, walk2's Radio button, there all along, was never pressed (train-5, December 2026)",
+  "edits": [
+   {
+    "file": "tools/press.js",
+    "old": "last = await loc.evaluate(probe, offset, { timeout: left })",
+    "new": "last = await loc.evaluate(probe, offset, { timeout: 1000 })"
+   }
+  ]
+ },
+ {
   "name": "static.press",
   "check": "static/press",
   "why": "a harness that presses at an element's box the moment it is laid out, under whatever the page put over it: the veil took ux_flow's tap on the pause (docs/LESSONS.md L40)",
@@ -633,6 +645,32 @@
   ]
  },
  {
+  "name": "static.far_band_phone",
+  "check": "static/far_band",
+  "why": "a phone's district grown and its band not cut again: the band's boxes stand over the district's own streets, and on the side it grew toward a phone's city ends at its edge from the helicopter (issue 319)",
+  "expect": "FAIL a phone's band stands",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"phone_district\": {\"x\": [-350, 1250],",
+    "new": "\"phone_district\": {\"x\": [-350, 2250],"
+   }
+  ]
+ },
+ {
+  "name": "static.band_green",
+  "check": "static/pack",
+  "why": "a phone's band merged over a wood or a park like a city block: a box over two halls with the trees between them stood on the trees (Komaba's campus, Meiji Jingu; issue 319). The rule is in the district's fingerprint, so changing it without cutting again fails here, and cut again, far_band counts the boxes on green",
+  "expect": "phone's district",
+  "edits": [
+   {
+    "file": "pipeline/district.py",
+    "old": "if len(fs) > 1 and green(ax, ay, bx, by):",
+    "new": "if False and green(ax, ay, bx, by):"
+   }
+  ]
+ },
+ {
   "name": "static.hero_albedo",
   "check": "static/hero_albedo",
   "why": "the crossings' paint tinted back to 0.92: 0.75 of the light back, and at dusk the bars glow peach under the street lamps against a blue street (issue 320)",
@@ -691,8 +729,8 @@
   "edits": [
    {
     "file": "tools/check_cache.py",
-    "old": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/saloon_window.sh', 'tools/far_bands.js']",
-    "new": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/far_bands.js']"
+    "old": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/saloon_window.sh', 'tools/far_bands.js', 'tools/edges_unit.js']",
+    "new": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/far_bands.js', 'tools/edges_unit.js']"
    }
   ]
  },
@@ -793,6 +831,42 @@
     "file": "web/game/game.js",
     "old": "    if (QC.lean) OEGLCare.letGo(tex, () => { cv.width = cv.height = 1; }, () => { const n = streetTexture(i); tex.image = n.image; n.dispose(); });",
     "new": "    if (QC.lean) tex.onUpdate = () => { cv.width = cv.height = 1; };"
+   }
+  ]
+ },
+ {
+  "name": "static.people_kerb",
+  "check": "static/people_kerb",
+  "why": "Chloe and Sam's place put back where it was laid before the roads were widened to the surveyed carriageway: 3.6 m into the Scramble's southern arm (issue 325)",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"at\":[370.5,-1035.0]",
+    "new": "\"at\":[362.0,-1035.0]"
+   }
+  ]
+ },
+ {
+  "name": "static.people_kerb_body",
+  "check": "static/people_kerb",
+  "why": "a regular cast in a body the crowd never walks: the busker in an NPC's body (R_Male_Adult_20_m008) is never lent, and regulars_play found nobody of that body free in the crowd (December 2026)",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"wear\":{\"cast\":\"R_Male_Adult_01\",\"dress\":3}",
+    "new": "\"wear\":{\"cast\":\"R_Male_Adult_20_m008\",\"dress\":3}"
+   }
+  ]
+ },
+ {
+  "name": "static.crowd_bends",
+  "check": "static/crowd_bends",
+  "why": "each stretch's own heading for a walker's place off the crowd's line: the place jumps at every bend by its side times the bend (issue 328, item 4)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "out.hx = Math.cos(a); out.hy = Math.sin(a);",
+    "new": "void a;"
    }
   ]
  }

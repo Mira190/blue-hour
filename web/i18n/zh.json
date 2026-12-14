@@ -459,6 +459,7 @@
   "game.act.heli_in": "登上直升机",
   "game.act.hello": "打个招呼",
   "game.act.lift": "乘电梯到{to}",
+  "game.act.lift_closed": "{name}现在不开放：电梯{open}至{last}送游客上去",
   "game.act.look": "看看{name}",
   "game.act.ride_back": "回到{name}的{car}上",
   "game.act.ride_in": "上{name}的{car}",

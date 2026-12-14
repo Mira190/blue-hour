@@ -81,6 +81,21 @@ const RATE = +(process.env.RATE || 4), LIMIT = +(process.env.LIMIT || 90);
     if (late) fail(`after the deck closes (${H.close}), ${late} of its visitors are still drawn`); else ok(`after the deck closes at ${H.close}, nobody on it`);
     if (early) fail(`before the deck opens (${H.open}), ${early} of its visitors are drawn`); else ok(`before it opens at ${H.open}, nobody on it`);
     if (back < Math.min(want, shown.length)) fail(`once the deck opens (${H.open}), ${back} of its visitors drawn, not ${Math.min(want, shown.length)}`); else ok(`open again in the morning: ${back} on it`);
+    // and its lift (hours "lift"): out of the hours its street stop takes nobody up to an empty deck and says when it
+    // opens, and in them it offers the ride
+    const lift = (G.lifts || []).find(l => l.id === H.lift);
+    if (!H.lift || !lift) fail(`SHIBUYA SKY's hours name no lift of game.lifts (${H.lift}): a player rides up to an empty deck out of its hours`);
+    else {
+      const offer = async t => p.evaluate(async ([min, at]) => {
+        const g = window.__game, c = g.clock; g.setClock(c.y, c.m, c.d, min);
+        Object.assign(g.player, { x: at[0], y: at[1], z: at[2], speed: 0, vz: 0 }); g.advance(0.1); g.frame(0.05);
+        const a = g.currentAction(); return a ? { key: a.key || '', text: a.text || '', act: !!a.act } : null;
+      }, [t, lift.stops[0].at]);
+      const shutA = await offer(shut(H.last || H.close, 5)), openA = await offer(19 * 60 + 30);
+      if (!shutA || shutA.act || !shutA.text.includes(H.open)) fail(`after the last entry (${H.last || H.close}) SKY's lift at the street ${shutA ? (shutA.act ? `offers "${shutA.text}"` : `says "${shutA.text}", not when it opens`) : 'says nothing'}`);
+      else ok(`after the last entry, its lift says "${shutA.text}"`);
+      if (!openA || !openA.act) fail(`at 19:30 SKY's lift at the street offers no ride up (${openA ? openA.text : 'nothing'})`); else ok(`at 19:30 its lift offers "${openA.text}"`);
+    }
   }
   if (shown.length < want) {
     fail(`with the machine ${RATE} times slower, ${shown.length} of SHIBUYA SKY's ${want} visitors drawn in ${s} s`);

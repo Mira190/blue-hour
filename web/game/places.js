@@ -78,8 +78,16 @@ window.OEPlaces = (function () {
       el.style.display = behind ? 'none' : '';
       // (kept on the screen: a line said at its edge, on a phone's narrow screen, was cut off mid-word; a bubble is at
       // most 260 px wide, so its middle stays 138 px in from either side)
-      const sx = Math.max(Math.min(r.width / 2, 138), Math.min(Math.max(r.width / 2, r.width - 138), ((tmp.x + 1) / 2) * r.width));
-      el.style.transform = `translate(${sx}px, ${((1 - tmp.y) / 2) * r.height}px) translate(-50%, -100%)`;
+      let sx = Math.max(Math.min(r.width / 2, 138), Math.min(Math.max(r.width / 2, r.width - 138), ((tmp.x + 1) / 2) * r.width)), sy = ((1 - tmp.y) / 2) * r.height;
+      // (and clear of the screen's own words and buttons, as a notice drops under the corner, edges.js under: a visitor's
+      // line lay over the walk's menu on a phone. Pushed down under them while it still fits, else not said over them)
+      if (!behind && window.OEEdges && OEEdges.under) {
+        const w = el.offsetWidth, h = el.offsetHeight;
+        if (OEEdges.clampX) sx = OEEdges.clampX(stage, sx, w / 2, sy - h, sy);
+        const y = OEEdges.under(stage, { left: sx - w / 2, right: sx + w / 2, top: sy - h, bottom: sy });
+        if (y != null) { if (y + h > r.height - 8) { el.style.display = 'none'; return; } sy = y + h; }
+      }
+      el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
     }
     return {
       // the spot within reach of a walker at (x, y, z), if any

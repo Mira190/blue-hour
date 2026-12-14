@@ -47,5 +47,25 @@ window.OEEdges = (function () {
     }
   }
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(sweep);
-  return { span, clampX, GAP, WORLD };
+  // A bubble said in the world (places.js chatter: a visitor's line on SHIBUYA SKY, a word overheard on the crossing) keeps
+  // out of the screen's own words and buttons, as a notice drops under the corner: under(stage, box) is the height (stage
+  // px) under which a box of the stage's must stand to clear them all, or null when it is clear where it is. A visitor's
+  // line lay over the walk's menu (Hour, sky, story) on a phone: walk2, December 2026. Held by tools/ui_fit.js
+  const KEEP = HUD + ', #g-walk-acts.on, #g-touch .gt-btns';
+  function under(stage, b) {
+    const S = stage ? stage.getBoundingClientRect() : { left: 0, top: 0 };
+    let y = null;
+    for (let pass = 0; pass < 3; pass++) {   // (dropped under one, it may come to lie over the next)
+      let moved = false;
+      for (const e of (stage || document).querySelectorAll(KEEP)) {
+        const r = e.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0) || getComputedStyle(e).visibility === 'hidden') continue;
+        const top = (y ?? b.top) , bottom = top + (b.bottom - b.top), rt = r.top - S.top, rb = r.bottom - S.top, rl = r.left - S.left, rr = r.right - S.left;
+        if (rl < b.right + GAP && rr > b.left - GAP && rt < bottom + GAP && rb > top - GAP) { y = rb + GAP; moved = true; }
+      }
+      if (!moved) break;
+    }
+    return y;
+  }
+  return { span, clampX, under, GAP, WORLD };
 })();
