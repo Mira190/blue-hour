@@ -956,6 +956,19 @@
   ]
  },
  {
+  "name": "static.gravel_raw",
+  "check": "static/hero_albedo",
+  "why": "the planters' chippings drawn from Gravel023 as photographed: a round dark mark of 0.19 every 2 m over the Scramble's beds (issue 326)",
+  "expect": "FAIL the hero ground's albedo: cities/shibuya/hero.py ground_bed: drawn from Gravel023 as photographed",
+  "edits": [
+   {
+    "file": "cities/shibuya/hero.py",
+    "old": "\"gravel\": (\"drawn_gravel\", 2.0),",
+    "new": "\"gravel\": (\"Gravel023\", 2.0),"
+   }
+  ]
+ },
+ {
   "name": "static.tint_recolour",
   "check": "static/hero_albedo",
   "why": "a level's tones set by tint_to again: the beds' lawn tinted 2.7, 2.1 and 8.1, each blade a fleck of colour (issue 326)",
