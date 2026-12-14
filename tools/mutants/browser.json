@@ -250,6 +250,22 @@
   "expect": "FAIL far_bands"
  },
  {
+  "name": "look.edges_under",
+  "check": "look",
+  "why": "the walk's menu left out of what a bubble said in the world keeps out of: a visitor's line over Hour, sky, story on a phone (walk2, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/edges.js",
+    "old": "const KEEP = HUD + ', #g-walk-acts.on, #g-touch .gt-btns';",
+    "new": "const KEEP = HUD + ', #g-touch .gt-btns';"
+   }
+  ],
+  "serve": true,
+  "timeout": 120,
+  "run": "node tools/edges_unit.js",
+  "expect": "FAIL edges_unit"
+ },
+ {
   "name": "look.stop_near",
   "check": "look",
   "why": "what hangs in the stopped air drawn whatever its size on the screen (stopfx.js oeNear): a handbill half a metre off a film's camera fills a phone's frame, grey and blocky (the first-minute session's stills, December 2026)",
@@ -2075,6 +2091,22 @@
   "timeout": 900,
   "run": "RATE=4 xvfb-run -a node tools/sky_busy.js 960x600",
   "expect": "FAIL with the machine 4 times slower, [0-8] of SHIBUYA SKY's [0-9]+ visitors drawn in"
+ },
+ {
+  "name": "mem.sky.lift",
+  "check": "mem",
+  "why": "SKY's lift taking a player up whatever the hour: up to an empty deck at nine in the morning, nobody there and nothing said (issue 327)",
+  "edits": [
+   {
+    "file": "web/game/interact.js",
+    "old": "    if (shut_) return { key: '', text: OEI18n.t('game.act.lift_closed',",
+    "new": "    if (false && shut_) return { key: '', text: OEI18n.t('game.act.lift_closed',"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "RATE=1 xvfb-run -a node tools/sky_busy.js 960x600",
+  "expect": "FAIL after the last entry"
  },
  {
   "name": "mem.sky.hours",
