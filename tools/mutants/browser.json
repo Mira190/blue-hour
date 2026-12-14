@@ -2355,5 +2355,22 @@
   "timeout": 5400,
   "run": "UNTIL=spacing xvfb-run -a node tools/game_check.js shibuya /tmp/mut-cam",
   "expect": "FAIL the chase camera eases round walls on foot"
+ },
+ {
+  "name": "walk.pause_press3",
+  "check": "walk",
+  "part": "walk1",
+  "why": "the pause's press given 3 s on a page a busy runner slows: it gives up before the page answers once, no press is made, and the pause is counted not open with the reason swallowed (issue 333, walk1 on train-5; tools/pause_probe.js)",
+  "edits": [
+   {
+    "file": "tools/ux_flow.js",
+    "old": "const done = await require('./press').press(p, on, { touch, timeout: 60000 }).then(() => null, e => String(e.message || e).slice(0, 200));",
+    "new": "const done = await require('./press').press(p, on, { touch, timeout: 3000 }).then(() => null, () => null);"
+   }
+  ],
+  "serve": true,
+  "timeout": 3600,
+  "run": "SCREENS=desk ONLY=cont PAUSE_THROTTLE=8 xvfb-run -a node tools/ux_flow.js /tmp/mut-pause",
+  "expect": "FAIL desk pause: not open after 1 press"
  }
 ]
