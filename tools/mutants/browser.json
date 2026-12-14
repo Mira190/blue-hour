@@ -1466,6 +1466,54 @@
   ]
  },
  {
+  "name": "roads.queue_for_good",
+  "check": "roads",
+  "why": "a car of the traffic stood 10 s in a queue taken for parked: the autopilot ended its drive behind it 30 to 38 m short of 109, the queue in front of it waiting to go on (issue 286)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js queue",
+  "expect": "FAIL pilot_knot: queue: your car on the autopilot ended its drive",
+  "edits": [
+   {
+    "file": "web/game/rides.js",
+    "old": "stay: OECars.forGood(c), line",
+    "new": "stay: c.why === 'parked' || c.stuck > 10, line"
+   }
+  ]
+ },
+ {
+  "name": "roads.reach_width",
+  "check": "roads",
+  "why": "a car stood across a driver's way read by its width, not its length across the way: the autopilot drove into its nose and stood against it with its way read as clear, held by the body's guard (junction 938's way out, issue 286)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js across",
+  "expect": "held by its body while its way read clear",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "      ex2[0] = cs * half + sn * hw; ex2[1] = sn * half + cs * hw;",
+    "new": "      ex2[0] = half; ex2[1] = hw;"
+   }
+  ]
+ },
+ {
+  "name": "roads.round_centre",
+  "check": "roads",
+  "why": "a stood car being gone round dropped from the look ahead as soon as the driver's centre passed its centre: the line came back in while the car was still alongside, and the autopilot stood against its nose, its way read as clear (issue 286)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js across",
+  "expect": "held by its body while its way read clear",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "        if (a > 60 || (a <= 0 && !(rounding.has(oc0) && (P.at(st.s, c), a + reach(o, c.hx, c.hy)[0] + C.half > 0.3)))) continue;",
+    "new": "        if (a <= 0 || a > 60) continue;"
+   }
+  ]
+ },
+ {
   "name": "roads.berth_empty",
   "check": "roads",
   "why": "the west exit's bus pool left to the buses that happen to come round to it: empty most of the time, the buses laying over on the street west of it (December 2026)",
