@@ -381,7 +381,10 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
       const A = P.slice(0, g.crowd.active).filter(q => q.line >= 0 && q.state === 'walk' && Math.hypot(q.x - me.x, q.y - me.y) < 50);
       for (const q of last.keys()) if (!A.includes(q)) last.delete(q); // (one out of the 50 m and back in is measured from its frame back in, not from where it went out)
       n = Math.max(n, A.length);
-      for (const q of A) { const l = last.get(q), dj = l ? Math.hypot(q.x - l[0], q.y - l[1]) : 0; if (l && dj > 0.25 && dj < 20) { jumps++; if (seen.length < 3) seen.push(`${dj.toFixed(2)} m on line ${q.line} (was ${l[2]}) s ${(+q.s || 0).toFixed(1)} at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}${q.mode ? ` ${q.mode}` : ''}${q.pz ? ' (a scramble crowd)' : ''}; a frame before: ${l[3]}`); } last.set(q, [q.x, q.y, q.line, `${q.state} ${q.mode || ''} line ${q.line} s ${(+q.s || 0).toFixed(1)} v ${(+q.v || 0).toFixed(2)} dir ${q.dir}${q.pz ? ` scramble ${q.ph}` : ''}${q.side != null ? ` side ${(+q.side).toFixed(2)}` : ''}`]); }
+      // (a jump is one seen: a walker the renderer did not draw, p.inPic false, steps every OUT_S with the time it was owed, or is
+      // put elsewhere, by design, actors.js issue 130; counted, 0.2 m steps of walkers behind the camera failed the free game, issue 328)
+      for (const q of A) if (q.inPic === false) last.delete(q);
+      for (const q of A.filter(q => q.inPic !== false)) { const l = last.get(q), dj = l ? Math.hypot(q.x - l[0], q.y - l[1]) : 0; if (l && dj > 0.25 && dj < 20) { jumps++; if (seen.length < 3) seen.push(`${dj.toFixed(2)} m on line ${q.line} (was ${l[2]}) s ${(+q.s || 0).toFixed(1)} at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}${q.mode ? ` ${q.mode}` : ''}${q.pz ? ' (a scramble crowd)' : ''}; a frame before: ${l[3]}`); } last.set(q, [q.x, q.y, q.line, `${q.state} ${q.mode || ''} line ${q.line} s ${(+q.s || 0).toFixed(1)} v ${(+q.v || 0).toFixed(2)} dir ${q.dir}${q.pz ? ` scramble ${q.ph}` : ''}${q.side != null ? ` side ${(+q.side).toFixed(2)}` : ''}`]); }
       for (let a = 0; a < A.length; a++) for (let b = a + 1; b < A.length; b++) {
         const q = A[a], r = A[b];
         if (Math.abs(q.z - r.z) < 1.5 && Math.hypot(q.x - r.x, q.y - r.y) < (inRoad(q) || inRoad(r) ? 0.3 : 0.45)) close++;

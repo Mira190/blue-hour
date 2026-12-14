@@ -498,7 +498,14 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (n > 2) {
         const pt = (q, o) => { q = Math.max(0, Math.min(l.len, q)); let j = 1; if (n > 6) { let hi = n - 1; while (hi - j > 0) { const m = (j + hi) >> 1; if (l.cum[m] < q) j = m + 1; else hi = m; } } else while (j < n - 1 && l.cum[j] < q) j++; const u = (q - l.cum[j - 1]) / Math.max(1e-6, l.cum[j] - l.cum[j - 1]); o[0] = l.pts[3 * j - 3] + (l.pts[3 * j] - l.pts[3 * j - 3]) * u; o[1] = l.pts[3 * j - 2] + (l.pts[3 * j + 1] - l.pts[3 * j - 2]) * u; };
         pt(s - 0.5, CH0); pt(s + 0.5, CH1);
-        const cx = CH1[0] - CH0[0], cy = CH1[1] - CH0[1], cl = Math.hypot(cx, cy);
+        let cx = CH1[0] - CH0[0], cy = CH1[1] - CH0[1], cl = Math.hypot(cx, cy);
+        // (where the line doubles back on itself, a stub at its end that a join put there (line 710: 0.36 m one way, then back), the
+        // half-metre chord is a few centimetres and turned with each step: the longer of the chords a metre and a half on and back)
+        if (cl < 0.3) {
+          pt(s, CH0); pt(s + 1.5, CH1); const ax = CH1[0] - CH0[0], ay = CH1[1] - CH0[1], al = Math.hypot(ax, ay);
+          pt(s - 1.5, CH1); const bx = CH0[0] - CH1[0], by = CH0[1] - CH1[1], bl = Math.hypot(bx, by);
+          if (al >= bl) { cx = ax; cy = ay; cl = al; } else { cx = bx; cy = by; cl = bl; }
+        }
         if (cl > 0.05) { out.hx = cx / cl; out.hy = cy / cl; }
       }
       return out;
