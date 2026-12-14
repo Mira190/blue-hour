@@ -2721,11 +2721,13 @@ Strasbourg). In a packed crowd a start travels back at a little over 1 m/s witho
 0.13 s, Larue et al. 2020) but its walker looks up late.
 
 **What the game takes.** A walker at a kerb steps off at the later of its own start-up and the wave's reaching it
-(`actors.js` `REACT`, `WAVE_S`): its start-up 0.4 to 1.4 s, one walker in eight on a phone 2 to 7 s late; the wave a
+(`actors.js` `REACT`, `WAVE_S`): its start-up 0.35 to 1.35 s, one walker in nine on a phone 2 to 7 s late (drawn under
+the sources' centres, since the wave and whoever stands ahead add to them as played); the wave a
 second for each metre it stands back, and its own 0.3 to 0.8 s after; one still standing just ahead stepped round after
 1.5 s. `tools/green_wave.js` (in `ride1`) times every walker who stood through the red and fails unless the front row's
 mean start-up is 1.55 ± 0.4 s, about one in eight of it is late, and the wave goes back at about 1 m/s: measured
-1.81 s, 18 per cent and 0.98 s a metre over 741 walkers. Its first plays found the wave as it was built not what its
+1.49 s, 13 per cent and 0.99 s a metre over 689 walkers, near the bands' centres (a first tuning measured 1.81 s and
+18 per cent, inside the bands but at their edges, where the next harmless change to the crowd would break them). Its first plays found the wave as it was built not what its
 comment said: a depth timer added to a reaction and a wait on the one ahead compounded to a mean of 3.4 s, and the
 kerb's crowd, wide rather than deep, carried no wave back by the wait alone. Before it, the held breath: the cars stopped on every arm, the street's sound let down by
 a gain ramp on nodes that already exist, the goal line stepped back; the screens left as they are. The call on the
@@ -2754,7 +2756,8 @@ Once in each frame of the story, standing on foot within 45 m of the Scramble's 
 - **The green**: the sound back in a quarter of a second under the walk's own calls, and the crowd's wave off the kerbs
   (above). No swell of the score: the calls are the cue the place itself gives, and a swell on a phone would be a
   second media element started late against the green (a media element does not start on a sample).
-- **The ride**: 3.5 s of a long lens (17 degrees high on a desktop; 30 across on a phone held upright, which keeps the
+- **The ride**: 3.5 s of a long lens, begun 0.55 s before the green so that its middle meets the front row's first
+  steps (begun on the green it was over before the wave reached its view, a crowd standing still), (17 degrees high on a desktop; 30 across on a phone held upright, which keeps the
   width) from 12 m out on the crossing and a little to one side (nearer on an upright screen, 6.5 m on a phone, so that
   people fill its narrow frame), 1 m up, looking back at you as you step off with the
   kerb's crowd stacked behind you. It is laid over the chase view, which runs on beneath, and eased back into over 1.6 s
@@ -2762,6 +2765,10 @@ Once in each frame of the story, standing on foot within 45 m of the Scramble's 
   the crossing (`game.js` `crowdKeep`). There is no ride where the lens would stand in a wall or behind one, or while
   you walk away from the crossing against the crowd; a change in your steering (a press, a release, the stick turned)
   ends it, and holding the walk on carries you through.
+- **The crowd at the kerb** is gathered there as the story's own `walkIn` gathers it, several deep and uneven, and
+  each waiting walker attends to something (`actors.js`): the one in nine who will look up late is on a phone, turned up
+  to 57 degrees off the road; a quarter of the rest look along the kerb, to the lights or the screens; the others at the
+  road. All squared to the road, they looked into the lens out on the crossing like a line-up.
 - **Once a frame**: a second walk in the same frame is the street's as ever. Never in a Stop, a talk, with the camera
   raised or off your feet.
 
