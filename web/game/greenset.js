@@ -26,7 +26,7 @@ window.OEGreenSet = (function () {
     //      played and you may be staged (no Stop, talk or camera raised; on foot), breath(on), hush(on), input() -> [forward, side]
     //      as you steer now, clear(a, b) -> the share of the line from a to b that is clear, floor(x, y), handBack(s) }
     const done = new WeakSet();
-    let st = 'idle', fr = null, ride = null, dir = null;
+    let st = 'idle', fr = null, ride = null, dir = null, asp = 1.6; // (asp: the screen's width over its height, as last drawn)
     const log = []; // (what it did, for tools/green_play.js)
     const say = (what, extra) => { log.push(Object.assign({ what, t: performance.now() }, extra || {})); if (log.length > 40) log.shift(); };
     function stop(why) {
@@ -65,7 +65,8 @@ window.OEGreenSet = (function () {
     // the lens's place for side s (1: your right as you face the crossing, -1: left), and what it looks at
     function place(P, s) {
       const rx = dir[1] * s, ry = -dir[0] * s; // (your right of the way across: x, y turned a quarter)
-      const x = P.x + rx * SIDE_M + dir[0] * AHEAD_M, y = P.y + ry * SIDE_M + dir[1] * AHEAD_M;
+      const near = Math.sqrt(Math.min(1, asp / 1.6)); // (an upright screen: the lens nearer, so that people fill its narrow frame)
+      const x = P.x + (rx * SIDE_M + dir[0] * AHEAD_M) * near, y = P.y + (ry * SIDE_M + dir[1] * AHEAD_M) * near;
       const z = Math.max(o.floor(x, y), P.z) + LOW_M;
       return { pos: [x, y, z], look: [P.x, P.y, P.z + 1.3] };
     }
@@ -75,6 +76,7 @@ window.OEGreenSet = (function () {
     }
     // the ride's shot this frame, or null: { pos, look, fov }, tracking you; aspect, the screen's width over its height
     function shot(aspect = 1.6) {
+      asp = aspect;
       if (!ride) return null;
       const q = place(o.player, ride.side);
       if (o.clear(q.pos, [o.player.x, o.player.y, o.player.z + 1.2]) < 0.9) { stop('the view shut'); return null; }
