@@ -6,6 +6,11 @@ made (a block, a joint, a panel's seam): AGENTS.md, "The bar".
           few percent of its neighbours (one batch, one family of tones), sanded joints 3 mm, a chamfered arris.
           The scanned set it replaces (PavingStones128) was slabs a metre long in four tones from pink to grey:
           at the square's size that read as a jumble, not as paving.
+  setts   Hachiko Square's granite setts round him and out to the planters: 110 mm square, laid in courses along the arcs
+          (each course half a sett on from the next), grey granite (city.py hk_setts, #696b6e) with its speckle, each sett
+          within a few percent of its neighbours, the joints a darker grey. Laid in polar uv round him (city.py ring_top).
+  stone   The same granite honed and unjointed, light and neutral: the square's bands, its blossoms' rims and inlays, each
+          tinted to its stone (hero.py materials).
   panel   Metal cladding panels 1.2 m square with an open joint between them, for the fronts that
           are clad, not tiled: flat, even, the joint the only thing drawn.
 """
@@ -96,7 +101,40 @@ def panel(d, n=512):
     _save(d, col, height, rough, 1.6)
 
 
-SETS = {"plaza": (plaza, 1.6), "clad": (panel, 4.8)}
+def setts(d, n=1024, cells=16):
+    """Square setts 110 mm a side, `cells` to the repeat (1.76 m), in courses along u, each course half a sett on."""
+    rng = np.random.default_rng(29)
+    y, x = np.mgrid[0:n, 0:n]
+    fu, fv = x * cells / n, (n - 1 - y) * cells / n
+    j = np.floor(fv).astype(int)
+    su = fu + 0.5 * np.mod(j, 2)                          # (the course's half-sett offset)
+    i = np.floor(su).astype(int)
+    pu, pv = su - i, fv - j
+    edge = np.minimum(np.minimum(pu, 1 - pu), np.minimum(pv, 1 - pv)) * (n / cells)   # texels from the sett's edge
+    joint = np.clip(1.0 - edge / 2.2, 0, 1)             # a mortar joint about 8 mm
+    arris = np.clip(edge / 3.5, 0, 1)
+    tone = _hash(np.mod(i, cells), np.mod(j, cells))
+    grain = _noise(rng, n, n, 0.4)                       # the granite's speckle
+    base = np.array([105.0, 107.0, 110.0])               # grey granite (city.py hk_setts)
+    col = base[None, None, :] * (0.975 + 0.05 * tone)[..., None]
+    col *= (1 + 0.05 * grain)[..., None]
+    col *= (0.96 + 0.04 * arris)[..., None]
+    col = col * (1 - joint[..., None]) + np.array([74.0, 75.0, 77.0]) * joint[..., None]
+    height = arris * 1.6 - joint * 1.8 + grain * 0.15
+    rough = 0.82 + 0.03 * tone + 0.1 * joint
+    _save(d, col, height, rough, 1.2)
+
+
+def stone(d, n=512):
+    """Honed granite without joints, light and neutral grey (200): tinted to each stone it stands for."""
+    rng = np.random.default_rng(31)
+    grain = _noise(rng, n, n, 0.4)
+    lum = 200.0 * (1 + 0.04 * grain)
+    col = np.dstack([lum, lum, lum])
+    _save(d, col, grain * 0.12, 0.78 + 0.03 * grain, 0.6)
+
+
+SETS = {"plaza": (plaza, 1.6), "clad": (panel, 4.8), "setts": (setts, 1.76), "stone": (stone, 1.0)}
 
 
 # ---------------------------------------------------------------- rooms behind glass

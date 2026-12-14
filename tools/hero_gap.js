@@ -4,11 +4,17 @@
 // against the level's own drawn height there. Fails on a gap over GAP_M, and on any floor read from the level's
 // configured lift alone while it is shown (nav.fallbacks): the lift is a constant (5 cm at the Scramble), and over
 // paving drawn 7.9 cm up it stood bodies 3 cm into it (budget1 on train-5's runner; the coordinator's reading).
+// What is drawn is the level's ground and the city's own where it is drawn over it; a landmark's paving is not asked, as none
+// lies on a level's ground unhidden (tools/hero_hide.py): Hachiko Square's did, and the walk stood 2 to 9 cm over the
+// level's paving on it over 82 m2 (issue 339).
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/hero_gap.js
 'use strict';
 const { chromium } = require('playwright');
-const GAP_M = 0.01, PORT = process.env.PORT || 8800;
+const { startPlay } = require('./start_play');
+// (GAP_M: the level's drawn ground is stood on through its patch, cities/<id>/hero_floor.json in whole centimetres and read
+// between its cells, nav.js; a centimetre and a half is that rounding with the reading between, and no more)
+const GAP_M = 0.015, PORT = process.env.PORT || 8800;
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
 (async () => {
   const b = await chromium.launch(process.env.DISPLAY ? { headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl'] } : { args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -19,9 +25,13 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebK
     await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); } catch (e) { /* storage blocked */ } }, tier);
     await p.goto(`http://localhost:${PORT}/?walk=1#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await p.waitForFunction(() => window.__game && window.__game.player && window.__game.G, null, { timeout: 900000, polling: 500 });
+    // (and played: on the title its camera is the title's flight, which passed by the Scramble on one run and not on the next,
+    // and the level, shown by the camera's distance, was not shown in 180 s on a desktop)
+    await startPlay(p, { timeout: 900000, asIs: true });
     const r = await p.evaluate(async () => {
       const g = window.__game, nav = g.nav, H = (g.G.hero || []).find(h => h.id === 'scramble');
       if (!H) return { err: 'no Scramble level in the data' };
+      if (g.spawn) g.spawn([H.at[0], H.at[1]]); // (the game's own way there: set on the player alone, the camera stayed where it was and the level, shown by the camera's distance, was not shown in 180 s on a desktop)
       const me = g.player; me.x = H.at[0]; me.y = H.at[1];
       for (let i = 0; i < 1800 && !(H.shown && H.height); i++) await new Promise(r => setTimeout(r, 100));
       if (!(H.shown && H.height)) return { err: `the level not shown with its drawn ground in 180 s (shown ${!!H.shown}, height ${!!H.height})` };

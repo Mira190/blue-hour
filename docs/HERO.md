@@ -217,6 +217,15 @@ junction, and its first part is what fills most of the frame from eye level: the
   pooled light to the albedo, it stays stone beside the blocks. They are flush, as the real ones are: an inlay shows no
   thickness, and what says stone is the joints and the band. Not known: the stone, and whether the inlays survived
   the square's repaving of summer 2025 (the blocks were reported changed by 27 August; nothing was said of them).
+- **Hachiko Square's granite is the level's** (December 2026, issue 339): the setts in arcs round him out to 5 m, the two
+  dark bands in them, the setts on out round the planters and the blossoms, as the landmark designed them, are drawn by
+  the level on its own floor (`cities/shibuya/hero.py` `hachiko`: the rings laid again from the design's numbers with the
+  bands cut out of them, the field as the level's other paving is laid, the blossoms the landmark's own triangles laid
+  on this floor), flush with its pavers, whose footprint they leave out; the landmark's five are in its `hide`. They had
+  lain 1 to 9 cm over the level's own paving, two pavings in one place, and the walk stood on the higher. A landmark's
+  paving on a level's drawn ground and not in its hide fails `tools/hero_hide.py` (static). Against a photograph of
+  October 2024 (Wikimedia Commons): granite setts in arcs round him, as drawn; the real setts are darker, mixed charcoal
+  greys, where these are one mid grey.
 - **On the kerbs**: white guard pipes between the crosswalks, and steel lamp posts whose light is baked.
 - **The fronts** (`Level.fronts`, `front`): each wall a player can see from the junction's roads and pavements
   (eye points on a 7 m grid within 70 m, no building between), of the buildings the landmarks do not draw whole

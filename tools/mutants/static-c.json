@@ -12,6 +12,18 @@
   ]
  },
  {
+  "name": "static.herohide",
+  "check": "static/herohide",
+  "why": "a landmark's paving a hero level draws again left out of its hide: Hachiko Square's band drawn twice, the landmark's over the level's, and the walk on the higher (issue 339)",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"p5_hk_setts\",\"p5_hk_band\",\"p5_hk_rim\"",
+    "new": "\"p5_hk_setts\",\"p5_hk_rim\""
+   }
+  ]
+ },
+ {
   "name": "static.herosolid",
   "check": "static/herosolid",
   "why": "Scramble Square's solids cut short by a pass over buildings.json: its window layer stands outside what the solids hold",
