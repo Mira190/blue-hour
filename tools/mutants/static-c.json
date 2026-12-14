@@ -695,6 +695,19 @@
   ]
  },
  {
+  "name": "static.far_lamps",
+  "check": "static/far_band",
+  "why": "the far city's warm lamp back to its own paler one: at night its homes and the low city read cool and grey beside the warm city in front of them (issue 281's review of the owner's sheet, December 2026)",
+  "expect": "FAIL the far city's lamps are not the map's own",
+  "edits": [
+   {
+    "file": "web/farcity.js",
+    "old": "#define FC_WARM vec3(1.0, 0.62, 0.32)",
+    "new": "#define FC_WARM vec3(1.0, 0.8, 0.56)"
+   }
+  ]
+ },
+ {
   "name": "static.hero_albedo",
   "check": "static/hero_albedo",
   "why": "the crossings' paint tinted back to 0.92: 0.75 of the light back, and at dusk the bars glow peach under the street lamps against a blue street (issue 320)",
