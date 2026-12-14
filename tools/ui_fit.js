@@ -19,9 +19,12 @@ const fs = require('fs');
 const path = require('path');
 const [,, out = '/tmp/ui-fit', ...dirs] = process.argv;
 // (a tablet's page of its own: a phone's page made that large stays zoomed out in Chromium's emulation, in its stills)
-const ALL = { touch: ['320x568', '360x740', '390x844', '412x915', '844x390'], tablet: ['768x1024'], desk: ['1024x768', '1280x720', '1440x900', '1920x1080'] };
+const ALL = { touch: ['320x568', '360x740', '390x844', '412x915', '844x390', '932x430'], tablet: ['768x1024'], desk: ['1024x768', '1280x720', '1440x900', '1920x1080'] };
 const pick = process.env.SIZES ? process.env.SIZES.split(',') : null;
 const SIZES = Object.fromEntries(Object.entries(ALL).map(([k, v]) => [k, pick ? v.filter(s => pick.includes(s)) : v]));
+// (a size asked for that no list has is laid out by its short side, a phone's under 500 px: 932x430 was asked for and
+// left out without a word, so its screens were never laid out, issue 270)
+if (pick) for (const s of pick) if (!Object.values(ALL).some(v => v.includes(s))) { const [a, b] = s.split('x').map(Number); SIZES[Math.min(a, b) < 500 ? 'touch' : 'desk'].push(s); }
 const WORDS = process.env.WORDS != null ? process.env.WORDS.split(',').map(Number) : [0, 1, 2];
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 const STILLS = process.env.STILLS || 'some';

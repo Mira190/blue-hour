@@ -245,7 +245,7 @@ window.OEStory = (function () {
     const sfx = name => { if (ctx.sfx) ctx.sfx(name); }, sting = kind => { if (ctx.sting) ctx.sting(kind); };
     const say = text => { sfx('word'); chip.textContent = text; chip.classList.remove('on'); void chip.offsetWidth; chip.classList.add('on'); };
     // The chip yields to the words that stand in its band when it is said: a notice (in the finder's band, under the lines)
-    // the card dropped at a frame's end, the camera's lesson while it shows, and a print developing. It stands under them where there is room over the floor (the shutter, the
+    // the card dropped at a frame's end, the camera's lesson while it shows, a print developing, and the goal on a short screen. It stands under them where there is room over the floor (the shutter, the
     // camera, the roll's tally), over them where there is not, and steps aside where neither fits. Judged from its own
     // place, kept while nothing moves it: judged from where it was moved to, it went back and forth a frame at a time. A
     // notice lay over IN THE FRAME and the card's title over TIME RUNS AGAIN on a phone (the review of issue 318)
@@ -253,7 +253,7 @@ window.OEStory = (function () {
       if (!chip.textContent) return;
       if (!chip.style.top && !chip.style.visibility) st.chipAt = chip.getBoundingClientRect();
       const cq = st.chipAt, g = ctx.stage.getBoundingClientRect(), box = ctx.stage.querySelector('#g-toasts'), cd = card.classList.contains('on') && card.firstElementChild;
-      const by = [box && box.childElementCount ? box.getBoundingClientRect() : null, cd ? cd.getBoundingClientRect() : null, teachEl.classList.contains('on') && +getComputedStyle(teachEl).opacity > 0.05 ? teachEl.getBoundingClientRect() : null, printEl.classList.contains('on') && printEl.firstElementChild ? printEl.firstElementChild.getBoundingClientRect() : null].filter(q => q && q.height > 4 && cq && cq.height > 4 && cq.bottom > q.top - 8 && cq.top < q.bottom + 8);
+      const by = [box && box.childElementCount ? box.getBoundingClientRect() : null, cd ? cd.getBoundingClientRect() : null, teachEl.classList.contains('on') && +getComputedStyle(teachEl).opacity > 0.05 ? teachEl.getBoundingClientRect() : null, printEl.classList.contains('on') && printEl.firstElementChild ? printEl.firstElementChild.getBoundingClientRect() : null, goalEl.classList.contains('on') ? goalEl.getBoundingClientRect() : null].filter(q => q && q.height > 4 && cq && cq.height > 4 && cq.bottom > q.top - 8 && cq.top < q.bottom + 8);
       let at = '', away = '';
       if (by.length) {
         const lo = Math.max(...by.map(q => q.bottom)), hi = Math.min(...by.map(q => q.top)), floor = Math.min(g.bottom - 24, ...[shutter, camBtn, frames].map(e => e.getBoundingClientRect()).filter(q => q.height > 4 && q.top > lo).map(q => q.top));
