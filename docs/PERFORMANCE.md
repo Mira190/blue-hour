@@ -4411,7 +4411,7 @@ The tile count itself is said, not held: it goes with how long the title takes, 
 
 `tools/title_path.js PROFILE=file` on train-5-next (a phone's CPU, Fast 4G, H2, llvmpipe), the title at 38 s, by window of the
 profile: the download, 0 to 7 s, 5.8 MB, mostly idle; world.js create, 7 to 11.5 s (the ground's tiles 0.6, the channels' mask
-and raster 1.0, the buildings 0.3); 2.5 s idle while the pack worker builds; the set-up, 15 to 26 s (nav.create 1.9 of which
+and raster 1.0, the buildings 0.3); 2.5 s idle on the trees' download (below: not the pack worker, as first read); the set-up, 15 to 26 s (nav.create 1.9 of which
 landmarkCells 1.3, the street lights' list 1.3, the junctions 0.85, the crowd's spawn 0.8, the rest thin); the warm-up, 26 to
 34 s, half of it the main thread waiting on the GPU; the first frame's window, 4 s (the crowd's first step 1.7, the sky 0.5,
 a getError 0.5). Not CPU work to move: the download and the waits on the GPU.
@@ -4434,6 +4434,18 @@ a getError 0.5). Not CPU work to move: the download and the waits on the GPU.
   before the world is made, which places them. The step out of a phone's ten longest (it was 1.6 to 2.2 s), the title
   40.3 s against 41.4 on average (a noisy afternoon), the heap and the renderer no higher, the district's setup.bin
   323 KB to 909 KB (fetched beside the build). Landed.
+- The idle after the buildings (window C), read again: not the main thread waiting on the pack worker. Timed at each wait
+  (three runs): the walls come back from the worker 0.9 to 1.1 s after they are asked, and `buildings.js` asks for them
+  4 s later, 0 ms waited; the surface model and the landmarks' cells, 0 to 3 ms. The idle is `trees.js` load, asked when
+  the trees are planted (12.2 s) and in 3.3 s later: `trees.json` and `trees_far.glb`, 1.5 MB, on a wire that is full.
+  On Fast 4G the wire carries 1.0 MB a second, and from 8 to 24 s it carries that every second: the world's pictures (the
+  ground's tiles, the sea, the far land, 9 to 11 s), the trees, then the people's models (12.5 to 19 s), the signs and the
+  screens. Asked at the world's start instead, the trees came at 16.6 s rather than 14.8, sharing the wire longer with the
+  pictures the world needs before them, and the title was no sooner (title_path alternated three times: 38.5, 40.4,
+  39.3 s against 38.6, 38.2, 37.5). Not landed. What the window does hold: the wire is idle from the packs' end (6.6 s)
+  to the world's first request (8.2 s), the time the decode and world.create's first steps take before they ask, about
+  1.6 MB of room; and the people's models (crowd_cast, R_clips, the cast, 3.5 MB) share the wire with the trees the build
+  waits on first. The lever is the wire's order and its idle second, not the CPU.
 
 ## The minute after Play (December 2026)
 
