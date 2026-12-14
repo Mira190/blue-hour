@@ -515,6 +515,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const f = Math.max(0, went) / HAND, b = h[0] + (a - h[3] - h[0]) * f;
       o[0] = Math.cos(b); o[1] = Math.sin(b); o[2] = h[1] * (1 - f); o[3] = h[2] * (1 - f); return true;
     }
+    // A walker's line point and heading as its step reads them: at(), and what carry() still carries from the line before (h,
+    // went), dir the way it walks. Its place is off this point by its side along the heading's normal. The walk step and
+    // tools/crowd_bends.js read the one function. True while it still carries
+    const CW = [0, 0, 0, 0];
+    function walkAt(i, s, dir, h, went, out) {
+      at(i, s, out);
+      if (!h || !carry(out.a + (dir < 0 ? Math.PI : 0), h, went, CW)) return false;
+      out.hx = CW[0] * dir; out.hy = CW[1] * dir; out.x += CW[2]; out.y += CW[3]; return true;
+    }
     function at(i, s, out) { // position and heading at distance s along line i
       const l = L[i], n = l.pts.length / 3;
       s = Math.max(0, Math.min(l.len, s));
@@ -625,7 +634,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     // avoid: per line, 1 for a line no one should be put on or turn into (a road through a
     // building, which route.js finds); set by the game once it knows
-    const api = { L, at, carry, hand, HAND, near: (x, y, rMin, rMax) => (api.avoid ? near(x, y, rMin, rMax).filter(i => !api.avoid[i]) : near(x, y, rMin, rMax)), nearest, nearD, next, only, nodes, key, avoid: null, fit: null, planned: L.some(l => l.ends || l.quiet), busStreets: L.some(l => l.bus), busLines: L.some(l => l.bl) }; // (fit: per line, the widest vehicle's half-width it has room for, game.js)
+    const api = { L, at, walkAt, carry, hand, HAND, near: (x, y, rMin, rMax) => (api.avoid ? near(x, y, rMin, rMax).filter(i => !api.avoid[i]) : near(x, y, rMin, rMax)), nearest, nearD, next, only, nodes, key, avoid: null, fit: null, planned: L.some(l => l.ends || l.quiet), busStreets: L.some(l => l.bus), busLines: L.some(l => l.bl) }; // (fit: per line, the widest vehicle's half-width it has room for, game.js)
     return api;
   }
 
@@ -813,11 +822,6 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       off: undefined, pBack: undefined, reg0: undefined,
       ghostT: undefined, leftPz: undefined, reslot: undefined, hand: undefined, handL: undefined, handS: undefined, sideT: undefined, why: undefined, whyBad: undefined, whole: undefined, turnAt: undefined, turnAt0: undefined, umbUpT: undefined });
     const R = makeRenderer ? makeRenderer(P) : boxRenderer(world, U, P);
-    // a point along a line and its heading (net.at: turned through each bend at a bounded rate, and checked so on every line,
-    // tools/crowd_bends.js). Its own easing within half a stretch of each vertex, laid over it here, turned a walker's heading round
-    // a kink of centimetre stretches in a step, and was not what the check measured
-    function lineAt(i, s, out) { return net.at(i, s, out); }
-    const CO = [0, 0, 0, 0]; // (net.carry's out)
     function release(p) { if (p.seat) { p.seat.by = -1; p.seat = null; } }
     // can the camera see someone standing at (x, y, z)? Near it, or ahead of it and within sight with no
     // building between (the walls, sampled along the line from the eye to the walker's head)
@@ -886,7 +890,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (inPocket(line)) continue; // (on a footway that leads somewhere, and the way along it that does: issue 168)
         const ahead = wayReach(line, dir) - (dir > 0 ? s : net.L[line].len - s), behind = wayReach(line, -dir) - (dir > 0 ? net.L[line].len - s : s);
         if (ahead < LEAD) { if (behind < LEAD) continue; dir = -dir; }
-        lineAt(line, s, tmp);
+        net.at(line, s, tmp);
         const x = tmp.x - tmp.hy * dir * p.side, y = tmp.y + tmp.hx * dir * p.side;
         if (hot && (Math.hypot(x - hot.x, y - hot.y) > hot.r || Math.hypot(x - cx, y - cy) < rMe)) continue;
         if ((shut && shut(x, y)) || shutLine(line)) continue; // (not in a subway entrance's stair well)
@@ -1084,7 +1088,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const order = P.slice(0, api.active).map((q, i) => [i, q.line < 0 ? 1e9 : Math.hypot(q.x - cx, q.y - cy)]).sort((a, b) => b[1] - a[1]);
       // spaced out: a spot within a body's width of one already taken moves along or across a little,
       // or is dropped, so no two of the gathered crowd stand inside each other
-      const taken = [], at = (sp, o) => { lineAt(sp.line, Math.max(0, Math.min(net.L[sp.line].len, sp.s + o[0])), tmp); const sd = (sp.side ?? 1) + o[1]; return [tmp.x - tmp.hy * sp.dir * sd, tmp.y + tmp.hx * sp.dir * sd]; };
+      const taken = [], at = (sp, o) => { net.at(sp.line, Math.max(0, Math.min(net.L[sp.line].len, sp.s + o[0])), tmp); const sd = (sp.side ?? 1) + o[1]; return [tmp.x - tmp.hy * sp.dir * sd, tmp.y + tmp.hx * sp.dir * sd]; };
       const OFF = [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [0.6, 0.6], [-0.6, -0.6], [1.2, 0], [-1.2, 0]];
       spots = spots.map(sp => {
         for (const o of OFF) {
@@ -1104,7 +1108,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         partGroup(q); q.stop = null; q.stopFace = null;
         q.state = 'walk'; q.mode = 'ground'; q.lat = null; q.side = sp.side ?? 0.3 + rnd() * 1.4; q.pause = 0; q.still = 0; q.wait = 0;
         q.line = sp.line; q.s = Math.max(0, Math.min(net.L[sp.line].len, sp.s)); q.dir = sp.dir;
-        lineAt(q.line, q.s, tmp); q.x = tmp.x; q.y = tmp.y; q.z = tmp.z; // (walk() puts it beside the line)
+        net.at(q.line, q.s, tmp); q.x = tmp.x; q.y = tmp.y; q.z = tmp.z; // (walk() puts it beside the line)
       });
       return Math.min(spots.length, order.length);
     }
@@ -1319,7 +1323,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // fine solid between them, every run, and the footways' walkers went through the junctions' signal poles, which no
       // sample saw: issue 277)
       const len = net.L[q.line].len;
-      for (let k = 1; k <= WALL_N; k++) lineAt(q.line, Math.max(0, Math.min(len, q.s + q.dir * WALL_LOOK * k / WALL_N)), wallAt[k]);
+      for (let k = 1; k <= WALL_N; k++) net.at(q.line, Math.max(0, Math.min(len, q.s + q.dir * WALL_LOOK * k / WALL_N)), wallAt[k]);
       wallAt[0] = tmp;
       const ok = lat => {
         for (const a of wallAt) {
@@ -1336,7 +1340,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     function backTo(q) { // the point on the footway a walker returns to from a bench
       q.dir = rnd() < 0.5 ? 1 : -1;
-      lineAt(q.line, q.s, tmp);
+      net.at(q.line, q.s, tmp);
       q.back = { x: tmp.x - tmp.hy * q.dir * q.side, y: tmp.y + tmp.hx * q.dir * q.side, z: tmp.z };
     }
     // ------------------------------------------------ a scramble's own crowd
@@ -1705,7 +1709,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (unseen && o.line >= 0 && seen(o.x, o.y, o.z, 0.05)) continue; // (not taken from where the camera sees it)
         const k = M.length + 1, sl = mateSlot(L, k, want + 1, hw, 0), s = L.s - L.dir * sl.back;
         if (s < 0 || s > l.len) break;
-        lineAt(L.line, s, ahead);
+        net.at(L.line, s, ahead);
         const hx = ahead.hx * L.dir, hy = ahead.hy * L.dir, x = ahead.x - hy * sl.lat, y = ahead.y + hx * sl.lat;
         if ((shut && shut(x, y)) || (wall && wall(x, y, ahead.z)) || (clear && !clear(x, y, ahead.z))) break;
         if (unseen && seen(x, y, ahead.z, 0.05)) break;
@@ -1825,7 +1829,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (!clear || !ground || p.state !== 'walk' || p.pz || p.mode !== 'ground' || l.c === 'steps' || l.c === 'cycleway') return false;
       if ((X && X.some(x => Math.abs(x.s - p.s) < x.kerb + 6)) || p.s < 3 || p.s > l.len - 3 || p.lat == null) return false;
       const road = api.crossings && api.crossings.road;
-      lineAt(p.line, p.s, tmp);
+      net.at(p.line, p.s, tmp);
       const hx = tmp.hx * p.dir, hy = tmp.hy * p.dir, at = lat => {
         const x = tmp.x - hy * lat, y = tmp.y + hx * lat;
         ZAT.z = p.z; const z = ground(x, y, ZAT);
@@ -2691,7 +2695,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     function walk(i, dt, player, pvx, pvy) {
       const l = net.L[p.line];
       if (p.lat == null) { // just placed: put it there
-        p.lat = p.side; p.v = p.speed; lineAt(p.line, p.s, tmp); p.hx = tmp.hx * p.dir; p.hy = tmp.hy * p.dir;
+        p.lat = p.side; p.v = p.speed; net.at(p.line, p.s, tmp); p.hx = tmp.hx * p.dir; p.hy = tmp.hy * p.dir;
         p.lat = p.lim = wallFree(p, p.limWant = p.side, Math.max(1, (FOOTW[l.c] || 3) / 2)); // (placed out of sight: straight to where there is room)
         p.x = tmp.x - p.hy * p.lat; p.y = tmp.y + p.hx * p.lat; p.z = tmp.z;
         settle(p);
@@ -2809,7 +2813,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const o = P[blkI];
         if (!(o.detourT > 0 && o.detourOf === i)) {
           const olat = p.lat + blkL, gap = CLOSE + 0.22, lo = -hw + 0.25, hi = Math.max(hw, side) + 0.2, own = side >= 0 ? 1 : -1;
-          if (clear) lineAt(p.line, p.s, tmp);
+          if (clear) net.at(p.line, p.s, tmp);
           let best = null;
           for (const sg of [own, -own]) {
             const tl = olat + sg * gap;
@@ -2828,7 +2832,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       p.pStuck = pStop ? (p.pStuck || 0) + dt : 0;
       if (pStop && p.pStuck > 0.2) {
         const olat = p.lat + pLat, pr = obR, lo = -hw + 0.15, hi = Math.max(hw, side) + 0.3, own = side >= 0 ? 1 : -1;
-        if (clear) lineAt(p.line, p.s, tmp);
+        if (clear) net.at(p.line, p.s, tmp);
         let best = null;
         for (const gap of [BODY + pr + 0.12, CLOSE + pr + 0.1]) {
           for (const sg of [own, -own]) {
@@ -2861,7 +2865,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (X && X.scramble) for (const x of X) if (x.scramble && Math.abs(x.s - p.s) < x.kerb - 0.3 && x.scramble.plaza) x.scramble.plaza.busy = (x.scramble.plaza.busy || 0) + 1;
       if (!band && X && X.scramble && X.some(x => x.scramble && Math.abs(x.s - p.s) < x.kerb + 5)) want = Math.max(-SCR_HW, Math.min(SCR_HW, p.spread * SCR_HW + p.dodge));
       // a facade beside the line, here or a little ahead: in towards the line (looked at every few steps)
-      if (clear && ((p.wallStep = (p.wallStep || 0) + 1) % 3 === 0 || p.lim == null)) { lineAt(p.line, p.s, tmp); p.lim = wallFree(p, want, hw); p.limWant = want; }
+      if (clear && ((p.wallStep = (p.wallStep || 0) + 1) % 3 === 0 || p.lim == null)) { net.at(p.line, p.s, tmp); p.lim = wallFree(p, want, hw); p.limWant = want; }
       if (clear && p.lim != null && p.lim !== p.limWant) want = p.limWant >= 0 ? Math.min(want, p.lim) : Math.max(want, p.lim); // (no further out on that side)
       // (just stepped out from under a canopy or out of a body, canopyAcross: not pulled straight back that way to its place
       // by its friend. Eased back across at 0.9 m/s, faster than the 0.6 it steps out at, two of a group stood 0.37 m apart
@@ -2969,10 +2973,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           p.kerbNext = back ? null : nx; p.kerbBack = back;
           p.s = Math.max(0, Math.min(l.len, p.s)); p.v = 0;
           api.kerbWait += dt;
-        } else { p.kerbNext = null; p.kerbBack = false; if (back && !nx && !p.kerbBack && arrive(p)) return; if (back) turn(p, p.kerbBack ? 'back from a kerb' : !nx ? 'a dead end' : 'a whim'); else { if (p.mates) p.went = { from: p.line, end, nx }; lineAt(p.line, end ? l.len : 0, tmp); const a0 = tmp.a + (p.dir < 0 ? Math.PI : 0), ex = tmp.x, ey = tmp.y; lineAt(nl, ns, tmp); p.hand = net.hand ? net.hand(a0, tmp.a + (nd < 0 ? Math.PI : 0), ex - tmp.x, ey - tmp.y) : null; p.handL = nl; p.handS = ns; p.line = nl; p.dir = nd; } p.s = ns; } // (back: turned where it stands. On: the way it walked and where carried over onto the next line, net.carry)
+        } else { p.kerbNext = null; p.kerbBack = false; if (back && !nx && !p.kerbBack && arrive(p)) return; if (back) turn(p, p.kerbBack ? 'back from a kerb' : !nx ? 'a dead end' : 'a whim'); else { if (p.mates) p.went = { from: p.line, end, nx }; net.at(p.line, end ? l.len : 0, tmp); const a0 = tmp.a + (p.dir < 0 ? Math.PI : 0), ex = tmp.x, ey = tmp.y; net.at(nl, ns, tmp); p.hand = net.hand ? net.hand(a0, tmp.a + (nd < 0 ? Math.PI : 0), ex - tmp.x, ey - tmp.y) : null; p.handL = nl; p.handS = ns; p.line = nl; p.dir = nd; } p.s = ns; } // (back: turned where it stands. On: the way it walked and where carried over onto the next line, net.carry)
       }
-      lineAt(p.line, p.s, tmp);
-      if (p.hand) { if (p.handL === p.line && net.carry(tmp.a + (p.dir < 0 ? Math.PI : 0), p.hand, Math.abs(p.s - p.handS), CO)) { tmp.hx = CO[0] * p.dir; tmp.hy = CO[1] * p.dir; tmp.x += CO[2]; tmp.y += CO[3]; } else p.hand = null; } // (just onto this line: turned from the last one's way over net.HAND metres)
+      if (!net.walkAt(p.line, p.s, p.dir, p.handL === p.line ? p.hand : null, Math.abs(p.s - p.handS), tmp)) p.hand = null; // (its point and way, and just onto this line, turned from the last one's way over net.HAND metres: net.walkAt)
       const nhx = tmp.hx * p.dir, nhy = tmp.hy * p.dir;
       // a step into a car, a bench or someone: stay put (whoever is already in one may walk
       // out of it, or along it), and after a while turn back
