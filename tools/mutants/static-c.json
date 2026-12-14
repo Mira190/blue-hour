@@ -723,6 +723,18 @@
   ]
  },
  {
+  "name": "static.asked_pass",
+  "check": "static/defer",
+  "why": "a run that played nothing (a plain push, or one that deferred) ends success, and the next asked run took it for the branch's last pass and played static alone (phone-side, runs 49221490793 and 49221690727, December 2026)",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "--jq '[.jobs[] | select(.name == \"result\" and .conclusion == \"success\")] | length'",
+    "new": "--jq '[.jobs[] | select(.conclusion == \"success\")] | length'"
+   }
+  ]
+ },
+ {
   "name": "static.asked",
   "check": "static/defer",
   "why": "tools/check.sh pushing a branch for its checks without asking for them: the plan, which plays a branch's push only when asked, plays nothing, and the session waits on a result that never comes",
