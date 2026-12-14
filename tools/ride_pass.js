@@ -29,9 +29,11 @@ const V_MAX = +(process.env.V_MAX || 1.5); // m/s abeam of you, a metre clear of
     const g = window.__game, out = { tries: [] };
     for (let t = 0; g.arriving() && t < 10; t += 0.25) g.advance(0.25);
     // (tries: a ride that comes slowly the whole way, or along a way with no carriageway beside it, is ordered again. The
-    // ride is the nearest car that can come in time (rides.js rideFromAround), most often 60 to 75 m of way from you, so
-    // the way with 70 m left of it at 5 m/s is there in one ride of two or three: four tries found none on a runner
-    // (train-3, December 2026). Ten, and no more than fifteen minutes of the game's time in all)
+    // ride is the nearest car that can come in time (rides.js rideFromAround), most often 55 to 75 m of way from you, and
+    // in Shibuya's slow streets from the 40 to 110 m ring. A fixed 70 m of way at 5 m/s was there in one ride of two or
+    // three here, and in none of ten on a runner at train-5 (49e2acc1: every try "waiting", len0 55 and 65, vmax 0, read
+    // there as the traffic stood still); so the way asked is what the judging needs, need below, about 50 m. Ten tries,
+    // and no more than fifteen minutes of the game's time in all)
     const t0 = g.t ? g.t() : 0;
     for (let attempt = 0; attempt < 10 && (!g.t || g.t() - t0 < 900); attempt++) {
       const pl = g.player, home = [pl.x, pl.y, pl.z], dest = g.destinations(pl.x, pl.y)[attempt % 3];
@@ -44,8 +46,12 @@ const V_MAX = +(process.env.V_MAX || 1.5); // m/s abeam of you, a metre clear of
         g.advance(0.5);
         const st = o.drv.st;
         if (seen.len0 == null) seen.len0 = Math.round(st.end - st.s);
-        if (st.end - st.s >= 70) { seen.vmax = Math.max(seen.vmax, +st.v.toFixed(1)); if (st.v < 5) { const w = String(st.why || '?').replace(/[0-9.]+/g, 'n'); seen.why[w] = (seen.why[w] || 0) + 1; } }
-        if (st.v < 5 || st.end - st.s < 70 || st.np < 14) continue;
+        // (the way it needs left: to where you are set, ten of its points ahead, past you by its length, and 32 m more, outside
+        // the 30 m in which a ride stood for a person pulls in where it is, cars.js; and the half minute's probes beside its body)
+        const need = 10 * st.pst + o.C.half + 32;
+        seen.need = Math.round(need);
+        if (st.end - st.s >= need) { seen.vmax = Math.max(seen.vmax, +st.v.toFixed(1)); if (st.v < 5) { const w = String(st.why || '?').replace(/[0-9.]+/g, 'n'); seen.why[w] = (seen.why[w] || 0) + 1; } }
+        if (st.v < 5 || st.end - st.s < need || st.np < 14) continue;
         const k = 10, x = st.ps[2 * k], y = st.ps[2 * k + 1], x1 = st.ps[2 * k + 2], y1 = st.ps[2 * k + 3], l = Math.hypot(x1 - x, y1 - y) || 1, nx = -(y1 - y) / l, ny = (x1 - x) / l;
         const off = o.C.hw + 0.25 + 0.8; // (a metre short of a metre clear of its side: passed at a walk, PASS_WALK)
         for (const sd of [1, -1]) {
