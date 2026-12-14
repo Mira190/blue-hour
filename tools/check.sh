@@ -985,6 +985,9 @@ run_ride1() {   # frame 6's ride, on a small page: no car in a person on any ste
   # the Scramble's crossers on its kerbs' edge; abeam of you it is down to the traffic's walk, actors.js passPerson)
   if GAME_TIME=17:57 timeout 900 $X node tools/ride_pass.js "$MAP" >"$OUT/ride-pass.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/ride-pass.log" | sed 's/^ok   //' | head -1)"
   else echo "FAIL ride   a person beside its way: $(grep '^FAIL\|pageerror' "$OUT/ride-pass.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ride-pass.log)"; fi
+  # (and a taxi hailed by the Scramble's queues there within half a minute: rides.js bestFrom's busy, issue 328)
+  if GAME_TIME=17:57 timeout 900 $X node tools/hail_near.js >"$OUT/ride-hail.log" 2>&1; then echo "ok   ride   $(grep '^ok   [0-9]' "$OUT/ride-hail.log" | sed 's/^ok   //' | head -1)"
+  else echo "FAIL ride   a hail by the queues: $(grep '^FAIL\|pageerror' "$OUT/ride-hail.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ride-hail.log)"; fi
   # (and a ride behind a car stood for good in its lane goes round it when the lane beside drives on its way, and waits
   # for one coming: cars.js gapAhead, issue 328 item 8, staged on the chauffeur alone)
   if timeout 300 $X node tools/pass_queue.js >"$OUT/ride-passq.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/ride-passq.log" | sed 's/^ok   //' | head -1)"
