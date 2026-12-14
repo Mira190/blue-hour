@@ -1879,5 +1879,21 @@
   "timeout": 5400,
   "run": "UNTIL=heli xvfb-run -a node tools/game_check.js shibuya /tmp/mut-gold",
   "expect": "FAIL the gold route to"
+ },
+ {
+  "name": "roads.pole_lanes",
+  "check": "roads",
+  "why": "signal poles and walk posts kept clear of the roads at the data's own heights, not the traffic's: where the survey has a road 6 m above the street, two walk posts by line 2070 stood 2.3 and 5.5 m into its lanes (the free game's check, issue 328)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "clear: (x, y, z, r) => laneRoads.kerbside(x, y, z, r, 6, true) });",
+    "new": "clear: (x, y, z, r) => roadsNow.kerbside(x, y, z, r, 6, true) });"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/pole_lanes.js shibuya",
+  "expect": "walk -568.6,-2011.6"
  }
 ]

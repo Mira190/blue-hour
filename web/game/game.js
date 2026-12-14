@@ -1722,7 +1722,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   bakeMs += performance.now() - tSweep;
   if (bakeOut) { bakeOut.v.one = oneIdx; bakeOut.v.fit = Array.from(roadNet.fit); } // (done once the people's places are baked too, below)
   console.info(`set-up's fixed work: ${Math.round(bakeMs)} ms, ${BK ? 'from the bake' : 'computed'}`);
-  junctions.build(world, { style: Object.assign({ country: CITY.country }, G.signals || {}), ground: lineGround, eye: camera, clear: (x, y, z, r) => roadsNow.kerbside(x, y, z, r, 6, true) });
+  // (the signal poles and walk posts clear of the lanes the traffic drives, at the heights it drives them: the road net,
+  // laid on the ground where the survey's height is off it. Kept clear of roadsNow's, at the data's own heights, two walk
+  // posts by line 2070 stood 2.3 and 5.5 m into its lanes, the data having the road 6 m above the street there, so on
+  // another level from them: the free game's check, issue 328)
+  const laneRoads = OEStreets.carriageways(roadNet.L.map(l => ({ c: l.c, cw: l.cw, p: Array.from(l.pts) })));
+  junctions.build(world, { style: Object.assign({ country: CITY.country }, G.signals || {}), ground: lineGround, eye: camera, clear: (x, y, z, r) => laneRoads.kerbside(x, y, z, r, 6, true) });
   nav.placing(false); // (the set-up laid: from here what is stood on is what is drawn, nav.js placing, which starts on)
   // the signal poles, the walk-signal posts and the columns under the decks are solid too
   { const H = junctions.heads;
