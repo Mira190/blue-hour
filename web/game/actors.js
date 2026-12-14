@@ -2115,7 +2115,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // other until the walk came, the car standing for it, tools/stray_clear.js on the runners)
             // (m: the room kept; ahead: and the way a moving car will take in two seconds. Without it, as the step's own gate keeps a
             // walker off a car, never through one: the last resort)
-            const carsOn = (x0, y0, x1, y1, z, m = CAR_ROOM, ahead = true) => { let hit = false; const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(len / 0.2)); api.cars.near(x0, y0, Math.max(14, len + 8), o => { if (hit) return; const fx = Math.sin(o.h), fy = Math.cos(o.h), reach = ahead ? (o.v || 0) * 2 : 0, hw = (o.hw || 0.9) + m; const deep = (px, py) => { const dx = px - o.x, dy = py - o.y, a = dx * fx + dy * fy, ea = Math.min(a + o.half + m, o.half + m + reach - a), eb = hw - Math.abs(-dx * fy + dy * fx); return ea > 0 && eb > 0 ? Math.min(ea, eb) : 0; }; const d0 = deep(x0, y0); for (let k = 1; k <= n && !hit; k++) { const e = deep(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n); if (e > d0 + (d0 > 0 ? 0.08 : 1e-3) || (e > d0 + 1e-3 && e > m - 0.1)) hit = true; } }, z); return hit; };
+            const carsOn = (x0, y0, x1, y1, z, m = CAR_ROOM, ahead = true) => { let hit = false; const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(len / 0.2)); api.cars.near(x0, y0, Math.max(14, len + 8), o => { if (hit) return; const fx = Math.sin(o.h), fy = Math.cos(o.h), reach = ahead ? (o.v || 0) * 2 : 0, hw = (o.hw || 0.9) + m; const deep = (px, py) => { const dx = px - o.x, dy = py - o.y, a = dx * fx + dy * fy, ea = Math.min(a + o.half + m, o.half + m + reach - a), eb = hw - Math.abs(-dx * fy + dy * fx); return ea > 0 && eb > 0 ? Math.min(ea, eb) : 0; }; const d0 = deep(x0, y0); for (let k = 1; k <= n && !hit; k++) { const e = deep(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n); if (e > d0 + Math.max(1e-3, 0.05 * len * k / n) || (e > d0 + 1e-3 && e > m - 0.1)) hit = true; } }, z); return hit; };
             // (the nearest pavement from (x0, y0) by a straight way, out to 8 m (r8): first a way no car stands or comes across, then
             // one through no car's room as the step keeps it; [x, y] or null)
             const pave = (x0, y0, p0, r8, bad) => { for (let pass = p0; pass < 2; pass++) for (let r = 1; r <= r8; r++) for (let k = 0; k < 16; k++) { const ux = Math.cos(k * Math.PI / 8), uy = Math.sin(k * Math.PI / 8), ox = x0 + ux * (r + 0.6), oy = y0 + uy * (r + 0.6); if (!pz.road(x0 + ux * r, y0 + uy * r) && !pz.road(x0 + ux * (r + 0.8), y0 + uy * (r + 0.8)) && wayFree(x0, y0, ox, oy, q.z) && !(pass ? carsOn(x0, y0, ox, oy, q.z, CAR_ROOM, false) : carsOn(x0, y0, ox, oy, q.z)) && !(bad && q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7))) return [ox, oy]; } return null; };
@@ -2240,8 +2240,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // never a step into a car (one edging out of the box): stand, and let it by
       // (held up a while against a car caught in the box, with others round it: close along its side to get by)
       // (slow to forget: shuffling a step at a time is still stuck, and so is being put back out of a car's way)
-      q.jam = q.ph === 'cross' && (q.v < 0.15 || q.ejected) ? (q.jam || 0) + dt : Math.max(0, (q.jam || 0) - dt * 0.25);
-      q.tight = q.ph === 'cross' && (q.jam > 3 || (q.tight && q.jam > 0)); // (once close along a car's side, it stays close until it is through: no flipping back to the wide berth)
+      // (and a stray on its way off the road, held in a gap between two cars stood side by side: close along them to get out, issue 336)
+      const across = q.ph === 'cross' || q.outLeg;
+      q.jam = across && (q.v < 0.15 || q.ejected) ? (q.jam || 0) + dt : Math.max(0, (q.jam || 0) - dt * 0.25);
+      q.tight = across && (q.jam > 3 || (q.tight && q.jam > 0)); // (once close along a car's side, it stays close until it is through: no flipping back to the wide berth)
       // (close along it: its body, 0.25 m round its middle, just clear of the car's box. At 0.12 it was 0.13 m into the body,
       // a walker of the Scramble's square crossing past the corner of a car stood at its line with its bumper in their legs, #276)
       const M = q.tight ? 0.27 : 0.3;
@@ -5782,5 +5784,5 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
 
   // (reseed: the crowd's and the traffic's draws from a number, for a harness that plays a case the same way each time: tools/stray_clear.js)
   const reseed = n => { seed = (n >>> 0) || 1; };
-  return { makePerson, network, join, benches, crowd, traffic, sprite, boxes, lin, rnd, pick, FOOTW, passPerson, reseed };
+  return { makePerson, network, join, benches, crowd, traffic, sprite, boxes, lin, rnd, pick, FOOTW, passPerson, reseed, CAR_ROOM };
 })();
