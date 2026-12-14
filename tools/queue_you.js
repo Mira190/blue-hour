@@ -33,7 +33,7 @@ const { startPlay } = require('./start_play');
     const q = {}; g.roadNet.at(line, s0, q);
     // (you there to see it: the player stood beside the piece, so that the queue is in sight and not sent elsewhere)
     me.x = q.x + 6 * q.hy; me.y = q.y - 6 * q.hx;
-    const H = Q[0], ahead = () => { const fx = Math.sin(H.h), fy = Math.cos(H.h), d = H.half + 2.3 + 1.5; return { id: 'ride', x: H.x + fx * d, y: H.y + fy * d, z: H.z, h: H.h, half: 2.3, hw: 0.9, v: 0, live: true }; };
+    const H = Q[0], ahead = () => { const fx = Math.sin(H.h), fy = Math.cos(H.h), d = H.half + 2.3 + 1.5; return { id: 'ride', x: H.x + fx * d, y: H.y + fy * d, z: H.z, h: H.h, half: 2.3, hw: 0.9, v: 0, line: 0, top: 1.5, soft: false, ps: null, np: 0, mv: null, live: true }; }; // (as game.js gives a ride stood on its way)
     // (yours put in each frame as game.js puts its own: after it has made the list again, before the traffic reads it)
     const up = A.update; A.update = function (...a) { A.extra.push(ahead()); return up.apply(this, a); };
     (A.revLog || []).splice(0);
