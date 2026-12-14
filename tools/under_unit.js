@@ -29,6 +29,7 @@ function place(goal, walk, story = true) {
   const toasts = el('g-toasts'), stage = el('game-stage', story ? 'story' : 'walk', { top: 0, bottom: 844, height: 844 });
   const all = [toasts, stage, goal, walk].filter(Boolean);
   stage.querySelector = sel => all.find(e => e !== stage && matches(e, sel)) || null;
+  stage.querySelectorAll = () => []; // (hud.js lane(): a phone's lane, which this stand-in, with no matchMedia, is not)
   global.document = { querySelector: sel => all.find(e => matches(e, sel)) || null, createElement: () => el('', '') };
   global.getComputedStyle = e => e._cs || { display: 'block', visibility: 'visible', opacity: '1' };
   global.window = global;

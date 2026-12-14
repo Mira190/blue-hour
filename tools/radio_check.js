@@ -135,11 +135,21 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
   if (!r.ok || !J || J.song !== J.liveSong || Math.abs(J.at - J.live) > 1.5) fail(`a station joined is not where its clock was (${JSON.stringify(r.q)})`);
   else ok(`${r.q.id} joined live: at ${J.at} s into its song ${J.song + 1}, its clock then at ${J.live} s`);
   // a song taken to its end: the next, with its name on the card
-  const s0 = r.q.song;
+  // (the song is the one toEnd() took to its end, read by it in the same moment: read from the join's state, on a slow
+  // phone page joined near a song's end, it was a song already over, and toEnd() then found the next one's element with
+  // its length not yet known and did nothing, so that next one, just begun, was called the same again: train-5 run
+  // 49332407587. A cut that could not be made yet (null) is tried again until one is)
+  let s0 = null;
   // (taken to its end again if it has not got there: an element's seek can wait on the file's bytes)
   // (and waited for until a song has begun after it, pos under 5 s, whichever: the same one again fails at once, where
   // waiting for a song other than s0 ran out the check's fifteen minutes on a radio that played its song over)
-  for (let k = 0; k < 4; k++) { await p.evaluate(() => window.__game.radio().toEnd()); r = await until(q => q.cardOn && sounding(q) && q.pos != null && q.pos < 5, 10000); if (r.ok) break; }
+  for (let k = 0; k < 4; k++) {
+    let cut = null;
+    for (let w = 0; w < 40 && cut == null; w++) { cut = await p.evaluate(() => window.__game.radio().toEnd()); if (cut == null) await p.waitForTimeout(500); }
+    if (cut == null) { r = { ok: false, q: Object.assign({ toEnd: 'never cut' }, r.q) }; break; }
+    if (s0 == null) s0 = cut;
+    r = await until(q => q.cardOn && sounding(q) && q.pos != null && q.pos < 5, 10000); if (r.ok) break;
+  }
   if (!r.ok) fail(`a song at its end is not followed by another with its card (${JSON.stringify(r.q)})`);
   else if (r.q.song === s0) fail(`a song at its end is followed by itself, not the next (song ${s0 + 1} again)`);
   else ok(`a song at its end: the next (${s0 + 1} to ${r.q.song + 1}) with its name on the card`);

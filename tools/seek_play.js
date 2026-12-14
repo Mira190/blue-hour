@@ -43,7 +43,7 @@ const [,, out = '/tmp/seek-play', size = '1440x900'] = process.argv;
       cam: !!s.cam, finder: !!g.story.finder, ready: !!s.jobReady, goal: document.getElementById('g-story-goal').classList.contains('on') ? (document.querySelector('#g-story-goal span') || {}).textContent || '' : '', btn: document.getElementById('g-story-cam').classList.contains('on'),
       at: [+pl.x.toFixed(2), +pl.y.toFixed(2)], dog: !!s.dog }; });
   const until = async (f, s, what) => { const t0 = Date.now(); for (;;) { const q = await S(); if (f(q)) return q; if (Date.now() - t0 > s * 1000) { fail(`waited ${s} s for ${what}: ${JSON.stringify(q).slice(0, 300)}`); return q; } await p.waitForTimeout(250); } };
-  const press = async k => { if (phone && k === 'R') await p.tap('#g-story-cam', { timeout: 1500 }).catch(() => {}); else await p.keyboard.press(`Key${k}`); }; // (a phone: the button, where it is offered)
+  const press = async k => { if (phone && k === 'R') await require('./press').press(p, '#g-story-cam', { touch: true, timeout: 1500 }).catch(e => console.log(`(R: ${e.message})`)); else await p.keyboard.press(`Key${k}`); }; // (a phone: the button, where it is offered)
   const t0 = Date.now(), wall = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`;
   // the order in the hand, put away
   await until(q => q.beat === 'order', 120, 'the order');

@@ -152,7 +152,7 @@ function audit() {
     if (!L) continue;
     for (const k of cards) {
       const Lk = layerOf(k);
-      if (!Lk || Lk === L || L.contains(Lk) || Lk.contains(L) || pinned(k) || underBar(e, k)) continue;
+      if (!Lk || Lk === L || L.contains(Lk) || Lk.contains(L) || pinned(k) || underBar(e, k) || e.closest('[data-yield]') || k.closest('[data-yield]')) continue; // (a line given way under a notice, hud.js lane(): faded)
       const K = k.getBoundingClientRect(), dx = Math.max(K.left - tr.right, tr.left - K.right), dy = Math.max(K.top - tr.bottom, tr.top - K.bottom);
       if (dx < GAP && dy < GAP && (dx > -4 || dy > -4 || !ctl.includes(k))) { bad.push(`words against ${ctl.includes(k) ? 'a button' : 'a card'}: "${words(e)}" (${where(e)}) ${Math.max(dx, dy) < 0 ? 'over' : `${Math.round(Math.max(dx, dy))} px from`} "${words(k).slice(0, 40)}" (${where(k)}), under ${GAP} px`); break; }
     }
@@ -162,7 +162,7 @@ function audit() {
   // card or a button only. One report a pair; a word a script pins to the world is left out, as above
   { const lines = [...shown].map(e => { const tr = textRect(e), L = tr && !pinned(e) && layerOf(e); return L ? { e, tr, L } : null; }).filter(Boolean), told = new Set();
     for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
-      const A = lines[i], B = lines[j]; if (A.L === B.L || A.L.contains(B.L) || B.L.contains(A.L) || underBar(A.e, B.e)) continue;
+      const A = lines[i], B = lines[j]; if (A.L === B.L || A.L.contains(B.L) || B.L.contains(A.L) || underBar(A.e, B.e) || A.e.closest('[data-yield]') || B.e.closest('[data-yield]')) continue;
       const ix = Math.min(A.tr.right, B.tr.right) - Math.max(A.tr.left, B.tr.left), iy = Math.min(A.tr.bottom, B.tr.bottom) - Math.max(A.tr.top, B.tr.top), k = `${A.L.id}|${B.L.id}`;
       if (ix > -GAP && iy > -GAP && !told.has(k)) { told.add(k); bad.push(`words ${ix > 0 && iy > 0 ? 'over' : 'against'} words: "${words(A.e)}" (${where(A.e)}) ${ix > 0 && iy > 0 ? `across "${words(B.e)}" (${where(B.e)}) by ${Math.round(ix)}x${Math.round(iy)}` : `${Math.round(-Math.max(ix, iy))} px from "${words(B.e)}" (${where(B.e)}), under ${GAP} px`}`); } // (touching is a fault as crossing is: the lesson's heading on the goal's last line, the review of issue 270)
     }
@@ -284,6 +284,9 @@ const setWords = n => { const s = document.getElementById('game-stage'); s.class
         const ins = SAFE && touch ? insetsFor(w, h) : null;
         if (ins) { const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: ins }).catch(e => console.log(`(no safe area here: ${String(e).slice(0, 80)})`)); await cdp.detach().catch(() => {}); }
         if (lay) await lay();
+        // (and the page's own placing done again at this size, as the page does it when its screen changes: the corner's foot
+        // and a phone's lane for a notice, hud.js; a screen written down at 390 and laid at 360 kept the places worked out at 390)
+        if (lay) await p.evaluate(() => { try { if (window.OEHud && OEHud.relayout) OEHud.relayout(); if (window.OEEdges && OEEdges.sweepNow) OEEdges.sweepNow(); } catch (e) { /* an older page */ } });
         await p.waitForTimeout(60);
         for (const n of WORDS) {
           await p.evaluate(setWords, n);
