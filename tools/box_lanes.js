@@ -6,7 +6,7 @@
 // had, or was never let in (December 2026).
 // (The other half, a car whose next turn needs the full lane held out, is tools/box_full.js's.)
 //   python3 -m http.server 8800 --directory web &
-//   xvfb-run -a node tools/box_lanes.js [cases=4] [seconds=25]
+//   xvfb-run -a node tools/box_lanes.js [cases=4] [seconds=25]      (SEED=n replays a play exactly)
 const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock');
@@ -19,6 +19,9 @@ const ROOM_S = 3; // (s: the most it may wait for room it has in its own lane; w
   let bad = 0;
   p.on('pageerror', e => { bad++; console.log('pageerror', String(e).slice(0, 300)); });
   await p.addInitScript(() => { try { localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); } catch (e) { /* storage blocked */ } });
+  // (Math.random seeded, SEED (1), as tools/ride_check.js does: the traffic's own draws are seeded already, so a play
+  // replays exactly from its seed; a red names it)
+  await p.addInitScript(seed => { let x = seed >>> 0 || 1; Math.random = () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); }, +(process.env.SEED || 1));
   await pinClock(p, 'shibuya');
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game && window.__game.cars && window.__game.junctions', null, { timeout: 600000, polling: 500 });
@@ -94,7 +97,7 @@ const ROOM_S = 3; // (s: the most it may wait for room it has in its own lane; w
     console.log(`${ok ? 'ok  ' : 'FAIL'} junction ${o.id} arm ${o.arm} onto the ${o.reach} m to ${o.to} (its first lane held full, ${o.filled} cars): a car in the second lane, its next turn from it, ${what}`);
   }
   if (!bad && !judged) { bad++; console.log('FAIL no way out judged: no short two-lane piece found to stage'); }
-  console.log(bad ? 'FAIL box_lanes' : `ok   box_lanes: a short way out counted lane by lane where nobody changes lane on it (${judged} judged)`);
+  console.log(bad ? `FAIL box_lanes (SEED=${process.env.SEED || 1})` : `ok   box_lanes: a short way out counted lane by lane where nobody changes lane on it (${judged} judged)`);
   await b.close();
   process.exit(bad ? 1 : 0);
 })();
