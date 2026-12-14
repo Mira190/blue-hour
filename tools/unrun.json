@@ -219,6 +219,10 @@
   "kind": "manual",
   "why": "walks the passages of a map's landmarks (amsterdam, paris: maps archived in archive/world-2026-11)"
  },
+ "pause_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
  "peds_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
