@@ -1578,8 +1578,8 @@
   "edits": [
    {
     "file": "web/game/junctions.js",
-    "old": "      if (earlyOn && !j.early && !j.earlyUsed && now && ph === P",
-    "new": "      if (false && earlyOn && !j.early && !j.earlyUsed && now && ph === P"
+    "old": "      if (earlyOn && !j.early && now && ph === P",
+    "new": "      if (false && earlyOn && !j.early && now && ph === P"
    }
   ]
  },
