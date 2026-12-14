@@ -893,5 +893,17 @@
     "new": "void a;"
    }
   ]
+ },
+ {
+  "name": "static.crowd_hand",
+  "check": "static/crowd_bends",
+  "why": "a walker's heading and place not carried over at a line's end: the heading turns at once at a node and the ends' gap is crossed in a step (line 2276, issue 328)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (!h || !(went < HAND)) { o[0] = Math.cos(a);",
+    "new": "      if (true) { o[0] = Math.cos(a);"
+   }
+  ]
  }
 ]
