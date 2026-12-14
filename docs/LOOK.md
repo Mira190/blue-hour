@@ -1108,6 +1108,20 @@ Again on 14 December 2026, after the far band (its low blocks lit as dots) and f
 
 **Bodies of mid-toned floors, not a checkerboard or a barcode (issue 281's review, December 2026).** Those squares were the cells: floors and runs along them grouped to a pixel and each cell lit or dark at random, so every far tower read as the same grey-blue mosaic, variation the eye cannot explain. Once a storey is under about two pixels (the cells come back from there in), a far face is now lit by floor and by nothing else: floors in groups of a pixel or more, each group at its own lit share drawn round the building's within 0.78 to 1.22 of it (neighbours within 1.6 to 1), one group in sixteen near empty, the same the whole way along the floor, in the building's own light (an office cool and emptying late, flats and hotels warm); and half the towers of 120 m and over have their top six metres lit a little brighter, a crown. A floor far off is a mix of lit and dark rooms, a mid-tone. Two tries before it: each band at the bare mean made every tower one dim slab; each group wholly lit or wholly dark made a black-and-white barcode, worst on a phone's nearest tower. The near band's low blocks take their rooms' share, falling with the distance. Before and after, the three views at 21:00 and 18:30, desktop and phone: `docs/images/far-bands-281.jpg`; the phone's nearest tower at twice its pixels, before, barcode and after: `docs/images/far-bands-281-near2x.png`. Held by `tools/far_bands.js` (target `look`): far towers on a bare page, inside each tower the light's change along a floor against its change from floor to floor (the checkerboard 0.94 to 1.06 of it, the floors 0.08; at most 0.35), and the share of floor-to-floor pairs over 2 to 1 (the barcode 19%, the floors 2 to 3%; at most 10%). Counterexamples `look.far_bands` and `look.far_stripes`. A phone draws what it drew: no records, no programs and no passes more.
 
+**The far city's night against the near city's (the owner's sheet, December 2026).** At 21:00 the far towers read as cool,
+mid-toned lit boxes a step lighter than the warm city in front of them. Taken apart from the helicopter and from SKY's
+deck (`docs/images/far-night-parts.jpg`: A as drawn; B with the windows' light off; C with the far haze off as well): the
+walls themselves are dark masses, as the near city's are; the tone is the windows' light, spread over a face whose floors
+are under a pixel, and the far haze adds little. Its level is the near city's own: a lit window far off sends 0.38 of its
+lamp, where buildings.js sends 0.44 and more for a run of rooms under a pixel. What was not the map's own was the colour:
+the far city had a palette of its own, paler and cooler (its "white" 1, 0.95, 0.86; its "warm" 1, 0.8, 0.56). It now
+takes the map's lamps and their shares (buildings.js lampC: coolC, whiteC, warmC; an office three in four cool, else white;
+a home, a hotel and the low city's blocks cool in coolHomes, Japan's 0.55, white in a fifth, else warm), as FC_* in
+farcity.js. tools/far_band.py (static `farband`) holds a lit face far off, an office's and a home's, to the near city's:
+its light 0.75 to 1.1 of it, its hue (red over blue) within 5 %. Counterexample `static.far_lamps`. Before and after
+beside the owner's sheet: `docs/images/far-night-grade.jpg`. What is left is the owner's: a skyline as dark as a
+photograph's, with its windows as points, would draw a far lit window darker than the near city's own rule does.
+
 ## Frame time by tier
 
 Measured with `tools/scramble_shot.js` (the median of a run of frames at each view). In this

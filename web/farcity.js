@@ -51,6 +51,13 @@ window.OEFarCity = (function () {
   }
 
   const FACADE = `
+// the map's own lamps (buildings.js lampC, at the city's country: Japan's homes, coolHomes 0.55) and the light a lit window
+// sends (buildings.js: a run of rooms under a pixel, (0.34 + 0.3 rnd) * unitB 0.56 * litGain 1.6, 0.44 at its mean)
+#define FC_COOL vec3(0.8, 0.9, 1.0)
+#define FC_WHITE vec3(1.0, 0.84, 0.62)
+#define FC_WARM vec3(1.0, 0.62, 0.32)
+#define FC_COOL_HOMES 0.55
+#define FC_LEVEL 0.38
 uniform float uFcNight, uFcHour;
 varying vec4 vFc;   // along the walls (m; < 0 on a roof), over the ground (m), the building's seed (0..1), its height
 float fcH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -137,15 +144,21 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
     // building, offices under cool white with a touch of the tubes' green or a neutral white, a tower of flats or a
     // hotel warm; and a floor in five of an office in its tenant's own warmer light
     float fcTf = fcH(vec2(fl * 3.0 + 1.0, fcS * 53.0));
-    vec3 lamp = fcT < 0.42 ? vec3(0.84, 0.95, 1.0) : fcT < 0.68 ? vec3(1.0, 0.95, 0.86) : fcT < 0.8 ? vec3(0.9, 1.0, 0.93) : vec3(1.0, 0.8, 0.56);
-    lamp = mix(lamp, vec3(1.0, 0.84, 0.62), step(0.8, fcTf) * step(fcT, 0.8) * (1.0 - smoothstep(0.6, 1.4, fcW)));
-    lamp = mix(lamp, vec3(1.0, 0.8, 0.55), mix(0.55, 0.85, fcPhone) * fcLow) * mix(1.0, 0.7, fcLow * (1.0 - fcPhone));
+    // the map's own lamps (buildings.js lampC: coolC, whiteC, warmC, and its shares for a run of rooms under a pixel): an
+    // office under cool tubes three times in four, else white; a home, a hotel or the low city's rooms (the band's blocks,
+    // a phone's band) under cool lamps in FC_COOL_HOMES of them, white in a fifth, else warm. The far city had a palette of
+    // its own, paler and cooler than the near city's, and at night its towers read as cool grey boxes beside the warm city
+    // in front of them (the owner's sheet, December 2026; tools/far_band.py holds the two the same)
+    float fcTh = fract(fcS * 29.0), fcHome = max(step(0.8, fcT), step(0.5, fcLow));
+    vec3 lamp = mix(fcTh < 0.75 ? FC_COOL : FC_WHITE, fcTh < FC_COOL_HOMES ? FC_COOL : fcTh < FC_COOL_HOMES + 0.2 ? FC_WHITE : FC_WARM, fcHome);
+    lamp = mix(lamp, FC_WHITE, step(0.8, fcTf) * (1.0 - fcHome) * (1.0 - smoothstep(0.6, 1.4, fcW)));   // (an office's floor in five, its tenant's own warmer light)
+    lamp *= mix(1.0, 0.7, fcLow * (1.0 - fcPhone));
     // a lit storey reads as a line of light while it is a pixel or more, and once under a pixel as its mean: the same
     // light, spread over the facade's pixels, as the near buildings' far rooms are (buildings.js: 0.88 of the share lit,
     // nothing taken off). It was cut to 0.3 there, so that a tower would not read as a pale grey block; but a pixel's
     // light is the light of what is in it, and the cut made every tower past a few kilometres a dark box over a lit
     // plain, where a photograph of Tokyo at night has its towers the brightest things on the horizon (issue 281)
-    totalEmissiveRadiance += lamp * lit * win * (1.0 - fcRoof) * uFcNight * 0.38;   // (the map's own lit rooms' level)
+    totalEmissiveRadiance += lamp * lit * win * (1.0 - fcRoof) * uFcNight * FC_LEVEL;   // (the map's own lit rooms' level)
     // and the band's ground floors: the shop fronts and the street's own light on the walls over the pavement, warm, which
     // the boxes now stand over (the lit grid of the plain they replaced; a low-rise street at night is lit from its foot)
     totalEmissiveRadiance += vec3(1.0, 0.72, 0.42) * fcPhone * (1.0 - fcRoof) * uFcNight * 0.5 * (1.0 - smoothstep(1.0, 4.5, vFc.y));
