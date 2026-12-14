@@ -12,7 +12,7 @@
 //   xvfb-run -a node tools/road_traffic_watch.js shibuya [minutes=5] [x,y x,y ...]     (OUT=dir: a still at each end)
 // The places default to the two junctions the issue's report lies between: Miyashita Park's (under the Yamanote
 // Line) and the foot of Dogenzaka at 109. PHONE=1 plays a phone's district.
-const OWED_MARGIN = 30; // (s: an arm with a queue red longer than its cycle and this fails: an arm with demand has its green within one)
+const OWED_MARGIN = 10; // (s: an arm with a queue red longer than its cycle and this fails: an arm with demand has its green within one)
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const { startPlay } = require('./start_play');
@@ -99,7 +99,7 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
       out.polesInWays = cars.junctions.heads ? cars.junctions.heads.inWays : 0;
       for (let i = 0; i < Math.min(C.length, cars.active); i++) if (C[i].line >= 0) { out.cars++; if (C[i].bus) out.buses++; else { if (C[i].trip >= 0) out.bound++; out.tripsEnded += C[i].trips || 0; } }
       { const T = cars.junctions.trips && cars.junctions.trips(); if (T) { out.places = T.places.length; out.fields = T.fields ? T.fields() : 0; } }
-      out.redQ = [...redWorst.values()].map(([r, j, i, cyc]) => ({ j, arm: i, red: +r.toFixed(1), cycle: cyc })).filter(q => q.red > q.cycle + 30) /* (OWED_MARGIN, in the page) */.sort((u, w) => w.red - u.red);
+      out.redQ = [...redWorst.values()].map(([r, j, i, cyc]) => ({ j, arm: i, red: +r.toFixed(1), cycle: cyc })).filter(q => q.red > q.cycle + 10) /* (OWED_MARGIN, in the page) */.sort((u, w) => w.red - u.red);
       out.redMax = [...redWorst.values()].reduce((m, [r, j, i, cyc]) => (r - cyc > m.over ? { over: +(r - cyc).toFixed(1), j, arm: i, red: +r.toFixed(1), cycle: cyc } : m), { over: -1e9 });
       return out;
     }, { x, y, secs: +MIN * 60 });

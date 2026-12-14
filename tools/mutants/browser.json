@@ -1678,7 +1678,7 @@
  {
   "name": "roads.owed_green",
   "check": "roads",
-  "why": "a scramble on a greater one's cycle whose arms' queues are not counted where that one decides its turns (coordinate): the turn is passed over with cars waiting, 803's arm 1 red past its cycle with 804's queue behind it (the train's roads, ad78386a, December 2026)",
+  "why": "an arm with a queue left without its green past its cycle: a follower's side road held in its scramble's walk with no early slot (follow), its cars red for good (the rule held by the street watch since 803's arm 1 stood red 130 s on the train's roads, ad78386a, December 2026)",
   "serve": true,
   "timeout": 1500,
   "env": {
@@ -1689,8 +1689,8 @@
   "edits": [
    {
     "file": "web/game/junctions.js",
-    "old": "if (a.in && a.phase === p && (!a.full || owed(a))) n += (a.qn || 0) + (a.qnX || 0); return n; };",
-    "new": "if (false) n += (a.qn || 0) + (a.qnX || 0); return n; };"
+    "old": "      if (earlyOn && !j.early && now && ph === P",
+    "new": "      if (false && earlyOn && !j.early && now && ph === P"
    }
   ]
  },
