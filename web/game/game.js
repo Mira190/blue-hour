@@ -5293,6 +5293,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       lift = Math.max(lift, h - v.y);
     }
     if (lift > 0.003) rig.root.position.y += Math.min(lift, 0.1);
+    // (its trail, for the clip probe to say beside a foot it finds in the floor whether plant ran since its last frame, what
+    // it lifted and from what floor: budget1 on train-5's runner found your foot 3.1 cm under at frame 3's approach with the
+    // body itself 3 cm under its floor, a path that no play here took)
+    rig.plantN = (rig.plantN || 0) + 1; rig.plantLift = lift; rig.plantZ = z;
   }
   let keyTurn = 0;
   const toeAt = new THREE.Vector3(); // (walkStep: where a toe of yours is)
