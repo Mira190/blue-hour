@@ -113,7 +113,12 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
   for (let i = 0; i < 30; i++) { q = await S(); if (q.beat === 'shown') break; await p.keyboard.press('KeyF'); if (phone) await p.tap('#g-story-shutter').catch(() => {}); await p.waitForTimeout(800); }
   if (q.beat !== 'shown') fail(`the first picture was not taken: ${q.beat}`);
   // the print, her two lines, and time runs: the second frame's goal at once
-  for (let i = 0; i < 80; i++) { q = await S(); if (q.phase === 'after' || q.fi === 1) break; if (q.dlg && !q.free) await p.keyboard.press('KeyE'); await p.waitForTimeout(500); }
+  // (until time runs again, bounded by the story's own clock, which runs in the Stop: 80 turns of half a second of the wall
+  // were too few on a software-drawn desktop for her two lines, and the wait for the name below began in the Stop, where the
+  // world's clock is held and nothing passed her lines: the name never fell, launch on train-5)
+  { const st0 = (await S()).t, w0 = Date.now();
+    for (let i = 0; i < 2400; i++) { q = await S(); if (q.phase === 'after' || q.fi === 1 || q.t - st0 > 120 || Date.now() - w0 > 900000) break; if (q.dlg && !q.free) await p.keyboard.press('KeyE'); await p.waitForTimeout(500); }
+    if (q.phase !== 'after' && q.fi !== 1) fail(`time did not run again after the first print: ${q.phase}/${q.beat}, ${(q.t - st0).toFixed(0)} s of the story's clock`); }
   const tRun = Date.now(), s0 = await p.evaluate(() => performance.now());
   // the title drop (docs/STORY.md "The title, once"): the office back on the line, then the story's name once, low over the
   // live street, the player walking on, and the second frame's goal only once it has gone
