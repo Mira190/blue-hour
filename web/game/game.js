@@ -911,7 +911,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   if (Wd.farSun) Wd.farSun.init(DSM); // the sun's shadow past the shadow map, from this surface model (world.js, issue 358)
   if (D.navJob) { D.navCells = await D.navJob; D.navJob = null; } // (the landmarks on its grid, from the worker: world.js)
   if (!BK) BK = await bakeP; // (the set-up's bake, asked for at the start: the walking model reads its landmark cells from it)
-  const tNav = performance.now(), nav = OENav.create(D, DSM, { bake: bakeIn });
+  const tNav = performance.now(), nav = OENav.create(D, DSM);
   zebraDraw();
   console.info(`nav: ${Math.round(performance.now() - tNav)} ms (the collision world ${nav.col.count} solids; the landmarks' fine cells sorted ${Math.round(nav.startMs)} ms)`);
   if (window.OESurface) OESurface.load(renderer); // the street's scanned surfaces, which the shaders take when they come (surface.js)
