@@ -3326,7 +3326,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     // its front axle on the lane at s (fa ahead of its middle, the lane offset off); its rear axle drawn after it
     // along the body; its middle and heading set from the two
-    const pF = {};
+    const pF = {}, pR = {}, BERTH_IN = 4;
     function trail(c, reset, line, s, dir, off, prev, next) {
       const fa = c.half * 0.6, wb = c.half * 1.15;
       aheadOn(line, s, dir, fa - 3, prev, next, pA); aheadOn(line, s, dir, fa + 3, prev, next, pB); aheadOn(line, s, dir, fa, prev, next, pF);
@@ -3336,7 +3336,24 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const lane = LANE * side + off, fx = pF.x - hy * lane, fy = pF.y + hx * lane;
       const dx = fx - c.rx, dy = fy - c.ry, d = Math.hypot(dx, dy);
       if (reset || c.rx == null || !(d > 1e-3) || Math.abs(d - wb) > 1.5) { c.rx = c.x - Math.sin(c.h) * (wb - fa); c.ry = c.y - Math.cos(c.h) * (wb - fa); return; } // (placed, turned round, or moved a long way at once: straight behind)
-      let h = Math.atan2(dx, dy), dh = h - c.h;
+      let h = Math.atan2(dx, dy);
+      // (in a terminal's berth, pipeline/bus_ways.py by, its rear axle is brought onto the berth's line, as a driver
+      // swings a bus into a sawtooth bay to stand along its kerb, eased in over its first BERTH_IN m. Trailing, the rear
+      // cut the berth's swing, 115 degrees round 5.5 to 8 m, and the body stood half a radian off its line with a corner
+      // 1.9 m over the pool's paint; on its way in it ran into the bus standing in the next berth, which backed out of
+      // its stand onto its own swing and over the paint (tools/berth_play.js; step-times' run 49185304888, December 2026))
+      const LB = net.L[line];
+      if (LB.by) {
+        const u = fa - wb;
+        aheadOn(line, s, dir, u, prev, next, pR); aheadOn(line, s, dir, u - 1, prev, next, pA); aheadOn(line, s, dir, u + 1, prev, next, pB);
+        let tx = pB.x - pA.x, ty = pB.y - pA.y;
+        const tl = Math.hypot(tx, ty);
+        if (tl > 0.5) { tx /= tl; ty /= tl; } else { tx = hx; ty = hy; }
+        const qx = pR.x - ty * lane, qy = pR.y + tx * lane, rx0 = fx - Math.sin(h) * wb, ry0 = fy - Math.cos(h) * wb;
+        const a = Math.min(1, Math.max(0, (dir > 0 ? s : LB.len - s) / BERTH_IN)), w = a * a * (3 - 2 * a);
+        h = Math.atan2(fx - (rx0 + (qx - rx0) * w), fy - (ry0 + (qy - ry0) * w));
+      }
+      let dh = h - c.h;
       dh -= Math.round(dh / (2 * Math.PI)) * 2 * Math.PI;
       if (Math.abs(dh) > TRAIL_MAX) h = c.h + Math.sign(dh) * TRAIL_MAX; // (never more than this off the lane's own heading)
       c.h = h; c.rx = fx - Math.sin(h) * wb; c.ry = fy - Math.cos(h) * wb;
@@ -3482,6 +3499,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // line 27 there that could not cross in time was given its lane's way and ran off its line: main's roads, run 1950,
     // buses off their lines 25.5 % of their time; tools/bus_lane_hold.js)
     const busKeeps = (c, a, alts) => {
+      if (c.bus && c.berth != null && JN.exits(a).some(e => e.m.line === c.berth)) return alts.filter(e => e.m.line === c.berth); // (bound for a berth: kept to it as to its line)
       if (!c.bus || !net.busLines || !(c.bl >= 0)) return alts;
       const n = OEJunctions.stepOn(net.L[a.line], c.bl, a.end ? 1 : -1);
       if (n < 0) return alts;
@@ -3493,6 +3511,33 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     const BERTH_DWELL = [150, 480];
     const busStops = new Map(), berths = [];
     net.L.forEach((l, i) => { if (l.by) berths.push(i); }); // (a terminal's berths: pipeline/bus_ways.py by)
+    // (the way buses come to each berth: the bus line into its head, walked back along the line's steps up to
+    // ARRIVE_BACK m, a place every 10 m, nearest first: where an arrival is made, out of sight, arrivals below)
+    const ARRIVE_BACK = 320, approach = new Map();
+    for (const b of berths) {
+      const P = net.L[b].pts, head = net.key(P[0], P[1]);
+      let best = null;
+      for (const [i, e] of net.nodes.get(head) || []) {
+        const l = net.L[i];
+        if (i === b || e !== 1 || l.ow === -1 || !l.bl) continue;
+        for (let j = 0; j < l.bl.length; j += 3) {
+          if (l.bl[j + 2] !== 1) continue;
+          const k = l.bl[j], way = [];
+          let cur = i, n = l.bl[j + 1], back = 0;
+          while (cur >= 0 && back < ARRIVE_BACK) {
+            const L1 = net.L[cur];
+            for (let s1 = L1.len - 10; s1 > 5 && back + (L1.len - s1) < ARRIVE_BACK; s1 -= 10) way.push({ line: cur, s: s1, k, d: back + L1.len - s1 });
+            back += L1.len;
+            const P1 = L1.pts, at = net.nodes.get(net.key(P1[0], P1[1])) || [];
+            let prev = -1;
+            for (const [i2, e2] of at) { const l2 = net.L[i2]; if (i2 !== cur && e2 === 1 && l2.ow !== -1 && OEJunctions.stepOn(l2, k, 1) === n - 1) prev = i2; }
+            cur = prev; n--;
+          }
+          if (!best || way.length > best.length) best = way;
+        }
+      }
+      if (best && best.length) approach.set(b, best);
+    }
     if (stops && stops.length) for (let i = 0; i + 2 < stops.length; i += 3) {
       const x = stops[i] / 10, y = stops[i + 1] / 10, z = stops[i + 2] / 10, q0 = net.nearest(x, y, 14, z, 3.5);
       if (!q0 || JN.inner(q0.line) || (net.avoid && net.avoid[q0.line])) continue;
@@ -3638,10 +3683,46 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // (never nearer you than MADE_NEAR, however small the ring: tools/road_traffic_watch.js, nothing made within 120 m)
     const MADE_NEAR = 125;
     const endKey = (line, end) => { const p = net.L[line].pts, k = end ? p.length - 3 : 0; return net.key(p[k], p[k + 1]); };
+    // ---- arrivals at a terminal's pool (issue 324): a berth that has stood free a while gets a bus coming to it, as a
+    // terminal's timetable sends them, made where every car is made (out of sight, never nearer you than MADE_NEAR) on
+    // the line into the berth's head, bound for it the whole way in (c.arriving: junctions.js berthFree holds it, choose
+    // takes it in, busKeeps keeps it to it). Before, the only buses that came were those a line round the pool's arc
+    // happened to bring, and none came while the pool was watched: its two buses made there stood out their time
+    const ARRIVE_GAP = [15, 75]; // s: a berth free this long before the next is sent for it
+    const arriveAt = new Map();
+    let arriveT = 0, arriveClock = 0;
+    function arrivals(dt, cx, cy) {
+      arriveClock += dt;
+      if ((arriveT -= dt) > 0 || !approach.size || !eye) return;
+      arriveT = 2;
+      for (const [b, way] of approach) {
+        if (!JN.berthFree(b, null) || (onLine.get(b) || []).length) { arriveAt.delete(b); continue; }
+        if (!arriveAt.has(b)) { arriveAt.set(b, arriveClock + ARRIVE_GAP[0] + rnd() * (ARRIVE_GAP[1] - ARRIVE_GAP[0])); continue; }
+        if (arriveClock < arriveAt.get(b)) continue;
+        // (the place: the nearest on its way in that is out of sight, far enough from you, and clear)
+        let at = null;
+        for (const q of way) {
+          lanePos(q.line, q.s, 1, tmp, side * JN.shiftOf(net.L[q.line], 0));
+          const d = Math.hypot(tmp.x - cx, tmp.y - cy);
+          if (d < MADE_NEAR || d > radius || (crowd && crowd.seen(tmp.x, tmp.y, tmp.z))) continue;
+          if ((onLine.get(q.line) || []).some(j => Math.abs(C[j].s - q.s) < 25)) continue;
+          at = q; break;
+        }
+        if (!at) continue;
+        // (the bus: one of the traffic's, out of sight and away from you, not bound for a berth already)
+        let c = null;
+        for (let i = 0; i < api.active && !c; i++) { const o = C[i]; if (o.bus && o.line >= 0 && o.berth == null && !(o.dwell > 0) && Math.hypot(o.x - cx, o.y - cy) > MADE_NEAR && !seenCar(o)) c = o; }
+        if (!c) continue;
+        api.putOn(c, at.line, at.s, 1, 0, net.L[at.line].v * 0.6);
+        c.bl = at.k; c.berthStood = null; c.dwell = 0;
+        JN.holdBerth(b, c); c.berth = b; c.arriving = b; c.arrivedT = arriveClock;
+        arriveAt.delete(b); api.arrivals = (api.arrivals || 0) + 1; api.arriveMade = [b, at.d, Math.round(Math.hypot(c.x - cx, c.y - cy))]; // (for a check: the berth, how far up its way in, how far from you)
+      }
+    }
     function respawn(c, cx, cy, rMin) {
       const cand = net.near(cx, cy, rMin, radius), T = JN.trips && JN.trips();
       JN.forget(c);
-      c.line = -1; c.berth = null; c.berthStood = null; // (a berth it was bound for is let go)
+      c.line = -1; c.berth = null; c.berthStood = null; c.arriving = null; // (a berth it was bound for is let go)
       c.trip = T ? T.pick(cx + (rnd() - 0.5) * radius, cy + (rnd() - 0.5) * radius) : -1; // (bound for a place, or for none)
       c.park = c.parking = null; c.wantPark = 0;
       // (a bus in a terminal's pool, laying over in a free berth, as a terminal always has some: pipeline/bus_ways.py by.
@@ -4164,7 +4245,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return C.indexOf(c) < C.indexOf(o);
     };
     function backOff(o, t) {
-      if (o.stuck === undefined || o.line < 0 || o.boSpent > 6) return false;
+      if (o.stuck === undefined || o.line < 0 || o.boSpent > 6 || (o.dwell > 0 && net.L[o.line].by)) return false; // (nor a bus in its bay: above)
       // (not with your car or a ride close behind it: it would back into a car that cannot be asked to move, be held by it,
       // and hold it in turn. A bus in Dogenzaka-shita's junction so stood with the autopilot's car 0.6 m behind it until
       // the car was handed back, issue 167)
@@ -4407,6 +4488,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       tick++;
       if (eye) eye.getWorldDirection(look);
       ringStep();
+      arrivals(dt0, cx, cy);
       if (fleet) for (const k in fleet) for (const M of fleet[k]) M.count = 0;
       // the eye's frustum as it was last drawn, to leave out the cars it cannot see; not across a cut
       culling = !!(fleet && eye && eye.isCamera && eye.position.distanceToSquared(eyeAt) < 400);
@@ -4917,7 +4999,12 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             if (c.exA.e) { jArm = a2; jEx = c.exA.e; toLine = d2; }
           }
         }
-        if (jArm && jEx) {
+        // (not a bus on its way to its stand in a berth, or standing its layover there: the west exit's berths end inside the
+        // box of the junction at the pool's foot (802), and one standing in its berth held a way across it for all its
+        // minutes, so one coming into the next berth waited at that junction's line, 2 m short of its own stand, until the
+        // other left: 58 s in berth_play. It takes its way through once its layover is over)
+        const bayed = c.bus && !c.mv && net.L[c.line].by && (c.berthStood === c.line ? c.dwell > 0 : c.berth === c.line);
+        if (jArm && jEx && !bayed) {
           // the lane its movement needs, at the line: another way across from the lane it is in, if
           // it could not get across in time (also while it still holds its way through the junction
           // behind, as one pushed over a line there and out onto a short piece before this one: it
@@ -5332,8 +5419,24 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const onto = line !== c.line, nx2 = c.plan && c.plan.length ? [c.plan[0][0], c.plan[0][1] === 0 ? 1 : -1] : null;
         // (across to its lane a little at a time, slowly while it is barely moving, nosing that way)
         // (in a junction it keeps the lane it went in by: its way across is that lane's)
-        const back = line === c.line && dir !== c.dir, keepIt = c.mv && !back && inBoxOf(c.mv, line, s), lnNow = keepIt ? c.ln : !back && JN.lanesOf(net.L[line]) > 1 ? c.ln : 0,
-          laneLo = side * JN.shiftOf(net.L[line], lnNow), toPark = c.parking && line === c.line && !back ? (c.parking.s - s) * dir : Infinity,
+        const back = line === c.line && dir !== c.dir, keepIt = c.mv && !back && inBoxOf(c.mv, line, s);
+        let lnNow = keepIt ? c.ln : !back && JN.lanesOf(net.L[line]) > 1 ? c.ln : 0;
+        // (a bus onto a piece of two lanes takes, coming onto it, the lane its way out of the next junction leaves from (its
+        // line's, or its berth's), where that lane is clear by it: a driver picks the lane for the next turn at the junction
+        // before. Kept in the lane it came in by, a bus up the 44 m to junction 813 at Mark City's south end stood minutes in
+        // the kerb lane waiting to cross to its line's (busKeeps), and an arrival for the west exit's pool with it, issue 324)
+        if (c.bus && !back && !keepIt && JN.lanesOf(net.L[line]) > 1) {
+          const arm2 = JN.armAt(line, dir > 0 ? 1 : 0);
+          if (arm2) {
+            if (!c.exA || c.exA.a !== arm2) c.exA = { a: arm2, e: JN.choose(arm2, c.hw, c.half, tripOf(c), c.bus, c) };
+            const e2 = c.exA.e;
+            if (e2 && e2.lanes && e2.lanes.length && !e2.lanes.includes(lnNow)) {
+              const want = e2.lanes[0];
+              if (!(onLine.get(line) || []).some(j => C[j] !== c && (C[j].ln || 0) === want && Math.abs(C[j].s - s) < 15)) lnNow = want;
+            }
+          }
+        }
+        const laneLo = side * JN.shiftOf(net.L[line], lnNow), toPark = c.parking && line === c.line && !back ? (c.parking.s - s) * dir : Infinity,
           // (pulling in: across to the kerb over its last 12 m, as far across as its distance from the place says, the
           // way wayIn found clear. Let across at the rate its speed allows, it was at the kerb 9 m short and swept into
           // the car parked there, Queenstown)
@@ -5383,7 +5486,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const moves = s !== c.s || h !== c.h || tmp.x !== c.x || tmp.y !== c.y; // (a swing out moves it sideways where it stands)
         if (turn) { const d1 = overlaps(c, tmp.x, tmp.y, hx1, hy1, tangled > 0 ? 0 : 0.5, tangled > 0 ? 0 : 0.2, null, cg); held = d1 > 0 && (!(d1 < tangled) || fresh > 0); holder = mostCar; }
         else if (moves) { // (close beside one, or caught up with one, a move that gets no closer will do; caught up, never into a third)
-          const d1 = overlaps(c, tmp.x, tmp.y, hx1, hy1, 0.15, 0.05, null, cg), o = mostCar, f1 = fresh, d0 = d1 > 0 ? overlaps(c, c.x, c.y, hx0, hy0, 0.15, 0.05, null, cg) : 0;
+          // (in a berth, a bus's body where it is drawn, along the berth's line (trail), not the lane's pose: on the swing
+          // that pose cut over the bus standing in the next berth, and held the one coming in until it gave up: berth_play)
+          let px = tmp.x, py = tmp.y, qx = hx1, qy = hy1;
+          if (c.half > LONG_V && !back && net.L[line].by) { const T = trailed(c, tmp.x, tmp.y, h, line, s, dir, c.off + lo1 + sw, pvA, null); px = T.x; py = T.y; qx = Math.sin(T.h); qy = Math.cos(T.h); }
+          const d1 = overlaps(c, px, py, qx, qy, 0.15, 0.05, null, cg), o = mostCar, f1 = fresh, d0 = d1 > 0 ? overlaps(c, c.x, c.y, hx0, hy0, 0.15, 0.05, null, cg) : 0;
           held = d1 > 0 && (tangled > 0 ? (d1 > d0 + 1e-4 && !free) || f1 > fresh + 1e-4 : d1 > d0 + 1e-3); holder = o;
         }
         // in a junction and held there by a car waiting at its line (a bus swinging wide, say): that one backs off a little
@@ -5473,7 +5580,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           else c.backoff -= dt;
           held = true;
         } else if (c.v > 2) c.boSpent = 0;
-        if (held && tangled > 0) { // can't get out ahead: try another road next (if it isn't in a junction yet), and back up a little
+        // (not a bus standing its layover in a berth: it stays in its bay, the paint round it, and the one come in beside it
+        // has the room it was laid out with (actors.js trail). Backed up, one went back onto its berth's swing and stood its
+        // time there with a corner over the pool's paint: step-times' run 49185304888, December 2026)
+        if (held && tangled > 0 && !(c.dwell > 0 && l.by)) { // can't get out ahead: try another road next (if it isn't in a junction yet), and back up a little
           if (!c.mv) { c.nx = undefined; c.plan = c.ex = null; }
           const sb = Math.max(0, Math.min(l.len, c.s - c.dir * 1.5 * dt));
           lanePos(c.line, sb, c.dir, tmp, c.off + c.lo, c.pv, c.nx ? [nl, nd] : null);
@@ -5508,6 +5618,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           // queue at 262, -1004: main's red 20.6%, December 2026)
           if (c.bus && c.bl != null && line !== c.line && net.busLines) { const k = OEJunctions.lineOn(net.L[line], dir, c.bl); if (k >= 0) c.bl = k; }
           if (c.berth != null && line !== c.line && c.line === c.berth) { c.berth = null; c.berthStood = null; } // (out of its berth: free for the next)
+          if (c.arriving != null && line === c.arriving) { (api.arriveTimes = api.arriveTimes || []).push(Math.round(arriveClock - c.arrivedT)); c.arriving = null; } // (an arrival in its berth: held as any bus in one is; how long it took, for a check)
           c.line = line; c.s = s; c.dir = dir; c.lo = lo1; c.ln = lnNow;
           c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = h;
           const rWas = c.half > LONG_V ? [c.rx, c.ry] : null;

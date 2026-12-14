@@ -661,12 +661,15 @@ window.OEJunctions = (function () {
     // street)
     // (its way ahead: the exit it takes now, ex, and those chosen looking on to the next junctions, exA and ex2, and the steps)
     const exTo = (e, line) => !!(e && e.m && e.m.line === line);
-    const bound = (c, line) => c.line === line || exTo(c.ex, line) || exTo(c.exA && c.exA.e, line) || exTo(c.ex2 && c.ex2.e, line) || exTo(c.exN && c.exN.e, line) || !!(c.plan && c.plan.some(q => q[0] === line));
+    // (and an arrival, actors.js arrivals: bound for it the whole way in, its hold given up only when it is off the street)
+    const bound = (c, line) => c.line === line || c.arriving === line || exTo(c.ex, line) || exTo(c.exA && c.exA.e, line) || exTo(c.ex2 && c.ex2.e, line) || exTo(c.exN && c.exN.e, line) || !!(c.plan && c.plan.some(q => q[0] === line));
     const berthFree = (line, car) => { const r = berthBy.get(line); return !r || r.car === car || !bound(r.car, line); };
     const holdBerth = (line, car) => berthBy.set(line, { car, t: performance.now() });
     function choose(a, hw = 0, half = 0, trip = -1, bus = false, car = null) {
       let ex = exits(a);
       if (!ex.length) return null;
+      // (a bus sent to a terminal's berth, an arrival or one that took it here before: into it, actors.js arrivals)
+      if (bus && car && car.berth != null) { const e = ex.find(q => q.m.line === car.berth); if (e) return e; }
       if (bus && ex.length > 1) {
         // a bus runs its line: the piece with the line's next step, taken whatever else is offered. Where its line ends
         // (a terminal, the edge of what the lines were read over) it takes up one that goes on from here; and where none

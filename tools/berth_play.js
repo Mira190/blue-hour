@@ -2,6 +2,8 @@
 // the street played at the west exit's pool without the story, MIN minutes of the world. Fails where no bus stands in a
 // berth, where one stands with a corner outside the pool's painted outline (cities/shibuya/terminal_paint.json, as the
 // hero level paints it) by more than OVER m, where two buses are in one berth at once, or where a bus stands on a minute after its layover.
+// And, after the watch, each berth driven into with a bus standing in the others: where the one driven in does not stand
+// its layover inside 90 s, or stands with a corner over the paint by more than OVER m.
 // And where, after the world has run AWAY s with the player 150 m off, the player comes to the pool and finds under
 // OCC of its berths with a bus in them. (Not the average over the watch: none of its buses drives in while it is
 // watched from 28 m, the 125 m nothing is made within keeping arrivals to the junctions south of Mark City, where
@@ -49,7 +51,7 @@ const at = co.reduce((s, q) => [s[0] + q[0] / co.length, s[1] + q[1] / co.length
     for (let k = 0; k < 30; k++) g.frame(1 / 30);
     const L = g.roadNet.L, berths = [];
     L.forEach((l, i) => { if (l.by) berths.push(i); });
-    window.__bp = { poly, berths, frames: 0, stood: new Map(), out: [], two: [], stuck: [], seen: new Set(), l0: g.cars.layovers || 0 };
+    window.__bp = { poly, berths, frames: 0, edge: null, inside: null, stood: new Map(), out: [], two: [], stuck: [], seen: new Set(), l0: g.cars.layovers || 0 };
     return berths.length;
   }, [at, co, AWAY]);
   if (!n) { console.log('FAIL berth_play: no berth in the road graph (pipeline/bus_ways.py by)'); await b.close(); process.exit(1); }
@@ -78,6 +80,7 @@ const at = co.reduce((s, q) => [s[0] + q[0] / co.length, s[1] + q[1] / co.length
       const g = window.__game, W = window.__bp;
       const edge = (x, y) => { let m = Infinity; const P = W.poly; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ax = P[j][0], ay = P[j][1], bx = P[i][0] - ax, by = P[i][1] - ay, t = Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by || 1))); m = Math.min(m, Math.hypot(x - ax - bx * t, y - ay - by * t)); } return m; };
       const inside = (x, y) => { let c = false; const P = W.poly; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+      W.edge = edge; W.inside = inside;
       for (let f = 0; f < k; f++) {
         g.frame(1 / 30); W.frames++;
         if (W.frames % 15) continue;
@@ -105,12 +108,67 @@ const at = co.reduce((s, q) => [s[0] + q[0] / co.length, s[1] + q[1] / co.length
         for (const [id, st] of W.stood) { const c = g.cars.C[id]; if (!st.left && (!c || c.line !== st.line)) st.left = true; else if (!st.left) { if (c.dwell > 0) st.over = null; else if (st.over == null) st.over = W.frames / 30; } }
       }
       const stood = [...W.stood.values()];
-      return { t: W.frames / 30, stood: stood.length, left: stood.filter(q => q.left).length, occ0: W.occ0 ?? 0, held: stood.filter(q => !q.left && q.over != null && W.frames / 30 - q.over > 60).length, out: W.out.length, two: W.two.length, lay: (g.cars.layovers || 0) - W.l0, occ: W.samples ? W.occ / W.samples : 0 };
+      return { t: W.frames / 30, stood: stood.length, left: stood.filter(q => q.left).length, occ0: W.occ0 ?? 0, made: g.cars.arrivals || 0, came: (g.cars.arriveTimes || []).slice(), trace: JSON.stringify(g.cars.live.filter(c => c.arriving != null).map(c => [c.arriving, Math.round(c.x), Math.round(c.y), +c.v.toFixed(1), c.why, c.heldBy, c.ln, c.ex && c.ex.m.line])), held: stood.filter(q => !q.left && q.over != null && W.frames / 30 - q.over > 60).length, out: W.out.length, two: W.two.length, lay: (g.cars.layovers || 0) - W.l0, occ: W.samples ? W.occ / W.samples : 0 };
     }, [Math.min(chunk, steps - s), OVER]);
-    console.log(`${r.t.toFixed(0)} s: ${r.stood} buses stood in a berth (${r.lay} layovers), ${r.left} came out again, the berths ${(r.occ0 * 100).toFixed(0)} % full as you came, ${(r.occ * 100).toFixed(0)} % over the watch; outside the paint ${r.out}, two in one berth ${r.two}`);
+    if (process.env.TRACE) console.log('TRACE ' + r.trace);
+    console.log(`${r.t.toFixed(0)} s: ${r.stood} buses stood in a berth (${r.lay} layovers; arrivals made ${r.made}, came in ${JSON.stringify(r.came)} s), ${r.left} came out again, the berths ${(r.occ0 * 100).toFixed(0)} % full as you came, ${(r.occ * 100).toFixed(0)} % over the watch; outside the paint ${r.out}, two in one berth ${r.two}`);
     if (s + chunk >= steps) {
       const W = await p.evaluate(() => ({ out: window.__bp.out, two: window.__bp.two }));
       const bad = [];
+      // (and each berth driven into, staged, not left to the arrivals' chance: a bus put at the berth's start as it comes
+      // off the pool's head, sent to the berth, until it stands; its body then inside the paint. A bus made in a berth is
+      // placed straight on its line, and one that drove in was drawn with its rear still trailing the swing's turn, half
+      // a radian off and 1.9 m over the paint (actors.js trail; step-times' run 49185304888, December 2026))
+      for (const B of await p.evaluate(() => window.__bp.berths)) {
+        await p.evaluate(B => {
+          const g = window.__game, cars = g.cars, L = g.roadNet.L, W = window.__bp, l = L[B], pt = {};
+          for (const o of cars.live) if (o.bus && o.line === B) { // (whoever stands in it now: off, far from the pool)
+            const far = L.findIndex((q, i) => !q.by && !q.bw && q.len > 30 && (g.roadNet.at(i, 1, pt), Math.hypot(pt.x - W.poly[0][0], pt.y - W.poly[0][1]) > 400));
+            o.berth = o.berthStood = null; o.dwell = 0; cars.putOn(o, far, 1, 1);
+          }
+          // (every other berth with a bus standing its layover in it: the hard case, coming in beside one)
+          const free = () => cars.live.find(o => o.bus && o.line >= 0 && !L[o.line].by && !L[o.line].bw && !(o.dwell > 0));
+          for (const O of W.berths) {
+            if (O === B || cars.live.some(o => o.bus && o.line === O && o.dwell > 0 && o.berthStood === O)) continue;
+            const d = free(); if (!d) continue;
+            cars.putOn(d, O, Math.max(d.half + 0.5, (L[O].bs || L[O].len - 3) - d.half), 1);
+            g.junctions.holdBerth(O, d); d.berth = d.berthStood = O; d.dwell = 200; d.bl = -1;
+          }
+          const c = free();
+          if (!c) { W.drive = { B, none: true }; return; }
+          cars.putOn(c, B, 0.5, 1, 0, 4);
+          g.junctions.holdBerth(B, c); c.berth = B; c.berthStood = null; c.dwell = 0; c.bl = -1;
+          W.drive = { B, c, t: 0, len: l.len };
+        }, B);
+        let r2 = null;
+        for (let k = 0; k < 6 && !r2; k++) r2 = await p.evaluate(() => {
+          const g = window.__game, W = window.__bp, D = W.drive;
+          if (D.none) return { none: true };
+          const c = D.c;
+          for (let f = 0; f < 30 * 15; f++) {
+            g.frame(1 / 30); D.t += 1 / 30;
+            if (Math.round(D.t * 30) % 30 === 0) (D.tr = D.tr || []).push([Math.round(D.t), c.line, +c.s.toFixed(1), +c.v.toFixed(1), c.why || '', c.heldBy ?? '', c.front && c.front.x != null ? [c.front.line, +c.front.s.toFixed(1), +c.front.x.toFixed(1), +c.front.y.toFixed(1), +c.front.h.toFixed(2), c.front.bus ? 'bus' : 'car', +(c.front.dwell || 0).toFixed(0)] : null]);
+            if (c.line !== D.B && D.t > 2) return { B: D.B, gone: c.line, t: D.t, tr: D.tr.slice(-8) };
+            if (c.dwell > 0 && c.berthStood === D.B) {
+              for (let k = 0; k < 30; k++) g.frame(1 / 30);
+              const fx = Math.sin(c.h), fy = Math.cos(c.h), hl = c.half, hw = 1.25;
+              let worst = 0, at = null;
+              for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+                const x = c.x + fx * hl * a - fy * hw * b, y = c.y + fy * hl * a + fx * hw * b;
+                const e = W.inside(x, y) ? 0 : W.edge(x, y);
+                if (e > worst) { worst = e; at = [+x.toFixed(1), +y.toFixed(1)]; }
+              }
+              return { B: D.B, t: D.t, waits: D.tr.filter(q => q[3] < 0.3).length, worst, at, pose: [+c.x.toFixed(2), +c.y.toFixed(2), +c.h.toFixed(3), +c.s.toFixed(2)] };
+            }
+          }
+          return null;
+        });
+        if (!r2) r2 = { B, stuck: true };
+        console.log(`driven into berth ${B}: ${JSON.stringify(r2)}`);
+        if (r2.none) { bad.push('no bus to drive into a berth'); break; }
+        if (r2.stuck || r2.gone != null) bad.push(`a bus driven into berth ${B} did not stand its layover in it (${r2.stuck ? 'not in 90 s' : `went on to ${r2.gone}`})`);
+        else if (r2.worst > OVER) bad.push(`a bus driven into berth ${B} stands with a corner ${r2.worst.toFixed(2)} m outside the pool's paint at ${JSON.stringify(r2.at)} (its middle and heading ${JSON.stringify(r2.pose)})`);
+      }
       if (!r.stood) bad.push(`no bus stood in any of the pool's ${n} berths`);
       else if (r.occ0 < OCC) bad.push(`the berths were ${(r.occ0 * 100).toFixed(0)} % full as the player came to the pool, under ${OCC * 100} %: a pool that stands empty`);
       if (r.out) bad.push(`a bus standing in a berth with a corner outside the pool's paint: ${JSON.stringify(W.out)}`);
