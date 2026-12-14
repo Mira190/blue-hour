@@ -42,10 +42,10 @@ window.OEEdges = (function () {
     const labels = document.querySelectorAll(WORLD); if (!labels.length) return;
     // (the screen's words, and its buttons at the corner and the thumbs)
     const words = []; for (const e of document.querySelectorAll(HUD + ', #g-walk-acts.on, #g-touch .gt-btns')) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden') words.push(r); }
-    for (const el of labels) {
-      const b = el.getBoundingClientRect(), hit = b.width > 0 && words.some(r => r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4);
-      if (hit !== el.hasAttribute('data-yield')) el.toggleAttribute('data-yield', hit);
-    }
+    // (every box read first, then every attribute set: a write between two reads made the next read lay the page out again,
+    // and layout was half a phone's main thread in its first minute)
+    const hits = [...labels].map(el => { const b = el.getBoundingClientRect(); return b.width > 0 && words.some(r => r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4); });
+    labels.forEach((el, i) => { if (hits[i] !== el.hasAttribute('data-yield')) el.toggleAttribute('data-yield', hits[i]); });
   }
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(sweep);
   // A bubble said in the world (places.js chatter: a visitor's line on SHIBUYA SKY, a word overheard on the crossing) keeps
