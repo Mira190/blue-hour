@@ -34,7 +34,7 @@ const [,, SECS = '360'] = process.argv;
     }
     if (!sides.length) return { err: 'no follower side road with a turn into its scramble' };
     const leaders = [...new Set(sides.map(s => s.j.lead))];
-    const S0 = leaders[0], co = S0.co || null, watch = [...new Set([...leaders, ...(co ? [co] : [])])];
+    const S0 = leaders[0], watch = JN.J.filter(j => j.scramble); // (every scramble: the story's beats are timed on them)
     // (the leaders' phases, as they change: [phase, state, seconds])
     const track = () => { const T = new Map(watch.map(S => [S, { ph: S.ph, st: S.st, t0: 0, runs: [] }])); return T; };
     const step = (T, now) => { for (const [S, X] of T) if (S.ph !== X.ph || S.st !== X.st) { X.runs.push([X.ph, X.st, +(now - X.t0).toFixed(2)]); X.ph = S.ph; X.st = S.st; X.t0 = now; } };
