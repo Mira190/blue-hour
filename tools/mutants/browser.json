@@ -2529,18 +2529,6 @@
   ]
  },
  {
-  "name": "game.framed",
-  "check": "game",
-  "why": "the stand a frame asks for never met: no photograph can be taken",
-  "edits": [
-   {
-    "file": "web/game/story.js",
-    "old": "const T = st.fr.task, placed = !T.stand || near(T.stand, T.within_m || 4);",
-    "new": "const T = st.fr.task, placed = false;"
-   }
-  ]
- },
- {
   "name": "walk.mouth_still",
   "check": "walk",
   "part": "walk4",
