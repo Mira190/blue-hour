@@ -79,6 +79,18 @@ const [w, h] = size.split('x').map(Number);
     const r = await p.evaluate(async v => {
       const g = window.__game, Rn = window.__renderer, cam = g.camera, W = (x, y, z) => new THREE.Vector3(x, z, -y), gl = Rn.getContext();
       g.hold(true);
+      // (the buildings' cells as rays can meet them: each kept cell's geometry on a mesh of its own, both faces, where the cell is.
+      // The cells kept for the gates are drawn through the arena and carry no material a ray is tested against: every ray went
+      // through every building, the walkers' and the pixels' alike, issue 280)
+      const cellRays = () => { const st = window.__buildings && window.__buildings.stream, mat = cellRays.mat || (cellRays.mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), out = [];
+        if (st && st.cells) for (const c of st.cells.values()) { if (!c.geometry) continue; c.updateMatrixWorld(true); const m = new THREE.Mesh(c.geometry, mat); m.matrixAutoUpdate = false; m.matrix.copy(c.matrixWorld); m.matrixWorld.copy(c.matrixWorld); out.push(m); }
+        return out; };
+      // (the player put at the stop and the buildings built round it, as round a player who walks or drives there: the cells stream
+      // round the player, and from a camera 1 km from them the raster's buildings stood unbuilt round it, and what they would hide
+      // showed through, read as the gates' fault, issue 280. The new cells then gated, a few frames)
+      { const pl = g.player, st = window.__buildings && window.__buildings.stream; pl.x = v.x; pl.y = v.y; pl.z = g.nav.terrain(v.x, v.y);
+        if (st && st.near) for (let k = 0; k < 600; k++) { const pr = st.near(v.x, v.y, 1); if (pr) { await pr; break; } if (Math.hypot(st.at[0] - v.x, st.at[1] - v.y) < 1) break; await new Promise(r => setTimeout(r, 100)); }
+        for (let k = 0; k < 20; k++) await new Promise(r => requestAnimationFrame(r)); }
       const z = Math.max(v.z, g.nav.terrain(v.x, v.y) + 1.2);
       const pose = (ox, oy, turn) => { const a = Math.atan2(v.dy, v.dx) + turn; cam.position.copy(W(v.x + ox, v.y + oy, z)); cam.lookAt(W(v.x + ox + 50 * Math.cos(a), v.y + oy + 50 * Math.sin(a), z + 2)); cam.updateMatrixWorld(); };
       const frame = () => { Rn.info.reset(); if (g.atmos && g.atmos.composer) g.atmos.composer.render(); else Rn.render(g.Wd.scene || g.Wd.world, cam); const px = new Uint8Array(4 * gl.drawingBufferWidth * gl.drawingBufferHeight); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); return { px, tris: Rn.info.render.triangles, calls: Rn.info.render.calls }; };
@@ -113,7 +125,7 @@ const [w, h] = size.split('x').map(Number);
           // (against the buildings' cells as kept for the gates and the ground's chunks, each looked into: Wd.buildings is a group whose
           // batched arena does not raycast (batch.js), so no ray was ever stopped and every walker left out read as in plain sight, issue 280)
           const st = window.__buildings && window.__buildings.stream, rc = new THREE.Raycaster(), eye = cam.position, to = new THREE.Vector3();
-          const solid = (st && st.cells ? [...st.cells.values()] : [g.Wd.buildings]).concat(g.Wd.groundMeshes || []).filter(Boolean);
+          const solid = cellRays().concat(g.Wd.groundMeshes || []).filter(Boolean);
           out.solid = solid.length;
           for (const q of g.crowd.P) {
             if (!(q.line >= 0) || Math.hypot(q.x - v.x, q.y - v.y) > 450) continue;
@@ -147,6 +159,9 @@ const [w, h] = size.split('x').map(Number);
           for (let i = 0; i < A.px.length; i += 4) if (!moved(i) && differs(i)) idx.push(i / 4);
           const hid = new Set(), meshes = [];
           (g.Wd.scene || g.Wd.world).traverse(o => { if ((o.isMesh || o.isInstancedMesh) && o.visible !== false) { meshes.push(o); if (o.userData.oeVis && !(o.layers.mask & 1)) hid.add(o); } });
+          // (and the buildings' cells as kept for the gates: drawn through a batched arena that does not raycast and not in the scene
+          // as meshes, a building in front of a hidden thing went unseen and the hidden thing read as what the pixel shows, issue 280)
+          for (const c of cellRays()) meshes.push(c);
           OEVis.hold('check', true);
           const rc = new THREE.Raycaster(), step = Math.max(1, Math.floor(idx.length / 40));
           for (let j = 0; j < idx.length; j += step) {
