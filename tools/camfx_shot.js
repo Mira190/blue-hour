@@ -6,6 +6,7 @@
 // Writes <out>/<city>-camfx-{sharp,dof,crane-1,crane-2}.png and prints the frames' mean luma, and how much the
 // depth of field changed the frame (mean absolute difference from the sharp one, 0-255). PORT picks the server.
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const { drawnStill } = require('./drawn_still');
 const fs = require('fs');
 const path = require('path');
@@ -49,7 +50,7 @@ const [w, h] = size.split('x').map(Number);
     await p.waitForFunction(k => { const c = window.__game.cine; return !c.active || c.k >= k; }, k, { timeout: 300000, polling: 'raf' });
     crane.push(await grab(`crane-${crane.length + 1}`));
   }
-  await p.waitForFunction(() => !window.__game.arriving(), null, { timeout: 300000, polling: 500 });
+  await worldFor(p, () => !window.__game.arriving(), null, { timeout: 300000, polling: 500 });
   // photo mode, held still on the surveyor: at f/16 (sharp) and at f/1.4
   await p.evaluate(() => { const g = window.__game; if (window.OEOnboard.current()) window.OEOnboard.current().skip(); g.photoMode(true); g.photo.fstop = 16; });
   await frames(4);

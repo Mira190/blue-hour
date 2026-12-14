@@ -647,6 +647,23 @@ window.OEJunctions = (function () {
     // choose an exit: ahead more often than a turn, and a main road more often than a lane
     let trips = null; // (where the traffic is going, trips.js: set by the game once the roads to keep off are known)
     // (trip: the place the car is bound for, trips.js, or -1: its exits are weighed by how near each brings it)
+    // (a line's last step, for a bus to know that its line ends here; and who holds a terminal's berth: the bus sent into
+    // it, while it is on it or on its way there)
+    let lastStep = null;
+    const lastOf = k => {
+      if (!lastStep) { lastStep = new Map(); for (const l of L) if (l.bl) for (let i = 0; i < l.bl.length; i += 3) if (!(lastStep.get(l.bl[i]) >= l.bl[i + 1])) lastStep.set(l.bl[i], l.bl[i + 1]); }
+      return lastStep.has(k) ? lastStep.get(k) : -1;
+    };
+    const berthBy = new Map(), BERTH_TAKE = 0.75;
+    // (held only while the bus is on the berth or has it in its way ahead: sent to it here and then given another way
+    // out, by actors.js busKeeps where its lane does not reach the berth, it skips its layover and the hold lapses. A hold
+    // kept by car.berth alone stayed with a bus that had driven on, and the berth stood empty, taken, until it left the
+    // street)
+    // (its way ahead: the exit it takes now, ex, and those chosen looking on to the next junctions, exA and ex2, and the steps)
+    const exTo = (e, line) => !!(e && e.m && e.m.line === line);
+    const bound = (c, line) => c.line === line || exTo(c.ex, line) || exTo(c.exA && c.exA.e, line) || exTo(c.ex2 && c.ex2.e, line) || !!(c.plan && c.plan.some(q => q[0] === line));
+    const berthFree = (line, car) => { const r = berthBy.get(line); return !r || r.car === car || !bound(r.car, line); };
+    const holdBerth = (line, car) => berthBy.set(line, { car, t: performance.now() });
     function choose(a, hw = 0, half = 0, trip = -1, bus = false, car = null) {
       let ex = exits(a);
       if (!ex.length) return null;
@@ -662,6 +679,15 @@ window.OEJunctions = (function () {
             let best = null, bn = Infinity;
             for (const e of ex) { const n2 = stepOn(L[e.m.line], k, e.m.end ? -1 : 1); if (n2 > n && n2 - n <= 2 && n2 < bn) { bn = n2; best = e; } }
             if (best) { w = [best]; car.bl = k; }
+            // (at a terminal's pool, a bus at the start of its line (its first few pieces: out of the terminal and round
+            // to the pool, as the west exit's lines leave Mark City north round the pool's arc) or at its end lays over in
+            // a free berth, pipeline/bus_ways.py by, and takes up a line again where the berth comes out by the pool's
+            // mouth, back into the terminal. Most do, not all. Until December 2026 the buses stood at the street's kerb
+            // west of the west exit's pool, and its berths were empty)
+            if ((!best || lastOf(k) - n <= 3 || n <= 3) && ex.some(e => L[e.m.line].by) && Math.random() < BERTH_TAKE) {
+              const free = ex.filter(e => L[e.m.line].by && berthFree(e.m.line, car));
+              if (free.length) { const e = free[Math.floor(Math.random() * free.length)]; holdBerth(e.m.line, car); w = [e]; car.berth = e.m.line; }
+            }
           }
           if (!w) { const on = ex.filter(e => lineOn(L[e.m.line], e.m.end ? -1 : 1, -1) >= 0); if (on.length) w = on; }
         }
@@ -1541,7 +1567,7 @@ window.OEJunctions = (function () {
       for (let end = 0; end < 2; end++) { const a = armOf.get(line * 2 + end), j = a && a.in ? a.j.lead || a.j : null; if (j && j.scramble && j.cycle) s = Math.max(s, j.cycle - SCR_GMIN); else if (j && j.sig && !j.rail) s = Math.max(s, (j.red || RED) * (j.load || 1) + (j.amber || AMBER) + (j.allred || ALLRED)); }
       return s;
     }
-    return { J, longRed, inScramble, scrambles: J.filter(j => j.scramble), midsOn, armAt, exits, choose, setTrips: t => { trips = t; }, trips: () => trips, addRail, dropRail, rails, laneRun, setClock, shutNow, closedNow, light, arrow, walk, walkLeft, call, want, urgeWalk, armBy: (line, end) => armOf.get(line * 2 + end) || null, walkIn, RED, crossings, lanesOf, shiftOf, wayOff, wayLen, centred: line => centred(L[line]), mv, approach, priority, toGreen, request, enter, after, reach, wait, unwait, release, forget, update, build, stats, conflict, conflicts, inner, get heads() { return heads; } };
+    return { J, berthFree, holdBerth, longRed, inScramble, scrambles: J.filter(j => j.scramble), midsOn, armAt, exits, choose, setTrips: t => { trips = t; }, trips: () => trips, addRail, dropRail, rails, laneRun, setClock, shutNow, closedNow, light, arrow, walk, walkLeft, call, want, urgeWalk, armBy: (line, end) => armOf.get(line * 2 + end) || null, walkIn, RED, crossings, lanesOf, shiftOf, wayOff, wayLen, centred: line => centred(L[line]), mv, approach, priority, toGreen, request, enter, after, reach, wait, unwait, release, forget, update, build, stats, conflict, conflicts, inner, get heads() { return heads; } };
   }
 
   // ------------------------------------------------------------ signal heads

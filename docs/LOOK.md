@@ -1051,10 +1051,23 @@ What was built:
 - `pipeline/far_city.py`: every roof face of Project PLATEAU's LOD2 models of the 23 wards (MLIT, CC BY 4.0; the
   vector-tile mirror the map's own heights come from, indigo-lab, MIT) within 14 km of the frame's middle and outside the
   frame, at least 45 m tall 2 km out and 5.5 m more a kilometre beyond, simplified to a few corners, stood on the far
-  land's ground: 4,300 faces, 123 kB (`farcity.bin`). The tiles are PLATEAU's 2020 models; the towers finished since
+  land's ground: 4,300 faces, 123 kB (`farcity.bin`; with the near band below, 22,800 and 630 kB). The tiles are PLATEAU's 2020 models; the towers finished since
   (Azabudai Hills' Mori JP Tower, Japan's tallest, between the Scramble and Tokyo Tower; Toranomon Hills' Station and
   Residential towers; Tokyu Kabukicho Tower; Tokiwabashi Tower; Takanawa Gateway's Linkpillar) are added from
   OpenStreetMap's footprints and heights (ODbL) wherever no PLATEAU face as tall stands.
+- The near band (December 2026, the walk's review): with only the towers past the frame, the walk's opening flight and
+  the helicopter saw the map's own city end on a line about three kilometres off, and past it a lit plain with lone
+  blocks on it. The land just past the frame is the same city of ten- to forty-metre blocks the map's streets run into,
+  so within 1.5 km of the frame every block at least 12 m tall stands (`NEAR_H`, `BAND_KM` in `far_city.py`), and over
+  the next 1.5 km the rule rises to the towers' own: 22,800 faces, 630 kB. A phone draws only the faces over 100 m, as
+  before. Their light is not a tower's: a low block's storeys are under a pixel there, and lit as a tower's are (the
+  building's whole share, spread over its pixels) the band was a flat grey-white sheet brighter than the lit city in
+  front of it, backwards for dusk. So a block under 45 to 90 m is a dark mass whose lit groups come as dots, a share
+  of them that falls from 45% at 2 km to 10% at 9 km, warmer and dimmer than a tower's (`farcity.js`, `fcLow`); taking
+  the window light off left the band dark, and darker walls or no haze changed it little, so the light was the cause.
+  And the plain under it (`farland.js`) glowed up to four times brighter toward the horizon, a lit orange floor the
+  eye ended on; it is held to half as much again, so it sits under the band and the view ends in haze. Before and after
+  from the opening's first point and the helicopter's, at blue hour and at night: `docs/images/far-band.jpg`.
 - `web/farcity.js` draws them in sixteen sectors round the frame's middle (what is behind the camera is not drawn),
   under the far land's own air (`OE_FAR`, world.js edgeHaze). A face is glass in most towers, stone or tile in some,
   each its own tone; its storeys a band of glass over a spandrel, settled to their mean once a storey is under a pixel.

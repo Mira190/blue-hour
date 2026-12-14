@@ -5,7 +5,19 @@
 'use strict';
 window.OEHud = (function () {
   const $ = s => document.querySelector(s);
-  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  // a style variable's value, read once a frame: the minimap asked the page for its colours at every icon and line, each ask
+  // a style recalculation where the frame had written to the page, 4 s of the minute after Play on a phone's profile
+  // (tools/play_minute.js); a change of the page's colours is seen the frame after
+  const cssMemo = new Map();
+  let cssClear = false;
+  const css = name => {
+    let v = cssMemo.get(name);
+    if (v === undefined) {
+      v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); cssMemo.set(name, v);
+      if (!cssClear) { cssClear = true; requestAnimationFrame(() => { cssMemo.clear(); cssClear = false; }); }
+    }
+    return v;
+  };
 
   // ------------------------------------------------------------ base map, 1 px = 2 m
   // edge: the drive area's corners (game.bounds.ground, bounds.js), or none: the map past it shaded, as an open world greys
@@ -399,7 +411,10 @@ window.OEHud = (function () {
     // (quiet: just closed. The press that passed the last line, or the one after it from a hand still passing lines, is not
     // also the next thing: E passes a line and gets you into a helicopter beside you, F passes one and is the shutter)
     // drop(): the box closed and what was waiting on it forgotten, not called (the mode it belonged to put away: game.js putAway)
-    return { show, next, back, choose, tick, cut, quit: () => { if (cur) close(); }, drop: () => { if (cur) { cur.done = null; close(); } }, get open() { return !!cur; }, get free() { return !!(cur && cur.free); }, get holds() { return !!cur && !cur.free; }, get quiet() { return !cur && performance.now() - shutAt < 450; }, get stepped() { return view; }, get line() { return cur && !view && cur.full ? { text: cur.full, at: cur.typed, npc: cur.npc } : null; }, get hasChoices() { return !!(cur && !view && cur.choices.length && cur.i >= cur.lines.length - 1 && cur.typed >= cur.full.length); } };
+    // (how long lines said hands-free take, typed and then read at the box's pace, tick: for a caller that waits on a call to
+    // have passed, story.js's title drop. A line cut into pages is read page by page, each held its own time, so it is longer)
+    const lasts = lines => lines.reduce((a, l) => { const t = String(l || ''); return a + t.length / OEI18n.typeCps + readS(t) * Math.max(1, Math.ceil(t.length / 80)); }, 0);
+    return { show, next, back, choose, tick, cut, lasts, quit: () => { if (cur) close(); }, drop: () => { if (cur) { cur.done = null; close(); } }, get open() { return !!cur; }, get free() { return !!(cur && cur.free); }, get holds() { return !!cur && !cur.free; }, get quiet() { return !cur && performance.now() - shutAt < 450; }, get stepped() { return view; }, get line() { return cur && !view && cur.full ? { text: cur.full, at: cur.typed, npc: cur.npc } : null; }, get hasChoices() { return !!(cur && !view && cur.choices.length && cur.i >= cur.lines.length - 1 && cur.typed >= cur.full.length); } };
   }
 
   // ------------------------------------------------------------ toasts

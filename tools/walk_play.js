@@ -100,6 +100,7 @@
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/walk_play.js out_dir [WxH] [hour] [sky]     (390x844: a phone, by touch; hour blue|night|live, sky clear|rain)
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const { landPitch } = require('./land_pitch');
 const { deckWalk } = require('./deck_walk');
 const { wholeWatch, wholeReport, carReport, findsReport } = require('./whole_watch.js');
@@ -198,7 +199,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
   // (a button seen a moment ago and gone at the press is waited for once more, and said: the corner lays itself out again as
   // the player gets out of the car, seconds on a software renderer, and the button was seen and then laid out away, walk1 on
   // the branch routes-yield)
-  const press = async sel => { let r = await p.locator(sel).first().boundingBox(); if (!r && (await shown(sel, 10000))) { console.log(`(${sel} gone at the press and back)`); r = await p.locator(sel).first().boundingBox(); } if (!r) return fail(`${sel}: not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
+  const press = async sel => { if (!(await require('./press').press(p, p.locator(sel).first(), { touch: phone, timeout: 20000 }).catch(e => { fail(e.message); return null; }))) return; }; // (once on top where it is pressed, waited up to 20 s: a button seen and laid out again as you get out of the car comes back; tools/press.js)
   const shot = async n => { if (process.env.STILLS !== '0') await whole(p, () => p.screenshot({ path: `${out}/${phone ? 'phone' : 'desk'}-${n}.png`, timeout: 120000 })).catch(() => console.log(`(no still ${n})`)); if (process.env.UI_DUMP) await uiDump(p, `${process.env.UI_DUMP}/walk-${n}.json`, { ctx: phone ? 'touch' : 'desk' }).catch(() => {}); if (process.env.UX) { const r = await p.evaluate(() => window.__ux && window.__ux()).catch(() => null); if (r) fs.appendFileSync(process.env.UX, JSON.stringify({ still: n, ...r }) + '\n'); } };
   const state = () => p.evaluate(() => {
     const g = window.__game, c = g.clock, wx = g.weather ? g.weather.state : {};
@@ -332,6 +333,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     if (s.step) fail('the walk opened before who you play was chosen');
     else if (s.screen !== 'who') fail(`Walk Shibuya, pressed before who you play is chosen, did not bring who you play up (on "${s.screen}")`);
     else ok('the walk waits for who you play, on a screen of its own, as the story does');
+    await p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || !(a.animationName || '').startsWith('gt-')), null, { timeout: 8000, polling: 100 }).catch(() => {}); // (the screen faded in: its still was taken mid-fade, the street alone)
     await shot('1-who');
     await press('#gt-who .gt-who-row [data-c="M"]'); await p.waitForTimeout(800);
     await press('#gt-who-go'); await until(stepUp);
@@ -684,6 +686,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const f = F.list().find(q => q.id === 'hachiko_lid'); if (!f) return { why: 'no hachiko_lid' };
         g.spawn(f.stand.slice(0, 2), undefined, f.at.slice(0, 2));
         // (made as you come near, and shown once its pictures and programs are in through the page's queue: waited on by the wall's clock)
+        // (wall-clock: a find's model coming in: a load)
         for (const w0 = Date.now(); !(F.live().find(q => q.id === f.id) || {}).ready && Date.now() - w0 < 60000;) { g.frame(0.05); F.update(0.05); await new Promise(r => setTimeout(r, 50)); }
         // (the view turned to it as a hand would, from above her shoulder or a little to one side of her: straight behind her
         // at some pitches her own body stands between the lens and the lid, as finds_play.js sweeps them)
@@ -754,7 +757,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         g.setClock(g.clock.y, g.clock.m, g.clock.d, 10 * 60); for (let i = 0; i < 4; i++) g.frame(0.05);
         const h = S.haunt(); if (h.id !== 'hachiko' || h.x == null) return { why: `at 10:00 her place is ${h.id}` };
         g.spawn([h.x + 1.2 * Math.sin(h.h), h.y + 1.2 * Math.cos(h.h)], undefined, [h.x, h.y]);
-        for (let i = 0, w0 = Date.now(); Date.now() - w0 < 120000; i++) { g.frame(0.05); S.update(0.05); if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await new Promise(q => setTimeout(q, 25)); if (S.where() && i > 40) break; }
+        for (let i = 0, w0 = Date.now(); i < 2400 && Date.now() - w0 < 900000; i++) { g.frame(0.05); S.update(0.05); if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await new Promise(q => setTimeout(q, 25)); if (S.where() && i > 40 && S.cat && S.cat.ready) break; } // (and her model come: on a phone's tier it comes after she is placed, and the hand is offered once it has, walk review December 2026)
         if (!S.where()) return { why: `she was not made at Hachiko's plinth (${JSON.stringify(S.state())})` };
         const a = g.currentAction(); if (!a || !/hold out a hand/i.test(a.text)) return { why: `beside her nothing offers a hand (${a ? a.text : 'nothing'})` };
         g.interact(); for (let i = 0; i < 80; i++) { g.frame(0.05); S.update(0.05); if (i % 10 === 9) await new Promise(q => setTimeout(q, 15)); }
@@ -783,7 +786,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         await frames(24);
         // (the sitter's body may still be coming: the crowd's cast loads a few at a time. Within 2.5 m, as the game's seatMarks asks
         // visitors.seated: one sat 2.2 m off, the game rightly offered no mark, and a 2 m look found nobody, walk1 on stop-warm)
-        const sitter = await p.waitForFunction(() => { const g = window.__game, s = g.perch.list[0], V = g.visitors; if (!V) return 'none'; const q = V.shown().find(v => v.sit && Math.hypot(v.x - s.at[0], v.y - s.at[1]) < 2.5); if (!q) { g.frame(0.05); return false; } return { d: +Math.hypot(q.x - s.at[0], q.y - s.at[1]).toFixed(2), who: q.character }; }, null, { timeout: 90000, polling: 300 }).then(h => h.jsonValue(), () => null);
+        const sitter = await worldFor(p, () => { const g = window.__game, s = g.perch.list[0], V = g.visitors; if (!V) return 'none'; const q = V.shown().find(v => v.sit && Math.hypot(v.x - s.at[0], v.y - s.at[1]) < 2.5); if (!q) { g.frame(0.05); return false; } return { d: +Math.hypot(q.x - s.at[0], q.y - s.at[1]).toFixed(2), who: q.character }; }, null, { timeout: 90000, polling: 300 }).then(h => h.jsonValue(), () => null);
         // (once someone sits there, the mark that offered the place while their body came fades: a few frames for it to go)
         let pm = await placeMark();
         for (let i = 0; i < 40 && sitter && sitter !== 'none' && pm && pm.o > 0.05; i++) { await frames(4); pm = await placeMark(); }
@@ -942,7 +945,15 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           else ok('a returning visit with Oda\'s story under way: the incident plays again, and the corner leads to her');
           // (the man's character comes too, then the page's own frames set him off and carry him to her)
           await p.waitForFunction(() => window.__game.walkLine().ph !== 'wait', null, { timeout: 600000, polling: 250 }).catch(() => {});
-          await p.waitForFunction(() => /down|up/.test(window.__game.walkLine().ph), null, { timeout: 600000, polling: 250 }).catch(() => {}); // (the line goes by the page's own frames: seconds each on a software renderer)
+          // (the line goes by the page's own frames: seconds each on a software renderer. At the blue hour's crowd on a desktop's
+          // page ten minutes ran out with him 2.8 m from her and still closing: waited on while he gains on her, up to 30 min)
+          for (let t0 = Date.now(), best = Infinity; Date.now() - t0 < 1800000;) {
+            if (await p.waitForFunction(() => /down|up/.test(window.__game.walkLine().ph), null, { timeout: 120000, polling: 250 }).then(() => true, () => false)) break;
+            // (on while it moves on: in its calm the control's seconds count up, and once he comes he gains on her. A page
+            // so slow that its calm outlasted one wait read as no progress and the line was given up, 8 s into control)
+            const at = await p.evaluate(() => { const l = window.__game.walkLine(), n = window.__game.npcById('nagi'); return l && l.man && n ? Math.hypot(l.man[0] - n.x, l.man[1] - n.y) - (l.ph === 'wait' ? l.ctl : 0) : null; }).catch(() => null);
+            if (at == null || at > best - 0.05) break; best = at;
+          }
           const l = await line();
           // (not in the first calm of control, and a man running: issue 229)
           if (l.startedAt == null || l.startedAt < 24.9) fail(`the walk's line began ${l.startedAt} s into control, inside its calm of 25 s`);
@@ -1022,6 +1033,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
                             // she go: walktalk.js gateTalk. Each talk read as it opens, until she goes, the page's frames and the wall's
                             // clock both running. Read twice with 1.5 s between, her last words opened after the second read on a slow
                             // machine and stayed open: she never went, and every talk after it was shut out: issue 211)
+                            // (wall-clock: the talk's pauses are the page's own wall clock, walktalk.js gateTalk)
                             for (let t0 = Date.now(); Date.now() - t0 < 120000;) {
                               await through();
                               if (await p.evaluate(() => window.__game.walkLine().gate === 'going')) break;
@@ -1188,7 +1200,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (was == null) fail('no regulars on the walk (locals.js)');
       else if (was === 'in') ok('the street\'s regulars: Saki is not out at this hour by her routine');
       else {
-        const drawnS = await p.waitForFunction(() => { const g = window.__game; g.frame(0.05); const s = g.locals().state().find(q => q.id === 'saki'); if (!s.out) return false; const f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return !!(f && g.peopleLib && g.peopleLib.tpl && g.peopleLib.tpl[f.character]); }, null, { timeout: 600000, polling: 500 }).then(() => true, () => false);
+        const drawnS = await worldFor(p, () => { const g = window.__game; g.frame(0.05); const s = g.locals().state().find(q => q.id === 'saki'); if (!s.out) return false; const f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return !!(f && g.peopleLib && g.peopleLib.tpl && g.peopleLib.tpl[f.character]); }, null, { timeout: 600000, polling: 500 }).then(() => true, () => false);
         if (!drawnS) fail('the street\'s regulars: Saki never made or drawn near where the clock puts her');
         else {
           await near(1.7);
@@ -1265,7 +1277,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           // card, and round to Off, which is silent; out of the car it is heard less, through the glass (tools/radio_check.js
           // holds the rest: every station, the level by the camera and the distance, a taken car's own station)
           const rs = () => p.evaluate(() => { const r = window.__game.radio && window.__game.radio(); return r ? r.state : null; });
-          const radioAt = async (want, ms = 30000) => { const t0 = Date.now(); let q = null; while (Date.now() - t0 < ms) { await p.evaluate(() => window.__game.frame(0.05)); q = await rs(); if (q && want(q)) return { ok: true, q }; await p.waitForTimeout(200); } return { ok: false, q }; };
+          const radioAt = async (want, ms = 30000) => { const t0 = Date.now(); let q = null; for (let n = 0; n < ms / 50 && Date.now() - t0 < Math.max(900000, 3 * ms); n++) { await p.evaluate(() => window.__game.frame(0.05)); q = await rs(); if (q && want(q)) return { ok: true, q }; await p.waitForTimeout(200); } return { ok: false, q }; };
           const dial = async () => { if (phone) await press('#gt-radio'); else await p.keyboard.press('KeyZ'); };
           const sounding = q => q.playing && (q.src || q.el_playing) && q.level > 0.5;
           let rq = await radioAt(sounding);
@@ -1337,7 +1349,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           else if (cl === 'BOTH') fail('Your car: two guides to it at once, its mark over it and the corner\'s line');
           else ok(`Your car: ${cl}`);
         }
-        await p.evaluate(() => { const g = window.__game, s = g.myCar().D.st; g.cam.yaw = Math.atan2(s.x - g.player.x, s.y - g.player.y); for (let i = 0; i < 6; i++) g.frame(0.05); }); // (the still looks at it)
+        await p.evaluate(() => { const g = window.__game, s = g.myCar().D.st; g.cam.yaw = Math.atan2(s.x - g.player.x, s.y - g.player.y); for (let i = 0; i < 80; i++) g.frame(0.05); }); // (the still looks at it, the camera settled: turned at once it lands in the wall behind you and eases out over seconds, and a phone's still was your jacket)
         await p.waitForTimeout(1500);
         await shot('7b-car-called');
       }
@@ -1608,7 +1620,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if (!u) return { err: 'no drink machine built at Center Gai' };
         const b0 = P.balance();
         Object.assign(g.player, { x: u.x + u.n[0] * (u.dims.d / 2 + 0.7), y: u.y + u.n[1] * (u.dims.d / 2 + 0.7), h: Math.atan2(-u.n[0], -u.n[1]) });
-        let a = null; for (let i = 0; i < 80 && !((a = g.currentAction()) && /drink|饮料|飲み物/i.test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); }
+        let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && !((a = g.currentAction()) && !chase(a) && /drink|饮料|飲み物/i.test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); }
         if (!a || !/drink|饮料|飲み物/i.test(a.text)) return { err: `before the machine the offer is "${a ? a.text : ''}"` };
         a.act(); for (let i = 0; i < 10; i++) g.frame(0.05);
         pa.vending.pick(0); const price = pa.vending.play.pick.price; pa.vending.pay('card');
@@ -1926,7 +1938,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (!P.loaded) return { why: 'not built near the shopfront' };
       const u = P.units().find(q => !q.tier);
       Object.assign(g.player, { mode: 'foot', x: u.x + F.n[0] * 0.75, y: u.y + F.n[1] * 0.75, h: Math.atan2(-F.n[0], -F.n[1]), speed: 0, auto: null });
-      let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+      let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
       return { text: a ? a.text : '', n: P.units().length };
     });
     if (m.why || m.n !== 12 || !m.text) fail(`pastimes: ${JSON.stringify(m)}`); else ok(`pastimes: at Center Gai's mouth, "${m.text}"`);
@@ -1944,7 +1956,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         for (let i = 0; i < 400 && !(q = P.sites().find(s => s.id === id)).built; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
         if (!q.built) { out[id] = 'not built'; continue; }
         Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 1.0, y: q.at[1] + q.n[1] * 1.0, h: Math.atan2(-q.n[0], -q.n[1]), speed: 0, auto: null });
-        let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+        let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
         out[id] = a ? a.text : '';
       }
       return out;
@@ -1963,7 +1975,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (pit.length < 2 || !q) return { why: 'the pitches', pit: pit.length };
       g.spawn([q.x + 3, q.y]); for (let i = 0; i < 40; i++) { g.frame(0.05); await wait(); }
       Object.assign(g.player, { mode: 'foot', x: q.x, y: q.y, h: q.h, speed: 0, auto: null });
-      let a = null; for (let i = 0; i < 60 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
+      let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
       const wet = !!(g.voice && window.OEWeather && /rain|drizzle|storm/.test(OEWeather.S.kind)), out = { wet, text: a ? a.text : '', pit: pit.length };
       if (!a || !/busk|路上|街头/i.test(a.text)) return out;
       a.act(); for (let i = 0; i < 10; i++) { g.frame(0.05); await wait(); }
@@ -1990,7 +2002,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       for (let i = 0; i < 400 && !(q = P.sites().find(s => s.id === 'live')).built; i++) { g.frame(0.05); await wait(); }
       if (!q.built) return { why: 'not built' };
       Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 1.0, y: q.at[1] + q.n[1] * 1.0, h: Math.atan2(-q.n[0], -q.n[1]), speed: 0, auto: null });
-      let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
+      let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
       return { text: a ? a.text : '' };
     });
     if (l.why || !/live|ライブ|演出/i.test(l.text || '')) fail(`the live house: ${JSON.stringify(l)}`); else ok(`the live house on Center Gai: "${l.text}"`);

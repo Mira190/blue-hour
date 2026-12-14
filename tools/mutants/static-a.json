@@ -382,8 +382,8 @@
   "edits": [
    {
     "file": "tools/stage_play.js",
-    "old": "p.locator('#gp-main').boundingBox()",
-    "new": "p.locator('#g-prompt').boundingBox()"
+    "old": "pressAt(p, x, y, '#gp-main', { touch: true, timeout: 5000 })",
+    "new": "pressAt(p, x, y, '#g-prompt', { touch: true, timeout: 5000 })"
    }
   ]
  }

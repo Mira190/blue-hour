@@ -9,6 +9,7 @@
 // Stills at the start and every STILL seconds go to out_dir.
 //   [PLAYER=x,y] xvfb-run -a node tools/scramble_rain.js [city] [seconds] [out_dir] [weather]
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const [,, city = 'shibuya', secs = '60', outDir = '', weather = 'rain'] = process.argv;
@@ -20,7 +21,7 @@ const [,, city = 'shibuya', secs = '60', outDir = '', weather = 'rain'] = proces
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1#play-${city}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game', null, { timeout: 600000 });
   await startPlay(p); // (the title card up, Play pressed and the game started: tools/start_play.js, #423)
-  await p.waitForFunction('window.__game && !window.__game.arriving()', null, { timeout: 300000 }).catch(() => {});
+  await worldFor(p, 'window.__game && !window.__game.arriving()', null, { timeout: 300000 }).catch(() => {});
   await p.evaluate(w => { const g = window.__game; if (g.weather) g.weather.set(w, { now: true }); }, weather);
   // PLAYER=x,y: stand the player there (out on the stripes, say, as people stop to look)
   if (process.env.PLAYER) await p.evaluate(([x, y]) => { const g = window.__game; Object.assign(g.player, { x, y, speed: 0, vz: 0 }); }, process.env.PLAYER.split(',').map(Number));

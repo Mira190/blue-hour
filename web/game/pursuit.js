@@ -123,7 +123,7 @@ window.OEPursuit = (function () {
       if (sayT < 0) return;
       sayT -= dt;
       const a = typeof sayAt === 'function' ? sayAt() : sayAt, at = a ? ctx.project(a[0], a[1], a[2]) : null, on = sayT > 0 && !!at && !hide;
-      if (at) { const half = (el.offsetWidth || 200) / 2, sw = ctx.stage ? ctx.stage.clientWidth : innerWidth, x = clamp(at.x, half + 8, sw - half - 8); el.style.transform = `translate3d(${(x - half).toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translateY(-100%)`; }
+      if (at) { const half = (el.offsetWidth || 200) / 2, sw = ctx.stage ? ctx.stage.clientWidth : innerWidth, x = window.OEEdges ? OEEdges.clampX(ctx.stage, at.x, half, at.y - el.offsetHeight, at.y) : clamp(at.x, half + 8, sw - half - 8); el.style.transform = `translate3d(${(x - half).toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translateY(-100%)`; }
       el.style.opacity = on ? '1' : '0';
       if (sayT <= 0) sayT = -1;
     }
@@ -699,7 +699,16 @@ window.OEPursuit = (function () {
     }
     // your car's step touched the pursued's body (game.js carBoxes onHit): a bump this frame was into it, not into a car of
     // the traffic queued beside it (which, counted by distance, blew a tail in a jam: the runners, 7 December)
-    function touch(o) { o.touchT = ctx.clock(); }
+    function touch(o, by) { // (by: the car whose step touched it, recorded with where both stood, for the checks' lines)
+      // (a touch is a ram where your car was closing on it, its speed read as the step met it, before the bump took it
+      // away: stood at the Scramble's line beside a stood cyclist, your car was pushed onto the bicycle by the people
+      // crossing, as a car's step pushes it out of a person, at no speed at all, and that was read as your ram, a desktop
+      // in the rain one cut-off in seven, main's runs 1933 and 1950. Closing under 1 m/s is a nudge, not a ram)
+      const s0 = o.drv.st, dx = s0.x - (by ? by.x : s0.x), dy = s0.y - (by ? by.y : s0.y), dl = Math.hypot(dx, dy) || 1;
+      const close = by ? ((by.vx != null ? by.vx : Math.sin(by.h) * (by.v || 0)) - Math.sin(s0.h) * s0.v) * dx / dl + ((by.vy != null ? by.vy : Math.cos(by.h) * (by.v || 0)) - Math.cos(s0.h) * s0.v) * dy / dl : 9;
+      if (close >= 1) o.touchT = ctx.clock();
+      if (job && job.o === o) { const s = o.drv.st; ev('touch', { close: +close.toFixed(1), it: [+s.x.toFixed(1), +s.y.toFixed(1), +s.h.toFixed(2), +s.v.toFixed(1)], by: by ? [+by.x.toFixed(1), +by.y.toFixed(1), +by.h.toFixed(2), +(by.v || 0).toFixed(1)] : null }); }
+    }
     const touched = () => !!(job && job.o.touchT != null && ctx.clock() - job.o.touchT < 0.5);
     function cars() {
       const out = [];

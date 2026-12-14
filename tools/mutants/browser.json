@@ -738,6 +738,38 @@
   "expect": "FAIL arm"
  },
  {
+  "name": "roads.stray_pair",
+  "check": "roads",
+  "why": "a walker with no straight way off takes no step round the cars: between two cars standing side by side at a scramble's line, the kerb's rail beside them, it stood in arm 4's lane 40 s, train-4's roads on a runner (stray_clear, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "let stepN = 0, stepOk = 0, near = null; if (!to && api.cars) {",
+    "new": "let stepN = 0, stepOk = 0, near = null; if (false) {"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "for i in 1 2; do ONLY='4 pair' xvfb-run -a node tools/stray_clear.js; done",
+  "expect": "FAIL arm 4 between the two cars"
+ },
+ {
+  "name": "roads.stray_car",
+  "check": "roads",
+  "why": "a walker in the Scramble's road beside a standing car given any way off, through the car: pressed against its box it walked on the spot and the car stood for it, the northern arm's runners' fault (stray_clear, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, 0.3, false) : carsOn(x0, y0, ox, oy, q.z))",
+    "new": "!(pass ? false : carsOn(x0, y0, ox, oy, q.z))"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "ONLY='4 car' xvfb-run -a node tools/stray_clear.js",
+  "expect": "its way off given through a standing car"
+ },
+ {
   "name": "story.continue_film",
   "check": "story",
   "part": "story2",
@@ -765,7 +797,7 @@
   "serve": true,
   "timeout": 900,
   "run": "tools/saloon_window.sh \"${TMPDIR:-/tmp}/mutant-saloon\"",
-  "expect": "FAIL saloon_window"
+  "expect": "FAIL saloon_window desktop: the windows [0-9.]+ times the steel"
  },
  {
   "name": "mem.shadow_colour",
@@ -865,6 +897,38 @@
   "expect": "the build stood [0-9.]+ s on a download"
  },
  {
+  "name": "roads.walk_crawl",
+  "check": "roads",
+  "why": "a car's count across a box summed from its speed again: lost part way it begins at 0, and the car is put back at its way's start, 1.6 m off its way out of the Scramble by arm 2 on a runner (walk_crawl, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "const d = acrossAt(A, E, line, s);",
+    "new": "const d = null;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "MV='3>2' xvfb-run -a node tools/walk_crawl.js 801 2",
+  "expect": "FAIL 801 3>2, its count across lost"
+ },
+ {
+  "name": "air.bounds_keep",
+  "check": "air",
+  "why": "the places the rides, the autopilot and the map offer not kept inside the planned area's ground: a destination past its edge, where the street stops being built (bounds_check, issue 325, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/bounds.js",
+    "old": "return !p || api.inside(p[0], p[1], 'ground', m); });",
+    "new": "return true; });"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/bounds_check.js /tmp/bounds-mutant 1440x900",
+  "expect": "offered past the edge"
+ },
+ {
   "name": "roads.box_full",
   "check": "roads",
   "why": "no room asked of a way out at the stop line: cars let into 800's box with the 7.6 m before 803's red full stand in it, the gridlock family (box_full, December 2026)",
@@ -925,6 +989,22 @@
   "expect": "a phone's title took"
  },
  {
+  "name": "mem.route_urgent",
+  "check": "mem",
+  "why": "the route build at full pace while a picture asked for now waits: it holds the picture queue's slots, and your car's pictures were sent 20 s late on a slow runner (walk4, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/cardrive.js",
+    "old": " || !!(OEWorld.uploadUrgent && OEWorld.uploadUrgent()) });",
+    "new": " });"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/route_gentle.js",
+  "expect": "a picture asked for now waits, and the route build is not gentle"
+ },
+ {
   "name": "mem.title_tiles",
   "check": "mem",
   "why": "the crowd asks each footway it is placed on of its walls instead of reading the baked list of those shut: the fine cells of every footway in its reach laid behind a phone's title, 0.8 s of its warm-up (December 2026)",
@@ -938,6 +1018,21 @@
   "timeout": 1500,
   "run": "xvfb-run -a node tools/title_path.js",
   "expect": "footways walked against the walls before"
+ },
+ {
+  "name": "mem.play_hitch",
+  "check": "mem",
+  "why": "hitches after Play (600 ms of the main thread every 10th frame): the minute's hitches over twice its median frame are counted against a budget (the minute after Play, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    glEarly(); // (the context's error asked before this frame's draws, once the last frame's are done: glCheck)",
+    "new": "    glEarly(); // (the context's error asked before this frame's draws, once the last frame's are done: glCheck)\n    if (playing && (frame.k = (frame.k || 0) + 1) % 10 === 0) { const t9 = performance.now(); while (performance.now() - t9 < 600) { /* a hitch */ } }"
+   }
+  ],
+  "timeout": 1500,
+  "run": "HITCH=2 LONG_MAX=90 xvfb-run -a node tools/play_minute.js",
+  "expect": "in the minute after Play"
  },
  {
   "name": "ride5.held_press",
@@ -1043,6 +1138,26 @@
   "expect": "walkers change colour from their far copy to whole"
  },
  {
+  "name": "ride.door_off_front",
+  "check": "ride",
+  "part": "ride4",
+  "why": "a pastime's door set a metre out from its building's front: the rays from the street read only what stands (tools/drawn_front.js, so that a car going by is not taken for the front) and must still find the front behind it",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "ONLY": "karaoke"
+  },
+  "run": "xvfb-run -a node tools/sitdown_play.js /tmp/door-mutant 1440x900",
+  "expect": "FAIL the karaoke's door is not on its building's front as drawn",
+  "edits": [
+   {
+    "file": "web/game/pastimes.js",
+    "old": "const dr = (sp.drawn && sp.drawn.door) || 0, at =",
+    "new": "const dr = ((sp.drawn && sp.drawn.door) || 0) + 1, at ="
+   }
+  ]
+ },
+ {
   "name": "mem.peek_opaque",
   "check": "mem",
   "why": "a thin thing near the lens left opaque between it and the player: the materials never given the fade",
@@ -1088,6 +1203,381 @@
     "file": "web/game/story.css",
     "old": "  --halo-small: 0 0 1px rgb(4, 8, 18), ",
     "new": "  --halo-small: none; --halo-off: 0 0 1px rgb(4, 8, 18), "
+   }
+  ]
+ },
+ {
+  "name": "guide.phone_blind",
+  "check": "guide",
+  "part": "guide5",
+  "why": "a phone's page lets go of its ground's arrays even for a check's rays: the phone's lead cannot measure his feet on what is drawn",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "      if (!(LEAN && game) || KEEPGEO || !g || !g.attributes.position || !g.attributes.position.count) return g;",
+    "new": "      if (!(LEAN && game) || !g || !g.attributes.position || !g.attributes.position.count) return g;"
+   }
+  ]
+ },
+ {
+  "name": "pursuit.nudge",
+  "check": "pursuit",
+  "why": "every touch of the pursued counted as a ram: a stood car pushed onto a stood bicycle at no speed among them, the people crossing at the Scramble's line pushing it (main's runs 1933 and 1950)",
+  "edits": [
+   {
+    "file": "web/game/pursuit.js",
+    "old": "      if (close >= 1) o.touchT = ctx.clock();",
+    "new": "      o.touchT = ctx.clock();"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "STILLS=0 ONLY=nudge xvfb-run -a node tools/pursuit_play.js /tmp/pursuit-nudge 390x844 night clear",
+  "expect": "a nudge: your car stood pressed against the held cyclist at no speed ended it lost:rammed"
+ },
+ {
+  "name": "roads.bus_lane_off",
+  "check": "roads",
+  "why": "a bus in a lane that does not go its line's way given its lane's way: off its line onto the back streets west of Mark City (main's roads, run 1950, December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/bus_lane_hold.js shibuya 3",
+  "expect": "FAIL bus_lane_hold",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (!c.bus || !net.busLines || !(c.bl >= 0)) return alts;",
+    "new": "      if (true) return alts;"
+   }
+  ]
+ },
+ {
+  "name": "roads.berth_empty",
+  "check": "roads",
+  "why": "the west exit's bus pool left to the buses that happen to come round to it: empty most of the time, the buses laying over on the street west of it (December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:20"
+  },
+  "run": "xvfb-run -a node tools/berth_play.js shibuya 6",
+  "expect": "FAIL berth_play",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (c.bus && berths.length) {",
+    "new": "      if (false && c.bus && berths.length) {"
+   }
+  ]
+ },
+ {
+  "name": "roads.berth_hold_kept",
+  "check": "roads",
+  "why": "a berth's hold kept by car.berth alone: a bus sent elsewhere by busKeeps held it empty until it left the street (train-4, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:20"
+  },
+  "run": "xvfb-run -a node tools/berth_play.js shibuya 6",
+  "expect": "FAIL berth_play: a berth's hold",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "return !r || r.car === car || !bound(r.car, line); };",
+    "new": "return !r || r.car === car || (r.car.line !== line && r.car.berth !== line); };"
+   }
+  ]
+ },
+ {
+  "name": "budget.goto_floor",
+  "check": "budget",
+  "part": "budget1",
+  "why": "a beat's place reached by setting x and y alone, the height of the place before kept: the player under the paving there until the page eases them up, as many frames as a runner's slow page takes (budget1 on main's 023cd1a1, 107 frames at Hachiko's bed)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "PHONE": "1",
+   "DPR": "3",
+   "TIER": "low",
+   "FROM": "1",
+   "UPTO": "2",
+   "STILLS": "0",
+   "DRAW": "1000"
+  },
+  "run": "xvfb-run -a node tools/story_play.js /tmp/goto-mutant 390x844",
+  "expect": "goTo put you",
+  "edits": [
+   {
+    "file": "tools/story_play.js",
+    "old": "else if (g.nav && g.nav.floorAt) { const f = g.nav.floorAt(pl.x, pl.y, Math.max(pl.z, g.nav.terrain(pl.x, pl.y)) + 0.5); if (f) pl.z = f.z; } pl.h = Math.atan2(-dx, -dy);",
+    "new": "pl.h = Math.atan2(-dx, -dy);"
+   }
+  ]
+ },
+ {
+  "name": "roads.wait_in_road",
+  "check": "roads",
+  "why": "the crowd's road test from the nearest piece's line alone: a hole mid-Scramble gave a place to wait for the walk in the drawn carriageway, a car crossing 4>3 stood for the one waiting and the walk for the car, a 134 s cycle on a runner (junction_flow, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "road: standRoad, walk: () => juncti",
+    "new": "road: onRoad, walk: () => juncti"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "GAME_TIME=17:57 CHECK=1 xvfb-run -a node tools/junction_flow.js shibuya 6 372,-1010",
+  "expect": "a place to wait for the walk in the drawn carriageway"
+ },
+ {
+  "name": "mem.late_buffers",
+  "check": "mem",
+  "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "      await settle(renderer, slice, scene, camera, target, lights);\n",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/late_buffers.js",
+  "expect": "in its own render, on the frame"
+ },
+ {
+  "name": "story.legible_finished",
+  "check": "story",
+  "part": "story1",
+  "why": "a fade that has run its course measured at its fullest: the chip, gone before frame 4's print came up, laid back over the print's pale card at 2.9:1",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/legible.js /tmp/legible-mutant tools/legible_fixture/desk",
+  "expect": "#g-story-chip on paving",
+  "edits": [
+   {
+    "file": "tools/legible.js",
+    "old": "              if (T.endTime !== Infinity && a.currentTime != null && a.currentTime >= T.endTime - 1) continue;\n",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "ride.hero_barred_street",
+  "check": "ride",
+  "why": "each hero level stood in at the street's height: SKY STAGE on the roof, fetched only near its own height, is never shown and its crowd lines never walked",
+  "edits": [
+   {
+    "file": "tools/hero_barred.js",
+    "old": "pl.z = f ? f.z : h.zr ? h.z : t;",
+    "new": "pl.z = t;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/hero_barred.js shibuya",
+  "expect": "never shown"
+ },
+ {
+  "name": "walk.car_up_behind",
+  "check": "walk",
+  "part": "walk4",
+  "why": "your car's pictures asked for without their place at the head of the queue (issue 289): they wait behind the levels' and the city's, judged by how many of others' were sent before them, not by the seconds a slow runner's frames take",
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "expect": "its pictures sent after [0-9]+ of others'",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "const now = !!(opts && opts.now), first = now || !!(opts && opts.first), cls = now ? -1 : first ? 0 :",
+    "new": "const now = false, first = !!(opts && opts.first), cls = now ? -1 : first ? 0 :"
+   }
+  ],
+  "env": {
+   "WALK_PART": "3",
+   "STILLS": "0",
+   "DRAW": "20"
+  }
+ },
+ {
+  "name": "hold.kerb_twins",
+  "check": "hold",
+  "why": "a place at a kerb taken beside someone of one's own body: two of one face and ponytail shoulder to shoulder as often as chance has them (issue 321, far-band's sheet at dusk)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "        if (body && o.look && o.look.character === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)",
+    "new": "        "
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/kerb_twins.js 1440x900",
+  "expect": "FAIL two of one body"
+ },
+ {
+  "name": "ride6.bike.brake",
+  "check": "ride",
+  "why": "the share cycle's brakes a quarter as strong: braked from a ride's pace it runs on past where a bicycle stops",
+  "edits": [
+   {
+    "file": "web/game/bike.js",
+    "old": "  const BRAKE = 3.6;",
+    "new": "  const BRAKE = 0.9;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/bike_play.js /tmp/mutant-bike 390x844 blue clear",
+  "expect": "braked from [0-9.]+ m/s it ran"
+ },
+ {
+  "name": "ride6.loose.back",
+  "check": "ride",
+  "why": "a loose thing knocked over is never put back where it belongs, however long you are away: the street stays strewn for good",
+  "edits": [
+   {
+    "file": "web/game/loose.js",
+    "old": "          if (back && !crew.some(c => c.t === t)) {",
+    "new": "          if (false && back && !crew.some(c => c.t === t)) {"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/loose_play.js /tmp/mutant-loose 390x844",
+  "expect": "out of sight for 90 s, still out of place"
+ },
+ {
+  "name": "ride6.replay.rate",
+  "check": "ride",
+  "why": "the walk's replay keeps a third of its samples: played back, people and cars jump between them",
+  "edits": [
+   {
+    "file": "web/game/replay.js",
+    "old": "  const HZ = 12, SEC",
+    "new": "  const HZ = 4, SEC"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/replay_check.js /tmp/mutant-replay 390x844 blue rain",
+  "expect": "24 s walked kept [0-9]+ samples, not 288"
+ },
+ {
+  "name": "launch.telemetry_inp",
+  "check": "launch",
+  "why": "the slowest interaction reported without its paint: what held the frame after the handlers is not told (telemetry version 8)",
+  "edits": [
+   {
+    "file": "web/telemetry.js",
+    "old": "          inp_paint: Math.round(e.startTime + e.duration - e.processingEnd), inp_spot: spot };",
+    "new": "          inp_spot: spot };"
+   }
+  ],
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/telemetry_story_check.js",
+  "expect": "without inp_paint"
+ },
+ {
+  "name": "touch.pad_rt",
+  "check": "touch",
+  "why": "the right trigger no longer the release: a player with a controller cannot take frame 1's picture",
+  "edits": [
+   {
+    "file": "web/game/pad.js",
+    "old": "      if (b === 'RT') return key('KeyF', 'f');\n",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/pad_check.js",
+  "expect": "FAIL"
+ },
+ {
+  "name": "launch.opening_drop",
+  "check": "launch",
+  "why": "the story's name not let fall after the first print: the cold open never names the story (docs/STORY.md \"The title, once\")",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "      const dropDue = !late && st.fi === 0 && !st.dropped, NAME_MS = 2500 + 1300;",
+    "new": "      const dropDue = false, NAME_MS = 2500 + 1300;"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/opening_play.js",
+  "expect": "did not fall once"
+ },
+ {
+  "name": "guide.route_centre",
+  "check": "guide",
+  "why": "the way eased off the walls thinned without walking what is left: a stretch cut through a building's corner",
+  "edits": [
+   {
+    "file": "web/game/route.js",
+    "old": "        if (worst < 0.2 && (j - i > 60 ? false : walks(Q[i], Q[j]))) continue;",
+    "new": "        if (worst < 0.2) continue;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/route_check.js shibuya /tmp/route-check-mutant",
+  "expect": "a walking route blocked"
+ },
+ {
+  "name": "walk.visitors_float",
+  "check": "walk",
+  "part": "walk2",
+  "why": "the people a place keeps stood 0.4 m over the floor the data names (visitors.js: each on its floor, found again there)",
+  "serve": true,
+  "timeout": 900,
+  "run": "PHONE=1 xvfb-run -a node tools/visitors_check.js",
+  "expect": "stands at [0-9.-]+, the floor there is",
+  "edits": [
+   {
+    "file": "web/game/visitors.js",
+    "old": "if (z != null && Math.abs(z - v.z) < (s ? 0.05 : 1.2)) v.z = z;",
+    "new": "if (z != null && Math.abs(z - v.z) < (s ? 0.05 : 1.2)) v.z = z + 0.4;"
+   }
+  ]
+ },
+ {
+  "name": "walk.visitors_far",
+  "check": "walk",
+  "part": "walk2",
+  "why": "the people a place keeps wanted wherever the camera is: SHIBUYA SKY's group on from the Scramble (visitors.js: nothing until near). Their drawn bodies alone could not show it, loading gating them",
+  "serve": true,
+  "timeout": 900,
+  "run": "PHONE=1 xvfb-run -a node tools/visitors_check.js",
+  "expect": "SHIBUYA SKY's visitors are wanted",
+  "edits": [
+   {
+    "file": "web/game/visitors.js",
+    "old": "const want = (!g.walk || walking) && d < (G.on ? G.r + 15 : G.r);",
+    "new": "const want = true;"
+   }
+  ]
+ },
+ {
+  "name": "walk.ui_fit",
+  "check": "walk",
+  "part": "walk2",
+  "why": "a button's words kept on one line, letter-spaced past its box into the next: Play as Kagami into Back on a phone, which tools/ui_fit.js ran in no target to see (issue 318)",
+  "serve": true,
+  "timeout": 1500,
+  "run": "SIZES=390x844,360x740 WORDS=0 STILLS=none xvfb-run -a node tools/ui_fit.js /tmp/ui-fit-mutant",
+  "expect": "words over a button: \"PLAY AS KAGAMI\"",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "text-decoration: none; white-space: normal; text-wrap: balance; overflow-wrap: break-word;",
+    "new": "text-decoration: none; white-space: nowrap;"
    }
   ]
  },

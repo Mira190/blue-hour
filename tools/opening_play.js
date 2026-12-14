@@ -38,11 +38,22 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
   await p.waitForFunction(() => !['idle', 'dressed'].includes(window.__game.story.state.phase), null, { timeout: 900000, polling: 500 });
   const snap = name => p.screenshot({ path: `${out}/${name}.png` }).catch(() => console.log(`(no still ${name})`));
   const S = () => p.evaluate(() => { const g = window.__game, s = g.story.state, d = document.getElementById('gd'), pl = g.player;
-    return { phase: s.phase, beat: s.beat, fi: s.fi, t: +s.t.toFixed(1), dlg: !!(d && !d.hidden), free: !!(d && d.classList.contains('free')), cut: !!(d && d.classList.contains('cut')), text: (document.getElementById('gd-text') || {}).textContent || '',
+    return { phase: s.phase, beat: s.beat, fi: s.fi, t: +s.t.toFixed(1), wt: g.t ? g.t() : 0, dlg: !!(d && !d.hidden), free: !!(d && d.classList.contains('free')), cut: !!(d && d.classList.contains('cut')), text: (document.getElementById('gd-text') || {}).textContent || '',
       cam: !!s.cam, finder: !!g.story.finder, ready: !!s.jobReady, goal: document.getElementById('g-story-goal').classList.contains('on') ? (document.querySelector('#g-story-goal span') || {}).textContent || '' : '', btn: document.getElementById('g-story-cam').classList.contains('on'),
       at: [+pl.x.toFixed(2), +pl.y.toFixed(2)], dog: !!s.dog }; });
   const until = async (f, s, what) => { const t0 = Date.now(); for (;;) { const q = await S(); if (f(q)) return q; if (Date.now() - t0 > s * 1000) { fail(`waited ${s} s for ${what}: ${JSON.stringify(q).slice(0, 300)}`); return q; } await p.waitForTimeout(250); } };
-  const press = async k => { if (phone && k === 'R') await p.tap('#g-story-cam', { timeout: 1500 }).catch(() => {}); else await p.keyboard.press(`Key${k}`); }; // (a phone: the button, where it is offered)
+  // (a wait on the game's clock, __game.t(), which the story's state.t follows within a phase: a software renderer's story runs at a third to a half of the wall's pace, and
+  // a bound in the wall's seconds failed a page that was on time (issue 325's first play: the name due by 20 s of the story
+  // was waited for 240 reads, 18.5 s of it). The wall is a hang guard only)
+  const untilStory = async (f, s, what) => { const t0 = Date.now(), q0 = await S(), s0 = q0.wt; for (;;) { const q = await S(); if (f(q)) return q; if (q.wt - s0 > s || Date.now() - t0 > 900000) { fail(`waited ${(q.wt - s0).toFixed(1)} s of the game's clock (${((Date.now() - t0) / 1000).toFixed(0)} s of the wall) for ${what}: ${JSON.stringify(q).slice(0, 300)}`); return q; } await p.waitForTimeout(250); } };
+  // (a phone: the button, where it is offered, tapped where it is drawn. Playwright's tap waits for the button to be still for
+  // two frames, and on a page drawn at a frame a second it gave up inside its 1.5 s, unseen: issue 325's first play by touch)
+  const press = async k => {
+    if (!(phone && k === 'R')) return p.keyboard.press(`Key${k}`);
+    const at = await p.evaluate(() => { const b = document.getElementById('g-story-cam'); if (!b || !b.offsetParent) return null; const r = b.getBoundingClientRect(); return r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; });
+    if (!at) return; // (none offered: before the office asks for the picture, which the press before it tests)
+    await require('./press').pressAt(p, at[0], at[1], '#g-story-cam', { touch: true, timeout: 5000 }).catch(e => fail(`the camera's button not pressed on a phone: ${e.message}`));
+  };
   const t0 = Date.now(), wall = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`;
   // the order in the hand, put away
   await until(q => q.beat === 'order', 120, 'the order');
@@ -108,9 +119,10 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
   // live street, the player walking on, and the second frame's goal only once it has gone
   const card = () => p.evaluate(() => { const c = document.getElementById('g-story-card'); return c ? { on: c.classList.contains('on'), drop: c.classList.contains('drop') } : null; });
   { let said = false;
-    for (let i = 0; i < 240; i++) { q = await S(); if (q.dlg && /dropped off the line/.test(q.text)) said = true; const c = await card(); if ((await p.evaluate(() => window.__drops.length))) { await p.waitForTimeout(600); await snap('6b-title-drop'); await p.evaluate(() => { const e = document.getElementById('g-story-card'); if (e) delete e.dataset.held; }); break; } await p.waitForTimeout(250); }
+    const sd0 = (await S()).wt, wd0 = Date.now(); // (until the name has fallen: 45 s of the game's clock, past its 20 s at the latest; wall-clock: a hang guard)
+    for (let i = 0; ; i++) { q = await S(); if (q.wt - sd0 > 45 || Date.now() - wd0 > 900000) break; if (q.dlg && /dropped off the line/.test(q.text)) said = true; const c = await card(); if ((await p.evaluate(() => window.__drops.length))) { await p.waitForTimeout(600); await snap('6b-title-drop'); await p.evaluate(() => { const e = document.getElementById('g-story-card'); if (e) delete e.dataset.held; }); break; } await p.waitForTimeout(250); }
     const D = await p.evaluate(() => window.__drops);
-    if (D.length !== 1 || !D[0].drop || D[0].fi !== 0 || D[0].phase !== 'after') fail(`after the first print the story's name did not fall once as the frame resolved (${JSON.stringify(D)})`);
+    if (D.length !== 1 || !D[0].drop || D[0].fi !== 0 || D[0].phase !== 'after') { fail(`after the first print the story's name did not fall once as the frame resolved (${JSON.stringify(D)})`); await b.close(); console.log(`${errors.length} failure(s)`); process.exit(1); } // (what follows waits on the name: not played on without it)
     else {
       if (D[0].line) fail('the story\'s name fell over a line still said');
       if (D[0].goal) fail('the story\'s name fell with the second frame\'s goal already up');
@@ -120,7 +132,7 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
       console.log(`${wall()} the story's name fell: "${D[0].text}" (the office back on the line first: ${said}; no line or goal up; the player free under it)`);
     }
   }
-  q = await until(q => q.fi === 1 && !!q.goal, 120, 'the second frame\'s goal');
+  q = await untilStory(q => q.fi === 1 && !!q.goal, 60, 'the second frame\'s goal');
   { const c = await card(); if (c && c.on) fail('the second frame\'s goal came up with the story\'s name still over the street'); }
   const game = await p.evaluate(() => window.__game.story.state.t);
   const waited = (Date.now() - tRun) / 1000;

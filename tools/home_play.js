@@ -16,6 +16,7 @@
 // STILLS=1: stills from inside at the window, the corridor, the hall and the street looking up, into out/.
 //   xvfb-run -a node tools/home_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const fs = require('fs');
 const [,, out = '/tmp/home-play', size = '1440x900', hour = '19:10'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
@@ -62,7 +63,7 @@ const ok = m => console.log('ok  ', m);
   }, [name, back]);
   // walk forward (W held) for secs of the game's time, a frame of 1/20 s at a time
   // (the key held down as a person holds it: the page's own frames walk you, at whatever pace it draws)
-  const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => {});
+  const ready = () => worldFor(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => {});
   // (yaw: a hand on the view, held towards where you walk, as a player steers)
   // (on a phone the stick, pushed up by touch, as tools/walk_play.js walks it; on a desktop the key)
   let cdp = null;

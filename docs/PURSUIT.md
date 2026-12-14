@@ -124,6 +124,14 @@ a pursued vehicle that stood 45 s, at no red light, and had to be moved on (a de
   line main's `roads` check fails on too (junction 801, "its own walkers off the walk"), not the pursued car's driver,
   which stops for people on its way as every ride's does. Each such event now names where the walker stood against the
   car's body, what the walker was doing and why the car moved, for that cause to be read where it is fixed.
+- **A ram is a car closing on the cyclist (13 December).** The desktop's cut-off by car ended *rammed* one run in five,
+  made to fail every time by `REPEAT=8` and read from each touch's record (where the cyclist and your car stood, and how
+  fast your car closed). Two causes: the case set your car 3.2 m off the cyclist where there was no room, in a narrow
+  street's far wall or among the people crossing at the Scramble's line, and its own step pushed it out of them onto
+  the bicycle (now set only where it has room, or held 6 m behind); and stood beside a stood cyclist, your car pushed onto
+  it by the people crossing, at no speed, was read as your ram. A touch is now a ram where your car was closing on the
+  bicycle at 1 m/s or more, read before the bump takes the speed away. The case `nudge` presses your car against a held
+  cyclist at no speed and fails if it ends the chase; its counterexample `pursuit.nudge` counts every touch.
 - **The counterexample** (`ONLY=never`, played in every run): a tail whose taxi is held where it stands, in your sight, is
   caught as never ended in 40 s, so the check keeps failing a chase that truly never ends.
 

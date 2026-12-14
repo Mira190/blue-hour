@@ -9,6 +9,7 @@
 //   PORT=8833 xvfb-run -a node tools/cam_jumps.js shibuya [seconds of walk, 60]   (SHORT=1: game_check's 14 s walk, NOCAR=1: no car, PHONE=1: as a phone)
 // OUT=file.json writes the frames, IN=file.json reads them back instead of playing. Exits 1 when a jump is found.
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const fs = require('fs');
 const { startPlay } = require('./start_play');
 const [,, city = 'shibuya', secs = '60'] = process.argv;
@@ -139,7 +140,7 @@ async function open(city, { width = 1100, height = 650 } = {}) {
   await p.waitForFunction('window.__game', null, { timeout: 600000 });
   await p.evaluate(() => window.__game.lateReady && window.__game.lateReady());
   await startPlay(p);
-  await p.waitForFunction(() => !window.__game.arriving() && !window.__game.cine.active, null, { timeout: 120000, polling: 500 }).catch(() => {});
+  await worldFor(p, () => !window.__game.arriving() && !window.__game.cine.active, null, { timeout: 120000, polling: 500 }).catch(() => {});
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; window.__game.settleArrival && window.__game.settleArrival(); window.__game.advance(1); });
   return { b, p };
 }
