@@ -123,7 +123,13 @@ const ok = m => console.log('ok  ', m);
   // (once the walk's arrival and its first call have let go, as a player waits for them: the button is put away under
   // them, and asked before, on a slow runner it was not yet shown, flat on 390x844 at f24a75c7)
   await worldFor(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => {});
-  const alt = await G(() => { const g = window.__game, a = g.home().alt(); for (let i = 0; i < 4; i++) g.frame(0.05); const el = document.querySelector('#gp-alt'), r = el && el.getBoundingClientRect(); return { a: a && a.text, shown: el && !el.hidden && getComputedStyle(el).display !== 'none' && r.width > 0 && el.textContent }; }); // (seen, not only unhidden: the walk hides a second button that is not its own)
+  // (the prompt's buttons are drawn by the page's own frames, game.js frame, not by the world's step the harness takes,
+  // __game.frame: read in the same breath as the steps, the button was as the last drawn frame had left it, under the
+  // arrival, and on a slow runner no frame of the page's had come between: shown false, flat on 390x844, mutants-t4 and
+  // walk-hold, December 2026. So the page is given its frames until the button is up, in the world's seconds)
+  await G(() => { const g = window.__game; for (let i = 0; i < 4; i++) g.frame(0.05); });
+  await worldFor(p, () => { const el = document.querySelector('#gp-alt'), r = el && el.getBoundingClientRect(); return !!(el && !el.hidden && getComputedStyle(el).display !== 'none' && r.width > 0 && /Arrange/.test(el.textContent)); }, null, { timeout: 20000, polling: 200 }).catch(() => {});
+  const alt = await G(() => { const g = window.__game, a = g.home().alt(); const el = document.querySelector('#gp-alt'), pr = document.getElementById('g-prompt'), r = el && el.getBoundingClientRect(); return { a: a && a.text, shown: el && !el.hidden && getComputedStyle(el).display !== 'none' && r.width > 0 && el.textContent, why: { prompt: pr ? (pr.hidden ? 'hidden' : getComputedStyle(pr).display) : 'none', alt: el ? (el.hidden ? 'hidden' : getComputedStyle(el).display + ' ' + Math.round(r.width) + 'px ' + el.className) : 'none', stage: (document.querySelector('.game-stage') || {}).className, dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode } }; }); // (seen, not only unhidden: the walk hides a second button that is not its own)
   if (!alt.a || !alt.shown || !/Arrange/.test(alt.shown)) fail(`"Arrange the room" not offered in the room (${JSON.stringify(alt)})`); else ok(`offered: ${alt.shown.trim()}`);
   if (phone) await p.tap('#gp-alt'); else await p.keyboard.press('KeyI');
   await p.waitForTimeout(300); await frames(10);
