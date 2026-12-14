@@ -2428,5 +2428,21 @@
   "timeout": 3600,
   "run": "SCREENS=desk ONLY=cont PAUSE_THROTTLE=8 xvfb-run -a node tools/ux_flow.js /tmp/mut-pause",
   "expect": "FAIL desk pause: not open after 1 press"
+ },
+ {
+  "name": "roads.stray_gap",
+  "check": "roads",
+  "why": "a stray in a car's room held by the step's gate instead of sliding along the car: set down between a bus first at the line and a car beside it, 0.76 m apart, it stood 40 s (issue 336)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "if (o && Math.abs(dot) > 0.05 && !carWorse(q.x, q.y, ex, ey, CAR_ROOM)",
+    "new": "if (false && Math.abs(dot) > 0.05 && !carWorse(q.x, q.y, ex, ey, CAR_ROOM)"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "ONLY='0 pair' xvfb-run -a node tools/stray_clear.js",
+  "expect": "between the bus and the car first at its line"
  }
 ]

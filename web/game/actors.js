@@ -1879,6 +1879,19 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return false;
     }
     const ZAT = { z: 0, deck: 0 };
+    // (a step from (x0, y0) to (x1, y1) that takes a body deeper into any one car's room, m, by more than a twentieth of the step
+    // (two cars side by side are not quite parallel), or deeper to within 0.1 m of its body: the rule the way-finder's carsOn
+    // keeps, for a stray on its way off with CAR_ROOM, issue 336)
+    function carWorse(x0, y0, x1, y1, m) {
+      const d = Math.hypot(x1 - x0, y1 - y0), slip = Math.max(1e-4, 0.05 * d);
+      for (const o of nearCars) {
+        const fx = Math.sin(o.h), fy = Math.cos(o.h), hw = (o.hw || 0.9) + m, hl = o.half + m;
+        const dep = (x, y) => { const dx = x - o.x, dy = y - o.y, ea = hl - Math.abs(dx * fx + dy * fy), eb = hw - Math.abs(-dx * fy + dy * fx); return ea > 0 && eb > 0 ? Math.min(ea, eb) : 0; };
+        const e0 = dep(x0, y0), e1 = dep(x1, y1);
+        if (e1 > e0 + slip || (e1 > e0 + 1e-4 && e1 > m - 0.1)) return true;
+      }
+      return false;
+    }
     function carDepth(x, y, m = 0.3) { // how deep (x, y) is in the cars near (gathered): each its box, grown m all round (the corners too)
       let deep = 0;
       for (const o of nearCars) {
@@ -2266,9 +2279,12 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // nose 150 s, neither stepping into the other)
       if (q.sideT > 0) { q.sideT -= dt; let o = null, bd = 7; for (const c of nearCars) { const e = Math.hypot(q.x - c.x, q.y - c.y); if (e < bd) { bd = e; o = c; } }
         if (o) { const sx = Math.cos(o.h), sy = -Math.sin(o.h), lat = (q.x - o.x) * sx + (q.y - o.y) * sy, sd = Math.abs(lat) > 0.05 ? Math.sign(lat) : 1; q.vx = sx * sd * 1.2; q.vy = sy * sd * 1.2; } }
-      const was = carDepth(q.x, q.y, M), nx = q.x + q.vx * dt, ny = q.y + q.vy * dt;
+      // (a stray on its way off keeps the way-finder's room by its rule: thrown out only within 0.1 m of a body, and a step along
+      // a car's room it is in taken, never deeper: in the 0.3 m box with a hair's tolerance, one in a gap between a bus and a
+      // car stood held 40 s against the push, issue 336)
+      const strayOff = !!q.outLeg, was = carDepth(q.x, q.y, strayOff ? 0.1 : M), nx = q.x + q.vx * dt, ny = q.y + q.vy * dt;
       if (was > 0.02) { // (caught by one, a car pulling up: straight out of it, the shortest way)
-        const e = 0.05, gx = carDepth(q.x + e, q.y, M) - carDepth(q.x - e, q.y, M), gy = carDepth(q.x, q.y + e, M) - carDepth(q.x, q.y - e, M), gl = Math.hypot(gx, gy);
+        const e = 0.05, gx = carDepth(q.x + e, q.y, strayOff ? 0.1 : M) - carDepth(q.x - e, q.y, strayOff ? 0.1 : M), gy = carDepth(q.x, q.y + e, strayOff ? 0.1 : M) - carDepth(q.x, q.y - e, strayOff ? 0.1 : M), gl = Math.hypot(gx, gy);
         let ux = -gx, uy = -gy, ul = gl;
         if (gl < 0.02) { // (on its long axis the discs' pulls cancel: out to the side, the one nearer where it was going)
           let o = null, best = -1;
@@ -2277,7 +2293,14 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         }
         // (never into a wall or deeper into a post: out of a car's box at a kerb's corner, a walker stood in the post beside it)
         if (ul > 1e-6) { const ex = q.x + ux / ul * 1.2 * dt, ey = q.y + uy / ul * 1.2 * dt; if (!(wall && wall(ex, ey, q.z)) && postDepth(ex, ey, q.z) <= postDepth(q.x, q.y, q.z) + 1e-4) { q.x = ex; q.y = ey; q.vx = ux / ul * 1.2; q.vy = uy / ul * 1.2; } else { q.vx = q.vy = 0; } q.ejected = true; }
-      } else if (carDepth(nx, ny, M) > was + 1e-4) { q.vx *= 0.3; q.vy *= 0.3; }
+      } else if (strayOff ? carWorse(q.x, q.y, nx, ny, CAR_ROOM) : carDepth(nx, ny, M) > was + 1e-4) {
+        // (a stray in a car's room: along the car, as the way-finder sends it, never across into it; the push across the gap
+        // between two cars side by side and the gate on it held one there 40 s, issue 336)
+        let o = null, bo = Infinity; if (strayOff) for (const c of nearCars) { const e = Math.hypot(q.x - c.x, q.y - c.y) - c.half; if (e < bo) { bo = e; o = c; } }
+        const ax = o ? Math.sin(o.h) : 0, ay = o ? Math.cos(o.h) : 0, dot = q.vx * ax + q.vy * ay, ex = q.x + ax * dot * dt, ey = q.y + ay * dot * dt;
+        if (o && Math.abs(dot) > 0.05 && !carWorse(q.x, q.y, ex, ey, CAR_ROOM) && !intoSolid(q.x, q.y, ex, ey, q.z)) { q.x = ex; q.y = ey; q.vx = ax * dot; q.vy = ay * dot; }
+        else { q.vx *= 0.3; q.vy *= 0.3; }
+      }
       // (a step under a micrometre, one of a kerb's waiting crowd eased to rest: where it stands, its room is its room, so
       // the asks below (its neighbours twice, the whole rigs twice, the road) would only let it take it: in 141,070 such
       // steps of a phone's frame 1 they let it take exactly that, every one. Asked every frame for everyone waiting, they

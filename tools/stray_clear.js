@@ -103,8 +103,9 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
         const lanes = JN.lanesOf(L[a.line]), dir = a.end ? 1 : -1, sLine = a.end ? L[a.line].len - a.back : a.back;
         const want = kind === 'pair' ? [...Array(lanes).keys()].slice(0, 2) : [(lat + rep) % lanes];
         const cars0 = near.filter(c => !c.bus), spare = cars0.length >= 4 ? cars0.slice() : cars0.concat(g.cars.live.filter(c => c.line >= 0 && !near.includes(c) && !c.bus).sort((u, v) => Math.hypot(u.x - j.x, u.y - j.y) - Math.hypot(v.x - j.x, v.y - j.y)).slice(0, 4 - cars0.length)); // (cars, not buses: four at least, a lane's two, both lanes')
-        const bus = kind === 'pair' && lat ? g.cars.C.filter(c => c.bus && !c.dwell && !c.berth).sort((u, v) => Math.hypot(u.x - j.x, u.y - j.y) - Math.hypot(v.x - j.x, v.y - j.y))[0] : null;
-        if (kind === 'pair' && lat && !bus) { pz.walk = W0; JN.light = L0; out.push({ arm: label, skip: 'no bus in the traffic to lay' }); continue; }
+        // (the fleet's first bus by its place in the fleet, whatever it was doing: laid here, its layover and berth let go; never skipped)
+        const bus = kind === 'pair' && lat ? g.cars.C.filter(c => c.bus).slice(0, 1).map(c => { c.dwell = 0; c.berth = null; c.berthStood = null; c.park = null; return c; }).sort((u, v) => Math.hypot(u.x - j.x, u.y - j.y) - Math.hypot(v.x - j.x, v.y - j.y))[0] : null;
+        if (kind === 'pair' && lat && !bus) return { err: 'the fleet has no bus to lay between' };
         for (const ln of want) for (let n = 0; n < 2 && spare.length; n++) { const c = bus && ln === 0 && n === 0 ? bus : spare.shift(); g.cars.putOn(c, a.line, sLine - dir * (c.half + 0.6 + n * (2 * c.half + 2.5)), dir, ln, 0); }
         for (let k = 0; k < 8; k++) g.advance(0.25); // (settled at the red)
       }

@@ -35,12 +35,19 @@ def main():
     for p in push:
         if p.strip() != 'CAR_ROOM':
             bad.append(f"the step's push keeps o.hw + {p.strip()} from a car, not CAR_ROOM")
+    # (and the step's gate for a stray on its way off: its rule with CAR_ROOM, the step and the slide along the car)
+    gate = re.findall(r'carWorse\(q\.x, q\.y, [a-z]+, [a-z]+, ([A-Za-z_0-9.]+)\)', src)
+    if len(gate) < 2:
+        bad.append(f"the step's gate for a stray reads the rule {len(gate)} time(s), not at the step and at the slide")
+    for m_ in gate:
+        if m_ != 'CAR_ROOM':
+            bad.append(f"the step's gate for a stray reads its own room {m_}, not CAR_ROOM")
     for b in bad:
         print('FAIL ' + b)
     if bad:
         print(f'FAIL clearance: the way-finder and the step read {len(bad)} other number(s) for the room round a car')
         sys.exit(1)
-    print(f"ok   clearance the way-finder ({len(calls)} calls) and the step's push read one room round a car, CAR_ROOM")
+    print(f"ok   clearance the way-finder ({len(calls)} calls) and the step's push and its gate read one room round a car, CAR_ROOM")
 
 
 if __name__ == '__main__':
