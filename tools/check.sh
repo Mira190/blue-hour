@@ -509,8 +509,18 @@ remote() {
   if ! git ls-remote --exit-code origin "refs/checks/$sha" >/dev/null 2>&1; then
     [ "${CHECK_PREFLIGHT:-1}" = 0 ] || preflight || { echo "FAIL preflight  not pushed: fix the rules above first (CHECK_PREFLIGHT=0 pushes anyway)"; exit 1; }
     main_first "$slug"
+    # (the commit's checks asked for first: a push of a branch without it plays nothing, .github/workflows/checks.yml plan)
+    for d in 2 4 8 16 0; do git push -q origin "HEAD:refs/heads/check-asks/$sha" 2>"$OUT/push.log" && break
+      [ "$d" = 0 ] && { echo "FAIL push  the checks could not be asked for: $(tail -1 "$OUT/push.log")"; exit 1; }; sleep "$d"; done
     for d in 2 4 8 16 0; do git push -q origin "HEAD:refs/heads/$br" 2>"$OUT/push.log" && break
       [ "$d" = 0 ] && { echo "FAIL push  the branch could not be pushed for its checks: $(tail -1 "$OUT/push.log")"; exit 1; }; sleep "$d"; done
+    # (a branch pushed at this commit before, to keep it, had its run play nothing, no check asked; the push above moved
+    # nothing and started no run. Asked now, that run is run again, and plays)
+    sleep 8
+    local old; old=$(gh api "repos/$slug/actions/workflows/checks.yml/runs?head_sha=$sha&event=push&per_page=10" --jq "[.workflow_runs[] | select(.head_branch == \"$br\")] | .[0] // empty | select(.status == \"completed\") | .id" 2>/dev/null || true)
+    if [ -n "$old" ] && [ "$(gh api "repos/$slug/actions/runs/$old/jobs?per_page=100" --jq '[.jobs[] | select(.name != "plan" and .conclusion != "skipped")] | length' 2>/dev/null || echo 1)" = 0 ]; then
+      gh api -X POST "repos/$slug/actions/runs/$old/rerun" >/dev/null 2>&1 && echo "... the branch was pushed at ${sha:0:8} before, with no check asked: its run $old is run again, asked" >&2
+    fi
   fi
   echo "checks: on GitHub's runners, a runner a target, for $br at ${sha:0:8}: what the change reaches since the branch's last pass there (from here: static $(echo $want))" >&2
   t0=$(date +%s)

@@ -766,6 +766,19 @@ said so, and a run that skipped a target for any other reason would have read as
 (`tools/remote_cover.py`; static `cover`, counterexample `static.cover`). A result written before `since:` was recorded
 covers only what it played itself.
 
+### A check asked for
+
+A branch's push is played on the runners only when `tools/check.sh` asked for it: it pushes a branch
+`check-asks/<commit>` before its own (a session may push branches only), which the result job takes away once read,, and the plan of a run whose commit has no such ref plays nothing, writes no result and says so ("no
+check asked"). A plain `git push` of a branch, to keep it or to share work not done, costs a minute of one runner for
+the plan. Main's pushes, a run by hand (dispatch), mutants and the nightly list are played as before. A branch pushed at
+a commit before its checks were asked has a run that played nothing; when `tools/check.sh` then asks at that commit, its
+push moves nothing, so it runs that run again. On one afternoon of December 2026 fifteen runs held the runners while a
+train's waited with 27 jobs queued, and branches pushed only to keep them (bounds-wire, regulars-kerb, game-npcs) were
+among them; nothing told the two kinds of push apart, so how many of the 680 branch runs of 9 to 13 December were of
+the second kind cannot be counted. The plan's line counts them from now. Held by static `defer`, counterexample
+`static.asked`.
+
 ### A commit checked once, and a pass kept from any run
 
 Measured over 798 pushes' runs of 9 to 13 December 2026 (158 of them to the job): 318 were cancelled, and of the
