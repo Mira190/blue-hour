@@ -1676,6 +1676,25 @@
   ]
  },
  {
+  "name": "roads.owed_green",
+  "check": "roads",
+  "why": "a scramble on a greater one's cycle whose arms' queues are not counted where that one decides its turns (coordinate): the turn is passed over with cars waiting, 803's arm 1 red past its cycle with 804's queue behind it (the train's roads, ad78386a, December 2026)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/road_traffic_watch.js shibuya 3",
+  "expect": "FAIL every signalled arm",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "if (a.in && a.phase === p && (!a.full || owed(a))) n += (a.qn || 0) + (a.qnX || 0); return n; };",
+    "new": "if (false) n += (a.qn || 0) + (a.qnX || 0); return n; };"
+   }
+  ]
+ },
+ {
   "name": "mem.late_buffers",
   "check": "mem",
   "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",
