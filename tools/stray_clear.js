@@ -11,7 +11,7 @@
 // it stood behind walked on the spot against it, the car standing for it; docs/ROADS.md). And one between the two cars
 // first at a two-lane arm's line, the kerb's rail beside them (train-4's runner: 40 s in arm 4's lane).
 //   python3 -m http.server 8800 --directory web &
-//   xvfb-run -a node tools/stray_clear.js [junction=801]       (CLEAR_S=25; ONLY='4 car' one arm's kind; RING=0,4 bearings)
+//   xvfb-run -a node tools/stray_clear.js [junction=801]       (CLEAR_S=25; ONLY='4 car' one arm's kind; RING=0,4 bearings; REPEAT=n each case n times)
 const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock');
@@ -33,10 +33,26 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
   if (process.env.ONLY) await p.evaluate(v => { window.__only = v; }, process.env.ONLY);
   if (process.env.RING) await p.evaluate(v => { window.__ring = v; }, process.env.RING);
   if (process.env.AT) await p.evaluate(v => { window.__at = v; }, process.env.AT);
+  if (process.env.REPEAT) await p.evaluate(v => { window.__rep = v; }, process.env.REPEAT);
   const r = await p.evaluate(async ([JID, CLEAR]) => {
     const TRACE = !!window.__strayTrace, g = window.__game, JN = g.junctions, C = g.crowd, road = C.crossings.road, L = g.roadNet.L, q = {};
     const j = JN.J.find(x => x.id === JID), pz = C.plazas.find(z => z.j === j);
     if (!j || !pz) return { err: `no scramble ${JID} with a crowd` };
+    // (each arm's cars stop with their noses short of its crosswalk's paint, as far before it as its stop line is painted, half
+    // a metre given: stopped on the band, the northern arm's first cars closed the way to the kerb from the lane behind them,
+    // and a stray there took 34 s, a car standing for it, train-5's runner. junctions.js a.back, road_ground xw and xb)
+    const stops = [];
+    for (const a of j.arms.filter(x => x.in)) {
+      const l = L[a.line]; g.roadNet.at(a.line, Math.max(0, Math.min(l.len, a.end ? l.len - a.back : a.back)), q);
+      for (const w of j.walks) {
+        if (!w.w) continue;
+        const ex = w[2] - w[0], ey = w[3] - w[1], fl = Math.hypot(ex, ey), u = ((q.x - w[0]) * ex + (q.y - w[1]) * ey) / (fl * fl);
+        if (u < 0 || u > 1) continue;
+        const off = Math.abs((q.x - w[0]) * ey - (q.y - w[1]) * ex) / fl - w.w / 2;
+        if (off < 1.5) stops.push(`arm ${a.i}'s cars stop ${off.toFixed(1)} m from its crosswalk's paint (${w.w} m wide), its stop line painted 2 m before it`);
+      }
+    }
+    if (stops.length) return { err: stops.join('; ') };
     // (you away from its kerbs, as junction_flow stands you: at a kerb you press for its walk)
     g.hopTo(j.x + 60, j.y - 60, g.player.z, 'the kerb'); g.advance(20);
     const out = [], noCar = new Set();
@@ -57,7 +73,8 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
     // (and on an arm of two lanes, one set down between the two cars standing first at its line, one in each lane, the kerb's
     // rail beside: on train-4's runner one stood there 40 s, every way off refused, past the first car or the second)
     for (const a of j.arms.filter(x => x.in && JN.lanesOf(L[x.line]) > 1)) CASES.push({ a, lat: 0, kind: 'pair' });
-    for (const { a, lat, kind } of CASES.filter(c => !window.__only || window.__only === `${c.a.i} ${c.kind}`)) {
+    // (REPEAT=n: each case n times, at the arm's next greens: the cars come differently each time)
+    for (const { a, lat, kind } of CASES.filter(c => !window.__only || window.__only === `${c.a.i} ${c.kind}`).flatMap(c => Array(Math.max(1, +window.__rep || 1)).fill(c))) {
       const label = kind === 'pair' ? `${a.i} between the two cars first at its line` : kind === 'car' ? `${a.i} by its first car, ${lat * 45} degrees round from its nose` : kind === 'box' ? `${a.i} in the box` : kind === 'group' ? `${a.i} a group` : `${a.i} ${lat} m out`;
       // (the cars' turn of this arm about to begin: the world on until it is)
       // (or, by a car, the scramble's walk kept off for the case and the arm's light held red: the walker is on its own to get
@@ -118,7 +135,8 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
         // failed so on a runner)
         const Tk = w.T ? `${w.T.x.toFixed(2)},${w.T.y.toFixed(2)}` : '', fresh = Tk !== lastT; lastT = Tk;
         if (fresh && w.roadOut && w.T && !inCar(w.x, w.y)) { const e = Math.hypot(w.T.x - w.x, w.T.y - w.y), n = Math.ceil(e / 0.2); for (let k = 1; k <= n; k++) { const c = inCar(w.x + (w.T.x - w.x) * k / n, w.y + (w.T.y - w.y) * k / n); if (c) { through++; if (!thru) thru = `at ${t}s from ${w.x.toFixed(1)},${w.y.toFixed(1)} to ${w.T.x.toFixed(1)},${w.T.y.toFixed(1)} through a car at ${c.x.toFixed(1)},${c.y.toFixed(1)} (${c.why})`; break; } } }
-        if (TRACE && t % 1 === 0) tr.push(`${t}s ${group.map(m => `${m.ph}${m.lead >= 0 ? '(mate)' : ''} ${m.x.toFixed(1)},${m.y.toFixed(1)} v${(m.v || 0).toFixed(2)}${m.roadOut ? ' out' : ''}${m !== w && m.T ? ` T${m.T.x.toFixed(1)},${m.T.y.toFixed(1)}${m.outBad ? ' bad' + m.outBad.length / 2 : ''} st${(m.outStill || 0).toFixed(1)} rT${(m.roadT || 0).toFixed(1)} ck${(m.roadCk || 0).toFixed(2)} lead${m.lead}` : ''}`).join(' | ')} :: ${(() => { let b = null, bd = 6; for (const c of g.cars.live) { const e = Math.hypot(c.x - w.x, c.y - w.y); if (e < bd) { bd = e; b = c; } } return b ? `car ${bd.toFixed(1)} m v${b.v.toFixed(1)} ${b.why || ''} h${b.h.toFixed(2)}` : 'no car'; })()} :: ${w.ph} ${w.x.toFixed(1)},${w.y.toFixed(1)} v${(w.v || 0).toFixed(2)} T${w.T ? w.T.x.toFixed(1) + ',' + w.T.y.toFixed(1) : '-'} rT${(w.roadT || 0).toFixed(1)}${w.roadOut ? ' out' : ''} sq${w.squeeze || 0} ck${(w.roadCk || 0).toFixed(2)} pz${w.pz === pz ? 1 : 0} st${w.state} ln${w.line} reg${w.reg ? 1 : 0} pause${(w.pause || 0).toFixed(1)} jam${(w.jam || 0).toFixed(1)} road${road(w.x, w.y) ? 1 : 0} pzroad${pz.road(w.x, w.y) ? 1 : 0}`);
+        if (TRACE && t % 1 === 0) tr.push(`${t}s ${group.map(m => `${m.ph}${m.lead >= 0 ? '(mate)' : ''} ${m.x.toFixed(1)},${m.y.toFixed(1)} v${(m.v || 0).toFixed(2)}${m.roadOut ? ' out' : ''}${m !== w && m.T ? ` T${m.T.x.toFixed(1)},${m.T.y.toFixed(1)}${m.outBad ? ' bad' + m.outBad.length / 2 : ''} st${(m.outStill || 0).toFixed(1)} rT${(m.roadT || 0).toFixed(1)} ck${(m.roadCk || 0).toFixed(2)} lead${m.lead}` : ''}`).join(' | ')} :: ${(() => { let b = null, bd = 6; for (const c of g.cars.live) { const e = Math.hypot(c.x - w.x, c.y - w.y); if (e < bd) { bd = e; b = c; } } return b ? `car ${bd.toFixed(1)} m v${b.v.toFixed(1)} ${b.why || ''} h${b.h.toFixed(2)}` : 'no car'; })()} :: ${w.ph} ${w.x.toFixed(1)},${w.y.toFixed(1)} v${(w.v || 0).toFixed(2)} T${w.T ? w.T.x.toFixed(1) + ',' + w.T.y.toFixed(1) : '-'} rT${(w.roadT || 0).toFixed(1)}${w.roadOut ? ` out(${w.outHow})` : ''} sq${w.squeeze || 0} ck${(w.roadCk || 0).toFixed(2)} pz${w.pz === pz ? 1 : 0} st${w.state} ln${w.line} reg${w.reg ? 1 : 0} pause${(w.pause || 0).toFixed(1)} jam${(w.jam || 0).toFixed(1)} road${road(w.x, w.y) ? 1 : 0} pzroad${pz.road(w.x, w.y) ? 1 : 0}`);
+        if (TRACE && t % 2 === 0) tr.push(`     cars by it: ${g.cars.live.filter(c => Math.hypot(c.x - w.x, c.y - w.y) < 10).map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)} v${c.v.toFixed(1)} h${c.h.toFixed(2)} ${c.why || ''}`).join('; ')}`);
         if (w.line < 0 && !w.pz) break; // (taken off the street by the crowd's share as the hour thins it: not judged, below)
         const inRoad = group.filter(m => road(m.x, m.y));
         if (!inRoad.length) { at = t; break; }
