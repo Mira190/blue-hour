@@ -29,7 +29,7 @@ const [,, out = '/tmp/dialogue-check', size = '1440x900'] = process.argv;
   const call = () => p.evaluate(() => { const g = window.__game, st = g.story.state; return { ready: st.beat === 'job' && st.jobReady && !g.dlg.open, free: g.dlg.open && g.dlg.free }; });
   for (let t0 = Date.now(), c; !(c = await call()).ready; ) {
     if (Date.now() - t0 > 600000) { fail('the office\'s call did not end in 600 s'); break; }
-    if (c.free) { if (phone) { const r = await p.evaluate(() => { const q = document.getElementById('gd-text').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }); await p.touchscreen.tap(r[0], r[1]); } else await p.keyboard.press('KeyE'); }
+    if (c.free) { if (phone) await require('./press').press(p, '#gd-text', { touch: true, timeout: 5000 }).catch(() => {}); else await p.keyboard.press('KeyE'); }
     await p.waitForTimeout(500);
   }
   await p.waitForTimeout(1500);
