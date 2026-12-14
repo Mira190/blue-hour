@@ -2134,9 +2134,13 @@ html.bh-leave #g-menu { pointer-events: none; }
 /* (and not inside a word: Japanese at its phrases, Chromium's segmenter; a button's label in Chinese, and in Japanese where
    phrases are not known, kept whole while it fits. overflow-wrap was anywhere, which a box sized by its words counts as a
    break between every two characters: the camera's 举起相 / 机 and the menu's ブルーア / ワー on a phone, issue 270's
-   zh/ja fit. Held by tools/cjk_breaks.js) */
+   zh/ja fit. Held by tools/i18n_play.js) */
 :root:lang(ja) body { word-break: auto-phrase; }
 :root:lang(zh) :is(button, .btn, [role="button"]) { word-break: keep-all; }
+/* (and a short line of Chinese, a hint, a goal, a notice, a toast or a bark, kept in its words as a label is: Chromium's
+   phrases are Japanese only, so running Chinese breaks between any two characters, and in a line of a dozen characters
+   圆 / 圈 or 取景 / 器 reads as a fault. It breaks at its punctuation, and anywhere only where a clause is wider than the box) */
+:root:lang(zh) :is(#g-story-goal, #g-story-teach, #g-story-slip, #g-toasts, .g-bubble) { word-break: keep-all; }
 @supports not (word-break: auto-phrase) { :root:lang(ja) :is(button, .btn, [role="button"]) { word-break: keep-all; } }
 :root:is(:lang(zh), :lang(ja)) :is(p, .note, #gd-text, #g-story-card, #gt-title ~ *, .gt-blurb, .gt-line) { text-wrap: pretty; }
 :root:is(:lang(zh), :lang(ja)) :is(h1, h2, h3, #gt-title, #g-story-card span) { text-wrap: balance; }
