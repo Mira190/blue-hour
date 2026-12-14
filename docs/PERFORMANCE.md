@@ -4307,11 +4307,17 @@ at most six a frame, over three frames on a desktop and five on a phone, four of
 ## A phone's way to its title (December 2026)
 
 `tools/title_path.js` plays the phone's tier from opening the page to a title it can press, at DevTools' Fast 4G (9 Mbps
-down and 1.5 up, each at 0.9, 165 ms) and a CPU four times slower, with `web/` served as a host serves it (text gzipped). It
+down and 1.5 up, each at 0.9, 165 ms) and a CPU four times slower, with `web/` served as a host serves it: over HTTP/2 (TLS,
+a certificate made for the run), as GitHub Pages and Vercel serve it, and text gzipped. It
 splits the way into download (to every pack in), decode (the packs unpacked), build (the game made, less its WebGL calls),
 upload (every WebGL call that sends or compiles, timed on the page) and the warm-up's frames, and lists the items on the
 way: each file by its own time on the wire, each step the loading plate named, each part of the warm-up. Its WebGL is a
 software renderer's (llvmpipe): a GPU sends and compiles faster.
+
+The budget (`tools/check.sh` mem, `TITLE_MAX`) assumes HTTP/2. Until December 2026 the harness served HTTP/1.1, where the
+browser opens six connections and the page's hundred scripts went a few at a time, each its 165 ms: the same page read
+38.1 s there and 34.4 s over HTTP/2 (train-4 a583fde6), the scripts alone holding the build 7.9 s over HTTP/1.1. `H1=1`
+serves HTTP/1.1 again, to compare.
 
 On main (86c9a7f1), three runs alternated with three of the change: the title at 41.6 to 44.2 s, median 42.3; download
 10.1 s (6.2 MB), decode 0.5, build 17.7 to 18.5, WebGL calls 3.0 to 3.6, the warm-up's frames 8.5 to 9.6, the first frame

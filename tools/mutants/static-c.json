@@ -697,5 +697,17 @@
     "new": "    for (const c of TOP.map(q => st.querySelector(`${q}.on`)).filter(Boolean)) {"
    }
   ]
+ },
+ {
+  "name": "static.clouds_bake",
+  "check": "static/clouds_bake",
+  "why": "the clouds' noise changed in clouds.js and not baked again: the page would draw the old noise from clouds.bin",
+  "edits": [
+   {
+    "file": "web/clouds.js",
+    "old": "lattice(P, 11 + i)",
+    "new": "lattice(P, 12 + i)"
+   }
+  ]
  }
 ]

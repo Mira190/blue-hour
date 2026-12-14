@@ -1602,7 +1602,10 @@ window.OEJunctions = (function () {
       const ux = (w[2] - w[0]) / len, uy = (w[3] - w[1]) / len, t = (x - w[0]) * ux + (y - w[1]) * uy;
       return t > -2.5 && t < len + 2.5 && Math.abs((x - w[0]) * uy - (y - w[1]) * ux) < SCR_W_POST - 0.3;
     });
-    const inLanes = (x, y) => { const q = net.nearest(x, y, 10); return !!q && q.d < wOf(net.L[q.line]) / 2 + 0.3; };
+    // (the nearest line within 10 m, by nearD's cells kept by 4 m (actors.js): within 12 m, which its cells take, and then
+    // nearer than 10. The same line and distance as nearest(x, y, 10), which signalHeads asked thousands of times, a list and
+    // a Set a call: 0.6 s of a phone's way to its title)
+    const qL = {}, inLanes = (x, y) => { const q = net.nearD ? net.nearD(x, y, 12, qL) : net.nearest(x, y, 10); return !!q && q.d < 10 && q.d < wOf(net.L[q.line]) / 2 + 0.3; };
     for (const j of J) {
       if (!j.sig) continue;
       for (const a of j.arms) {
