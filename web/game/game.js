@@ -5098,6 +5098,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (window.__bodies) bodiesCheck();
     if (window.__trunks) trunksCheck();
     // (tools/clip_probe.js, issue 126: what stands inside what, measured every frame of a play from the bones as they are drawn)
+    // (what is drawn stands on its floor: the world's step plants you (simulate), and a frame drawn without that step (a
+    // harness's hold, a slow runner's frames at frame 1's Stop, where a toe stood 3.4 cm in the paving for two frames, budget1
+    // on train-5's run 49264411432) is planted here, before it is measured and drawn. Only ever lifted: a second plant in a
+    // frame finds the soles on the floor and does nothing. Not on a stair's slope, whose treads the step sets the feet on)
+    if (player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);
+    if (guideMade && guideMade.plant) guideMade.plant(); // (and the guide's paws, as they are drawn: companion.js plant, his frame's own planting on frames drawn without his step)
     if (window.__probe) window.__probe.frame({ THREE, player, storyFigs, npcs, crowd, crowdDraw, guide: guideMade, guideSeg, nav, posts, carBoxes, heli, car: myCar, story, at: bodiesAt(), talk: !!talkShot, camera });
     mirrorTick();
     if (window.OEVis) { const sy = Wd.sunDir.y; OEVis.cot = sy > 0.03 ? Math.sqrt(1 - sy * sy) / sy : 0; } // (how far a shadow reaches, for the crowd's and the cars' culling)
@@ -5239,6 +5245,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the clip has posed you, the lowest of each foot's skin (as the GPU skins it) is held against the floor under it, and
   // the body is lifted by what it is under, never lowered: a sole on the floor, the other foot as the clip has it.
   const soleV = new THREE.Vector3(), soleQ = new THREE.Vector3();
+  const SOLE_M = 0.06; // (m: how far over the foot's lowest point as bound its sole is taken to reach)
   const PLANT_UP = 0.15; // (m: the floor a sole is held to, at most this far over or under the body's height)
   function plant(rig, z) {
     if (rig.soleAt === undefined) {
@@ -5255,8 +5262,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
             const q = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix);
             pts.push({ o, q, on, y: q.y, side });
           }
+          // (the whole sole, the toes' with the heel's: every point within SOLE_M of the foot's lowest as bound. Its eight
+          // lowest as bound were all under the heel and the ball, and in a pose the toe or the sole's edge went lower unseen:
+          // on a desktop's model 2 to 3.5 cm into the floor at the Stop, Hachiko Square and the sky lobby, tools/plant_floor.js)
           pts.sort((p1, p2) => p1.y - p2.y);
-          rig.soleAt.push(...pts.slice(0, 8));
+          if (pts.length) { const y0 = pts[0].y; rig.soleAt.push(...pts.filter(q => q.y < y0 + SOLE_M)); }
         }
       });
     }
@@ -5284,6 +5294,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       lift = Math.max(lift, h - v.y);
     }
     if (lift > 0.003) rig.root.position.y += Math.min(lift, 0.1);
+    // (its trail, for the clip probe to say beside a foot it finds in the floor whether plant ran since its last frame, what
+    // it lifted and from what floor: budget1 on train-5's runner found your foot 3.1 cm under at frame 3's approach with the
+    // body itself 3 cm under its floor, a path that no play here took)
+    rig.plantN = (rig.plantN || 0) + 1; rig.plantLift = lift; rig.plantZ = z;
   }
   let keyTurn = 0;
   const toeAt = new THREE.Vector3(); // (walkStep: where a toe of yours is)
