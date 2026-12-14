@@ -75,6 +75,15 @@ def main():
     for i, (af, piece, why) in enumerate(ALLOWED):
         if i not in found:
             bad.append(f'{af}: listed as allowed ("{piece[:60]}", {why}) but no longer asked there: take it off the list')
+    # (and the page's own ledger times every one of them: telemetry's list left out getParameter and isEnabled, and on a
+    # player's device the shader gate's scissor read never showed in it, docs/LESSONS.md L46)
+    tel = open(os.path.join(ROOT, 'web', 'telemetry.js'), encoding='utf-8').read()
+    lm = re.search(r"for \(const n of \[('getProgramParameter'[^\]]*)\]\)\s*timed\(n, \(d, a\) => \{ led\.sync", tel)
+    timed = set(re.findall(r"'(\w+)'", lm.group(1))) if lm else set()
+    for name in ASK.pattern.split('(')[1].split(')')[0].split('|'):
+        name = name.strip("\\b").replace("'", '')
+        if name and name not in timed:
+            bad.append(f"web/telemetry.js: {name} not in the ledger's waiting calls (led.sync): a stall in it would not be named on a player's device")
     for b in bad:
         print(f'FAIL glsync  {b}')
     if bad:
