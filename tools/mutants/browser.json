@@ -564,6 +564,22 @@
   "expect": "FAIL climbs in through the door"
  },
  {
+  "name": "game.gold_mend",
+  "check": "game",
+  "why": "the route not walked again after its last passes: a straight laid by unhook, pull or centre cut 1.6 m across a building's corner on the way to Haru (issue 328)",
+  "edits": [
+   {
+    "file": "web/game/route.js",
+    "old": "      const out = mend(centre(pull(unhook(mend(simplify(pts))))));",
+    "new": "      const out = centre(pull(unhook(mend(simplify(pts)))));"
+   }
+  ],
+  "serve": true,
+  "timeout": 5400,
+  "run": "UNTIL=heli xvfb-run -a node tools/game_check.js shibuya /tmp/mut-gold",
+  "expect": "FAIL the gold route to"
+ },
+ {
   "name": "static.mutants",
   "check": "static/mutants",
   "why": "a check left without a counterexample: nothing would show it can fail (a counterexample's check named wrongly stands for one lost)",

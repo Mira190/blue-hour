@@ -1015,7 +1015,10 @@ window.OERoute = (function () {
         edgePts(q.e, EA[q.e] === plan.via ? 0 : lastOf(q.e), SK[q.t.j]);
         toEnd(q.t.cell);
       }
-      const out = centre(pull(unhook(mend(simplify(pts)))));
+      // (mended last as well: unhook, pull and centre each lay straights of their own after mend had walked the way, and one
+      // of them cut 1.6 m across a building's corner on the way to Haru, every point standing: issue 328. mend goes round
+      // only where a stretch cannot be stood on, so a way already clear comes out as it went in)
+      const out = mend(centre(pull(unhook(mend(simplify(pts))))));
       let len = 0;
       for (let i = 1; i < out.length; i++) len += Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]);
       return { pts: out, len, end: [T.start.x, T.start.y, T.start.z] };
