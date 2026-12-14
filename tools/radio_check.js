@@ -116,6 +116,8 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
     else {
       // (shown again for its still: on a software renderer its seconds can have run out by now; and looked at once it is up,
       // not after a fixed 700 ms of the wall's clock, which on a slow page caught the first card still fading in, at 0)
+      // (the dial's word and this one, said as it comes up: taken down and put up again at every word, the card stayed at 0
+      // past the 5 s wait at avenue, every play; counterexample audio.radio_blink)
       await p.evaluate(() => window.__game.radio().card(true));
       await p.waitForFunction(() => +getComputedStyle(document.getElementById('g-radio')).opacity >= 0.9, null, { timeout: 5000, polling: 100 }).catch(() => {});
       const card = await p.evaluate(() => { const e = document.getElementById('g-radio'), b = e.getBoundingClientRect(); return { why: [document.getElementById('game-stage').className, ...[...document.querySelectorAll('.g-overlay:not([hidden])')].map(o => o.id), e.className].join(' | '), fq: e.querySelector('.g-radio-fq b').textContent, name: e.querySelector('.g-radio-name span').textContent, song: e.querySelector('.g-radio-np span').textContent, op: +getComputedStyle(e).opacity, box: [b.left, b.top, b.right, b.bottom].map(Math.round) }; });

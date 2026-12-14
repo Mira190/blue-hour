@@ -373,6 +373,18 @@
   ]
  },
  {
+  "name": "audio.radio_blink",
+  "check": "audio",
+  "why": "the radio's card taken down and put up again on every word for it: it blinked out and faded in afresh while up",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "if (!el.classList.contains('on')) { void el.offsetWidth; el.classList.add('on'); }",
+    "new": "el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');"
+   }
+  ]
+ },
+ {
   "name": "flat.save",
   "check": "flat",
   "why": "room 801's furniture never kept: what was placed is gone after a reload",
