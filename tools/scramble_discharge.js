@@ -60,7 +60,7 @@ const [,, NQ = '8', MAXH = '4'] = process.argv;
       for (const c of mine) mineAll.add(c);
       JN.choose = (arm, ...r) => mine.has(r[4]) && arm === A ? q.find(x => x.c === r[4]).e : C0(arm, ...r);
       // (the arm's green from its start: the walk over, the cars' phase begun)
-      Object.assign(S, { ph: A.phase, st: 'g', t: 0 });
+      Object.assign(S, { ph: A.phase, st: 'g', t: 0, cut: null, mpExt: false, mpOn: false, gapT: 0 }); // (as junctions.js begins a green: its cut and run-on cleared, or the last green's cut ends this one)
       const G = (S.green && S.green[A.phase]) || 30;
       let t = 0;
       for (; t < G + 5 && q.some(x => x.line == null); t += 0.1) {
@@ -68,6 +68,8 @@ const [,, NQ = '8', MAXH = '4'] = process.argv;
         // (and kept clear: no other car comes in round it while the queue goes, so that what is timed is the rule's discharge
         // into a clear way out, not the traffic's. Cleared once, cars came back in and stood on the ways out, 13 s at 1973)
         for (const o of cars.live) if (!mine.has(o) && o.line >= 0 && o.line !== far && Math.hypot(o.x - S.x, o.y - S.y) < 160) away(o);
+        if (S.st === 'g' && (S.gapT || 0) > 0 && Math.round(t * 10) % 5 === 0) (q.gapLog || (q.gapLog = [])).push(`t ${t.toFixed(1)} gapT ${S.gapT.toFixed(1)} qn ${S.arms.map(a => (a.qn || 0) + (a.full ? 'F' : '')).join(',')} mine ${q.filter(x => x.line == null).map(x => `${x.ln}:${x.c.v.toFixed(1)}/${x.c.why}${x.c.q ? 'q' : ''}${x.c.qArm ? 'A' : ''}${x.c.qFull ? 'F' : ''}/${x.c.toLine == null ? '-' : x.c.toLine.toFixed(0)}`).join(' ')}`);
+        if (S.st !== 'g' && !q.endWhy) q.endWhy = `green ended at ${t.toFixed(1)} s: ph ${S.ph} cut ${S.cut} gEnd ${S.gEnd} gNow ${S.gNow} urged ${S.urged} mpCut ${S.mpCut} coQ ${JSON.stringify(S.coQ)} qn ${S.arms.map(a => (a.qn || 0) + (a.full ? 'F' : '')).join(',')}`;
         for (const x of q) {
           const c = x.c;
           if (x.go == null && c.v > 0.5) x.go = t;
@@ -79,7 +81,7 @@ const [,, NQ = '8', MAXH = '4'] = process.argv;
       JN.choose = C0;
       for (const x of q) x.v = x.c.v;
       const beyond = [...new Set(q.map(x => x.e))].map(e => { const a2 = JN.armBy(e.m.line, 1 - e.m.end); return a2 ? `to arm ${e.m.i}: junction ${a2.j.id} arm ${a2.i}${a2.j.sig ? ` signals, ${a2.in ? 'in' : 'not in'}, light ${JN.light(a2)}` : ' no signals'}` : `to arm ${e.m.i}: none`; });
-      out.push({ arm: A.i, line: A.line, G, lanes, beyond, pool: pool.length, live: cars.live.length, cars: q.map(x => ({ ln: x.ln, k: x.k, go: x.go, line: x.line, why: x.why, turn: +x.e.turn.toFixed(2), to: x.e.m.i, reach: +JN.reach(x.e).toFixed(1) })) });
+      out.push({ arm: A.i, line: A.line, G, lanes, beyond, endWhy: q.endWhy, gapLog: q.gapLog, pool: pool.length, live: cars.live.length, cars: q.map(x => ({ ln: x.ln, k: x.k, go: x.go, line: x.line, why: x.why, turn: +x.e.turn.toFixed(2), to: x.e.m.i, reach: +JN.reach(x.e).toFixed(1) })) });
       for (const x of q) away(x.c);
     }
     return { id: S.id, out };
@@ -88,7 +90,7 @@ const [,, NQ = '8', MAXH = '4'] = process.argv;
   let judged = 0;
   for (const A of r.out) {
     console.log(`junction ${r.id} arm ${A.arm} (piece ${A.line}), its green ${A.G} s; lanes [${A.lanes}], ${A.cars.length} cars staged (${A.pool} left of ${A.live}):`);
-    console.log('   beyond: ' + A.beyond.join('; '));
+    console.log('   beyond: ' + A.beyond.join('; ') + (A.endWhy ? '\n   ' + A.endWhy : '') + (A.gapLog ? '\n     ' + A.gapLog.join('\n     ') : ''));
     for (const ln of [...new Set(A.cars.map(x => x.ln))]) {
       const cs = A.cars.filter(x => x.ln === ln).sort((u, v) => u.k - v.k), hs = [];
       for (let i = 0; i < cs.length; i++) {
