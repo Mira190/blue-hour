@@ -326,6 +326,18 @@
   ]
  },
  {
+  "name": "static.wait_short",
+  "check": "static/press",
+  "why": "a wait given a short time with its failure ignored, as radio_check's card was given 5 s: on a slow runner it ran out and the page was judged as if it had come (audio, 844x390, run 49341909232)",
+  "edits": [
+   {
+    "file": "tools/credits_shot.js",
+    "old": ".opacity > 0.99, null, { timeout: 30000 }).catch(() => console.log('(the credits not faded in in 30 s)'));",
+    "new": ".opacity > 0.99, null, { timeout: 5000 }).catch(() => {});"
+   }
+  ]
+ },
+ {
   "name": "static.preflight",
   "check": "static/reach",
   "why": "a script a target runs left out of its harness list, found only on the runners after a queue (hero_barred.js under ride2, ride_pass.js under ride1, 12 December 2026): the preflight before the push must refuse it",

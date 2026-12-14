@@ -49,7 +49,7 @@ const ok = m => console.log(`ok   ${m}`);
     // from the title: its Options, then the Credits row under them; by the keys on a desktop (down to the row, Enter), by a tap on a phone
     if (touch) await p.tap('#gt-opts-go');
     else { for (let i = 0; i < 8 && !(await p.evaluate(() => document.activeElement && document.activeElement.id === 'gt-opts-go')); i++) await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); }
-    await p.waitForFunction(() => document.getElementById('g-title').dataset.screen === 'opts', null, { timeout: 10000 }).catch(() => {});
+    await p.waitForFunction(() => document.getElementById('g-title').dataset.screen === 'opts', null, { timeout: 60000 }).catch(() => console.log('(the title\'s options not shown in 60 s)'));
     await p.waitForTimeout(1000);
     const row = await p.evaluate(() => { const r = document.getElementById('gt-opts-credits'), a = r && r.getBoundingClientRect(); return r && r.offsetParent ? { bottom: Math.round(a.bottom), h: Math.round(a.height), vh: innerHeight, last: r === r.parentNode.lastElementChild } : null; });
     if (!row) fail(tag('the title\'s options have no Credits row'));
@@ -59,7 +59,7 @@ const ok = m => console.log(`ok   ${m}`);
     if (touch) await p.tap('#gt-opts-credits');
     else { for (let i = 0; i < 8 && !(await p.evaluate(() => document.activeElement && document.activeElement.id === 'gt-opts-credits')); i++) await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); }
     await p.waitForFunction(() => { const c = document.getElementById('g-credits'); return c && !c.hidden && c.querySelector('.cr-place .cr-row'); }, null, { timeout: 20000 }).catch(() => {});
-    await p.waitForFunction(() => +getComputedStyle(document.getElementById('g-credits')).opacity > 0.99, null, { timeout: 5000 }).catch(() => {});
+    await p.waitForFunction(() => +getComputedStyle(document.getElementById('g-credits')).opacity > 0.99, null, { timeout: 30000 }).catch(() => console.log('(the credits not faded in in 30 s)'));
     await p.waitForTimeout(300);
     let c = await cr();
     if (!c.up) fail(tag('the Credits did not open from the title\'s menu'));
