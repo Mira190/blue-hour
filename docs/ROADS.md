@@ -1232,6 +1232,10 @@ phase times without the slot and with it (`setEarly`), and asserts each walk to 
 and 803, 15 at 767 and 799, 16 at 760. Its counterexample `roads.follow_no_slot` (follow without the slot): no staged
 car through in 360 s.
 
+The heads, as drawn at dusk from a driver's eye on 800's side road: in 803's walk its lantern red and the left arrow lit
+(the turn away, onto 1648), in the slot the lantern green and the arrows dark
+(`docs/images/j800-heads-walk-vs-slot.jpg`; the whole frames, desktop and phone: `docs/images/j800-heads-{walk,slot}-{desktop,phone}.jpg`).
+
 **799's reds.** 799's reds came out longer in the run with the slot: 0r 2.7 to 7 s and 1r 4 to 17.3 s at the mean. Those
 are its all-red holding for cars still in its box, not its plan. The tool plays "without" first and "with" after it, in
 a fuller street, so the two runs differ by the clock as well as by the slot; this is recorded, not attributed.
