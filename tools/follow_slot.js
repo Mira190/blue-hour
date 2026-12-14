@@ -45,6 +45,7 @@ const [,, SECS = '360'] = process.argv;
       JN.setEarly(on);
       g.hopTo(S0.x + 40, S0.y + 40, g.player.z, 'the kerb'); g.advance(5);
       const T = track();
+      const fol = [...new Set(sides.map(x => x.j))], lost = new Map(), walks0 = S0.walks || 0;
       let now = 0;
       // (the side roads' cases, staged at the start of the run with the slot)
       const staged = [];
@@ -63,6 +64,7 @@ const [,, SECS = '360'] = process.argv;
       JN.choose = (arm, hw, half, trip, bus, car) => { const S = staged.find(x => x.c === car); return S && arm === S.a ? S.into : C0(arm, hw, half, trip, bus, car); };
       for (; now < SECS; now += 0.5) {
         g.advance(0.5); step(T, now);
+        if (on) for (const j of fol) if (j.early) lost.set(j, (lost.get(j) || 0) + 0.5); // (the shared road's straight-through held for the slot, its amber and all-red)
         for (const S of staged) if (S.at == null) {
           const c = S.c, ln = c.line;
           if (ln >= 0 && ln !== S.a.line && ln !== S.into.m.line && !(c.mv && (c.mv.j === S.j || c.mv.j === S.j.lead) && JN.inner(ln))) {
@@ -73,6 +75,7 @@ const [,, SECS = '360'] = process.argv;
       }
       JN.choose = C0;
       out.plan[on ? 'with' : 'without'] = sum(T);
+      if (on) { const cyc = Math.max(1, (T.get(S0).runs.filter(r => r[0] === 3 && r[1] === 'g').length)); out.lost = fol.map(j => ({ j: j.id, s: lost.get(j) || 0, perCycle: +((lost.get(j) || 0) / cyc).toFixed(1), cycles: cyc })); }
       if (on) for (const S of staged) out.sides.push({ j: S.j.id, arm: S.a.i, lead: S.j.lead.id, cycle: S.j.lead.cycle || (S.j.lead.co && S.j.lead.co.cycle) || 113, at: S.at });
       out.walk = Object.fromEntries(watch.map(S => [S.id, S.green && S.green[3]]));
     }
@@ -94,6 +97,7 @@ const [,, SECS = '360'] = process.argv;
     const keys = [...new Set([...Object.keys(r.plan.with[id] || {}), ...Object.keys(r.plan.without[id] || {})])].sort();
     console.log(`  scramble ${id}, mean seconds by turn (phase, state), without the slot / with it: ${keys.map(k => `${k} ${mean((r.plan.without[id] || {})[k])}/${mean((r.plan.with[id] || {})[k])}`).join(', ')}; its walk ${want} s, ran ${W0.length + W1.length} times`);
   }
+  for (const x of r.lost || []) console.log(`  junction ${x.j}: the road it shares held ${x.s} s for the side roads' early slot in ${x.cycles} cycles, ${x.perCycle} s a cycle`);
   console.log(bad ? 'FAIL follow_slot' : 'ok   follow_slot: a follower\'s side road gets through its turn into its scramble, and the scramble keeps its plan');
   await b.close();
   process.exit(bad ? 1 : 0);
