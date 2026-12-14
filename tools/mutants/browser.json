@@ -1327,5 +1327,26 @@
   "timeout": 1500,
   "run": "xvfb-run -a node tools/hero_barred.js shibuya",
   "expect": "never shown"
+ },
+ {
+  "name": "audio.radio_repeat",
+  "check": "audio",
+  "why": "the radio's song at its end followed by itself, not the next, its name never changing on the card (issue 325: radio_check wired into the audio target)",
+  "serve": false,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/radio_check.js /tmp/radio-mutant 1440x900",
+  "expect": "FAIL",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "const st = list[S.si], j = (P.j + 1) % st.songs.length;",
+    "new": "const st = list[S.si], j = P.j;"
+   },
+   {
+    "file": "web/game/radio.js",
+    "old": "const st = list[si], k = (j + 1) % st.songs.length, tok = P.tok;",
+    "new": "const st = list[si], k = j, tok = P.tok;"
+   }
+  ]
  }
 ]
