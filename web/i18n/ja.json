@@ -3312,5 +3312,12 @@
   "dyn.stage.song.chika.2": "きみのひかりが",
   "dyn.stage.song.chika.3": "ぼくにとどいた",
   "dyn.stage.song.chika.4": "さあいっしょに",
-  "dyn.stage.song.chika.5": "ひかれほたる"
+  "dyn.stage.song.chika.5": "ひかれほたる",
+  "loader.no_story": "ストーリーなし",
+  "loader.order": "依頼書",
+  "loader.date": "10月10日 · 日没 17:13",
+  "loader.count": "フィルム装填中 · {of}コマ中{n}コマ目",
+  "loader.quote": "「ハチ公前、北西の縁石から、17:14。」",
+  "sys.boot.webgl2": "Blue Hour には WebGL 2 が必要です。このブラウザでは無効になっているか、対応していません。",
+  "sys.boot.nomap": "地図を読み込めませんでした。"
 }

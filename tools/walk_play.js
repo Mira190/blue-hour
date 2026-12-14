@@ -109,6 +109,11 @@ const { skip, whole } = require('./draw_skip');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
 const pacing = require('./pacing_watch'); // (nobody of the crowd walks to and fro: issue 168)
 const fs = require('fs');
+const HW = require('./harness_words'); HW.fromEnv(); // (the words waited for, in the play's language: LANG_UI, issue 337)
+// (a person by the map's id, or by both forms of a name the code holds: 'Saki 咲', web/game/locals.js)
+const nameOf = id => HW.name(/\s/.test(id) ? id : `npcs.${id}.name`);
+const NAME = id => new RegExp(nameOf(id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const TALK = id => HW.re('game.act.talk', { vars: { name: nameOf(id) } });
 const { answer } = require('./answer'); // (an answer chosen as a player does, past hud.js's guard: tools/answer.js)
 const clipProbe = require('./clip_probe'); // (seated in your car and in the helicopter: the seat, the floor, the roof and the limbs against the vehicle's own model, issue 157)
 const { drawnSeat } = require('./drawn_seat'); // (the seated sat on something drawn, not on the walking grid: issue 171)
@@ -171,7 +176,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
   await pacing.install(p);
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   // (LANG=zh or ja: the walk in that language, the player's own choice as the page keeps it (web/i18n.js bh-lang); the screens
-  // written down in it for tools/ui_fit.js. Its own reads of English words may not hold there: a run for the layout)
+  // written down in it for tools/ui_fit.js. The words it waits for are read in it too, by their keys: tools/harness_words.js)
   if (process.env.LANG_UI) await p.addInitScript(l => { try { localStorage.setItem('bh-lang', l); } catch (e) { /* storage blocked */ } }, process.env.LANG_UI);
   if (process.env.CAM_IN === '1') await require('./cam_intrude').install(p); // (CAM_IN=1: the camera's window in nobody's body, on foot, by car and in the helicopter, issue 226; off by default, the walk check being near its time cap)
   await p.addInitScript(() => { window.__probeOnly = 'seats'; }); await clipProbe.install(p); // (the probe's seat measure alone: tools/clip_probe.js)
@@ -299,7 +304,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (phone) await p.touchscreen.tap(w / 2, h / 2); else await p.keyboard.press('Space');
       await until(() => window.__game.screen() === 'menu', null, 20000);
       const go = await p.evaluate(() => { const e = document.getElementById('gt-walk-go'); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; });
-      if (!/^Continue the walk/.test(go)) fail(`a walk kept: the title's walk row reads "${go}"`);
+      if (!HW.re('walk.go.cont').test(go)) fail(`a walk kept: the title's walk row reads "${go}"`);
       else {
         await shot('0-title-kept');
         await press('#gt-walk-go');
@@ -458,13 +463,13 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // the walk's way in, the first time from the title (game.js walkIntro): the office rings in its own voice, the corner's
     // Your car lit while the car is spoken of; passed line by line, and kept as heard
     {
-      const rang = await p.waitForFunction(() => { const b = document.getElementById('gd'); return b && !b.hidden && /office/i.test(document.getElementById('gd-name').textContent); }, null, { timeout: 120000, polling: 300 }).then(() => true, () => false);
+      const rang = await p.waitForFunction(who => { const b = document.getElementById('gd'); return b && !b.hidden && document.getElementById('gd-name').textContent.includes(who); }, HW.name('walk.intro.who.name'), { timeout: 120000, polling: 300 }).then(() => true, () => false);
       if (!rang) fail('the first walk from the title: the office does not ring');
       else {
         let carLit = false, n = 0;
         for (let i = 0; i < 40 && (await p.evaluate(() => window.__game.dlg.open)); i++) {
           const r = await p.evaluate(() => { const g = window.__game; g.dlg.next(false); return { t: document.getElementById('gd-text').textContent, lit: !!document.querySelector('#g-walk-acts button.hl[data-do="car"]'), open: g.dlg.open }; });
-          if (/car/i.test(r.t) && r.lit) { if (!carLit) await shot('4a-intro'); carLit = true; }
+          if (HW.re('walk.intro.lines.2', { head: true }).test(r.t) && r.lit) { if (!carLit) await shot('4a-intro'); carLit = true; }
           if (r.open) n++;
         }
         const kept = await p.evaluate(() => { try { return localStorage.getItem('bh-walk-intro'); } catch (e) { return null; } });
@@ -552,7 +557,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const sky = was.w === 'rain' ? 'clear' : 'rain';
         await press(`#gw-menu [data-k="w"] [data-v="${sky}"]`); await p.waitForTimeout(400);
         const sub = await p.textContent('#gw-menu .gw-sub');
-        if (!new RegExp(sky, 'i').test(sub)) fail(`the menu's sky "${sky}": its head says "${sub.trim()}"`); else ok(`the menu's sky: ${sky}`);
+        if (!HW.re(`dyn.walk.sky.${sky}`).test(sub)) fail(`the menu's sky "${sky}": its head says "${sub.trim()}"`); else ok(`the menu's sky: ${sky}`);
         if (was.w) await press(`#gw-menu [data-k="w"] [data-v="${was.w}"]`); else await p.evaluate(() => { const b = document.querySelector('#gw-menu [data-sky="clear"]'); if (b) b.click(); });
         await p.waitForTimeout(300);
       }
@@ -755,17 +760,17 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       // what is drawn; beside her, a hand held out, and she comes to it; tools/stray_play.js plays her places, her food
       // and where she leads
       const was = await p.evaluate(() => { const g = window.__game; return [g.clock.y, g.clock.m, g.clock.d, g.clock.min]; });
-      const r = await p.evaluate(async () => {
+      const r = await p.evaluate(async hs => { const hand = new RegExp(...hs);
         const g = window.__game, S = g.stray; if (!S) return { why: 'no calico on the walk' };
         g.setClock(g.clock.y, g.clock.m, g.clock.d, 10 * 60); for (let i = 0; i < 4; i++) g.frame(0.05);
         const h = S.haunt(); if (h.id !== 'hachiko' || h.x == null) return { why: `at 10:00 her place is ${h.id}` };
         g.spawn([h.x + 1.2 * Math.sin(h.h), h.y + 1.2 * Math.cos(h.h)], undefined, [h.x, h.y]);
         for (let i = 0, w0 = Date.now(); i < 2400 && Date.now() - w0 < 900000; i++) { g.frame(0.05); S.update(0.05); if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await new Promise(q => setTimeout(q, 25)); if (S.where() && i > 40 && S.cat && S.cat.ready) break; } // (and her model come: on a phone's tier it comes after she is placed, and the hand is offered once it has, walk review December 2026)
         if (!S.where()) return { why: `she was not made at Hachiko's plinth (${JSON.stringify(S.state())})` };
-        const a = g.currentAction(); if (!a || !/hold out a hand/i.test(a.text)) return { why: `beside her nothing offers a hand (${a ? a.text : 'nothing'})` };
+        const a = g.currentAction(); if (!a || !hand.test(a.text)) return { why: `beside her nothing offers a hand (${a ? a.text : 'nothing'})` };
         g.interact(); for (let i = 0; i < 80; i++) { g.frame(0.05); S.update(0.05); if (i % 10 === 9) await new Promise(q => setTimeout(q, 15)); }
         const c = S.cat; return { d: +Math.hypot(c.x - g.player.x, c.y - g.player.y).toFixed(2), clip: c.clip };
-      });
+      }, HW.src('stray.act.hand'));
       if (r.why) fail(`the calico: ${r.why}`); else if (r.d > 1.0) fail(`the calico: a hand held out, and she did not come (${JSON.stringify(r)})`); else { ok(`the calico: by Hachiko's plinth at 10:00, a hand held out, she comes ${r.d} m from you (${r.clip})`); await shot('7k-calico'); }
       await p.evaluate(w => { const g = window.__game; g.setClock(w[0], w[1], w[2], w[3]); if (g.stray) g.stray.forget(); }, was);
     }
@@ -775,7 +780,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // stills catch the crowd waiting and then crossing, and E (or a tap) stands you up again on the square
     {
       const prompt = () => p.evaluate(() => { const m = document.getElementById('g-prompt'), t = document.getElementById('gp-text'); return m && !m.hidden && t ? t.textContent : ''; });
-      const waitPrompt = re => p.waitForFunction(r => { const m = document.getElementById('g-prompt'), t = document.getElementById('gp-text'); return m && !m.hidden && t && new RegExp(r).test(t.textContent); }, re.source, { timeout: 120000, polling: 250 }).then(() => true, () => false);
+      const waitPrompt = re => p.waitForFunction(([r, f]) => { const m = document.getElementById('g-prompt'), t = document.getElementById('gp-text'); return m && !m.hidden && t && new RegExp(r, f).test(t.textContent); }, [re.source, re.flags], { timeout: 120000, polling: 250 }).then(() => true, () => false);
       const act = async () => { if (phone) await press('#gp-main'); else await p.keyboard.press('KeyE'); await p.waitForTimeout(400); };
       const frames = n => p.evaluate(async n => { const g = window.__game; for (let i = 0; i < n; i++) { g.frame(0.05); if (i % 10 === 9) await new Promise(r => setTimeout(r, 0)); } }, n);
       const seat = await p.evaluate(() => { const g = window.__game, P = g.perch; if (!P || !P.list.length) return null; const s = P.list[0]; g.player.x = s.at[0] + s.face[0] * 1.4; g.player.y = s.at[1] + s.face[1] * 1.4; { const f = g.nav.floorAt(g.player.x, g.player.y, g.nav.terrain(g.player.x, g.player.y) + 1); if (f) g.player.z = f.z; } g.player.h = Math.atan2(-s.face[0], -s.face[1]); g.player.speed = 0; g.cam.yaw = g.player.h; g.advance(0.3); return { name: s.name }; });
@@ -808,7 +813,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         await shot('4f-seat-mark');
         await p.evaluate(([x, y]) => { const g = window.__game; g.player.x = x; g.player.y = y; g.advance(0.2); }, here);
         await frames(6);
-        if (!(await waitPrompt(/Sit and watch the crossing/))) fail(`beside ${seat.name}, nothing offers to sit ("${await prompt()}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game, s = g.perch.list[0]; return { mode: g.player.mode, at: [g.player.x, g.player.y, g.player.z], seatZ: s.z, near: !!g.perch.near(g.player.x, g.player.y, g.player.z), act: g.currentAction ? String((g.currentAction() || {}).text) : '?' }; }))})`);
+        if (!(await waitPrompt(HW.re('ride.perch.verb')))) fail(`beside ${seat.name}, nothing offers to sit ("${await prompt()}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game, s = g.perch.list[0]; return { mode: g.player.mode, at: [g.player.x, g.player.y, g.player.z], seatZ: s.z, near: !!g.perch.near(g.player.x, g.player.y, g.player.z), act: g.currentAction ? String((g.currentAction() || {}).text) : '?' }; }))})`);
         else {
           // (the first frame seated as well as the fortieth: the legs were laid along the way the root faced before it was
           // turned to the seat, and a world that went no further than that frame (on the runners) kept them out behind)
@@ -828,7 +833,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           if (s.hand != null && s.hand < 0.44) fail(`seated, your hand is ${s.hand} m over your feet: in the stone, not in your lap`);
           else if (s.hand != null) ok(`seated, the hands in the lap (${s.hand} m over the feet)`);
           for (const r of await p.evaluate(drawnSeat, { rigs: 'player' })) { if (r.ok === null) console.log(`(${r.who}: what is drawn under them cannot be read here: this device let go of its vertices)`); else if (!r.ok) fail(`seated, you are not on anything drawn (${JSON.stringify(r.under)})`); else ok(`seated on the drawn stone (hips ${r.under.pelvis} m over it, feet ${r.under.feet}, ${r.under.who})`); }
-          if (!(await waitPrompt(/Stand up/))) fail(`seated, nothing offers to stand up ("${await prompt()}")`);
+          if (!(await waitPrompt(HW.re('game.act.stand_up')))) fail(`seated, nothing offers to stand up ("${await prompt()}")`);
           await shot('4f-sit');
           // a drag turns the head (on a phone a finger, by touch)
           const box = await p.locator('#game-stage canvas').first().boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
@@ -849,7 +854,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           const m0 = await p.evaluate(() => window.__game.clock.min);
           if (phone) {
             const tl = await p.evaluate(() => { const b = document.getElementById('gt-jump'); return b && !b.hidden && b.getBoundingClientRect().width > 0 ? b.textContent : ''; });
-            if (!/Time-lapse/.test(tl)) fail(`seated on a phone, no Time-lapse button ("${tl}")`);
+            if (!HW.re('game.btn.timelapse').test(tl)) fail(`seated on a phone, no Time-lapse button ("${tl}")`);
             const r = await p.locator('#gt-jump').boundingBox(), cdp = await ctx.newCDPSession(p);
             if (r && r.width) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x + r.width / 2, y: r.y + r.height / 2 }] });
             await frames(40);
@@ -873,11 +878,11 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           await act(); await frames(30);
           // (g.frame steps the world and the camera, not the HUD: the button's label is set in a drawn frame, and on a
           // slow runner none may have come in those 30; run 473 read the seat's label after standing. Up to 10 s for one.)
-          if (phone) await p.waitForFunction(() => window.__game.player.mode !== 'foot' || !/Time-lapse/.test(document.getElementById('gt-jump').textContent), null, { timeout: 10000 }).catch(() => {});
+          if (phone) await p.waitForFunction(tl => window.__game.player.mode !== 'foot' || !new RegExp(...tl).test(document.getElementById('gt-jump').textContent), HW.src('game.btn.timelapse'), { timeout: 10000 }).catch(() => {});
           const up = await p.evaluate(() => { const g = window.__game, P = g.perch; return { mode: g.player.mode, seat: !!P.seat, z: g.player.z, ground: g.nav.floorAt(g.player.x, g.player.y, g.player.z + 1), jump: document.getElementById('gt-jump').textContent }; });
           if (up.mode !== 'foot' || up.seat) fail(`E seated does not stand you up (${JSON.stringify(up)})`);
           else ok(`stood up, on foot again${phone ? ` (the button reads "${up.jump}")` : ''}`);
-          if (phone && /Time-lapse/.test(up.jump)) fail('stood up, the phone\'s button still reads Time-lapse');
+          if (phone && HW.re('game.btn.timelapse').test(up.jump)) fail('stood up, the phone\'s button still reads Time-lapse');
           await shot('4i-stood');
           { // (sat on once, the seat is the player's to come back to: no mark over it again)
             await frames(20);
@@ -902,7 +907,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
   // (and in the air the height) in the corner, the phone's buttons for each, out again once stopped or landed
   if (!process.env.NO_RIDE) {
     const prompt = () => p.evaluate(() => { const m = document.getElementById('g-prompt'), t = document.getElementById('gp-text'); return m && !m.hidden && t ? t.textContent : ''; });
-    const waitPrompt = re => p.waitForFunction(r => { const m = document.getElementById('g-prompt'), t = document.getElementById('gp-text'); return m && !m.hidden && t && new RegExp(r).test(t.textContent); }, re.source, { timeout: 120000, polling: 250 }).then(() => true, () => false);
+    const waitPrompt = re => p.waitForFunction(([r, f]) => { const m = document.getElementById('g-prompt'), t = document.getElementById('gp-text'); return m && !m.hidden && t && new RegExp(r, f).test(t.textContent); }, [re.source, re.flags], { timeout: 120000, polling: 250 }).then(() => true, () => false);
     // (on a phone, the prompt is tapped where it is: nothing may lie over it, as the car's buttons once did over Get out)
     const act = async () => {
       if (phone) {
@@ -918,7 +923,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     const corner = () => p.evaluate(() => { const e = document.querySelector('#g-walk-where .g'); return e && !e.hidden ? e.textContent : ''; });
     const keyLine = () => p.evaluate(() => { const e = document.getElementById('g-walk-keys'); return e && e.classList.contains('on') ? e.textContent : ''; });
     // (the line changes on the page's next frame drawn, which on a software renderer can be seconds after the step: waited for, up to a minute)
-    const keysFor = re => p.waitForFunction(r => { const e = document.getElementById('g-walk-keys'); return e && e.classList.contains('on') && new RegExp(r, 'i').test(e.textContent); }, re.source, { timeout: 60000, polling: 250 }).then(() => true, () => false);
+    const keysFor = re => p.waitForFunction(([r, f]) => { const e = document.getElementById('g-walk-keys'); return e && e.classList.contains('on') && new RegExp(r, f).test(e.textContent); }, [re.source, re.flags], { timeout: 60000, polling: 250 }).then(() => true, () => false);
     const listed = sel => p.evaluate(s => [...document.querySelectorAll(s)].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).display !== 'none'; }).map(e => e.textContent.trim()), sel);
     const mode = () => p.evaluate(() => window.__game.player.mode);
     // (a key or a phone's button held for some seconds of the game's own time, a twentieth of a second a frame with the
@@ -934,7 +939,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       const through = () => p.evaluate(() => { const g = window.__game; for (let i = 0; i < 60 && g.dlg.open; i++) g.dlg.next(false); return g.dlg.open; });
       const errandNow = () => p.evaluate(() => { const e = document.querySelector('#g-walk-where .q'); return e && !e.hidden ? e.textContent : ''; });
       // (the corner and the marks are the page's own frames' to draw: waited for, a software renderer's frame being seconds long)
-      const errandIs = re => p.waitForFunction(r => { const e = document.querySelector('#g-walk-where .q'); return e && !e.hidden && new RegExp(r).test(e.textContent); }, re.source, { timeout: 90000, polling: 500 }).then(() => true, () => false);
+      const errandIs = re => p.waitForFunction(([r, f]) => { const e = document.querySelector('#g-walk-where .q'); return e && !e.hidden && new RegExp(r, f).test(e.textContent); }, [re.source, re.flags], { timeout: 90000, polling: 500 }).then(() => true, () => false);
       // the walk's line (walktalk.js, its incident; docs/STORY.md "The walk's line"): beside the kerb you came down at a woman
       // is walked into and left on the ground; the corner says what he did; beside her Help her up is offered, and taken,
       // she speaks and asks for her photograph; a photograph with her in it sends you back to her, and the story is put away
@@ -951,7 +956,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if (!drawnN) fail(`Nagi is not drawn ten minutes after setting out: ${JSON.stringify(await p.evaluate(() => { const g = window.__game, n = g.npcById('nagi'); return n ? { at: [Math.round(n.x), Math.round(n.y)], away: !!n.away, pending: !!n.rig.pending, loading: !!n.loading, you: [Math.round(g.player.x), Math.round(g.player.y)], mode: g.player.mode } : 'none'; }))}`);
         else {
           await beside(4);
-          if (!(await errandIs(/photographing the screens/))) fail(`a returning visit, the incident to come: the corner says "${await errandNow()}", not its lead to her`);
+          if (!(await errandIs(HW.re('walk.people.last.incident.lead')))) fail(`a returning visit, the incident to come: the corner says "${await errandNow()}", not its lead to her`);
           else ok('a returning visit with Oda\'s story under way: the incident plays again, and the corner leads to her');
           // (the man's character comes too, then the page's own frames set him off and carry him to her)
           await p.waitForFunction(() => window.__game.walkLine().ph !== 'wait', null, { timeout: 600000, polling: 250 }).catch(() => {});
@@ -972,29 +977,29 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           if (l.ph !== 'down' || l.at[2] !== 'down') fail(`the walk's line: nobody walked into her, or she is not on the ground (${JSON.stringify(l)})`);
           else {
             ok(`the walk's line: he walked into her and walked on (he is at ${l.man}); she is on the ground`);
-            if (!(await errandIs(/walked into her/))) fail(`she is on the ground and the corner does not say what he did ("${await errandNow()}")`);
+            if (!(await errandIs(HW.re('walk.people.last.incident.corner', { head: true })))) fail(`she is on the ground and the corner does not say what he did ("${await errandNow()}")`);
             await shot('4a-down');
             await beside(1.7);
-            if (!(await waitPrompt(/Help her up/))) fail(`beside her on the ground, nothing offers to help her up ("${await prompt()}")`);
+            if (!(await waitPrompt(HW.re(['walk.talk.help_up', 'walk.people.last.incident.help'])))) fail(`beside her on the ground, nothing offers to help her up ("${await prompt()}")`);
             else {
               await act();
               await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 40; i++) g.frame(0.05); });
               const box = await p.evaluate(() => { const b = document.getElementById('gd'); return b && !b.hidden ? document.getElementById('gd-name').textContent : ''; });
               const words = await p.evaluate(() => { const l = window.__game.dlg.line; return l ? l.text : ''; }); // (the line as it is said, not as far as it is typed: hud.js dlg.line)
               const up = await line();
-              if (!/^Thank/.test(words)) fail(`helped up, her first words are not her thanks for it ("${words.slice(0, 120)}")`);
-              if (!/Nagi/.test(box) || up.at[2] !== 'up') fail(`helped up, she is not on her feet and speaking ("${box}", ${JSON.stringify(up)})`);
+              if (!HW.re('walk.people.last.parts.0.lines.0', { head: true }).test(words)) fail(`helped up, her first words are not her thanks for it ("${words.slice(0, 120)}")`);
+              if (!NAME('nagi').test(box) || up.at[2] !== 'up') fail(`helped up, she is not on her feet and speaking ("${box}", ${JSON.stringify(up)})`);
               else ok('Help her up: she is on her feet, and speaks');
               await shot('4a-helped');
               await through();
-              if (!(await errandIs(/Photograph Nagi/))) fail(`she does not ask for her photograph ("${await errandNow()}")`);
+              if (!(await errandIs(HW.re('walk.people.last.parts.0.then.goal', { head: true })))) fail(`she does not ask for her photograph ("${await errandNow()}")`);
               else {
                 await beside(3.2);
                 const back = await p.evaluate(() => { const g = window.__game; g.photoMode(true); g.snapPhoto(); g.photoMode(false); for (let i = 0; i < 6; i++) g.frame(0.05); const e = g.walkTalk().errand(); return e ? e.text : ''; });
-                if (!/Back to Nagi/.test(back)) fail(`a photograph with her in it is not the one she asked for ("${back}")`);
+                if (!HW.re(['walk.talk.back', 'walk.talk.back_then'], { vars: { name: nameOf('nagi') } }).test(back)) fail(`a photograph with her in it is not the one she asked for ("${back}")`);
                 else {
                   await beside(1.7);
-                  if (!(await waitPrompt(/Talk to Nagi/))) fail('the photograph taken, she has nothing to say');
+                  if (!(await waitPrompt(TALK('nagi')))) fail('the photograph taken, she has nothing to say');
                   else {
                     await act(); await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 40; i++) g.frame(0.05); });
                     await shot('4a-last-train');
@@ -1002,13 +1007,13 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
                     const st = await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 10; i++) g.frame(0.05); return (g.walkTalk().state().last || {}); });
                     if (!st.done || st.inc !== 'helped') fail(`her story is not put away (${JSON.stringify(st)})`);
                     else ok('her photograph taken and shown: The last train is put away, the 0:33 named');
-                    if (!(await errandIs(/Drive to 109/))) fail(`her story told, the corner does not go back to Oda's ("${await errandNow()}")`);
+                    if (!(await errandIs(HW.re('walk.people.taxi.parts.0.then.goal', { head: true })))) fail(`her story told, the corner does not go back to Oda's ("${await errandNow()}")`);
                     // the line's end (walktalk.js wait, gate; game.js waitWith): by the wall, Wait with her sits the two of you and
                     // the night passes until a few minutes before her train; she stands, walks to the station's front, asks for one
                     // more photograph, takes yours, goes in along the walkway and turns round, and is gone
                     const clockWas = await p.evaluate(() => { const c = window.__game.clock; return [c.y, c.m, c.d, c.min]; }); // (put back after: the beats after this one at the walk's own hour)
                     await p.evaluate(() => { const g = window.__game, n = g.npcById('nagi'); g.npcMove(n, [372.6, -1043.2]); g.setClock(g.clock.y, g.clock.m, g.clock.d, 20); g.spawn([n.x + 0.9, n.y + 1.6]); g.player.h = Math.atan2(-0.9, -1.6); g.cam.yaw = g.player.h; for (let i = 0; i < 6; i++) g.frame(0.05); });
-                    if (!(await waitPrompt(/Wait with her for the last train/))) fail(`by the wall, her story told, nothing offers to wait with her ("${await prompt()}")`);
+                    if (!(await waitPrompt(HW.re('walk.people.last.wall.verb')))) fail(`by the wall, her story told, nothing offers to wait with her ("${await prompt()}")`);
                     else {
                       await act();
                       const sat = await p.evaluate(() => { const g = window.__game, n = g.npcById('nagi'); return { me: g.player.mode, her: !!n.sit, wait: g.walkLine().wait }; });
@@ -1026,14 +1031,14 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
                         if (up.me !== 'foot' || up.min < 25 || up.min > 33) fail(`the wait did not end on your feet a few minutes before 0:33 (${JSON.stringify(up)})`);
                         else ok(`the wait ended at ${up.min} minutes past midnight; she walked to the station's front`);
                         await beside(1.8);
-                        if (!(await waitPrompt(/Talk to Nagi/))) fail('at the station she has nothing to say');
+                        if (!(await waitPrompt(TALK('nagi')))) fail('at the station she has nothing to say');
                         else {
                           await act(); await through();
                           if ((await line()).gate !== 'shot') fail(`at the station she does not ask for one more photograph (${JSON.stringify(await line())})`);
                           await beside(3.2);
                           await p.evaluate(() => { const g = window.__game; g.photoMode(true); g.snapPhoto(); g.photoMode(false); for (let i = 0; i < 30; i++) g.frame(0.05); });
                           await beside(1.8);
-                          if ((await line()).gate !== 'shown' || !(await waitPrompt(/Talk to Nagi/))) fail(`her last photograph is not the one she asked for (${JSON.stringify(await line())})`);
+                          if ((await line()).gate !== 'shown' || !(await waitPrompt(TALK('nagi')))) fail(`her last photograph is not the one she asked for (${JSON.stringify(await line())})`);
                           else {
                             // (her talk opens in a frame after E: up to a second of the game's clock after each press, not 600 ms of the
                             // wall's. Beside another browser the three presses ran out before it opened, the talk was left unread, and she
@@ -1072,10 +1077,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       await p.evaluate(() => { const t = window.__game.walkTalk(); if (t) t.startAt('hachiko'); });
       if (await p.waitForFunction(() => { const n = window.__game.npcById('shun'); return n && !n.rig.pending; }, null, { timeout: 600000, polling: 1000 }).then(() => true, () => false)) {
         await talk('shun', 12);
-        if (!(await errandIs(/Shun has something to say/))) fail(`her story told, nearest Shun: the corner says "${await errandNow()}", not his`);
+        if (!(await errandIs(HW.re('walk.talk.has_word', { vars: { name: HW.name('npcs.shun.name') } })))) fail(`her story told, nearest Shun: the corner says "${await errandNow()}", not his`);
         else {
           await talk('shun', 1.6);
-          if (!(await waitPrompt(/Talk to Shun/))) fail(`beside Shun with his story open, nothing offers to talk ("${await prompt()}")`);
+          if (!(await waitPrompt(TALK('shun')))) fail(`beside Shun with his story open, nothing offers to talk ("${await prompt()}")`);
           else {
             await act(); await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 40; i++) g.frame(0.05); });
             const words = await p.evaluate(() => { const l = window.__game.dlg.line; return l ? l.text : ''; }); // (the whole line: read off the box it was "Th", two letters typed, run 560)
@@ -1100,27 +1105,27 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         else ok(`speech marks from fourteen metres: ${mk.join(', ')}`);
         await shot('4b-marks');
         await talk('mei', 1.6);
-        if (!(await waitPrompt(/Talk to Mei/))) fail(`beside Mei, nothing offers to talk ("${await prompt()}")`);
+        if (!(await waitPrompt(TALK('mei')))) fail(`beside Mei, nothing offers to talk ("${await prompt()}")`);
         else {
           await act();
           await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 40; i++) g.frame(0.05); });
           const box = await p.evaluate(() => { const b = document.getElementById('gd'); return b && !b.hidden ? document.getElementById('gd-name').textContent : ''; });
-          if (!/Mei/.test(box)) fail(`E beside Mei: no talk in the box ("${box}")`);
+          if (!NAME('mei').test(box)) fail(`E beside Mei: no talk in the box ("${box}")`);
           else ok(`E beside Mei: "${box}" in the story's box`);
           await shot('4c-talk');
           if (await through()) fail('Mei\'s talk does not end');
-          await errandIs(/Riko/);
+          await errandIs(NAME('riko'));
           const e1 = await errandNow();
-          if (!/Riko/.test(e1)) fail(`after Mei's talk, the corner does not say what she asked ("${e1}")`);
+          if (!NAME('riko').test(e1)) fail(`after Mei's talk, the corner does not say what she asked ("${e1}")`);
           else ok(`the corner: "${e1}"`);
           await shot('4d-asked');
           await talk('riko', 1.6);
-          if (!(await waitPrompt(/Talk to Riko/))) fail(`beside Riko, nothing offers to talk ("${await prompt()}")`);
+          if (!(await waitPrompt(TALK('riko')))) fail(`beside Riko, nothing offers to talk ("${await prompt()}")`);
           else {
             await act(); await through();
-            await errandIs(/Mei/);
+            await errandIs(NAME('mei'));
             const e2 = await errandNow();
-            if (!/Mei/.test(e2)) fail(`after Riko's talk, the corner does not send you back to Mei ("${e2}")`);
+            if (!NAME('mei').test(e2)) fail(`after Riko's talk, the corner does not send you back to Mei ("${e2}")`);
             // back across: Riko goes ahead unseen (the camera turned from her as you walk away)
             await talk('mei', 6);
             await p.evaluate(() => { const g = window.__game, n = g.npcs.find(q => q.id === 'mei'); g.cam.yaw = Math.atan2(n.x - g.player.x, n.y - g.player.y); for (let i = 0; i < 6; i++) g.frame(0.05); });
@@ -1128,14 +1133,14 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             if (met > 4) console.log(`(Riko is ${met.toFixed(0)} m from Mei: she goes only when nobody sees her)`);
             else ok(`Riko waits by Mei (${met.toFixed(1)} m), never seen going`);
             await talk('mei', 1.6);
-            if (!(await waitPrompt(/Talk to Mei/))) fail(`back beside Mei, nothing offers to talk ("${await prompt()}")`);
+            if (!(await waitPrompt(TALK('mei')))) fail(`back beside Mei, nothing offers to talk ("${await prompt()}")`);
             else {
               await act(); await through();
               await p.waitForFunction(() => { const e = document.getElementById('g-walk-told'); return e && e.classList.contains('on'); }, null, { timeout: 30000, polling: 250 }).catch(() => {});
               const told = await p.evaluate(() => { const e = document.getElementById('g-walk-told'); return e && e.classList.contains('on') ? e.textContent : ''; });
               const n = await p.evaluate(() => window.__game.walkTalk().count());
               if (n.done !== 2) fail(`Mei's story told to its end, but ${n.done} of ${n.of} are put away`); // (hers, and the walk's line before it)
-              else if (!/Which Hachiko/.test(told)) fail(`Mei's story told, but its name is not put up ("${told}")`);
+              else if (!HW.re('walk.people.hachiko.title').test(told)) fail(`Mei's story told, but its name is not put up ("${told}")`);
               else ok(`told: "${told}"`);
               await p.addStyleTag({ content: '#g-walk-told { transition: none !important; }' }); // (its fade is the compositor's, and a software renderer's page has no frame to give it)
               await shot('4e-told');
@@ -1158,7 +1163,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if (!drawnRen) fail('Ren is not drawn ten minutes after his street moment began');
         else {
           await talk('ren', 1.6);
-          if (!(await waitPrompt(/Talk to Ren/))) fail(`beside Ren, nothing offers to talk ("${await prompt()}")`);
+          if (!(await waitPrompt(TALK('ren')))) fail(`beside Ren, nothing offers to talk ("${await prompt()}")`);
           else {
             await act();
             await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 6 && !g.dlg.hasChoices; i++) g.dlg.next(false); });
@@ -1214,12 +1219,12 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if (!drawnS) fail('the street\'s regulars: Saki never made or drawn near where the clock puts her');
         else {
           await near(1.7);
-          if (!(await waitPrompt(/Talk to Saki/))) fail(`beside Saki, no Talk to Saki ("${await prompt()}")`);
+          if (!(await waitPrompt(TALK('Saki 咲')))) fail(`beside Saki, no Talk to Saki ("${await prompt()}")`);
           else {
             await act(); await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 30; i++) g.frame(0.05); });
             const nm = await p.evaluate(() => { const b = document.getElementById('gd'); return b && !b.hidden ? document.getElementById('gd-name').textContent : ''; });
             const has = await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 60 && g.dlg.open && !g.dlg.hasChoices; i++) { g.dlg.next(false); for (let k = 0; k < 3; k++) g.frame(0.05); await new Promise(r => setTimeout(r, 0)); } return g.dlg.hasChoices; });
-            if (!/Saki/.test(nm) || !has) fail(`Saki's talk: the box says "${nm}", answers ${has ? 'up' : 'not up'}`);
+            if (!NAME('Saki 咲').test(nm) || !has) fail(`Saki's talk: the box says "${nm}", answers ${has ? 'up' : 'not up'}`);
             else {
               await shot('locals-saki');
               if (!(await answer(p, 0, { phone }))) fail('Saki\'s talk: her first answer pressed three times and never taken');
@@ -1243,7 +1248,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       { const F = findsReport(await p.evaluate(() => window.__whole)); if (F.fail) fail(F.fail); else ok(F.line); }
       // beside its driver's door, at the kerb it waits at
       await p.evaluate(() => { const g = window.__game, st = g.myCar().D.st, fx = Math.sin(st.h), fy = Math.cos(st.h); g.player.x = st.x - fy * 2.1; g.player.y = st.y + fx * 2.1; g.player.z = st.z; g.player.speed = 0; });
-      if (!(await waitPrompt(/Drive your car/))) fail(`beside your car on the walk, nothing offers to drive it ("${await prompt()}")`);
+      if (!(await waitPrompt(HW.re('game.act.drive')))) fail(`beside your car on the walk, nothing offers to drive it ("${await prompt()}")`);
       else {
         // (the press is the game's at once, its prompt the page's at the next frame drawn, seconds later on a software
         // renderer: a passer-by to talk to, a seat, or the quiet after a talk ended (hud.js) can take the press by then.
@@ -1255,14 +1260,15 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if ((await mode()) !== 'car' && went) {
           console.log(`(E by your car went to ${went}; pressed again)`);
           if (await p.evaluate(() => window.__game.player.mode === 'seat')) { await act(); await p.waitForTimeout(600); }
-          if (await waitPrompt(/Drive your car/)) await act();
+          if (await waitPrompt(HW.re('game.act.drive'))) await act();
         }
         if ((await mode()) !== 'car') fail(`E (or a tap) by your car: not at the wheel (${await mode()}; the prompt "${await prompt()}", the game's "${await p.evaluate(() => { const a = window.__game.currentAction(); return a ? a.text : ''; })}")`);
         else {
-          await keysFor(phone ? /drives/i : /steer/i);
+          const carKeys = phone ? HW.re('walk.keys.car_touch', { head: true }) : HW.re('walk.keys.steer');
+          await keysFor(carKeys);
           const kl = await keyLine(), btn = phone ? await listed('.gt-btns button') : [];
-          if (!(phone ? /drives/i.test(kl) : /steer/i.test(kl))) fail(`at the wheel, the foot of the frame does not show the car's keys ("${kl}")`);
-          if (phone && !(btn.includes('Hand brake') && btn.includes('Horn') && btn.includes('View'))) fail(`at the wheel on a phone, the buttons are ${JSON.stringify(btn)} (want the hand brake, the horn and the view)`);
+          if (!carKeys.test(kl)) fail(`at the wheel, the foot of the frame does not show the car's keys ("${kl}")`);
+          if (phone && !(btn.includes(HW.t('game.btn.handbrake')) && btn.includes(HW.t('game.btn.horn')) && btn.includes(HW.t('ui.gt.cam.view')))) fail(`at the wheel on a phone, the buttons are ${JSON.stringify(btn)} (want the hand brake, the horn and the view)`);
           const st0 = await p.evaluate(() => { const s = window.__game.myCar().D.st; return [s.x, s.y]; });
           // (what the car met while W was held, each step's bumps and the people and cars round it, read only on a miss)
           await p.evaluate(() => { const D = window.__game.myCar().D, f = D.step; window.__carMet = { bumps: {}, people: 0, boxes: 0, n: 0 }; D.step = function (dt, inp, env, ev) { const m = window.__carMet, k = ev ? ev.length : 0, r = f.call(this, dt, inp, env, ev); m.n++; m.people = Math.max(m.people, (env && env.people || []).length); m.boxes = Math.max(m.boxes, (env && env.boxes || []).length); for (const e of (ev || []).slice(k)) m.bumps[e.what || e.type] = (m.bumps[e.what || e.type] || 0) + 1; return r; }; D.step.__was = f; });
@@ -1311,7 +1317,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           await shot('7a-car');
           await seatsRead('at the wheel of your car');
           await hold('Space', 4); await hold('KeyS', 0.2); await p.waitForTimeout(800);
-          if (!(await waitPrompt(/Get out/))) fail(`stopped at the wheel, nothing offers to get out ("${await prompt()}"): stuck in the car`);
+          if (!(await waitPrompt(HW.re(['game.act.get_out', 'game.act.get_out_here', 'game.act.get_out_at'])))) fail(`stopped at the wheel, nothing offers to get out ("${await prompt()}"): stuck in the car`);
           else {
             await act(); await p.evaluate(() => window.__game.advance(0.5)); if ((await mode()) !== 'foot') fail(`Get out: still ${await mode()}`); else ok('stopped and got out');
             // (its radio still on in the car beside you, heard through the glass: less, and duller with a mouse; an iPhone's stops)
@@ -1349,12 +1355,12 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         // arrow; never both (the owner's phone, 27 Nov: two teal boxes). Waited for, both being the page's own frames to
         // draw: game.js carAim, carMark)
         if (c1.d > 7) {
-          const cl = await p.waitForFunction(() => {
+          const cl = await p.waitForFunction(cr => {
             const e = document.querySelector('#g-walk-where .c'), mk = document.querySelector('#g-car-mark.on');
-            const line = e && !e.hidden && /your car/i.test(e.textContent) && /\d+ m/.test(e.textContent) && e.querySelector('.dir');
+            const line = e && !e.hidden && new RegExp(...cr).test(e.textContent) && /\d+ m/.test(e.textContent) && e.querySelector('.dir');
             const mark = mk && /\d+ m/.test(mk.textContent);
             return line && mark ? 'BOTH' : line ? `the corner's own line says "${e.textContent.replace(/^Your car/i, 'Your car ')}"` : mark ? `its own mark over it says "${mk.textContent}"` : null;
-          }, null, { timeout: 90000, polling: 250 }).then(h => h.jsonValue()).catch(() => null);
+          }, HW.src('walk.car'), { timeout: 90000, polling: 250 }).then(h => h.jsonValue()).catch(() => null);
           if (!cl) fail(`Your car: ${c1.d.toFixed(0)} m off, neither its mark nor a line of its own in the corner shows the way to it`);
           else if (cl === 'BOTH') fail('Your car: two guides to it at once, its mark over it and the corner\'s line');
           else ok(`Your car: ${cl}`);
@@ -1407,7 +1413,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const ready = await p.waitForFunction(k => (window.__game.takePreps() || []).some(q => q.key.startsWith(k) && q.ready), tk.key, { timeout: 180000, polling: 500 }).then(() => true, () => false);
         await p.evaluate(() => window.__game.hold(false));
         if (!ready) fail(`beside a car standing in the traffic, it was not made ready (${JSON.stringify(await p.evaluate(() => window.__game.takePreps()))})`);
-        if (!(await waitPrompt(/Take this car/))) fail(`beside a car standing in the traffic, nothing offers to take it ("${await prompt()}")`);
+        if (!(await waitPrompt(HW.re('game.act.take_car')))) fail(`beside a car standing in the traffic, nothing offers to take it ("${await prompt()}")`);
         else {
           const offer = await p.evaluate(() => { const g = window.__game, a = g.currentAction(), c = a && a.car; return { car: c ? `${c.model}|${c.hex}|${c.taxi ? 1 : 0}` : null, v: c ? +c.v.toFixed(2) : null, preps: g.takePreps() }; });
           // (the world let go, the car the prompt offers may be another than the one made ready: one that drew up and stopped
@@ -1432,7 +1438,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             await shot('7c-car-taken');
             await p.waitForTimeout(1500);
             await p.evaluate(() => window.__game.afoot());
-            if (!(await waitPrompt(/Drive this car/))) fail(`out of the car you took, it is not offered again ("${await prompt()}")`);
+            if (!(await waitPrompt(HW.re('game.act.drive_this')))) fail(`out of the car you took, it is not offered again ("${await prompt()}")`);
             await p.evaluate(() => { const g = window.__game; g.bringCar(); g.advance(6); });
             if (await p.evaluate(() => window.__game.myCar().taken)) fail('the corner\'s Your car did not bring your own car back after one taken');
           }
@@ -1515,7 +1521,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // (tools/pursuit_play.js plays both to a win and to every way of losing)
     if (process.env.NO_PURSUIT !== '1') {
       await require('./taxi_behind').install(p);
-      const pu = await p.evaluate(() => {
+      const pu = await p.evaluate(ans => { const answer = new RegExp(...ans);
         const g = window.__game, S = g.pursuit && g.pursuit(), P = g.player;
         if (!S) return { why: 'no pursuits on the walk' };
         g.hold(true); S.clear();
@@ -1529,7 +1535,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if (!rang) { back(); return { why: 'the phone did not ring with a taxi ahead' }; }
         g.advance(0.1);
         const a = g.currentAction(), prompt = a ? a.text : '';
-        if (!a || !/phone/i.test(prompt)) { back(); return { why: `E offers "${prompt}" with the phone ringing` }; }
+        if (!a || !answer.test(prompt)) { back(); return { why: `E offers "${prompt}" with the phone ringing` }; }
         a.act();
         for (let i = 0; i < 40 && g.dlg.open && !g.dlg.hasChoices; i++) { g.dlg.next(); g.advance(0.1); }
         if (!g.dlg.hasChoices) { back(); return { why: 'the call has no choices' }; }
@@ -1540,7 +1546,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const tail = { prompt, panel, job: !!S.job, dots: e ? e.querySelectorAll('.ch-dots i').length : 0 };
         back();
         return { tail, mode: P.mode };
-      });
+      }, HW.src('pursuit.act.answer'));
       await p.evaluate(() => window.__game.hold(false));
       if (pu.why) fail(`pursuits: ${pu.why}`);
       else if (!pu.tail.job || !/尾行/.test(pu.tail.panel) || !/\d+ m/.test(pu.tail.panel) || pu.tail.dots !== 5) fail(`pursuits: following the taxi, the corner says "${pu.tail.panel}" (${JSON.stringify(pu.tail)})`);
@@ -1561,7 +1567,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       });
       await p.evaluate(() => window.__game.hold(false));
       if (bk.none) fail(`on the walk, no share cycle to take (${bk.none})`);
-      else if (!(await waitPrompt(/share cycle/i))) fail(`beside a share cycle in its port, nothing offers it ("${await prompt()}")`);
+      else if (!(await waitPrompt(HW.re('bike.act.take', { head: true })))) fail(`beside a share cycle in its port, nothing offers it ("${await prompt()}")`);
       else {
         await act();
         const on = await p.evaluate(() => {
@@ -1620,7 +1626,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // the walk's purse (purse.js, vending.js; docs/PURSE.md; tools/purse_play.js has the rest): a can from the drink
     // machines 45 m into Center Gai, the card tapped for its price, the can taken from the bin and the walk handed back
     {
-      const r = await p.evaluate(async () => {
+      const r = await p.evaluate(async dr => {
         const g = window.__game, P = g.purse && g.purse(), pa = g.pastimes;
         if (!P) return { err: 'no purse on the walk' };
         for (let i = 0; i < 100 && !pa.shops; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 80)); }
@@ -1631,7 +1637,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const b0 = P.balance();
         Object.assign(g.player, { x: u.x + u.n[0] * (u.dims.d / 2 + 0.7), y: u.y + u.n[1] * (u.dims.d / 2 + 0.7), h: Math.atan2(-u.n[0], -u.n[1]) });
         let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && !((a = g.currentAction()) && !chase(a) && /drink|饮料|飲み物/i.test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); }
-        if (!a || !/drink|饮料|飲み物/i.test(a.text)) return { err: `before the machine the offer is "${a ? a.text : ''}"` };
+        if (!a || !new RegExp(...dr).test(a.text)) return { err: `before the machine the offer is "${a ? a.text : ''}"` };
         a.act(); for (let i = 0; i < 10; i++) g.frame(0.05);
         pa.vending.pick(0); const price = pa.vending.play.pick.price; pa.vending.pay('card');
         for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 15 && Date.now() - w0 < 300000 && pa.vending.playing !== 'wait';) { g.frame(0.05); await new Promise(q => setTimeout(q, 150)); } // (the machine plays in the page's own loop: that loop's time)
@@ -1639,7 +1645,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         for (const t1 = g.t(), w1 = Date.now(); g.t() - t1 < 15 && Date.now() - w1 < 300000 && pa.vending.on;) { g.frame(0.05); await new Promise(q => setTimeout(q, 150)); }
         const b1 = P.balance();
         return { price, paid: b0.card - b1.card, ph, back: !pa.vending.on };
-      });
+      }, HW.src('vend.act.buy'));
       if (r.err) fail(`the walk's purse: ${r.err}`);
       else if (r.paid !== r.price || r.ph !== 'wait' || !r.back) fail(`a can from the machine at Center Gai: ${JSON.stringify(r)}`);
       else ok(`a can from the machine at Center Gai: the card tapped for ¥${r.price}, the can taken, the walk handed back`);
@@ -1648,7 +1654,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // shop's staff door the shift offered, clocked in, the first of the night served at the till, clocked out early and
     // paid into the purse by the minute worked, the walk handed back at the hour it had
     {
-      const r = await p.evaluate(async () => {
+      const r = await p.evaluate(async shw => {
         const g = window.__game, was = [g.clock.y, g.clock.m, g.clock.d, g.clock.min], P = g.purse && g.purse(), pa = g.pastimes, K = pa.konbini, step = async (n = 1) => { for (let i = 0; i < n; i++) { g.frame(0.05); pa.update(0.05); await new Promise(q => setTimeout(q, 40)); } }; // (the shop stepped as the world is: a room runs on the page's drawn frames, game.js frame -> pastimes.update, not on __game.frame)
         if (!P || !K) return { err: 'no purse or no shop on the walk' };
         const S = pa.shops && pa.shops.sites.find(q => q.kind === 'konbini'); if (!S) return { err: 'no shop in shops.json' };
@@ -1656,8 +1662,8 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         for (let i = 0; i < 240 && !K.ext; i++) await step();
         if (!K.ext) return { err: 'the shop\'s front is not built' };
         const e = K.ext; Object.assign(g.player, { x: e.staff[0] + e.n[0], y: e.staff[1] + e.n[1], h: Math.atan2(-e.n[0], -e.n[1]) });
-        let a = null; for (let i = 0; i < 80 && !((a = g.currentAction()) && /shift|夜班|夜勤/i.test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await step(); }
-        if (!a || !/shift|夜班|夜勤/i.test(a.text)) return { err: `at the staff door the offer is "${a ? a.text : ''}"` };
+        let a = null; for (let i = 0; i < 80 && !((a = g.currentAction()) && new RegExp(...shw).test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await step(); }
+        if (!a || !new RegExp(...shw).test(a.text)) return { err: `at the staff door the offer is "${a ? a.text : ''}"` };
         const c0 = P.balance().cash; a.act();
         for (let i = 0; i < 80 && !K.shift; i++) await step();
         const sh = K.shift; if (!sh) return { err: 'clocked in, no shift' };
@@ -1670,7 +1676,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         // were written for the hour the walk had, so it is given back, as the beats before do with clockWas)
         const back = !K.on; g.setClock(...was); await step(4);
         return { covers, served, paid: P.balance().cash - c0, back };
-      });
+      }, HW.src('shift.act.in', { head: true }));
       if (r.err) fail(`the night shift: ${r.err}`);
       else if (!r.covers || r.served < 1 || !(r.paid > 0) || !r.back) fail(`the night shift: ${JSON.stringify(r)}`);
       else ok(`the night shift: clocked in at the staff door, ${r.served} served, out early with ¥${r.paid}, the walk handed back`);
@@ -1681,7 +1687,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // tower climbed from outside the better, November 2026), out at the top stop
     const lobby = await p.evaluate(() => { const g = window.__game, l = (g.G.lifts || []).find(q => q.id === 'sky-gate'), s = l && l.stops[0]; if (!s) return null; const [ax, ay, az] = s.at, [dx, dy] = s.door || s.at, n = Math.hypot(ax - dx, ay - dy) || 1; g.player.x = ax - (ax - dx) / n * 1.2; g.player.y = ay - (ay - dy) / n * 1.2; g.player.z = az; g.player.h = Math.atan2(ax - dx, ay - dy); g.player.speed = 0; return { top: l.stops[l.stops.length - 1].at[2], street: az }; });
     if (!lobby) fail('no SKY GATE lift (game.json lifts "sky-gate") on the map');
-    else if (!(await waitPrompt(/lift/i))) fail(`in SKY GATE's lobby on the walk, nothing offers the lift ("${await prompt()}")`);
+    else if (!(await waitPrompt(HW.re(['game.act.lift', 'game.act.lift_closed'], { head: true })))) fail(`in SKY GATE's lobby on the walk, nothing offers the lift ("${await prompt()}")`);
     else {
       // (the hall is a hero level of its own, cities/shibuya/hero_skylobby.py: loaded and shown round you, its floor stood on)
       const hall = await p.evaluate(async () => { const g = window.__game, H = g.hero && g.hero(); for (let i = 0; i < 480; i++) { const L = H && H.levels.find(q => q.h.id === 'skylobby'); if (L && L.state === 'ready' && L.h.shown) break; await new Promise(r => setTimeout(r, 250)); } /* (two minutes: a level fetched as you are put by it compiles its shaders on a software renderer for most of one) */ const L = H && H.levels.find(q => q.h.id === 'skylobby'); return L ? { state: L.state, shown: !!L.h.shown, feet: +(g.player.z - (g.nav.terrain(g.player.x, g.player.y) + g.nav.lift(g.player.x, g.player.y))).toFixed(3), floor: L.h.z } : null; });
@@ -1766,7 +1772,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       const e = t.errand(), roofShot = t.photo({ z: 250, sees: () => true });
       return `${e ? e.text : 'nothing asked'}${roofShot ? ' (and a photograph from the roof on foot was taken for it)' : ''}`;
     });
-    if (!/helicopter/i.test(taroAsked) || /on foot was taken/.test(taroAsked)) fail(`on the roof, Taro: "${taroAsked}"`);
+    if (!HW.re('walk.people.air.parts.0.then.goal', { head: true }).test(taroAsked) || /on foot was taken/.test(taroAsked)) fail(`on the roof, Taro: "${taroAsked}"`);
     else ok(`on the roof, Taro asks: "${taroAsked}"`);
     // the helicopter: up on the roof beside it (as the SKY GATE lift and the escalator bring you), fetched and drawn there
     const pad = await p.evaluate(() => { const g = window.__game, s = g.heli.st, d = g.heli.doorAt(); g.player.x = d.x + (d.x - s.x) * 0.8; g.player.y = d.y + (d.y - s.y) * 0.8; g.player.z = s.z; g.player.speed = 0; g.player.vz = 0; return { z: s.z }; });
@@ -1774,20 +1780,20 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // (and how many Chromium processes the machine runs: all three sightings came in full runs, other parts beside it)
     const chromes = () => { try { return +require('child_process').execSync('pgrep -c -f chrom || true').toString().trim() || 0; } catch (e) { return null; } };
     if (!seen) fail(`up on the roof beside the helicopter's pad (${pad.z.toFixed(0)} m), it never stands there: chromium processes ${chromes()}, ${JSON.stringify(await p.evaluate(() => { const g = window.__game, h = g.heli; return { visible: h.group.visible, late: h.late ? h.late() : null, up: window.OEWorld && OEWorld.uploadStats ? OEWorld.uploadStats() : null, gate: window.__gate ? Object.assign({}, window.__gate.n) : null, pageS: Math.round(performance.now() / 1000), player: [g.player.x, g.player.y, g.player.z].map(v => +v.toFixed(1)) }; }))}`);
-    else if (!(await waitPrompt(/Board the helicopter/))) fail(`beside the helicopter on the walk, nothing offers to board it ("${await prompt()}")`);
+    else if (!(await waitPrompt(HW.re('game.act.heli_board')))) fail(`beside the helicopter on the walk, nothing offers to board it ("${await prompt()}")`);
     else {
       await act();
       await p.evaluate(() => window.__game.advance(4));
       if ((await mode()) !== 'heli') fail(`E (or a tap) by the helicopter: not at the stick (${await mode()})`);
       else {
-        await keysFor(/climb/i);
+        await keysFor(HW.re(phone ? 'walk.keys.heli_touch' : 'walk.keys.climb', { head: true }));
         const kl = await keyLine(), btn = phone ? await listed('.gt-btns button') : [], z0 = await p.evaluate(() => window.__game.heli.st.z);
-        if (!(phone ? /climb/i.test(kl) : /climb/i.test(kl) && /descend/i.test(kl))) fail(`at the stick, the foot of the frame does not show the helicopter's keys ("${kl}")`);
-        if (phone && !(btn.includes('Up') && btn.includes('Down'))) fail(`at the stick on a phone, the buttons are ${JSON.stringify(btn)} (want Up and Down)`);
+        if (!(phone ? HW.re('walk.keys.heli_touch', { head: true }).test(kl) : HW.re('walk.keys.climb').test(kl) && HW.re('walk.keys.descend').test(kl))) fail(`at the stick, the foot of the frame does not show the helicopter's keys ("${kl}")`);
+        if (phone && !(btn.includes(HW.t('game.btn.up')) && btn.includes(HW.t('game.btn.down')))) fail(`at the stick on a phone, the buttons are ${JSON.stringify(btn)} (want Up and Down)`);
         await hold('Space', 10); await p.waitForTimeout(1200);
         const z1 = await p.evaluate(() => window.__game.heli.st.z), up = await corner();
         if (z1 - z0 < 10) fail(`at the stick with Space held for ten seconds, the helicopter climbed ${(z1 - z0).toFixed(1)} m`);
-        else if (!/m up/.test(up)) fail(`in the air, the corner does not say the height ("${up}")`);
+        else if (!HW.re('walk.hud.heli').test(up)) fail(`in the air, the corner does not say the height ("${up}")`);
         else ok(`flew: climbed ${(z1 - z0).toFixed(0)} m off the roof; the corner says "${up}"`);
         await shot('7c-heli');
         await seatsRead('at the helicopter\'s stick');
@@ -1821,7 +1827,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         await shot('7d-air-photo');
         const aerial = await release();
         if (!aerial.met) fail(`over the crossing in the helicopter, a photograph of it does not meet what Taro asked (${JSON.stringify(aerial.why)})`);
-        else if (!/Back to Taro/.test(aerial.errand)) fail(`the aerial photograph taken, the corner does not send you back to Taro ("${aerial.errand}")`);
+        else if (!HW.re(['walk.talk.back', 'walk.talk.back_then'], { vars: { name: nameOf('taro') } }).test(aerial.errand)) fail(`the aerial photograph taken, the corner does not send you back to Taro ("${aerial.errand}")`);
         else ok(`a photograph of the crossing from the helicopter: "${aerial.errand}"`);
         // AIR_N=n: the same photograph n times more, to say how often it misses (AIR_WAIT=six: after the wait the check
         // had, the lens's matrix alike over six frames; pose, the default: after the pose is reached; none: at once)
@@ -1844,7 +1850,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           await p.evaluate(() => { const g = window.__game; if (g.photo && g.photo.on) g.photoMode(false); });
           // (and there to be pressed: shown, and the topmost thing at its middle. While the camera's crane eases back from the
           // photograph the stage hides the prompt, and a tap at it then fell through to the canvas: walk2, 6 December)
-          const offered = await p.waitForFunction(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); if (!(m && !m.hidden && t && /air|空/i.test(t.textContent))) return false; const r = m.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && m.contains(top); }, null, { timeout: 60000, polling: 250 }).then(() => true, () => false);
+          const offered = await p.waitForFunction(ar => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); if (!(m && !m.hidden && t && new RegExp(...ar).test(t.textContent))) return false; const r = m.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && m.contains(top); }, HW.src('air.act.menu'), { timeout: 60000, polling: 250 }).then(() => true, () => false);
           const alt = await p.evaluate(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); return m && !m.hidden && t ? t.textContent : ''; });
           if (!offered) fail(`at the stick on the walk, the second button does not offer the air challenges ("${alt}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game; return { mode: g.player.mode, why: g.bikeWhy(), photo: !!(g.photo && g.photo.on), dlg: g.dlg.open, air: !!g.air() }; }))})`);
           else {
@@ -1855,7 +1861,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
               await p.waitForFunction(() => !window.__game.dlg.open, null, { timeout: 15000, polling: 250 }).catch(() => {});
               await p.waitForFunction(() => { const m = document.getElementById('gp-alt'); if (!m || m.hidden) return false; const r = m.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && m.contains(top); }, null, { timeout: 30000, polling: 250 }).catch(() => {});
               if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyG');
-              const up = await p.waitForFunction(() => { const d = window.__game.dlg; return d.open && /air|空|light|灯/i.test((document.getElementById('gd-name') || document.body).textContent + (d.line ? d.line.text : '')); }, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
+              const up = await p.waitForFunction(ar => { const d = window.__game.dlg; return d.open && new RegExp(...ar).test((document.getElementById('gd-name') || document.body).textContent + (d.line ? d.line.text : '')); }, HW.src(['air.menu.name', 'air.menu.leave'], { head: true }), { timeout: 10000, polling: 100 }).then(() => true, () => false);
               if (up) break;
               console.log(`(the air menu not up after press ${k + 1}: ${JSON.stringify(await p.evaluate(() => ({ open: window.__game.dlg.open, line: window.__game.dlg.line })))})`);
             }
@@ -1891,7 +1897,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         }
         await p.evaluate(was => { const g = window.__game, s = g.heli.st; Object.assign(s, { x: was.x, y: was.y, z: was.z }); for (const k of ['vx', 'vy', 'vz', 'speed']) if (k in s) s[k] = 0; g.frame(0.05); }, back);
         await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 60 && !g.heli.st.landed; i++) g.advance(0.5, ['KeyC']); g.advance(1); });
-        if (!(await waitPrompt(/Get out/))) fail(`landed, nothing offers to get out of the helicopter ("${await prompt()}")`);
+        if (!(await waitPrompt(HW.re(['game.act.get_out', 'game.act.get_out_here', 'game.act.get_out_at'])))) fail(`landed, nothing offers to get out of the helicopter ("${await prompt()}")`);
         else { await act(); await p.evaluate(() => window.__game.advance(3)); if ((await mode()) !== 'foot') fail(`out of the helicopter: still ${await mode()}`); else ok('landed and climbed out'); }
       }
     }
@@ -1971,13 +1977,13 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       }
       return out;
     });
-    if (m.why || !/karaoke/i.test(m.karaoke || '') || !/ramen/i.test(m.ramen || '') || !/bar/i.test(m.bar || '')) fail(`the rooms up the street: ${JSON.stringify(m)}`); else ok(`the rooms up the street: "${m.karaoke}", "${m.ramen}", and in Nonbei Yokocho "${m.bar}"`);
+    if (m.why || !HW.re('karaoke.act.enter', { head: true }).test(m.karaoke || '') || !HW.re('ramen.act.enter').test(m.ramen || '') || !HW.re('bar.act.enter', { head: true }).test(m.bar || '')) fail(`the rooms up the street: ${JSON.stringify(m)}`); else ok(`the rooms up the street: "${m.karaoke}", "${m.ramen}", and in Nonbei Yokocho "${m.bar}"`);
   }
   { // from the street to the stage (busk.js, livehouse.js; docs/STAGE.md): both pitches found on open pavement; at the one by
     // Haru's, in the evening and dry, a busk offered, the guitar set out in your figure's hands and the first song begun,
     // someone stopping, then packed away and the walk handed back; in the rain, nothing offered (an amp and a guitar do not
     // go out in it); the live house's door on Center Gai built and offering (played through: tools/stage_play.js)
-    const m = await p.evaluate(async () => {
+    const busk = HW.src(['dyn.busk.act.hachiko', 'dyn.busk.act.corner'], { head: true }), m = await p.evaluate(async bk => {
       const g = window.__game, P = g.pastimes, B = P && P.busk, wait = () => new Promise(r => setTimeout(r, 60));
       if (!B) return { why: 'no busk' };
       for (let i = 0; i < 100 && !(B.pitches || []).length; i++) { g.frame(0.05); await wait(); }
@@ -1987,7 +1993,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       Object.assign(g.player, { mode: 'foot', x: q.x, y: q.y, h: q.h, speed: 0, auto: null });
       let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
       const wet = !!(g.voice && window.OEWeather && /rain|drizzle|storm/.test(OEWeather.S.kind)), out = { wet, text: a ? a.text : '', pit: pit.length };
-      if (!a || !/busk|路上|街头/i.test(a.text)) return out;
+      if (!a || !new RegExp(...bk).test(a.text)) return out;
       a.act(); for (let i = 0; i < 10; i++) { g.frame(0.05); await wait(); }
       B.setup('guitar');
       for (let i = 0; i < 200 && !(B.songs); i++) { g.frame(0.05); await wait(); }
@@ -1998,9 +2004,9 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       B.end(true); for (let i = 0; i < 40; i++) { g.frame(0.05); await wait(); }
       out.back = !P.on && g.player.rig.root.visible;
       return out;
-    });
+    }, busk);
     if (m.why) fail(`the busk: ${JSON.stringify(m)}`);
-    else if (m.wet) { if (/busk|路上|街头/i.test(m.text)) fail(`the busk offered in the rain ("${m.text}")`); else ok(`the busk: ${m.pit} pitches found; in the rain, nothing offered${m.text ? ` (only "${m.text}")` : ''}`); }
+    else if (m.wet) { if (new RegExp(...busk).test(m.text)) fail(`the busk offered in the rain ("${m.text}")`); else ok(`the busk: ${m.pit} pitches found; in the rain, nothing offered${m.text ? ` (only "${m.text}")` : ''}`); }
     else if (!m.text) ok(`the busk: ${m.pit} pitches found; not offered at this hour (an evening's, half past four to twenty to midnight)`);
     else if (!m.song || !m.state || !m.state.figure || !m.state.kit.includes('inst') || !m.state.crowd || !m.back) fail(`the busk: ${JSON.stringify(m)}`);
     else ok(`the busk: "${m.text}", the guitar out, "${m.song}" begun, ${m.state.crowd} coming to listen, packed away and the walk handed back`);
@@ -2015,7 +2021,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
       return { text: a ? a.text : '' };
     });
-    if (l.why || !/live|ライブ|演出/i.test(l.text || '')) fail(`the live house: ${JSON.stringify(l)}`); else ok(`the live house on Center Gai: "${l.text}"`);
+    if (l.why || !HW.re(['live.act.enter', 'live.act.look'], { head: true }).test(l.text || '')) fail(`the live house: ${JSON.stringify(l)}`); else ok(`the live house on Center Gai: "${l.text}"`);
   }
   { // a hidden place (secrets.js; docs/SECRETS.md): Nonbei Yokocho's lanes, built as you come near, known as you stand in
     // one, heard as the lane; walked to from the walk's start and the river's head too: tools/secrets_play.js
@@ -2051,7 +2057,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     expectReload(p, "the last card's Walk Shibuya"); await p.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     // (the loader's words are written once the page's boot has the map's list: waited for, not read at once)
     const roll = await p.waitForFunction(() => { const e = document.querySelector('#g-loader .roll-title span'); return e && e.textContent; }, null, { timeout: 120000, polling: 100 }).then(h => h.jsonValue()).catch(() => '');
-    if (!/walk/i.test(roll)) fail(`come from the last card, the loader does not say it is a walk ("${roll}")`);
+    if (!HW.re('walk.title').test(roll)) fail(`come from the last card, the loader does not say it is a walk ("${roll}")`);
     await p.waitForFunction(() => document.getElementById('game-stage').classList.contains('walk-on'), null, { timeout: 900000, polling: 500 }).catch(() => fail('come from the last card, the walk never set out'));
     s = await state();
     if (s.phase !== 'dressed' || s.lights.story) fail(`come from the last card, the story began again (${s.phase})`);

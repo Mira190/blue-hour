@@ -1720,7 +1720,7 @@ def write_index():
             if st and st.get("title"):
                 c["story"] = st["title"]
                 ep = (st.get("episodes") or [{}])[0]  # its first episode, for the loader to name (index.html)
-                c["story_episode"] = {k: ep[k] for k in ("no", "title") if ep.get(k) is not None}
+                c["story_episode"] = {k: ep[k] for k in ("id", "no", "title") if ep.get(k) is not None}
             else:
                 c.pop("story", None)
                 c.pop("story_episode", None)

@@ -1490,7 +1490,7 @@ window.dispatchEvent(new Event('three-ready'));
 <script>
 // The page is one story on one map: Blue Hour, at the Shibuya Scramble. Nothing to route.
 (async function boot() {
-  const $ = id => document.getElementById(id), MAP = 'shibuya';
+  const $ = id => document.getElementById(id), MAP = 'shibuya', esc = t => String(t == null ? '' : t).replace(/[<&>"]/g, c => `&#${c.charCodeAt(0)};`);
   let cities = [];
   try { cities = await (window.OE_CITIES_P || fetch('data/cities.json').then(r => r.json())); } catch (e) { cities = []; } // (asked for at the top, with the packs)
   window.OE_CITIES = cities; // the loader reads the map's download size from it
@@ -1501,11 +1501,19 @@ window.dispatchEvent(new Event('three-ready'));
   // (come from the story's last card to walk the map with no story: the loader says so, not the episode's name)
   let walking = false; try { walking = !!sessionStorage.getItem('bh-walk-auto'); } catch (e) { /* storage blocked */ }
   const ep = walking ? { title: 'Walk Shibuya' } : (city && city.story_episode) || {};
-  $('g-loader').querySelector('.ld-mode').textContent = ep.no != null ? `Episode ${ep.no}` : '';
+  // (the loader's words in the player's language: its dictionary waited for a moment at most, else the English; the
+  // episode's name from the story's own overlay, cities/<map>/i18n, as the story will show it. Issue 337: a zh or ja
+  // player was met by an English plate)
+  const I = window.OEI18n;
+  if (I && I.ready) await Promise.race([I.ready, new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+  const tr = (k, v, en) => (I && I.has(k) ? I.t(k, v) : en);
+  if (!walking && ep.id && I && I.overlayText) { const t = await Promise.race([I.overlayText(MAP, `story.episodes.${ep.id}.title`), new Promise(r => setTimeout(r, 1500))]).catch(() => null); if (t) ep.title = t; }
+  if (walking) ep.title = tr('walk.title', null, ep.title);
+  $('g-loader').querySelector('.ld-mode').textContent = ep.no != null ? tr('story.ep.no', { no: ep.no }, `Episode ${ep.no}`) : '';
   $('g-load-title').textContent = ep.title || 'Blue Hour';
   $('g-load-native').textContent = 'Shibuya 渋谷'; $('g-load-native').hidden = false;
   if (!city || !window.OEQuality.probe().gl2) { // the map needs WebGL 2; without it the loader says so instead of never ending
-    $('g-load-msg').textContent = city ? 'Blue Hour needs WebGL 2, which this browser has turned off or does not support.' : 'The map could not be loaded.';
+    $('g-load-msg').textContent = city ? tr('sys.boot.webgl2', null, 'Blue Hour needs WebGL 2, which this browser has turned off or does not support.') : tr('sys.boot.nomap', null, 'The map could not be loaded.');
     $('g-loader').classList.add('err'); return;
   }
   // the loading screen (styled above): the job as it was given and the roll being loaded, a frame exposed for each
@@ -1513,10 +1521,10 @@ window.dispatchEvent(new Event('three-ready'));
   $('g-loader').classList.add('has-roll');
   $('g-loader').insertAdjacentHTML('afterbegin', `<figure class="roll" aria-hidden="true">${[1, 2, 3].map(n => `<div class="roll-art" style="background-image:url(${OEV(`assets/story/late/key-${n}.webp`)})"></div>`).join('')}
     <div class="roll-grade"></div><div class="roll-flare"></div><div class="roll-grain"></div>
-    <div class="roll-title"><i lang="ja">ブルーアワー</i><b>Blue Hour</b><u></u><span>${walking ? 'Walk Shibuya <em>·</em> no story' : `${ep.no != null ? `Episode ${ep.no} <em>·</em> ` : ''}${(ep.title || 'You came late').replace(/[<&]/g, '')}`}</span></div>
-    <div class="roll-bar top"><span>Survey order · <b>Shibuya 渋谷</b></span><span class="wide">10 October · sunset 17:13</span></div>
-    <div class="roll-bar foot"><span class="roll-count wide">Loading the roll · frame <b>1</b> of 7</span><div class="roll-frames">${[1, 2, 3, 4, 5, 6, 7].map(n => `<s style="--img:url(${OEV(`assets/story/late/frame-${n}.webp`)})"></s>`).join('')}</div><span class="roll-sound"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 6h2.8L8 2.8v10.4L4.3 10H1.5z" fill="currentColor"/><path class="w" d="M10.4 5.4a3.6 3.6 0 0 1 0 5.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path class="w" d="M12.4 3.4a6.4 6.4 0 0 1 0 9.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} for sound</span></div></figure>`);
-  $('g-load-native').textContent = '“Hachiko corner, from the north-west kerb, 17:14.”';
+    <div class="roll-title"><i lang="ja">ブルーアワー</i><b>Blue Hour</b><u></u><span>${walking ? `${esc(ep.title)} <em>·</em> ${esc(tr('loader.no_story', null, 'no story'))}` : `${ep.no != null ? `${esc(tr('story.ep.no', { no: ep.no }, `Episode ${ep.no}`))} <em>·</em> ` : ''}${esc(ep.title || 'You came late')}`}</span></div>
+    <div class="roll-bar top"><span>${esc(tr('loader.order', null, 'Survey order'))} · <b>Shibuya 渋谷</b></span><span class="wide">${esc(tr('loader.date', null, '10 October · sunset 17:13'))}</span></div>
+    <div class="roll-bar foot"><span class="roll-count wide">${esc(tr('loader.count', { n: '\u0001', of: 7 }, 'Loading the roll · frame \u0001 of 7')).replace('\u0001', '<b>1</b>')}</span><div class="roll-frames">${[1, 2, 3, 4, 5, 6, 7].map(n => `<s style="--img:url(${OEV(`assets/story/late/frame-${n}.webp`)})"></s>`).join('')}</div><span class="roll-sound"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 6h2.8L8 2.8v10.4L4.3 10H1.5z" fill="currentColor"/><path class="w" d="M10.4 5.4a3.6 3.6 0 0 1 0 5.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path class="w" d="M12.4 3.4a6.4 6.4 0 0 1 0 9.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} for sound</span></div></figure>`);
+  $('g-load-native').textContent = tr('loader.quote', null, '“Hachiko corner, from the north-west kerb, 17:14.”');
   const frames = [...$('g-loader').querySelectorAll('.roll-frames s')], count = $('g-loader').querySelector('.roll-count b');
   const expose = () => { const k = Math.min(6, Math.floor((parseFloat($('g-load-bar').style.width) || 0) / 100 * 7)); frames.forEach((f, i) => { f.classList.toggle('on', i < k); f.classList.toggle('now', i === k); }); count.textContent = k + 1; };
   new MutationObserver(expose).observe($('g-load-bar'), { attributes: true, attributeFilter: ['style'] }); expose();

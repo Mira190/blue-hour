@@ -3341,5 +3341,12 @@
   "dyn.stage.song.chika.2": "Your light",
   "dyn.stage.song.chika.3": "Reached all the way to me",
   "dyn.stage.song.chika.4": "Come on, together",
-  "dyn.stage.song.chika.5": "Shine, firefly"
+  "dyn.stage.song.chika.5": "Shine, firefly",
+  "loader.no_story": "no story",
+  "loader.order": "Survey order",
+  "loader.date": "10 October · sunset 17:13",
+  "loader.count": "Loading the roll · frame {n} of {of}",
+  "loader.quote": "“Hachiko corner, from the north-west kerb, 17:14.”",
+  "sys.boot.webgl2": "Blue Hour needs WebGL 2, which this browser has turned off or does not support.",
+  "sys.boot.nomap": "The map could not be loaded."
 }

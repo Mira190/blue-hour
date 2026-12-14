@@ -3312,5 +3312,12 @@
   "dyn.stage.song.chika.2": "你的光芒",
   "dyn.stage.song.chika.3": "照到了我这里",
   "dyn.stage.song.chika.4": "来吧，一起",
-  "dyn.stage.song.chika.5": "闪耀吧，萤火虫"
+  "dyn.stage.song.chika.5": "闪耀吧，萤火虫",
+  "loader.no_story": "没有故事",
+  "loader.order": "委托单",
+  "loader.date": "10月10日 · 日落 17:13",
+  "loader.count": "正在装入胶卷 · 第{n}格，共{of}格",
+  "loader.quote": "“八公口，从西北角的路缘拍，17:14。”",
+  "sys.boot.webgl2": "Blue Hour 需要 WebGL 2，这个浏览器关闭了它，或者不支持。",
+  "sys.boot.nomap": "地图无法载入。"
 }

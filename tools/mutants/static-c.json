@@ -942,5 +942,17 @@
     "new": "p.x"
    }
   ]
+ },
+ {
+  "name": "static.harness_words",
+  "check": "static/harness_words",
+  "why": "the walk's harness waits for the office's call by the English word (/office/i): in Chinese or Japanese it stops in the first minute, and nothing after it is laid out in those languages (issue 337)",
+  "edits": [
+   {
+    "file": "tools/walk_play.js",
+    "old": "return b && !b.hidden && document.getElementById('gd-name').textContent.includes(who); }",
+    "new": "return b && !b.hidden && /office/i.test(document.getElementById('gd-name').textContent); }"
+   }
+  ]
  }
 ]

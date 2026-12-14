@@ -52,6 +52,8 @@ const { chromium } = require('playwright');
 const { worldFor } = require('./world_wait');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
 const fs = require('fs');
+const HW = require('./harness_words'); HW.fromEnv(); // (the words waited for, in the play's language: Q=?lang=, issue 337)
+const WALK_KEYS = HW.keys(k => /^story\.how\.walks_/.test(k)), SEEK_KEYS = HW.keys(k => /^dyn\.story\.seek\./.test(k));
 const { audit: escalators } = require('./escalator_route');
 const clipProbe = require('./clip_probe');
 const ceilWatch = require('./ceiling_watch'); // (the lens under the passage's ceiling on frame 4's way to SKY's lift: issue 208)
@@ -113,6 +115,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   if (process.env.GOV === 'free') await p.addInitScript(() => { const id = setInterval(() => { const g = window.__game && window.__game.governor; if (g) { g.auto = true; clearInterval(id); } }, 200); });
   if (process.env.PHONE && process.env.ENGINE && process.env.ENGINE !== 'chromium') await require('./engine').phone(p);
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
+  // (LANG_UI=zh or ja, as walk_play takes it: the player's own choice as the page keeps it; Q=?lang= asks it of the URL)
+  if (process.env.LANG_UI) await p.addInitScript(l => { try { localStorage.setItem('bh-lang', l); } catch (e) { /* storage blocked */ } }, process.env.LANG_UI);
   const lost = await require('./gl_lost').watch(p); // (a lost WebGL context said in the failure after it)
   // (a phone's music: every element made and every score rendered in the page, read at the flight: a phone plays its
   // scores from files and renders none, issue 166)
@@ -926,7 +930,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       console.log(`  the card: "${was.paid}"; ${was.buttons.join(' | ')}; in the file: "${was.last.text.slice(0, 70)}"${was.phase === 'stop' ? `; the Stop has ${was.left} s left` : ''}`);
       const bad = m => { errors.push(`frame ${s.fi + 1}: seen through, and ${m}`); console.log(errors[errors.length - 1]); };
       if (!was.last.wrong || !was.last.struck) bad('nothing is written in the file against the player');
-      if (!/file/.test(was.paid) || (was.phase === 'stop' && !/Stop/.test(was.paid))) bad(`the card does not say what it cost ("${was.paid}")`);
+      if (!HW.re('story.fail.against').test(was.paid) || (was.phase === 'stop' && !HW.re(['story.fail.minute_gone', 'story.fail.secs_gone']).test(was.paid))) bad(`the card does not say what it cost ("${was.paid}")`);
       if (!was.fits) bad('the card does not fit the screen');
       const roll = s.fi === 4 && was.buttons.length > 1, tapAt = async sel => { if (Math.min(w, h) < 500) { await require('./press').press(p, sel, { touch: true, timeout: 8000 }).catch(e => { const m = `touch: ${e.message}`; if (!errors.includes(m)) { errors.push(m); console.log(m); } }); } else await p.evaluate(sel => document.querySelector(sel).click(), sel); }; // (a phone's tap once on top where it is pressed: tools/press.js)
       await tapAt(roll ? '#g-story-fail [data-fail="roll"]' : '#g-story-fail [data-fail="go"]'); await p.waitForTimeout(600);
@@ -1037,7 +1041,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           await p.waitForFunction(() => !window.__game.story.state.waitQ, null, { timeout: 900000, polling: 500 });
           const r = await p.evaluate(() => ({ flags: window.__game.story.state.flags, file: window.__game.story.state.file.map(e => e.text).slice(-1)[0] || '' }));
           console.log(`frame ${s.fi + 1}: said nothing; the wait ran out; in the file: "${r.file.slice(0, 90)}"`);
-          if (!r.flags.withheld || !/said nothing/.test(r.file)) { errors.push(`frame ${s.fi + 1}: the wait ran out, and silence was not taken as an answer`); console.log(errors[errors.length - 1]); }
+          if (!r.flags.withheld || !HW.re('story.episodes.late.frames.2.task.ask.0.silent.file', { head: true }).test(r.file)) { errors.push(`frame ${s.fi + 1}: the wait ran out, and silence was not taken as an answer`); console.log(errors[errors.length - 1]); }
           continue;
         }
         if (afterFail) { // (asked again where it was lost: issue 93)
@@ -1105,14 +1109,14 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         // (cine.seek puts it at each, rather than playing it at a software renderer's pace), and then the view the game hands
         // over to, as it leaves it. The camera's way up must be clear of every building, and it must end beside you.
         const hall = await p.evaluate(st => { const g = window.__game, l = g.G.lifts.find(q => q.id === st.lift), s = l.stops[st.stop ? 0 : l.stops.length - 1], [ax, ay, az] = s.at, [dx, dy] = s.door || [ax - 1, ay], n = Math.hypot(ax - dx, ay - dy) || 1, pl = g.player; pl.x = ax - (ax - dx) / n * 1.2; pl.y = ay - (ay - dy) / n * 1.2; pl.z = az; pl.h = Math.atan2(ax - dx, ay - dy); pl.speed = 0; pl.vz = 0; pl.ground = true; g.cam.yaw = pl.h; g.cam.pitch = 0.17; g.cam.snap = true; return s.name; }, st);
-        await p.waitForFunction(() => { const a = window.__game.currentAction(); return !!a && /lift/i.test(a.text || ''); }, null, { timeout: 300000, polling: 300 }).catch(() => {}); // (the hall is a level fetched as you come to it)
+        await p.waitForFunction(lf => { const a = window.__game.currentAction(); return !!a && new RegExp(...lf).test(a.text || ''); }, HW.src('game.act.lift', { head: true }), { timeout: 300000, polling: 300 }).catch(() => {}); // (the hall is a level fetched as you come to it)
         await frames(4); await snap(`${s.fi + 1}-lift-hall`);
         // (and the story's own way up whatever the hour: a slow player, or one who waits on a bench, can come to it after
         // SHIBUYA SKY's last entry, and a lift refused there would be a dead end. Out of the deck's hours on the walk it
         // says the deck is closed; in a frame it takes them, interact.js. The clock at 23:00 for the asking, then put back)
         const late = await p.evaluate(() => { const g = window.__game, c = g.clock, m0 = c.min; g.setClock(c.y, c.m, c.d, 23 * 60); const a = g.currentAction(); g.setClock(c.y, c.m, c.d, m0); return a ? { text: a.text || '', act: !!a.act } : null; });
-        if (!late || !late.act || !/lift/i.test(late.text)) { errors.push(`frame ${s.fi + 1}: at 23:00, after SHIBUYA SKY's last entry, the story's lift is refused ("${late ? late.text : 'no action'}"): a dead end in the story`); console.log(errors[errors.length - 1]); }
-        const took = await p.evaluate(() => { const a = window.__game.currentAction(); if (!a || !/lift/i.test(a.text || '') || !a.act) return a ? a.text : 'no action'; a.act(); return 'ok'; });
+        if (!late || !late.act || !HW.re('game.act.lift', { head: true }).test(late.text)) { errors.push(`frame ${s.fi + 1}: at 23:00, after SHIBUYA SKY's last entry, the story's lift is refused ("${late ? late.text : 'no action'}"): a dead end in the story`); console.log(errors[errors.length - 1]); }
+        const took = await p.evaluate(lf => { const a = window.__game.currentAction(); if (!a || !new RegExp(...lf).test(a.text || '') || !a.act) return a ? a.text : 'no action'; a.act(); return 'ok'; }, HW.src('game.act.lift', { head: true }));
         if (took !== 'ok') { errors.push(`frame ${s.fi + 1}: in the hall at ${hall} the lift is not offered ("${took}")`); console.log(errors[errors.length - 1]); }
         else {
           await worldFor(p, () => window.__game.cine.active, null, { timeout: 60000, polling: 100 }).catch(() => {});
@@ -1198,10 +1202,10 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         if (process.env.FASTJOB) { await frames(20); await snap('1-job-ready'); }
         if (process.env.SLOWJOB) { // (SLOWJOB=1: the camera offered and not taken for 12 s of the story's clock: it must be said in words and the button beat, docs/UX.md F6)
           const t0 = await p.evaluate(() => window.__game.story.state.t);
-          await p.waitForFunction(t0 => { const st = window.__game.story.state; const t = [...document.querySelectorAll('.g-toast')].map(e => e.textContent).join(' '); if (/camera|相机|カメラ/i.test(t)) window.__nudgeSaid = t; return st.t > t0 + 20 || (window.__nudgeSaid && document.getElementById('g-story-cam').classList.contains('nudge')); }, t0, { timeout: 180000, polling: 100 }).catch(() => {});
+          await p.waitForFunction(([t0, cm]) => { const st = window.__game.story.state; const t = [...document.querySelectorAll('.g-toast')].map(e => e.textContent).join(' '); if (new RegExp(...cm).test(t)) window.__nudgeSaid = t; return st.t > t0 + 20 || (window.__nudgeSaid && document.getElementById('g-story-cam').classList.contains('nudge')); }, [t0, HW.src(['dyn.story.job.pad', 'dyn.story.job.touch', 'dyn.story.job.key'], { head: true })], { timeout: 180000, polling: 100 }).catch(() => {});
           await frames(4); const n = await p.evaluate(() => ({ nudge: document.getElementById('g-story-cam').classList.contains('nudge'), toast: window.__nudgeSaid || '' }));
           console.log('frame 1: the camera not taken:', JSON.stringify(n)); await snap('1-job-nudge');
-          if (!n.nudge || !/camera|相机|カメラ/i.test(n.toast)) { errors.push(`frame 1: the camera offered and not taken for 12 s, and nothing said (${JSON.stringify(n)})`); console.log(errors[errors.length - 1]); }
+          if (!n.nudge || !HW.re(['dyn.story.job.pad', 'dyn.story.job.touch', 'dyn.story.job.key'], { head: true }).test(n.toast)) { errors.push(`frame 1: the camera offered and not taken for 12 s, and nothing said (${JSON.stringify(n)})`); console.log(errors[errors.length - 1]); }
         }
         if (process.env.FASTJOB) console.log('fastjob at ready:', JSON.stringify(await p.evaluate(() => { const st = window.__game.story.state, d = window.__game.dlg; return { t: st.t, open: d.open, free: d.free, rest: st.callRest && st.callRest.length }; })));
         if (process.env.FASTJOB) await p.evaluate(at => { const g = window.__game, pl = g.player, b = Math.atan2(at[0] - pl.x, at[1] - pl.y) + Math.PI; pl.h = b; g.cam.yaw = b; g.cam.pitch = 0.3; g.story.raise(true); }, J.at); if (process.env.FASTJOB) { await frames(20); console.log('fastjob:', JSON.stringify(await p.evaluate(() => { const st = window.__game.story.state, d = window.__game.dlg; return { phase: st.phase, beat: st.beat, cam: st.cam, cut: st.cutCall, left: st.callLeft, open: d.open, free: d.free }; }))); } // (FASTJOB=1: raised to her corner the moment it may be, as a quick player does: the call cut off under it)
@@ -1242,7 +1246,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // phone's contact sheet, December 2026). ?stepgrow=0 fails it: story.walk_help
       if (s.fi >= 1 && !seen.has('walk-help') && await p.waitForFunction(() => { const st = window.__game.story.state; return st.beat === 'meet' && !!st.target; }, null, { timeout: 5000, polling: 100 }).then(() => true, () => false)) {
         seen.add('walk-help');
-        const WALKS = Object.entries(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'))).filter(([k]) => /^story\.how\.walks_/.test(k)).map(([, v]) => new RegExp(v.replace(/[.,]+$/, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('\\{key\\}', '\\S+').replace(/\{key\}/, '\\S+'), 'i'));
+        const WALKS = WALK_KEYS.map(k => HW.re(k)); // (each way of saying how to walk, in the play's language: tools/harness_words.js)
         const grown = n => p.waitForFunction(n => window.__game.story.state.walkN >= n, n, { timeout: 60000, polling: 100 }).then(() => true, () => false);
         await frames(3); // (gated on the beat and its mark, not on the help's own state: gated on it, the check stood down with the help switched off, and its counterexample passed)
         await p.evaluate(() => { const st = window.__game.story.state; if (st.walkKey != null) st.walkT = 11.5; });
@@ -1284,7 +1288,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         const k0 = await p.evaluate(() => { const st = window.__game.story.state, K = document.getElementById('g-story-keys'); return { walked: !!st.walked, keys: K.classList.contains('on'), how: document.querySelector('#g-story-goal em').textContent }; });
         console.log(`the first Stop, the walking keys: ${JSON.stringify(k0)}`);
         if (!k0.walked) {
-          if (!k0.keys || !/walk/i.test(k0.how)) { errors.push(`the first Stop: not yet walked, and ${!k0.keys ? 'no walking keys on the screen' : `the goal does not say how to walk ("${k0.how}")`}`); console.log(errors[errors.length - 1]); }
+          if (!k0.keys || !HW.re(WALK_KEYS).test(k0.how)) { errors.push(`the first Stop: not yet walked, and ${!k0.keys ? 'no walking keys on the screen' : `the goal does not say how to walk ("${k0.how}")`}`); console.log(errors[errors.length - 1]); }
           const toasts0 = await p.evaluate(() => document.querySelectorAll('.g-toast').length);
           await p.waitForFunction(() => (window.__game.story.state.seekAsked || 0) >= 1 || window.__game.story.state.beat !== 'seek', null, { timeout: 600000, polling: 250 }).catch(() => {});
           const k1 = await p.evaluate(() => { const st = window.__game.story.state, K = document.getElementById('g-story-keys'), T = [...document.querySelectorAll('.g-toast')].map(e => e.textContent); return { asked: st.seekAsked || 0, beat: st.beat, keys: K.classList.contains('on'), beat2: K.classList.contains('ask'), joy: document.querySelector('.game-stage').classList.contains('story-walk-ask'), toast: T[T.length - 1] || '', next: document.getElementById('g-toasts').dataset.next || '', n: T.length }; });
@@ -1292,7 +1296,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           // ("your turn" said or waiting its turn behind another toast, hud.js said: the sound's own word that a phone's street
           // went quiet stood there first on main's budget on a9737df, and the ask came after it)
           console.log(`the first Stop, standing still: ${JSON.stringify(k1)} (toasts before: ${toasts0})`);
-          const seenTurn = await p.evaluate(() => (window.__toastsSeen || []).filter(t => /your turn/i.test(t)).pop() || ''); if (k1.asked < 1 || !k1.keys || !k1.beat2 || !/your turn/i.test(`${k1.toast} | ${k1.next} | ${seenTurn}`) || (Math.min(w, h) < 500 && !k1.joy)) { errors.push(`the first Stop: standing still, the player was not asked again to walk: ${JSON.stringify(k1)}`); console.log(errors[errors.length - 1]); }
+          const turn = HW.src(SEEK_KEYS, { head: true }), seenTurn = await p.evaluate(tn => (window.__toastsSeen || []).filter(t => new RegExp(...tn).test(t)).pop() || '', turn); if (k1.asked < 1 || !k1.keys || !k1.beat2 || !new RegExp(...turn).test(`${k1.toast} | ${k1.next} | ${seenTurn}`) || (Math.min(w, h) < 500 && !k1.joy)) { errors.push(`the first Stop: standing still, the player was not asked again to walk: ${JSON.stringify(k1)}`); console.log(errors[errors.length - 1]); }
         }
         // (lost in it: the one player who reached the seek spent 104 s there and left for the title, docs/PLAYERS.md "Frame 1 up
         // close". Turned away from her and gone LOST_S without getting nearer (the count set past it, not waited out), the signs
@@ -1371,7 +1375,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       if (s.fi >= 1 && T.stand && T.subject && !T.hintAt && !seen.has('step-help')) { // (a place to find too: stood on, it is found, and the steps after it are the picture's)
         seen.add('step-help');
         const was = await p.evaluate(() => { const pl = window.__game.player; return [pl.x, pl.y, pl.z, pl.h]; }); // (put back after: the play's own way to the place goes from where the player was)
-        const CTL = Object.entries(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'))).filter(([k]) => k.startsWith('dyn.story.ctl.') || /^story\.how\.shutter_/.test(k)).map(([, v]) => new RegExp(v.replace(/[.,]+$/, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('\\{key\\}', '\\S+').replace(/\{key\}/, '\\S+'), 'i')); // (the controls, and the shutter's line, which names its own: each a pattern, its key any key's name)
+        const CTL = HW.keys(k => k.startsWith('dyn.story.ctl.') || /^story\.how\.shutter_/.test(k)).map(k => HW.re(k)); // (the controls, and the shutter's line, which names its own: each a pattern, its key any key's name)
         const grown = n => p.waitForFunction(n => window.__game.story.state.stepN >= n, n, { timeout: 60000, polling: 100 }).then(() => true, () => false);
         await raise(false);
         // (in the light on its free side: of eight points round the place, inside the light, the one farthest from whoever stands
@@ -1777,9 +1781,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     const c = await p.evaluate(() => { const e = document.getElementById('g-story-end'), w = e.querySelector('.worked'); if (w) e.scrollTop = Math.max(0, w.offsetTop - e.clientHeight / 3); return { worked: w ? w.textContent : '', back: e.querySelectorAll('[data-back]').length }; });
     console.log('how the case was worked:', c.worked.slice(0, 400));
     if (!proved) { errors.push('the summation was not answered with a print'); console.log(errors[errors.length - 1]); }
-    if (!c.worked || !/side by side|Every pair/.test(c.worked)) { errors.push(`the last card does not say how the case was worked: "${c.worked.slice(0, 80)}"`); console.log(errors[errors.length - 1]); }
+    if (!c.worked || !HW.re(['story.worked.every_pair', 'story.worked.never'], { head: true }).test(c.worked)) { errors.push(`the last card does not say how the case was worked: "${c.worked.slice(0, 80)}"`); console.log(errors[errors.length - 1]); }
     { const n = SLIPS.filter(n => n < 7 && slipAt[n] === 2).length; if (n && !new RegExp(`Seen through ${n === 1 ? 'once' : `${n} times`}, and asked again`).test(c.worked)) { errors.push(`the last card does not count ${n} times seen through: "${c.worked.slice(0, 200)}"`); console.log(errors[errors.length - 1]); } }
-    if (SLIPS.includes(7) && !/She answered one question herself/.test(c.worked)) { errors.push(`the last card does not say she answered a question herself: "${c.worked.slice(0, 80)}"`); console.log(errors[errors.length - 1]); }
+    if (SLIPS.includes(7) && !HW.re('story.worked.told').test(c.worked)) { errors.push(`the last card does not say she answered a question herself: "${c.worked.slice(0, 80)}"`); console.log(errors[errors.length - 1]); }
     if (+process.env.SPEND && !c.worked.includes(`Frame ${process.env.SPEND} spent`)) { errors.push(`the last card does not name frame ${process.env.SPEND}, spent`); console.log(errors[errors.length - 1]); }
     // (all seven from a play of the whole case; from a late start (FROM=n), the frames played here and the first, which is
     // always offered: the frames before n were left with no print to go back to)

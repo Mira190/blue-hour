@@ -162,6 +162,15 @@
     // the map's data G, once it is loaded: the words of the player's language laid over it, and again at every switch
     async overlay(root, city) { over.root = root; over.city = city; await loadOverlay(lang); return applyOverlay(); },
     overlayDict: over.maps,
+    // one string of the map's overlay in the player's language, before the map's data is loaded (the loader's episode
+    // name, index.html); the overlay is fetched once, and the map's own overlay() then finds it loaded. null in English
+    async overlayText(city, path) {
+      if (lang === 'en') return null;
+      if (!over.city) over.city = city;
+      if (over.city !== city) return null;
+      const m = await loadOverlay(lang);
+      return m && m[path] != null && m[path] !== '' ? m[path] : null;
+    },
   };
   choice = asked() ? null : stored();
   lang = initial();
