@@ -16,7 +16,7 @@ const [,, city = 'shibuya'] = process.argv;
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1#play-${city}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game', null, { timeout: 300000 });
   const play = await p.waitForSelector('#gt-play', { state: 'visible', timeout: 60000 }).catch(() => null);
-  if (play) await play.click({ timeout: 10000 }).catch(() => p.evaluate(() => document.getElementById('gt-play').click()));
+  if (play) await require('./press').press(p, '#gt-play', { timeout: 10000 }).catch(e => { console.log(`(Play: ${e.message}; pressed in the page)`); return p.evaluate(() => document.getElementById('gt-play').click()); });
   await p.evaluate(() => window.__game.advance(1));
   let fails = 0;
   const res = await require('./scramble_step')(p, { all: true });

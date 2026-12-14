@@ -35,8 +35,10 @@ def main():
             out, lines = play("timeout 5 bash -c 'sleep 1' tools/walk_play.js 800x500")
             if 'rc=0' not in out or not any(re.fullmatch(r'MEASURE step\.walk_play\.800x500 [12] 5 max', l) for l in lines):
                 bad.append(f'a step under a 5 s limit taking 1 s: {out.strip()!r}, {lines}')
+            # (stopped at 1 s, measured 1 or 2: with the other static checks on the cores beside it the kill and the clock's read
+            # took it past 1.5 s once, train-5-next f5847f9c; what is held is the stop and its line, not the second)
             out, lines = play("timeout 1 bash -c 'sleep 3' tools/hero_barred.js")
-            if 'rc=124' not in out or not any(re.fullmatch(r'MEASURE step\.hero_barred 1 1 max', l) for l in lines[-1:]):
+            if 'rc=124' not in out or not any(re.fullmatch(r'MEASURE step\.hero_barred [12] 1 max', l) for l in lines[-1:]):
                 bad.append(f'a step stopped at its 1 s limit: {out.strip()!r}, {lines[-1:]} (want rc=124 and its line)')
             n = len(lines)
             out, lines = play("timeout -k 1 2 bash -c 'true'")

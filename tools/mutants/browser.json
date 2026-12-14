@@ -2571,8 +2571,8 @@
    },
    {
     "file": "tools/press.js",
-    "old": "if (Date.now() - t0 > timeout && (answered >= LOOKS || Date.now() - t0 > 3 * timeout)) throw",
-    "new": "if (Date.now() - t0 > timeout) throw"
+    "old": "const late = (t0, timeout, answered) => Date.now() - t0 > timeout && (answered >= LOOKS || Date.now() - t0 > 3 * timeout);",
+    "new": "const late = (t0, timeout, answered) => Date.now() - t0 > timeout;"
    }
   ],
   "serve": true,
