@@ -2,7 +2,7 @@
 // green as a set piece"): the episode from the title to the office's call at the kerb, then the Scramble's walk brought
 // round (junctions.js walkIn: every arm to red, the walk next), as it comes round every cycle. Stills of the held
 // breath, the green, the ride and the chase view given back, and every frame's camera recorded. Fails unless:
-//   - the held breath comes as the change to the walk begins, the goal line stepped back (under half its light);
+//   - the held breath comes as the change to the walk begins, the goal line stepped back (under 0.7 of its light, and over 0.4: legible);
 //   - the green comes, and with you standing at the kerb the ride follows: a long lens (under 32 degrees on its narrower side);
 //   - the ride gives the chase view back without a cut: no frame's step more than CUT of the camera's whole way back;
 //   - the goal line is back (over 0.9) once the ride is over;
@@ -39,16 +39,23 @@ const CUT = 0.3; // (a cut covers the whole of the camera's way back in one fram
     requestAnimationFrame(rec);
   });
   const S = () => p.evaluate(() => ({ s: window.__game.greenSet.state, log: window.__game.greenSet.log.map(e => e.what + (e.why ? `: ${e.why}` : '')) }));
-  const walkIn = () => p.evaluate(() => { const g = window.__game, j = g.scramble(); if (!j) return false; g.junctions.walkIn(j, 1.5); return true; });
+  const walkIn = () => p.evaluate(() => { const g = window.__game, j = g.scramble(); if (!j) return false; g.junctions.walkIn(j, 8); g.musterScramble(); return true; });
   if (!(await walkIn())) { fail('no Scramble found'); await b.close(); process.exit(1); }
   const until = async (f, ms, what) => { const t0 = Date.now(); for (;;) { const q = await S(); if (f(q)) return q; if (Date.now() - t0 > ms) { fail(`waited ${ms / 1000} s for ${what}: ${JSON.stringify(q)}`); return null; } await p.waitForTimeout(150); } };
   let q = await until(q => q.s === 'breath', 120000, 'the held breath');
-  if (q) { await p.waitForTimeout(phone ? 3000 : 2500); await snap('1-breath'); const o = await p.evaluate(() => window.__goalLit()); console.log(`the held breath: the goal at ${o.toFixed(2)}`); if (!(o < 0.5)) fail(`in the held breath the goal line stands at ${o.toFixed(2)}, not stepped back`); }
+  if (q) { await p.waitForTimeout(phone ? 3000 : 2500); await snap('1-breath'); const o = await p.evaluate(() => window.__goalLit()); console.log(`the held breath: the goal at ${o.toFixed(2)}`); if (o < 0.4) fail(`in the held breath the goal line is at ${o.toFixed(2)}: too faint to read`); if (!(o < 0.7)) fail(`in the held breath the goal line stands at ${o.toFixed(2)}, not stepped back`); }
   q = await until(q => q.log.some(l => l === 'green'), 600000, 'the green');
   if (q) { await snap('2-green'); console.log(`the green: ${q.log.join(' · ')}`); }
   q = await until(q => q.s === 'ride' || q.log.some(l => l.startsWith('no ride')), 120000, 'the ride');
   if (q && q.s === 'ride') {
-    await p.waitForFunction(() => window.__game.greenSet.rideT > 2.4 || window.__game.greenSet.state !== 'ride', null, { timeout: 600000, polling: 100 }); await snap('3-ride'); // (2.4 s into it: the wave under way)
+    // (its middle: the front row's first steps in the lens's view, the wave arriving, not a crowd standing for it)
+    await p.waitForFunction(() => window.__game.greenSet.rideT > 1.75 || window.__game.greenSet.state !== 'ride', null, { timeout: 600000, polling: 100 });
+    const M = await p.evaluate(() => { const g = window.__game, c = g.camera, C = g.crowd, v = new THREE.Vector3(); let seen = 0, moving = 0; c.updateMatrixWorld();
+      for (let i = 0, m = Math.min(C.active, C.P.length); i < m; i++) { const q = C.P[i]; if (!q || q.line < 0 && !q.pz) continue; v.set(q.x, (q.z || 0) + 1.2, -q.y); if (v.distanceTo(c.position) > 30) continue; v.project(c); if (v.z > 1 || Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue; seen++; if (Math.hypot(q.vx || 0, q.vy || 0) > 0.4) moving++; }
+      return { seen, moving, t: g.greenSet.rideT }; });
+    console.log(`the ride's middle (${M.t.toFixed(2)} s): ${M.moving} of the ${M.seen} in its view walking`);
+    if (M.seen >= 4 && M.moving / M.seen < 0.3) fail(`at the ride's middle ${M.moving} of the ${M.seen} in its view are walking: the wave has not reached it`);
+    await snap('3-ride');
     const f = await p.evaluate(() => { const c = window.__game.camera; return [c.fov, 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect) * 180 / Math.PI]; }); console.log(`the ride: a lens of ${f[0].toFixed(1)} degrees high, ${f[1].toFixed(1)} across`);
     if (!(Math.min(f[0], f[1]) < 32)) fail(`the ride's lens is ${f[0].toFixed(1)} by ${f[1].toFixed(1)} degrees, not a long one`);
   } else if (q) fail(`no ride, standing at the kerb: ${q.log.join(' · ')}`);

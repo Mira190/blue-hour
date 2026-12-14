@@ -1098,7 +1098,7 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "const REACT = () => 0.4 + rnd() + (rnd() < 0.125 ? 2 + rnd() * 5 : 0),",
+    "old": "const REACT = () => 0.3 + rnd() * 0.8 + (rnd() < 0.11 ? 2 + rnd() * 4 : 0),",
     "new": "const REACT = () => 0.2 + rnd() * 2.2,"
    }
   ],

@@ -2748,7 +2748,7 @@ Once in each frame of the story, standing on foot within 45 m of the Scramble's 
 - **The held breath**, from the moment the change to the walk begins (every arm at amber, then the walk's longer all
   red) to the green: the street's sound and the score let down 4.4 dB over about a second (`audio.js` `breath`, a ramp
   on the gain the dialogue ducks, which is always there: nothing is made, decoded or connected then, so a phone's audio
-  thread is not asked for anything new), and the goal line stepped back to a third of its light (`story.css`
+  thread is not asked for anything new), and the goal line stepped back to a little over half its light (at a third, over a lit facade its words ran into the windows) (`story.css`
   `.green-hush`, a filter, since the goal's entrance animation holds its opacity). The cars stop and the crowd stands at
   the kerbs as every cycle; the screens are left as they are.
 - **The green**: the sound back in a quarter of a second under the walk's own calls, and the crowd's wave off the kerbs

@@ -692,12 +692,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   const umbGap = (p, x, y, o, u, room) => Math.hypot(o.x + (o.umbR > 0 ? o.ucx : 0) - x - (p.umbR > 0 ? p.ucx : 0), o.y + (o.umbR > 0 ? o.ucy : 0) - y - (p.umbR > 0 ? p.ucy : 0)) - u + room;
   const HOT_MIN = 45;  // how near the player a walker may be put where the crowd gathers (m: lost in the crowd there)
   // A kerb's crowd's first step on the green (docs/STORY.md, "The Scramble's green as a set piece"): its own start-up,
-  // 0.4 to 1.4 s, and one walker in eight on a phone, looking up 2 to 7 s late (a mean start-up of 1.55 s with a long
+  // 0.3 to 1.1 s, and one walker in nine on a phone, looking up 2 to 6 s late (drawn under the sources' centres, since
+  // the wave and whoever stands ahead add to them as measured: tools/green_wave.js) (a mean start-up of 1.55 s with a long
   // tail, FHWA/TX-1296-2F; NYC DOT's one in eight distracted); each metre back from the kerb a second later, as a start
   // travels back through a packed crowd at about 1 m/s (Bain and Bartolo, Science 2019): a walker steps off at the later
   // of its own start-up and the wave's reaching it, WAVE_S a metre back from the kerb and its own FOLLOW after; one still
   // standing just ahead (looking at a phone) is stepped round after STEP_S. Held to it by tools/green_wave.js
-  const REACT = () => 0.4 + rnd() + (rnd() < 0.125 ? 2 + rnd() * 5 : 0), FOLLOW = () => 0.3 + rnd() * 0.5, WAVE_S = 1.0, STEP_S = 1.5;
+  const REACT = () => 0.3 + rnd() * 0.8 + (rnd() < 0.11 ? 2 + rnd() * 4 : 0), FOLLOW = () => 0.3 + rnd() * 0.5, WAVE_S = 1.0, STEP_S = 1.5;
   const SCR_HW = 3.4;  // the half-width of a scramble's crosswalk the crowd spreads across (m: Shibuya's are about 8 m wide)
   // a number from 0 to 1 for walker i's trait k, the same on every visit and drawing nothing from rnd
   const h01 = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
@@ -2311,6 +2312,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // (each a little turned its own way, and one waiting with its own turned partly to them, as people talk at a kerb:
         // a whole kerb's crowd squared to the road read as a parade, issue 75)
         let h = Math.atan2(-g.ox, -g.oy) + q.wf + glance(q, dt, 0.45); // (and now and then a look along the kerb, at the lights, back over a shoulder)
+        // (and what each attends to while it waits: the one in eight who will look up late is on a phone, turned off the road
+        // up to 57 degrees; a quarter of the rest look along the kerb, at the lights or the screens above it; the others at
+        // the road. A kerb's crowd all squared to the road, all looking into the lens out on the crossing, read as a
+        // line-up: the review of the green's stills, December 2026)
+        h += q.r0 > 1.5 ? (h01(q.id, 9) * 2 - 1) * 1.0 : h01(q.id, 10) < 0.25 ? (h01(q.id, 11) < 0.5 ? -1 : 1) * (0.8 + 0.6 * h01(q.id, 12)) : 0;
         const m = q.lead >= 0 ? P[q.lead] : q.mates && q.mates.length ? P[q.mates[0]] : null;
         // (two in five of the groups stand turned in to each other, talking, 30 to 60 degrees from the road; the rest abreast,
         // facing it, a little towards their own: Kendon's side-by-side and L arrangements)

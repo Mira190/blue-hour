@@ -2191,4 +2191,4 @@ html.bh-leave #g-menu { pointer-events: none; }
    comes up again on the green
    (a filter: the goal's entrance animation holds its opacity, which a rule cannot then set) */
 @media (prefers-reduced-motion: no-preference) { .game-stage.story #g-story-goal { transition: filter 0.8s ease; } }
-.game-stage.story.green-hush #g-story-goal { filter: opacity(0.32); }
+.game-stage.story.green-hush #g-story-goal { filter: opacity(0.55); }
