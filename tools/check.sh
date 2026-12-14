@@ -868,6 +868,8 @@ walk_on() {
     # (and every screen the phone's walk showed, at a phone's 390x844 and a narrow 360x740: words in their boxes and on the
     # screen, none across a button, the title's own states with them; tools/ui_fit.js, issue 318)
     if [ -n "$dump" ]; then ui_fit "$dump" walk "the walk's"; fi
+    # (and the lower screen's two lines one lane each: a notice over Get out at 360 on the runner, walk2; seconds)
+    if [ -n "$dump" ]; then if timeout 400 $X node tools/lane_unit.js >"$OUT/lane_unit.log" 2>&1; then said="${said:+$said, }$(tail -1 "$OUT/lane_unit.log" | sed 's/^ok   lane_unit: //' | cut -c1-90)"; else ok=0; echo "FAIL walk $(grep '^FAIL' "$OUT/lane_unit.log" | head -1 | cut -c1-200)   (see $OUT/lane_unit.log)"; fi; fi
   done
   [ $ok -eq 1 ] && echo "ok   walk   $said: two ways in, the hour and the sky, out with no story"
   return 0
