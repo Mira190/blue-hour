@@ -111,14 +111,14 @@ const size = process.argv.find(a => /^\d+x\d+$/.test(a)) || '1440x900';
           Object.assign(g.cam, { yaw: me.h, yawTo: null, lastInput: -10 });
           for (let k = 0; k < 6; k++) { g.advance(0.2); put(near[0], near[1]); }
           const who2 = reg.live().find(q => q.id === id), now2 = reg.plan(id, g.clock.min, sky === 'rain');
-          return { none, n: live.length, lent: !!who, off: who && now ? Math.hypot(who.x - now.x, who.y - now.y) : null, off2: who2 && now2 ? Math.hypot(who2.x - now2.x, who2.y - now2.y) : null, walking: !!(now && now.to), wet: g.weather ? g.weather.state.rain : 0 };
+          return { why: reg.whyNot ? reg.whyNot(id) : null, none, n: live.length, lent: !!who, off: who && now ? Math.hypot(who.x - now.x, who.y - now.y) : null, off2: who2 && now2 ? Math.hypot(who2.x - now2.x, who2.y - now2.y) : null, walking: !!(now && now.to), wet: g.weather ? g.weather.state.rain : 0 };
         }, [r.id, t, sky]);
         const at = `${r.id} at ${hm(t)} (${sky})`;
         if (res.none) fail(`${at}: ${res.none} still lent with you two kilometres away`);
         if (res.gone) { ok(`${at}: indoors, nobody there`); continue; }
         most = Math.max(most, res.n);
         if (res.n > R.cap) fail(`${at}: ${res.n} lent at once (the cap is ${R.cap})`);
-        if (res.off2 == null) fail(`${at}: nobody is lent to the routine with you ten metres from where the clock puts them`);
+        if (res.off2 == null) fail(`${at}: nobody is lent to the routine with you ten metres from where the clock puts them${res.why ? ` (${res.why})` : ''}${res.lent ? ', though one was lent with your back to them' : ''}`);
         else if (res.off2 > (res.walking ? 12 : 1.5)) fail(`${at}: ${res.off2.toFixed(1)} m from where the clock puts them`);
         else ok(`${at}: ${res.walking ? 'on the way' : 'standing'}, ${res.off2.toFixed(1)} m from where the clock puts them (${res.n} lent)`);
         if (out && res.off2 != null) {
