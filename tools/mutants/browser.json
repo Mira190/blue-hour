@@ -2124,5 +2124,19 @@
   "timeout": 2400,
   "run": "for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do cp $f $f.mut; done; xvfb-run -a node tools/bake_setup.js >/dev/null 2>&1; xvfb-run -a node tools/bake_setup.js --compare; s=$?; for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do mv $f.mut $f; done; exit $s",
   "expect": "the set-up's foot from the bake is not the one computed"
+ },
+ {
+  "name": "walk.plant_low_ask",
+  "check": "walk",
+  "part": "walk1",
+  "why": "plant() asks for the floor from 5 cm over the body: a body under its floor finds none and leaves the soles in it (budget1 on train-5's runner, frame 3's approach)",
+  "expect": "the soles",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "const PLANT_UP = 0.15;",
+    "new": "const PLANT_UP = 0.05;"
+   }
+  ]
  }
 ]

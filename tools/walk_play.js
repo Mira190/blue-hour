@@ -888,6 +888,8 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // (the decks over the roads: stood on, and gone up to from their stairs, issue 212: tools/deck_walk.js. Last in the
     // first part, as it sets the walker down on each deck)
     if (PART === 1) { const db = await deckWalk(p, l => { if (l.startsWith('FAIL')) fail(l.slice(5)); else ok(l.slice(5)); }); if (db) console.log(`(${db} deck check(s) failed)`); }
+    // your soles on the floor when the body stands under it (tools/plant_floor.js)
+    if (PART === 1) { const pf = await require('./plant_floor').probe(p); for (const x of pf) fail(`the soles: ${x}`); if (!pf.length) ok('the soles: a body 8 cm under its floor planted onto it'); }
     // the viewfinder takes the play's words off in the frame it comes up (tools/photo_hud_check.js)
     if (PART === 1) { const pf = await require('./photo_hud_check').probe(p); for (const x of pf) fail(`the viewfinder: ${x}`); if (!pf.length) ok('the viewfinder up, standing and setting out: none of the play\'s words drawn'); }
     if (PART === 1) { await pace(); await b.close(); console.log(errors.length ? `FAIL ${errors.length}` : 'ok   the walk\'s first half: the title\'s way in, out on the street, the camera and the seat'); process.exit(errors.length ? 1 : 0); }
