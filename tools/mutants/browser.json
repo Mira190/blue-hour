@@ -2048,7 +2048,7 @@
   "serve": true,
   "timeout": 600,
   "run": "xvfb-run -a node tools/lane_unit.js",
-  "expect": "meets the corner",
+  "expect": "the notice put",
   "edits": [
    {
     "file": "web/game/story.css",
