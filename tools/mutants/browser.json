@@ -2595,5 +2595,19 @@
     "new": "          rig.soleAt.push(...pts.slice(0, 8));\n"
    }
   ]
+ },
+ {
+  "name": "walk.plant_three_lowest",
+  "check": "walk",
+  "part": "walk1",
+  "why": "plant() asks the floor under each foot's three lowest points only: over a strip a few centimetres wide standing 4 cm over the paving, as by Hachiko's setts, the point deepest in its floor is not among them and a toe stays 3.9 cm in it (story1 on train-5's runner at frame 3's approach)",
+  "expect": "a strip over the paving",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    // (every point of the sole against the floor under it. At a lip the deepest under its floor is not the lowest: a toe a\n    // little higher over a floor higher still. The three lowest of each foot were asked (story2 at frame 6's approach, 3.4 cm,\n    // had them asked rather than the one lowest), and at Hachiko's setts a toe 3.9 cm in its floor was the fourteenth lowest,\n    // over a strip a few centimetres wide that stands 4 cm over the setts: plant lifted nothing (story1 on train-5's runner at\n    // frame 3's approach). The lowest of each 4 cm of the sole missed the strip too, and a floor kept from frame to frame went\n    // stale as a level was shown. Some 200 floors a frame, under a millisecond on a slow machine's software page;\n    // tools/plant_floor.js holds it there)\n    let lift = 0;\n    for (const p of rig.soleAt) {\n      const sk = p.o.skeleton; soleV.set(0, 0, 0);\n      for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);\n      if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)\n      // (asked from as high as it is trusted: a body under its floor, set at the ground's height or still easing up a rise,\n      // asked from 5 cm over itself saw no floor 8 cm above and left the soles in the ground, budget1 on train-5's runner at\n      // frame 3's approach, 4.4 cm; tools/plant_floor.js)\n      const f = nav.floorAt(soleV.x, -soleV.z, z + PLANT_UP), h = f && Math.abs(f.z - z) < PLANT_UP ? f.z : z;\n      lift = Math.max(lift, h - soleV.y);\n    }\n",
+    "new": "    // (each foot's three lowest points after skinning, the floor asked under those: at a lip the deepest under its floor is\n    // not always the lowest, a toe a little higher over a floor higher still, story2 at frame 6's approach, 3.4 cm)\n    const low = { L: [], R: [] };\n    for (const p of rig.soleAt) {\n      const sk = p.o.skeleton; soleV.set(0, 0, 0);\n      for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);\n      if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)\n      const L = low[p.side]; L.push(soleV.clone()); L.sort((a, b) => a.y - b.y); if (L.length > 3) L.pop();\n    }\n    let lift = 0;\n    for (const v of [...low.L, ...low.R]) {\n      // (asked from as high as it is trusted: a body under its floor, set at the ground's height or still easing up a rise,\n      // asked from 5 cm over itself saw no floor 8 cm above and left the soles in the ground, budget1 on train-5's runner at\n      // frame 3's approach, 4.4 cm; tools/plant_floor.js)\n      const f = nav.floorAt(v.x, -v.z, z + PLANT_UP), h = f && Math.abs(f.z - z) < PLANT_UP ? f.z : z;\n      lift = Math.max(lift, h - v.y);\n    }\n"
+   }
+  ]
  }
 ]

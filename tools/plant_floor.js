@@ -75,7 +75,39 @@ async function probe(p) {
       window.requestAnimationFrame = window.__rafWas; return { dt, worst, at }; }, dt));
     await p.keyboard.up('KeyW');
   }
+  // and over a strip a few centimetres wide standing 4 cm over the paving round it, as one stood by Hachiko's setts (story1
+  // on train-5's runner at frame 3's approach, (377.52, -1031.7)): the deepest point of a sole stood on it and the lowest
+  // few did not, and plant lifted nothing. That strip's height comes and goes as the hero level is shown, so it is laid here
+  // into the floor itself, beside where you stand, and taken out after. Walking, turned sixteen ways, planted, and every
+  // vertex of the feet against the floor under it, as the clip probe judges it
+  const LIP = await p.evaluate(at => {
+    const g = window.__game, me = g.player, nav = g.nav, rig = me.rig, v = new THREE.Vector3(), feet = [];
+    const was = { x: me.x, y: me.y, z: me.z, h: me.h, pos: rig.root.position.clone() };
+    rig.root.traverse(o => { if (!o.isSkinnedMesh || !o.visible) return; const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (!si) return; for (let i = 0; i < o.geometry.attributes.position.count; i++) { let bi = -1, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bi = si.getComponent(i, k); } } const b = o.skeleton.bones[bi]; if (b && /(Foot|Toe)/.test(b.name)) feet.push([o, i]); } });
+    const f0 = nav.floorAt(at[0], at[1], nav.terrain(at[0], at[1]) + 0.3); if (!f0) return { err: 'no floor' };
+    const fz = f0.z; let worst = 0, where = '';
+    const real = nav.floorAt; // (the strip: 3 cm wide, running north and south 8 cm east of where you stand, 4 cm over the floor)
+    nav.floorAt = (x, y, from, ...r) => { const f = real.call(nav, x, y, from, ...r); return f && Math.abs(x - at[0] - 0.08) < 0.015 && Math.abs(f.z - fz) < 0.02 && from >= fz + 0.04 ? Object.assign({}, f, { z: fz + 0.04 }) : f; };
+    try {
+    for (let k = 0; k < 16; k++) for (let s = 0; s < 16; s++) {
+      me.x = at[0]; me.y = at[1]; me.z = fz; me.h = k * Math.PI / 8;
+      rig.root.position.set(at[0], fz, -at[1]); rig.root.rotation.y = Math.PI - me.h;
+      rig.animate(1 / 15, 1.4, 'ground', s / 15);
+      rig.root.updateMatrixWorld(true); g.plantOnce(rig); rig.root.updateMatrixWorld(true);
+      for (const [o, i] of feet) {
+        o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld);
+        const f = nav.floorAt(v.x, -v.z, fz + 0.05), hh = f ? f.z : fz, fl = Math.abs(hh - fz) < 0.12 ? hh : fz;
+        if (v.y - fl < worst) { worst = v.y - fl; where = `turned ${k}/16, frame ${s} of the walk, at (${v.x.toFixed(2)}, ${(-v.z).toFixed(2)}) over ${fl.toFixed(2)}`; }
+      }
+    }
+    } finally { nav.floorAt = real; }
+    me.x = was.x; me.y = was.y; me.z = was.z; me.h = was.h; rig.root.position.copy(was.pos);
+    return { floor: fz, worst, where };
+  }, [377.52, -1031.7]);
+  if (!LIP.err) console.log(`plant_floor: walking over a strip 4 cm over the paving, as by Hachiko's setts (floor ${LIP.floor.toFixed(2)}): the feet's lowest ${(LIP.worst * 100).toFixed(1)} cm from the floor under them (${LIP.where})`);
   const fails = [];
+  if (LIP.err) fails.push(`a strip over the paving: ${LIP.err}`);
+  else if (LIP.worst < -0.02) fails.push(`a strip over the paving, as by Hachiko's setts: a foot ${(-LIP.worst * 100).toFixed(1)} cm in the floor under it, ${LIP.where}`);
   for (const w of W) { console.log(`plant_floor: walking over the paving's 3.3 cm step at a frame of ${w.dt.toFixed(3)} s: the feet's lowest ${(w.worst * 100).toFixed(1)} cm from the floor under them (${w.at})`); if (w.worst < -0.02) fails.push(`walking over a step at a frame of ${w.dt.toFixed(3)} s: a foot ${(-w.worst * 100).toFixed(1)} cm in the floor (${w.at})`); }
   for (const s of r) {
     if (s.err) { fails.push(`${s.name}: ${s.err}`); continue; }
