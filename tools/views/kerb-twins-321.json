@@ -1,0 +1,8 @@
+{
+ "_": "Issue 321: the Scramble's kerbs at street level at dusk, where two of one body stood side by side in the owner's still: from the walk's opening point across the crossing, and along the Hachiko side's waiting crowd. The cast of 24 local bodies, kept apart (actors.js twinNear).",
+ "times": { "dusk": "sunset+15" },
+ "views": [
+  { "name": "opening-across", "eye": [377, -1013, 1.6], "look": [352, -998, 1.4], "fov": 55 },
+  { "name": "hachiko-kerb", "eye": [381, -1032, 1.6], "look": [370, -1016, 1.2], "fov": 55 }
+ ]
+}
