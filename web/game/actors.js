@@ -4388,6 +4388,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       for (const [li, end] of E.steps) { if (li === line) return t + (end === 0 ? s : net.L[li].len - s); t += net.L[li].len; }
       return null;
     }
+    // the lane a car went into its box by, for its movement's way across (wayOff): read on its arm and kept while it holds
+    // the movement. Not its lane now: on an exit of one lane that is 0 at once, and over the 24 m of junction 801's box on
+    // the exit to 1973 a car out of lane 1 drove lane 0's way, up to 3.1 m off its own (tools/box_way.js)
+    function mvLane(c) {
+      if (c.mv && c.line === c.mv.a.line) { c.mvLn = c.ln || 0; c.mvLnOf = c.mv; }
+      return c.mv && c.mvLnOf === c.mv ? c.mvLn : c.ln || 0;
+    }
     function inBoxOf(mv, line, s) {
       if (JN.inner(line)) return true;
       for (const q of [mv.a, mv.e && mv.e.m]) if (q && q.line === line) { const d = q.end ? net.L[line].len - s : s; return d < (q.back || 0) + 1; }
@@ -4664,7 +4671,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             const ka = Math.max(0, k - 2), kb = Math.min(nq - 1, k + 2);
             let hx = Q[2 * kb] - Q[2 * ka], hy = Q[2 * kb + 1] - Q[2 * ka + 1];
             const h = Math.sqrt(hx * hx + hy * hy) || 1; hx /= h; hy /= h; // (sqrt: hypot is slow)
-            const lk = wM ? c.off + JN.wayOff(wM.a, wM.e, c.ln || 0, Math.min(1, Math.max(0, (c.boxD + (k - kc0) * step) / wLen))) : lane;
+            const lk = wM ? c.off + JN.wayOff(wM.a, wM.e, mvLane(c), Math.min(1, Math.max(0, (c.boxD + (k - kc0) * step) / wLen))) : lane;
             P[2 * np] = Q[2 * k] - hy * lk; P[2 * np + 1] = Q[2 * k + 1] + hx * lk; PZ[np] = pathZ[k]; np++;
           }
           if (np && Math.hypot(P[0] - c.x, P[1] - c.y) > c.half + step + 1) np = 0; // (it has left its line: off a swing out, say)
@@ -5389,7 +5396,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           const A = c.mv.a, E = c.mv.e, la = net.L[A.line];
           if (line === A.line && dir === (A.end ? 1 : -1)) c.boxD = A.back - (A.end ? la.len - s : s);
           else { const d = acrossAt(A, E, line, s); c.boxD = d != null ? d : (c.boxD ?? 0) + Math.abs(c.v) * dt; }
-          wayLo = JN.wayOff(A, E, c.ln || 0, Math.min(1, Math.max(0, c.boxD / Math.max(1, JN.wayLen(A, E))))) - LANE * side;
+          wayLo = JN.wayOff(A, E, mvLane(c), Math.min(1, Math.max(0, c.boxD / Math.max(1, JN.wayLen(A, E))))) - LANE * side;
         }
         else c.boxD = null;
         let lo1 = back ? 0 : wayLo != null ? wayLo : keepIt && !across ? c.lo : c.lo + Math.max(-rate, Math.min(rate, loT - c.lo));
