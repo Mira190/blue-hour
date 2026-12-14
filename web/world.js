@@ -3382,9 +3382,13 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       if (!mp.programs || !mp.programs.size || !fresh(mp) || linking(mp)) return false;
       const k = twoSided(material) ? 2 : 1;
       if (fc.n + fc.x + k > Math.max(fc.cap, 1)) return false;
-      const gl = renderer.getContext(), st = renderer.state, box = gl.getParameter(gl.SCISSOR_BOX), on = gl.isEnabled(gl.SCISSOR_TEST);
+      // (the scissor put back from three's own record of it, the target it draws into now, a cube's face and a mip level
+      // with it, never read back from GL: getParameter(SCISSOR_BOX) and isEnabled(SCISSOR_TEST) each waited for the GPU to
+      // finish everything sent before them, the programs still compiling among it. On SKY's roof as the helicopter came in on
+      // a phone that was 2.2 s in 15, a long task of 490 to 750 ms (tools/page_cost.js COST_PROFILE=roof, December 2026))
+      const st = renderer.state;
       st.setScissorTest(true); st.scissor(pv.set(0, 0, 1, 1));
-      try { draw.call(this, camera, sc, geometry, material, object, group); } catch (e) { return false; } finally { st.scissor(pv.set(box[0], box[1], box[2], box[3])); st.setScissorTest(on); }
+      try { draw.call(this, camera, sc, geometry, material, object, group); } catch (e) { return false; } finally { renderer.setRenderTarget(renderer.getRenderTarget(), renderer.getActiveCubeFace(), renderer.getActiveMipmapLevel()); }
       fc.n += k; mark(material); n.pre = (n.pre || 0) + 1;
       if (window.__gateDbg) fc.log.push('p:' + (material.name || material.type));
       return true;
