@@ -41,7 +41,11 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebK
       for (let x = H.at[0] - H.r; x <= H.at[0] + H.r; x += 1) for (let y = H.at[1] - H.r; y <= H.at[1] + H.r; y += 1) {
         if (Math.hypot(x - H.at[0], y - H.at[1]) > H.r - 2.5) continue; // (the last 2 m of its circle come down to the ground outside, nav.js lift)
         const zl = H.height(x, y); if (zl == null) continue;
-        const z = Math.max(zl, nav.drawnAt ? nav.drawnAt(x, y) : -Infinity); // (what is drawn: the higher of the level's ground and the city's own where it is drawn over it, nav.js lift)
+        // (what is drawn: the highest of the level's ground, the city's own where it is drawn over it, and another shown level's
+        // where the two meet, nav.js lift: at Miyamasu's seam with SKY's forecourt the planks stand 3.5 cm over the asphalt, the
+        // floor stood on them, and against Miyamasu's ground alone it read as 3.5 cm off on a desktop, issue 342)
+        let z = Math.max(zl, nav.drawnAt ? nav.drawnAt(x, y) : -Infinity);
+        for (const o of g.G.hero || []) if (o !== H && o.shown && o.height) { const zo = o.height(x, y); if (zo != null && zo > z) z = zo; }
         const f = nav.floorAt(x, y, z + 0.3); if (!f || f.kind !== 'ground' || Math.abs(f.z - z) > 0.5) continue; // (a planter's top, a plinth, a deck or a roof over it: another floor, drawn by what it is)
         if (!nav.walk(x, y, f.z).ok) continue;
         n++; const d = f.z - z; if (Math.abs(d) > 0.01) { over++; (window.__gaps = window.__gaps || []).push([x, y, +(d * 100).toFixed(1), f.kind, nav.walk(x, y, f.z).kind || '']); } if (Math.abs(d) > Math.abs(worst)) { worst = d; at = [x, y, +z.toFixed(3), +f.z.toFixed(3)]; }

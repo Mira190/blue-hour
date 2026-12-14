@@ -1370,7 +1370,10 @@ run_finds() {   # the field notebook's things, every one, on a desktop and a pho
     fi
   done
   # (and what is stood on in the Scramble is what it draws, every metre of it, on a desktop and a phone: tools/hero_gap.js)
-  if ! timeout 1800 $X node tools/hero_gap.js >"$OUT/hero-gap.log" 2>&1; then ok=0; echo "FAIL finds  hero level's ground $(grep '^FAIL' "$OUT/hero-gap.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/hero-gap.log)"; fi
+  # (both levels walked through a patch: the Scramble and Miyamasu, where two levels meet the higher ground drawn)
+  for lv in scramble miyamasu; do
+    if ! LEVEL=$lv timeout 1800 $X node tools/hero_gap.js >"$OUT/hero-gap-$lv.log" 2>&1; then ok=0; echo "FAIL finds  hero level's ground ($lv) $(grep '^FAIL' "$OUT/hero-gap-$lv.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/hero-gap-$lv.log)"; fi
+  done
   # (and a hero level's floor one floor, shown or not, and the same on a desktop's page and a phone's district: tools/hero_pages.js)
   if ! LEVELS=scramble timeout 1800 $X node tools/hero_pages.js high:off,low:on >"$OUT/hero-pages.log" 2>&1; then ok=0; echo "FAIL finds  hero level's floor $(grep '^FAIL' "$OUT/hero-pages.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/hero-pages.log)"; fi
   [ $ok -eq 1 ] && echo "ok   finds  $(grep -o '[0-9]* things on what is drawn[^(]*' "$OUT/finds-1440x900.log" | head -1)on a desktop and a phone; the notebook opened, read and kept; $(grep -c '^ok' "$OUT/commissions-1440x900.log") commission cases and $(grep -c '^ok' "$OUT/stray-1440x900.log") of the calico's; the walk's floor on what each tier draws round Hachiko ($(grep -o '[0-9]* points a walker stands on' "$OUT/ground-390x844.log" | head -1))"
