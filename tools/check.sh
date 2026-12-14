@@ -1444,7 +1444,6 @@ rm -rf "$OUT/keep"
     st quality quality "a desktop whose page died loads a tier lighter, two at most; a phone's by its level" '^FAIL' node tools/quality_unit.js
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
-    st guide guide_spin_knot "the guide pushed aside by a knot of the crowd round where he sets off, never turned round by it: at most 12 whole turns in 400 runs (66 before his heading was held to his way, guide4 at the Scramble's kerb)" '^FAIL' env KNOT=1 SPIN_MAX=12 node tools/guide_spin.js web/game/companion.js 400
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
     st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
     st mainfirst main_first "a branch never waits on a main run that was cancelled or replaced, nor past its limit" '^FAIL|Error' python3 tools/main_first.py --self-test

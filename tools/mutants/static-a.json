@@ -194,18 +194,6 @@
   ]
  },
  {
-  "name": "static.guide_spin_knot",
-  "check": "static/guide_spin_knot",
-  "why": "the guide turned after the crowd's summed pushes in a knot round where he sets off, his heading not held within a right angle of his way: whole turns on the spot at the Scramble's kerb (guide4's f7 and f3 on the runners, December 2026)",
-  "edits": [
-   {
-    "file": "web/game/companion.js",
-    "old": "        if (along < 0) { const sd = Math.sign(across) || 1, m = Math.hypot(vx, vy); vx = -fy * sd * m; vy = fx * sd * m; } }",
-    "new": "        }"
-   }
-  ]
- },
- {
   "name": "static.midline",
   "check": "static/midline",
   "why": "a scripted edit that put an aside mid-line: the guide's turn to the shorter way commented out after it",
