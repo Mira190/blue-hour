@@ -1531,6 +1531,7 @@ rm -rf "$OUT/keep"
     st crowd crowd_bends "no footway of the crowd where a walker 1.5 m off it moves more than a frame's worth in a frame's step: every line, every 5 cm (issue 328)" '^FAIL|Error' node tools/crowd_bends.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
     st phoneside phone_side "a harness tells a phone by its short side: a phone held sideways is played and written down as one (issue 270)" '^FAIL' python3 tools/phone_side.py
+    st labeledge label_edges "every label said in the world is placed through edges.js: a speaker at the screen's edge keeps it on the screen" '^FAIL' python3 tools/label_edges.py
     st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
     st mainfirst main_first "a branch never waits on a main run that was cancelled or replaced, nor past its limit" '^FAIL|Error' python3 tools/main_first.py --self-test
     st storyclock story_clock "the story times what the player reads, hears or does on its own clock; a wall-clock timer says why" '^FAIL|Error' python3 tools/story_clock.py

@@ -930,5 +930,17 @@
     "new": "      net.at(p.line, p.s, tmp); p.hand = null;"
    }
   ]
+ },
+ {
+  "name": "static.label_edges",
+  "check": "static/label_edges",
+  "why": "the walk's own barks placed at the speaker's point without edges.js: \"That's mine.\" cut by the left edge on a phone (walk2, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/walktalk.js",
+    "old": "window.OEEdges && ctx.stage ? OEEdges.clampX(ctx.stage, p.x, b.w / 2, p.y - 60, p.y) : p.x",
+    "new": "p.x"
+   }
+  ]
  }
 ]
