@@ -528,6 +528,19 @@
   ]
  },
  {
+  "name": "game.ctx_photo",
+  "check": "game",
+  "why": "the roofs' photo, its canvas let go once sent, not put together again on a restored context: three.js sends the empty canvas again (INVALID_VALUE, issue 328 item 16)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "        if (BLD.photoRestore) BLD.photoRestore();",
+    "new": "        if (false) BLD.photoRestore();"
+   }
+  ],
+  "expect": "a restored context refuses no call"
+ },
+ {
   "name": "static.mutants",
   "check": "static/mutants",
   "why": "a check left without a counterexample: nothing would show it can fail (a counterexample's check named wrongly stands for one lost)",

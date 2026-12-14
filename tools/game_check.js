@@ -68,12 +68,34 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   const advances = async () => { if (process.env.DIGEST === '2') fs.writeFileSync(path.join(outDir, 'advances.txt'), (await p.evaluate(() => window.__dg || [])).join('\n') + '\n'); };
   if (process.env.CHAIN) await p.addInitScript(() => { window.__chain = true; }); // (CHAIN=1: the traffic steps log more of what held them)
+  // (GLWATCH=n: WebGL's error asked for once every n calls the whole run, and the first that finds one says the calls made since
+  // and where the last of them was made, among the steps: what raised the error the game's own watch finds a frame later)
+  if (process.env.GLWATCH) await p.addInitScript(every => {
+    const P = WebGL2RenderingContext.prototype, ge = P.getError, since = []; let left = every, said = 0;
+    for (const fn of Object.getOwnPropertyNames(P)) {
+      const d = Object.getOwnPropertyDescriptor(P, fn);
+      if (!d || typeof d.value !== 'function' || fn === 'getError' || fn === 'isContextLost') continue;
+      const f = d.value;
+      P[fn] = function () {
+        const r = f.apply(this, arguments);
+        since.push(/^(tex|renderbuffer|bufferData|framebuffer|blit)/.test(fn) ? `${fn}(${Array.from(arguments).map(v => (v == null ? String(v) : typeof v === 'object' ? (v.constructor && v.constructor.name) + (v.width != null ? `[${v.width}x${v.height}]` : v.length != null ? `[${v.length}]` : '') : String(v))).join(',')})` : fn); if (since.length > every) since.shift();
+        if (--left <= 0) {
+          left = every;
+          if (!this.isContextLost()) { const e = ge.call(this); if (e && said < 6) { said++; console.log(`GLWATCH 0x${e.toString(16)} after: ${since.slice(-12).join(' ')} | at ${(new Error().stack || '').split('\n').slice(2, 8).join(' < ')}`); } }
+          since.length = 0;
+        }
+        return r;
+      };
+    }
+  }, +process.env.GLWATCH);
   const logs = [], fails = [];
   p.on('console', m => { if (m.type() === 'error') logs.push(`error: ${m.text().slice(0, 300)}`); });
   // a draw WebGL refuses is not drawn: with the sun's shadow map never drawn into (a page opened after dark), that was
   // every lit surface, the ground and the walls (tools/gl_mismatch_probe.js names the sampler)
   let refused = 0;
   p.on('console', m => { if (m.type() === 'warning' && /Mismatch between texture format and sampler type/.test(m.text())) refused++; });
+  // (the game's own watch, said where it is found among the steps: a WebGL error after a frame is named after the step it followed)
+  p.on('console', m => { if (/^(WebGL error 0x|GLWATCH)/.test(m.text())) console.log(`  (the game's watch: ${m.text().slice(0, 900)})`); });
   p.on('pageerror', e => logs.push(`pageerror: ${String(e).slice(0, 300)}`));
   fs.mkdirSync(outDir, { recursive: true });
   // DIGEST=1: at each screenshot, a digest of the traffic, the crowd, the lights and you (as tools/lockstep_probe.js
@@ -2272,7 +2294,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   await p.evaluate(async () => {
     const g = window.__game, H = g.hero && g.hero(), pl = g.player;
     if (!H) return;
-    const near = L => Math.hypot(pl.x - L.h.at[0], pl.y - L.h.at[1]) - (L.h.r || 150) < 200;
+    // (near as hero.js has it, update: the camera within the level's own load_m of its plan, 260 m by default, and a level over
+    // the street, zr, by its height too: SKY STAGE is not near the street 227 m under it. Taken as the player within r + 200 m,
+    // Miyamasu, fetched within 60 m, and the sky lobby, within 140, were asked to come back where they never load)
+    const near = L => { const c = g.camera.position, dz = L.h.zr ? Math.max(0, Math.abs(c.y - L.h.z) - L.h.zr) : 0, plan = Math.hypot(c.x - L.h.at[0], -c.z - L.h.at[1]) - (L.h.r || 150);
+      return (dz > 0 ? Math.hypot(Math.max(0, plan), dz) : plan) < (L.h.load_m || 260) - 10; };
     // (the world steps only while a level waits to be asked for, which the simulation alone decides; once it is loading the
     // frames go on and the world stands, as in the hero step below. Stepped all the while, the world moved on by however
     // long the machine took to fetch Sydney's quay-west, three steps in one run and five in the next, and every step after
@@ -2281,7 +2307,35 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const idle = L => { const s = H.state().find(q => q.id === L.h.id); return !!s && s.state === 'idle'; };
     for (let t = 0; t < 1500 && H.levels.some(L => near(L) && !(L.root && L.root.visible)); t++) { if (H.levels.some(L => near(L) && idle(L))) g.advance(0.05); await new Promise(r => requestAnimationFrame(r)); }
   });
+  // (every call from the loss to a few frames after the restore asked for its error: three.js sends each texture, buffer and
+  // program again, and a resource whose source was let go is refused by name here, the call, its arguments and the lines
+  // that made it; the game's own watch only sees the flag some seconds later, issue 328 item 16)
+  // (and every draw over the restore, in whichever scene, looked through for a texture whose picture is gone: its material's
+  // maps and its shader's uniforms)
+  await p.evaluate(() => { const R = window.__game.renderer, was = R.renderBufferDirect, out = new Set(), seen = new WeakSet();
+    const look = (o, m, k, t) => { if (!t || !t.isTexture || seen.has(t)) return; seen.add(t); const im = t.image;
+      if (!im || t.isRenderTargetTexture || t.isDataTexture || t.isCompressedTexture || t.isCubeTexture) return;
+      if (!(im.width > 0 && im.height > 0)) out.add(`${o.name || o.type}/${m.name || m.type}.${k}: ${im.constructor && im.constructor.name} ${im.width}x${im.height}`); };
+    R.renderBufferDirect = function (camera, sc, geometry, material, object, group) {
+      for (const m of [].concat(material || [])) { if (!m) continue; for (const [k, t] of Object.entries(m)) look(object, m, k, t);
+        for (const [k, u] of Object.entries(m.uniforms || {})) look(object, m, `uniforms.${k}`, u && u.value); }
+      E.cur = object && `${object.name || object.type}/${[].concat(material || []).map(m => m && (m.name || m.type)).join('+')}`;
+      try { return was.apply(this, arguments); } finally { E.cur = null; } };
+    // (and a picture sent that has none, named by what was being drawn when it was sent)
+    const gl = R.getContext(), E = { was, out, cur: null }, P = WebGL2RenderingContext.prototype;
+    for (const fn of ['texImage2D', 'texSubImage2D']) { const own = Object.prototype.hasOwnProperty.call(gl, fn), f = gl[fn]; gl[fn] = function (...a) { const im = a[a.length - 1];
+      if (im && typeof im === 'object' && 'width' in im && !(im.width > 0 && im.height > 0) && !ArrayBuffer.isView(im)) out.add(`${E.cur || '(no draw)'}: ${fn} of a ${im.constructor && im.constructor.name} ${im.width}x${im.height}`);
+      return f.apply(this, a); }; E[fn] = own ? f : null; }
+    window.__ctxEmpty = E; });
+  await p.evaluate(() => { const gl = document.getElementById('game-gl').getContext('webgl2'); window.__ctxTrace = window.OEGLCare.trace(gl); });
   const gl = await require('./glcare_step')(p, { canvas: 'game-gl', api: '__game', outDir, prefix: `${city}-` });
+  await p.evaluate(() => new Promise(r => { let k = 0; const f = () => (++k >= 4 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
+  const ctxRefused = await p.evaluate(() => window.__ctxTrace.stop().map(o => `${o.call}(${o.args}) ${o.err} x${o.n} at ${o.at}`));
+  check(ctxRefused.length === 0, `a restored context refuses no call as it sends everything again (${ctxRefused.length ? ctxRefused.slice(0, 6).join(' | ') : 'none refused'})`);
+  // (every texture in the scene whose picture is gone, a canvas let go to 0 x 0 or a bitmap closed after it was sent: on a
+  // restored context three.js sends each texture again from its picture, and one with none raises INVALID_VALUE, issue 328 item 16)
+  const empties = await p.evaluate(() => { const E = window.__ctxEmpty, R = window.__game.renderer, gl = R.getContext(); R.renderBufferDirect = E.was; for (const fn of ['texImage2D', 'texSubImage2D']) { if (E[fn]) gl[fn] = E[fn]; else delete gl[fn]; } return [...E.out]; });
+  check(empties.length === 0, `a restored context finds every texture's picture to send again (${empties.length ? empties.slice(0, 8).join('; ') : 'none gone'})`);
   check(gl.paused && gl.note, `a lost context holds the game under a note (paused ${gl.paused}, note ${gl.note})`);
   check(gl.drawn && gl.noteGone && gl.reloads === 0 && gl.after.sd >= 4, `the context restored, the next frame is drawn (in ${(gl.ms / 1000).toFixed(1)} s, luma ${gl.after.mean.toFixed(0)} ± ${gl.after.sd.toFixed(1)})`);
   check(Math.abs(gl.after.mean - gl.before.mean) < 10, `and lit as before (luma ${gl.before.mean.toFixed(1)} before, ${gl.after.mean.toFixed(1)} after)`);
@@ -2315,7 +2369,10 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const rainFirst = !first || first.w === null || first.ex === 0 || (first.far === false && first.near === true);
     check(order && rainFirst, `a slow device gives up resolution to 0.8, then the rain's extras and the reflections, the drops, and then resolution to 0.6 (${s.map(x => `${x.px.toFixed(2)}/${x.ex}:${x.w ?? '-'}/${x.mirror ?? '-'}`).join(' ')})`);
     check(e.size === null || Math.abs(e.size - 0.6) < 0.01, `with the scene drawn at that share of the canvas (${e.size === null ? 'no post stack' : e.size.toFixed(2)})`);
-    check(Math.abs(e.flatScale - e.top) < 1e-6 && /\/0$/.test(e.flat), `frames as slow at any resolution get the resolution back and keep the extras off (${e.slow} then ${e.flat})`);
+    // (and the extras back too: quality.js gives back what a frame shed where it bought nothing, half at a time while the frame
+    // stays within 8% (Safari's frames, the same with every extra as with none, kept none of them for good). Frames as slow
+    // whatever is drawn have bought nothing with the extras either; the check still asked for them off, issue 328 item 10)
+    check(Math.abs(e.flatScale - e.top) < 1e-6 && /\/1$/.test(e.flat), `frames as slow at any resolution get the resolution and the extras back (${e.slow} then ${e.flat})`);
     check(!e.slowMsaa, `and without multisampling at the floor (${e.slowMsaa ?? '-'} samples there, ${e.msaa ?? '-'} again after)`);
     check(Math.abs(e.scale - e.top) < 1e-6 && e.mirror !== true && (e.ao === null || e.ao > 0), `and gets its resolution, reflections and contact shadows back when the frames are fast again (${e.slow} then ${e.back}, AO ${e.ao ?? '-'})`);
     // the one ladder (issue 375): the sun's shadow map, the sea's reflection and the crowd are on it too, and come back
@@ -2430,12 +2487,15 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     for (let i = 0; i < 12 && pl.mode === 'car'; i++) { g.advance(0.2, ['Space']); g.exitCar(); g.advance(0.3); if (pl.mode === 'car' && i % 4 === 3 && g.resetCar) { g.resetCar(); g.advance(0.5); } }
     if (pl.mode === 'car' && g.afoot) { g.afoot(); g.advance(0.3); }   // (no door with room, on a street this narrow: out where the car stands)
     // (still at the wheel, where the car stands with no room at its door: the car goes where the player is put)
-    const put = (x, y) => { pl.x = x; pl.y = y; pl.z = g.nav.terrain(x, y); if (pl.mode === 'car' && g.myCar && g.myCar()) { const st = g.myCar().D.st; st.x = x; st.y = y; st.z = pl.z; st.speed = 0; } };
+    // (z: a floor to stand on at that height, a level's own: SKY STAGE on the tower's roof (hero skyroof, zr) is fetched only with
+    // the camera near its height, and stood on the street 227 m under it, it never came, 0 materials after 900 frames, and the
+    // 8 landmark meshes it draws instead stayed (issue 328 items 14 and 15; tools/hero_barred.js, the same, clock-fit))
+    const put = (x, y, z = null) => { const f = z != null ? g.nav.floorAt(x, y, z + 2) : null; pl.x = x; pl.y = y; pl.z = f ? f.z : z != null ? z : g.nav.terrain(x, y); if (pl.mode === 'car' && g.myCar && g.myCar()) { const st = g.myCar().D.st; st.x = x; st.y = y; st.z = pl.z; st.speed = 0; } };
     const car0 = pl.mode === 'car' && g.myCar && g.myCar() ? { x: g.myCar().D.st.x, y: g.myCar().D.st.y, z: g.myCar().D.st.z } : null;
     g.hold(true);
     try {
       for (const L of H.levels) {
-        put(L.h.at[0], L.h.at[1]);
+        put(L.h.at[0], L.h.at[1], L.h.zr ? L.h.z : null);
         // (the world steps only while the level waits for the camera to come near, which the simulation alone decides;
         // once it is loading, the frames go on (hero.update loads and shows it) but the world stands: stepped all the
         // while, it moved on by however long the machine took to fetch the level, and the rest of the run with it, #420)
@@ -2443,8 +2503,10 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
         const stateOf = () => H.state().find(s => s.id === L.h.id) || {};
         for (; t < 900 && !stateOf().shown; t++) { if (stateOf().state === 'idle') await frames(1); else await new Promise(r => requestAnimationFrame(r)); }
         const st = H.state().find(s => s.id === L.h.id), hidden = (L.h.hide || []).map(n => g.Wd.world.getObjectByName(n)).filter(Boolean);
+        // (lit: what hero.js lights, its glow, tube, chase, paper and lamp materials and its windows, win: Scramble Square's curtain
+        // wall is its windows alone and read as unlit, issue 328 item 12)
         let glow = 0, tris = 0;
-        if (L.root) L.root.traverse(o => { if (o.isMesh) { tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; if (/^(glow|tube|paper|lamp)/.test(o.material.name)) glow++; } });
+        if (L.root) L.root.traverse(o => { if (o.isMesh) { tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; if (/^(glow|tube|chase|paper|lamp|win)/.test(o.material.name)) glow++; } });
         const r = { id: L.h.id, state: st.state, shown: st.shown, materials: st.materials, tris, glow, frames: t, hid: hidden.length, hiddenOff: hidden.every(o => !o.visible), want: (L.h.hide || []).length };
         // what the level draws as buildings is solid in the city under it, and its ways through are open (game.hero[].solid, .open: issue 426)
         const stand = q => { const f = g.nav.floorAt(q[0], q[1], g.nav.terrain(q[0], q[1]) + 0.5); return !!(f && f.z < g.nav.terrain(q[0], q[1]) + 2 && g.nav.walk(q[0], q[1], f.z).ok); };
@@ -2494,8 +2556,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
           const fs = H.state().find(s => s.id === L.h.id);
           r.fine = { tier: H.tier, state: fs.fine, shown: fs.fineShown, meshes: fs.fineMeshes };
         }
-        // away: 700 m past its edge, on the map (off a small map's edge there is no ground to stand the player on)
-        const far = (L.h.r || 150) + 700, away = [[far, 0], [-far, 0], [0, far], [0, -far]].map(([dx, dy]) => [L.h.at[0] + dx, L.h.at[1] + dy]).find(([x, y]) => Number.isFinite(g.nav.terrain(x, y)) && g.nav.terrain(x, y) > -50) || [L.h.at[0] + 2000, L.h.at[1]];
+        // away: 100 m past where the level is let go, on the map (off a small map's edge there is no ground to stand the player
+        // on). Past its own drop_m (hero.js: the larger of drop_m, 520 by default, and load_m + 20), not a fixed 700 m: the Ginza
+        // line's and Scramble Square's levels are kept within 1100 m (city.json), and 700 m past their edges they were rightly
+        // still there; the check read it as a level never let go (issue 328, items 11 and 13)
+        const far = (L.h.r || 150) + Math.max(L.h.drop_m || 520, (L.h.load_m || 260) + 20) + 100, away = [[far, 0], [-far, 0], [0, far], [0, -far]].map(([dx, dy]) => [L.h.at[0] + dx, L.h.at[1] + dy]).find(([x, y]) => Number.isFinite(g.nav.terrain(x, y)) && g.nav.terrain(x, y) > -50) || [L.h.at[0] + 2000, L.h.at[1]];
         put(away[0], away[1]);
         // (the camera follows the player there over some frames, and the level goes by the camera's place)
         for (let k = 0; k < 80 && H.state().find(s => s.id === L.h.id).state !== 'idle'; k++) await frames(1);
@@ -2516,7 +2581,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
       }
     } finally { pl.x = at.x; pl.y = at.y; pl.z = at.z; if (car0) Object.assign(g.myCar().D.st, car0, { speed: 0 }); g.advance(0.1); }
     // back where you stood: a level by the start (Kamakura's) comes again before the checks that follow compare frames
-    const near = L => Math.hypot(pl.x - L.h.at[0], pl.y - L.h.at[1]) - (L.h.r || 150) < 200;
+    // (near as hero.js has it, update: the camera within the level's own load_m of its plan, 260 m by default, and a level over
+    // the street, zr, by its height too: SKY STAGE is not near the street 227 m under it. Taken as the player within r + 200 m,
+    // Miyamasu, fetched within 60 m, and the sky lobby, within 140, were asked to come back where they never load)
+    const near = L => { const c = g.camera.position, dz = L.h.zr ? Math.max(0, Math.abs(c.y - L.h.z) - L.h.zr) : 0, plan = Math.hypot(c.x - L.h.at[0], -c.z - L.h.at[1]) - (L.h.r || 150);
+      return (dz > 0 ? Math.hypot(Math.max(0, plan), dz) : plan) < (L.h.load_m || 260) - 10; };
     for (let t = 0; t < 1500 && H.levels.some(L => near(L) && !(L.root && L.root.visible)); t++) await frames(1);
     out.forEach(r => { const L = H.levels.find(l => l.h.id === r.id); r.again = !near(L) || !!(L.root && L.root.visible); });
     g.hold(was);

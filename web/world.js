@@ -3008,6 +3008,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         return api.rebuilt;
       },
       restoreGPU() {
+        if (BLD.photoRestore) BLD.photoRestore(); // (the roofs' photo, its canvas let go once sent: put together again, buildings.js)
         envRT = null;
         envKey = ''; envAt = -1e9; envWait = null; hazeOk = false; hazeKey = null;
         if (api.lastSun) api.setSun(api.lastSun.sp, api.lastSun.minutes);

@@ -488,16 +488,26 @@ window.OEBuildings = (function () {
 
     // ------------------------------------------------------------ the aerial photo for flat roofs
     // (letGo: on a phone the canvas the photo is put together on goes once the last tile is on it and the GPU has it)
-    const photo = photoOK ? loadPhoto(scene, renderer, pictures, tex => {
+    const photoShow = tex => {
       U.uPhoto.value = tex;
       U.uPhotoOn.value = 1;
-    }, !!cells) : Promise.resolve();
+    }, photoBlank = U.uPhoto.value;
+    const photo = photoOK ? loadPhoto(scene, renderer, pictures, photoShow, !!cells) : Promise.resolve();
+    // a lost context restored: three.js sends each texture again from its picture, and the photo's canvas, let go once the
+    // GPU had it, has none (INVALID_VALUE, the roofs without their photo: issue 328 item 16). The roofs go without it for
+    // the moment (sent nothing) and it is put together again from the tiles (world.js restoreGPU asks, before the next frame)
+    const photoRestore = () => {
+      const t = U.uPhoto.value, im = t && t.image;
+      if (!photoOK || !t || t === photoBlank || !im || (im.width > 0 && im.height > 0) || t.isCompressedTexture) return null;
+      U.uPhoto.value = photoBlank; U.uPhotoOn.value = 0; t.dispose();
+      return loadPhoto(scene, renderer, pictures, photoShow, !!cells);
+    };
 
     // for tools and tests (tools/city_shot.js prints it)
     window.__buildings = { vertices: stream ? stream.vertices : geometry.attributes.position.count, triangles: stream ? stream.triangles : geometry.index.count / 3, props: PR.length,
       roofs: (B.r || []).length, build_ms: Math.round(performance.now() - t0), stream };
     for (const o of props.children.slice()) cellInstances(o);
-    return { mesh, geometry, material, props, styles: STYLES, stream, photo };
+    return { mesh, geometry, material, props, styles: STYLES, stream, photo, photoRestore };
   }
 
   // the ground tiles drawn into one canvas (at most 4096 px a side) for flat roofs: from world.js's ground
