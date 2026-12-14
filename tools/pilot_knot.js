@@ -5,11 +5,11 @@
 //            more than 0.15 m into it nor stands against it with its way read as clear. The drive's car stood so at 938's
 //            way out, its nose in the line the autopilot swung out on round two stood cars, which its look ahead took by
 //            their widths: 40 to 114 s against it, in 5 of 40 plays, held by the body's guard with nothing to wait on.
-//   queue    two cars of the traffic stand in your lane 15 to 30 m short of 109, the one in front held (as by someone in
-//            its way, or no room ahead), the one behind it stood behind it in a queue: neither parked. The autopilot waits
-//            in the queue, and when the one in front goes on it drives on to 109 and pulls in there, within 12 m of the end
-//            of its route. It ended its drive 30 to 38 m short behind such a queue in 5 of 48 plays, as if that car were
-//            parked.
+//   queue    two cars of the traffic stand in your lane 15 and 22 m short of where the autopilot drives to, on the drive to
+//            109's stretch furthest from any junction's line: the one in front held (as by someone in its way), the one
+//            behind it stood over 10 s behind it in a queue, neither parked. The autopilot waits in the queue, and when the
+//            one in front goes on it drives on and pulls in within 12 m of the place. It ended its drive 30 to 38 m short
+//            of 109 behind such a queue in 5 of 48 plays, the car stood 10 s taken for parked.
 // Fails on any other outcome.
 //   JOB_LIGHT=1 tools/job.sh run serve -- python3 -m http.server 8800 --directory web
 //   GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js [across|queue]
@@ -117,50 +117,57 @@ function take(at, line, s, dir, pose, park) {
 
   if (!ONLY || ONLY === 'queue') {
     const r = await p.evaluate(async ({ TO, put: putS, take: takeS }) => {
-      const put = eval(`(${putS})`), take = eval(`(${takeS})`), g = window.__game, A = g.cars, L = g.roadNet.L;
-      // your car on the road to 109, 140 m before its end, sent there; the end and the line to it found from its route
+      const put = eval(`(${putS})`), take = eval(`(${takeS})`), g = window.__game, L = g.roadNet.L;
+      const go = to => g.pilotTo({ id: 'errand', name: 'the errand', at: to }, { quiet: true });
+      // the place: on the drive to 109 from the Scramble's kerb, the stretch furthest from any junction's line (a queue
+      // there waits on no signal: one at 109's fork read as a queue for its light, which is waited in already)
       let e = put([372, -1041, 0, 10]); if (e) return { no: e };
-      if (!g.pilotTo({ id: 'errand', name: '109', at: TO }, { quiet: true })) return { no: 'no road to 109' };
-      const end = g.pilot().drv.st.end, q = {};
-      g.pilot().drv.path.at(Math.max(0, end - 140), q);
+      if (!go(TO)) return { no: 'no road to 109' };
+      let D = g.pilot().drv;
+      const lines = (D.st.route.nodes || []).map(nd => D.st.P.cum[Math.min(nd.k, D.st.P.cum.length - 1)]);
+      let best = -1, room = 0;
+      for (let s = 150; s < D.st.end - 40; s += 2) { const m = Math.min(...lines.map(v => Math.abs(v - s))); if (m > room) { room = m; best = s; } }
+      if (best < 0 || room < 40) return { no: `no stretch of the drive 40 m from every junction (best ${room.toFixed(0)} m)` };
+      const q = {}; D.path.at(best, q); const dest = [q.x, q.y];
+      D.path.at(best - 150, q);
       e = put([q.x, q.y, Math.atan2(q.hx, q.hy), 60]); if (e) return { no: e };
-      if (!g.pilot() && !g.pilotTo({ id: 'errand', name: '109', at: TO }, { quiet: true })) return { no: 'no road to 109 from 140 m short' };
-      if (g.pilot() === null) return { no: 'no autopilot' };
-      const D = g.pilot().drv, E = D.st.end;
-      // the queue: two cars in its lane, the front one's back 15 m short of the end, the other a car's length behind it
+      if (!go(dest)) return { no: `no road to ${dest}` };
+      D = g.pilot().drv; const E = D.st.end;
+      // the queue: two cars in its lane, the front one 15 m short of the end, the other 7 m behind it
       const at = s => { const r = {}; D.path.at(Math.max(0, Math.min(E, s)), r); const n = g.roadNet.nearest(r.x, r.y, 6); if (!n) return null; const l = L[n.line], k = Math.min(l.pts.length / 3 - 1, 1 + l.cum.findIndex(v => v > n.s) || 1); const lx = l.pts[3 * k] - l.pts[3 * k - 3], ly = l.pts[3 * k + 1] - l.pts[3 * k - 2]; return { line: n.line, s: n.s, dir: lx * r.hx + ly * r.hy >= 0 ? 1 : -1, x: r.x, y: r.y, h: Math.atan2(r.hx, r.hy) }; };
       const fa = at(E - 15), fb = at(E - 22);
       if (!fa || !fb) return { no: 'no lane at the queue' };
       const a = take([fa.x, fa.y], fa.line, fa.s, fa.dir, [fa.x, fa.y, fa.h], false), bq = take([fb.x, fb.y], fb.line, fb.s, fb.dir, [fb.x, fb.y, fb.h], false);
       if (!a || !bq) return { no: 'no cars of the traffic to take' };
-      // the front one held where it is for 55 s (as by someone in its way), the other left to queue behind it: 14 s of it
-      // before the autopilot sets off, so that the one behind has stood over 10 s by the time it comes up to them
-      const st = g.myCar().D.st, pin = { x: a.x, y: a.y, h: a.h, s: a.s, line: a.line }, HOLD = 55;
-      const hold = () => { a.x = pin.x; a.y = pin.y; a.h = pin.h; a.s = pin.s; a.line = pin.line; a.v = 0; };
+      // the front one held where it is (as by someone in its way) and the one behind it stood in its queue, each step of
+      // the traffic's (cars.update): left to itself, the one behind turns round after a few seconds stood out of your sight,
+      // as a car in a jam does, and the queue the drive met near 109 is never there to meet. 12 s of it before the
+      // autopilot sets off; the front one let go 30 s after
+      const st = g.myCar().D.st, A = g.cars, pa = { x: a.x, y: a.y, h: a.h, s: a.s, line: a.line }, pb = { x: bq.x, y: bq.y, h: bq.h, s: bq.s, line: bq.line };
+      const set = (c, p) => { c.x = p.x; c.y = p.y; c.h = p.h; c.s = p.s; c.line = p.line; c.v = 0; c.q = false; };
+      let stood = 0;
+      window.__pinQ = dt => { set(a, pa); a.why = 'person'; a.front = null; set(bq, pb); bq.why = 'car'; bq.front = a; bq.stuck = stood += dt; };
+      if (!A.__pinWrapped) { const u = A.update; A.update = function (dt) { const r = u.apply(this, arguments); if (window.__pinQ) window.__pinQ(dt); return r; }; A.__pinWrapped = true; }
       g.pilotOff();
-      for (let k = 0; k < 140; k++) { g.advance(0.1); hold(); }
-      if (!g.pilotTo({ id: 'errand', name: '109', at: TO }, { quiet: true })) return { no: 'no road to 109 after the queue formed' };
-      let t = 14, endedAt = null, stuckB = 0, why = '';
-      for (; t < 170; t += 0.1) {
+      for (let k = 0; k < 120; k++) g.advance(0.1);
+      if (!(bq.stuck > 11)) return { no: `the car behind was not held in its queue (stood ${(bq.stuck || 0).toFixed(0)} s)` };
+      if (!go(dest)) return { no: 'no road to the place after the queue formed' };
+      const HOLD = 30;
+      let t = 0, endedAt = null, stuckB = 0, why = '';
+      for (; t < 150; t += 0.1) {
         g.advance(0.1);
-        if (t < HOLD) hold();
+        if (t >= HOLD) window.__pinQ = null;
         stuckB = Math.max(stuckB, bq.stuck || 0);
         const o = g.pilot(); if (o) why = o.drv.st.why;
-        if (!o) { endedAt = { t: +t.toFixed(1), d: +Math.hypot(st.x - TO[0], st.y - TO[1]).toFixed(1), left: +(E - (window.__lastS || 0)).toFixed(1), how: g.pilotEnd ? g.pilotEnd() : 'ended', held: t < HOLD }; break; }
-        if (window.__trace && window.__lastE != null && o.drv.st.end < window.__lastE - 0.01) { const d = o.drv.st, bl = d.block; window.__trace.push(`${t.toFixed(1)} END MOVED ${window.__lastE.toFixed(1)} -> ${d.end.toFixed(1)} at s ${d.s.toFixed(1)} v ${d.v.toFixed(1)} ${d.why} gap ${(+d.gap).toFixed(1)} held ${d.held.toFixed(1)} stall ${d.stall.toFixed(1)} block ${bl ? (bl === a ? 'A' : bl === bq ? 'B' : bl.of === a ? 'A(still)' : bl.of === bq ? 'B(still)' : bl.walker ? 'walker' : bl.of ? 'car ' + A.C.indexOf(bl.of) + ' ' + bl.of.why + ' still ' + bl.stay : A.C.includes(bl) ? 'car ' + A.C.indexOf(bl) + ' ' + bl.why : 'other') : 'none'}`); }
-        if (window.__trace && window.__lastD && window.__lastD !== o.drv) { const r = o.drv.st.route, n = r.pts.length; const e = {}; o.drv.path.at(o.drv.st.end, e); window.__trace.push(`${t.toFixed(1)} NEW DRIVER at s ${o.drv.st.s.toFixed(1)} end ${o.drv.st.end.toFixed(1)} of ${o.drv.path.len.toFixed(1)} ending at ${e.x.toFixed(1)},${e.y.toFixed(1)} (${Math.hypot(e.x - TO[0], e.y - TO[1]).toFixed(1)} m from 109); rerouted ${o.rerouted || 0} ${o.joinWhy || ''}`); }
-        window.__lastD = o.drv;
-        window.__lastE = o.drv.st.end;
-        window.__lastS = o.drv.st.s;
-        if (window.__trace && Math.abs(t * 10 % 20) < 0.5) { const d = o.drv.st; window.__trace.push(`${t.toFixed(1)} s ${d.s.toFixed(1)}/${E.toFixed(1)} v ${d.v.toFixed(1)} ${d.why} held ${d.held.toFixed(1)} stall ${d.stall.toFixed(1)} gap ${(+d.gap).toFixed(1)} | a ${a.v.toFixed(1)} ${a.why} | b ${bq.v.toFixed(1)} ${bq.why} stuck ${(bq.stuck || 0).toFixed(0)}`); }
+        if (!o) { endedAt = { t: +t.toFixed(1), d: +Math.hypot(st.x - dest[0], st.y - dest[1]).toFixed(1), how: g.pilotEnd ? g.pilotEnd() : 'ended', held: t < HOLD }; break; }
+        if (window.__trace && Math.abs(t * 10 % 20) < 0.5) { const d = o.drv.st; window.__trace.push(`${t.toFixed(1)} s ${d.s.toFixed(1)}/${d.end.toFixed(1)} v ${d.v.toFixed(1)} ${d.why} held ${d.held.toFixed(1)} stall ${d.stall.toFixed(1)} | a ${a.v.toFixed(1)} ${a.why} | b ${bq.v.toFixed(1)} ${bq.why} stuck ${(bq.stuck || 0).toFixed(0)}`); }
       }
-      return { endedAt, stuckB: +stuckB.toFixed(0), why, bWhy: bq.why, bFront: bq.front === a, aWhy: a.why };
+      return { endedAt, stuckB: +stuckB.toFixed(0), why, room: +room.toFixed(0), dest: dest.map(v => +v.toFixed(0)) };
     }, { TO, put: put.toString(), take: take.toString() });
     if (r.no) bad.push(`queue: set-up: ${r.no}`);
-    else if (r.stuckB <= 10) bad.push(`queue: set-up: the car behind never stood over 10 s in the queue (${r.stuckB} s; ${r.bWhy}, behind the front one ${r.bFront}), so the case tests nothing`);
     else if (!r.endedAt) bad.push(`queue: the drive never ended (why: ${r.why})`);
-    else if (r.endedAt.held || r.endedAt.left > 12) bad.push(`queue: your car on the autopilot ended its drive ${r.endedAt.left} m short of its end (${r.endedAt.d} m from 109) at ${r.endedAt.t} s, ${r.endedAt.held ? 'while the queue in front of it stood (the car behind the held one stood ' + r.stuckB + ' s, neither parked)' : 'after the queue went on'} (${r.endedAt.how})`);
-    else oks.push(`queue: waited behind a queue that was not parked (its back car stood ${r.stuckB} s) and pulled in ${r.endedAt.left} m from its end, ${r.endedAt.d} m from 109, at ${r.endedAt.t} s`);
+    else if (r.endedAt.held || r.endedAt.d > 12) bad.push(`queue: your car on the autopilot ended its drive ${r.endedAt.d} m from ${r.dest} at ${r.endedAt.t} s, ${r.endedAt.held ? `while the queue in front of it stood (its back car stood ${r.stuckB} s behind a held one, neither parked)` : 'after the queue went on'} (${r.endedAt.how})`);
+    else oks.push(`queue: waited behind a queue that was not parked (its back car stood ${r.stuckB} s) and pulled in ${r.endedAt.d} m from ${r.dest}, ${r.room} m from any junction's line, at ${r.endedAt.t} s`);
   }
   if (process.env.TRACE) for (const l of await p.evaluate(() => window.__trace)) console.log('   ' + l);
   await b.close();
