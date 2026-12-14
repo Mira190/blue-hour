@@ -69,8 +69,13 @@ const CUT = 0.3; // (a cut covers the whole of the camera's way back in one fram
       return { seen, moving, t: g.greenSet.rideT }; });
     console.log(`the ride's middle (${M.t.toFixed(2)} s after the green): ${M.moving} of the ${M.seen} in its view walking`);
     if (M.seen >= 4 && M.moving / M.seen < 0.25) fail(`at the ride's middle ${M.moving} of the ${M.seen} in its view are walking: the wave has not reached it`);
-    await snap('3-ride');
     const f = await p.evaluate(() => { const c = window.__game.camera; return [c.fov, 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect) * 180 / Math.PI]; }); console.log(`the ride: a lens of ${f[0].toFixed(1)} degrees high, ${f[1].toFixed(1)} across`);
+    // (its still later in the ride, the wave across the stripes: at its middle only the front row had stepped off, and the
+    // still read as the green's own frame again, the coordinator's review of the sheet)
+    await p.waitForFunction(() => window.__game.greenSet.rideT > 2.8 || window.__game.greenSet.state !== 'ride', null, { timeout: 900000, polling: 100 });
+    const rideAt = await p.evaluate(() => window.__game.greenSet.state === 'ride' ? window.__game.greenSet.rideT : -1);
+    if (rideAt < 0) fail('the ride was over before its still'); else console.log(`the ride's still: ${rideAt.toFixed(2)} s after the green`);
+    await snap('3-ride');
     if (!(Math.min(f[0], f[1]) < 32)) fail(`the ride's lens is ${f[0].toFixed(1)} by ${f[1].toFixed(1)} degrees, not a long one`);
   } else if (q) fail(`no ride, standing at the kerb: ${q.log.join(' · ')}`);
   q = await until(q => q.s !== 'ride', 600000, 'the chase view given back');
