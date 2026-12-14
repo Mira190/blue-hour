@@ -129,10 +129,11 @@ function take(at, line, s, dir, pose, park) {
       for (let s = 150; s < D.st.end - 40; s += 2) { const m = Math.min(...lines.map(v => Math.abs(v - s))); if (m > room) { room = m; best = s; } }
       if (best < 0 || room < 40) return { no: `no stretch of the drive 40 m from every junction (best ${room.toFixed(0)} m)` };
       const q = {}; D.path.at(best, q); const dest = [q.x, q.y];
-      D.path.at(best - 150, q);
-      e = put([q.x, q.y, Math.atan2(q.hx, q.hy), 60]); if (e) return { no: e };
       if (!go(dest)) return { no: `no road to ${dest}` };
       D = g.pilot().drv; const E = D.st.end;
+      D.path.at(Math.max(0, E - 70), q); const from = [q.x, q.y, Math.atan2(q.hx, q.hy)];
+      // (no car parked at the kerb within 80 m of the place: one there is a car to pull in behind, at once, as it should)
+      for (const c of g.cars.C) if (c.line >= 0 && (c.park || c.why === 'parked') && Math.hypot(c.x - dest[0], c.y - dest[1]) < 80) { c.park = null; c.why = ''; g.cars.take(c); }
       // the queue: two cars in its lane, the front one 15 m short of the end, the other 7 m behind it
       const at = s => { const r = {}; D.path.at(Math.max(0, Math.min(E, s)), r); const n = g.roadNet.nearest(r.x, r.y, 6); if (!n) return null; const l = L[n.line], k = Math.min(l.pts.length / 3 - 1, 1 + l.cum.findIndex(v => v > n.s) || 1); const lx = l.pts[3 * k] - l.pts[3 * k - 3], ly = l.pts[3 * k + 1] - l.pts[3 * k - 2]; return { line: n.line, s: n.s, dir: lx * r.hx + ly * r.hy >= 0 ? 1 : -1, x: r.x, y: r.y, h: Math.atan2(r.hx, r.hy) }; };
       const fa = at(E - 15), fb = at(E - 22);
@@ -152,8 +153,12 @@ function take(at, line, s, dir, pose, park) {
       g.pilotOff();
       for (let k = 0; k < 120; k++) g.advance(0.1);
       if (!(bq.stuck > 11)) return { no: `the car behind was not held in its queue (stood ${(bq.stuck || 0).toFixed(0)} s)` };
+      // and only then your car, set down 70 m short of the place on the same way, the road round it cleared (the queue
+      // 48 m and more on is left)
+      e = put([...from, 40]); if (e) return { no: e };
       if (!go(dest)) return { no: 'no road to the place after the queue formed' };
       const HOLD = 30;
+      window.__lastE2 = g.pilot().drv.st.end; window.__lastD2 = g.pilot().drv;
       let t = 0, endedAt = null, stuckB = 0, why = '';
       for (; t < 150; t += 0.1) {
         g.advance(0.1);
@@ -161,6 +166,10 @@ function take(at, line, s, dir, pose, park) {
         stuckB = Math.max(stuckB, bq.stuck || 0);
         const o = g.pilot(); if (o) why = o.drv.st.why;
         if (!o) { endedAt = { t: +t.toFixed(1), d: +Math.hypot(st.x - dest[0], st.y - dest[1]).toFixed(1), how: g.pilotEnd ? g.pilotEnd() : 'ended', held: t < HOLD }; break; }
+        if (window.__trace && window.__lastE2 != null && o.drv.st.end < window.__lastE2 - 0.01) { const d = o.drv.st, bl = d.block; window.__trace.push(`${t.toFixed(1)} END MOVED ${window.__lastE2.toFixed(1)} -> ${d.end.toFixed(1)} at s ${d.s.toFixed(1)} v ${d.v.toFixed(1)} ${d.why} gap ${(+d.gap).toFixed(1)} held ${d.held.toFixed(1)} stall ${d.stall.toFixed(1)} pass ${d.pass} block ${bl ? (bl === a || bl.of === a ? 'A' : bl === bq || bl.of === bq ? 'B' : bl.walker ? 'walker' : 'other') + (bl.stay ? ' stay' : '') + (bl.still ? ' still' : '') : 'none'}`); }
+        if (window.__trace && window.__lastD2 !== o.drv) window.__trace.push(`${t.toFixed(1)} NEW DRIVER s ${o.drv.st.s.toFixed(1)} end ${o.drv.st.end.toFixed(1)} rerouted ${o.rerouted || 0}`);
+        window.__lastD2 = o.drv;
+        window.__lastE2 = o.drv.st.end;
         if (window.__trace && Math.abs(t * 10 % 20) < 0.5) { const d = o.drv.st; window.__trace.push(`${t.toFixed(1)} s ${d.s.toFixed(1)}/${d.end.toFixed(1)} v ${d.v.toFixed(1)} ${d.why} held ${d.held.toFixed(1)} stall ${d.stall.toFixed(1)} | a ${a.v.toFixed(1)} ${a.why} | b ${bq.v.toFixed(1)} ${bq.why} stuck ${(bq.stuck || 0).toFixed(0)}`); }
       }
       return { endedAt, stuckB: +stuckB.toFixed(0), why, room: +room.toFixed(0), dest: dest.map(v => +v.toFixed(0)) };

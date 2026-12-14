@@ -1514,6 +1514,22 @@
   ]
  },
  {
+  "name": "roads.pilot_fare",
+  "check": "roads",
+  "why": "your car on the autopilot stopping 4 s into a queue within 30 m of its end, as a driver picking someone up does: the drive ends 30 m short in a queue that goes on (issue 286)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js queue",
+  "expect": "FAIL pilot_knot: queue: your car on the autopilot ended its drive",
+  "edits": [
+   {
+    "file": "web/game/pilot.js",
+    "old": "id: 'pilot', wedge: Infinity, fare: false }",
+    "new": "id: 'pilot', wedge: Infinity }"
+   }
+  ]
+ },
+ {
   "name": "roads.berth_empty",
   "check": "roads",
   "why": "the west exit's bus pool left to the buses that happen to come round to it: empty most of the time, the buses laying over on the street west of it (December 2026)",
