@@ -1357,6 +1357,7 @@ run_pursuit() {   # the pursuits on the walk, each to a win and to every way of 
 run_night() {   # the ground after dark against the ground at dusk, on a desktop and a phone (docs/LOOK.md, "The ground at night")
   if timeout 3000 tools/night_ground.sh "$OUT/night" >"$OUT/night.log" 2>&1; then echo "ok   night  $(grep -c '^ok' "$OUT/night.log") views on a desktop and a phone: $(grep '^ok' "$OUT/night.log" | head -1 | cut -c18-120)"
   else echo "FAIL night  $(grep '^FAIL' "$OUT/night.log" | head -2 | cut -c6-200 | paste -sd ';' -)   (see $OUT/night.log)"; fi
+  timeout 4500 tools/night_probe.sh "$OUT/night/probe" >"$OUT/night-probe.log" 2>&1 || true; echo "probe: $(wc -l <"$OUT/night/probe/regions.txt" 2>/dev/null) stills"
 }
 run_finds() {   # the field notebook's things, every one, on a desktop and a phone
   local sz ok=1

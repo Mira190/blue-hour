@@ -1,0 +1,230 @@
+[
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_dusk_all",
+  "time": "sunset+20",
+  "date": [
+   11,
+   14
+  ],
+  "js": "window.__pins=window.__pins||[];window.__pins.forEach(f=>f());window.__pins=[];const pin=(o,k,v)=>{if(!o)return;let cur=o[k];Object.defineProperty(o,k,{configurable:true,get(){return v},set(x){cur=x}});window.__pins.push(()=>{delete o[k];o[k]=cur;});};const W=g.world,R=g.renderer,L=[];W.traverse(o=>{if(o.isLight)L.push(o)});const U=n=>{const s=new Set();W.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){const p=R.properties.get(m);const u=p&&p.uniforms&&p.uniforms[n];if(u)s.add(u)}});return [...s]};"
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_night_all",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "js": "window.__pins=window.__pins||[];window.__pins.forEach(f=>f());window.__pins=[];const pin=(o,k,v)=>{if(!o)return;let cur=o[k];Object.defineProperty(o,k,{configurable:true,get(){return v},set(x){cur=x}});window.__pins.push(()=>{delete o[k];o[k]=cur;});};const W=g.world,R=g.renderer,L=[];W.traverse(o=>{if(o.isLight)L.push(o)});const U=n=>{const s=new Set();W.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){const p=R.properties.get(m);const u=p&&p.uniforms&&p.uniforms[n];if(u)s.add(u)}});return [...s]};"
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_night_nofill",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "js": "window.__pins=window.__pins||[];window.__pins.forEach(f=>f());window.__pins=[];const pin=(o,k,v)=>{if(!o)return;let cur=o[k];Object.defineProperty(o,k,{configurable:true,get(){return v},set(x){cur=x}});window.__pins.push(()=>{delete o[k];o[k]=cur;});};const W=g.world,R=g.renderer,L=[];W.traverse(o=>{if(o.isLight)L.push(o)});const U=n=>{const s=new Set();W.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){const p=R.properties.get(m);const u=p&&p.uniforms&&p.uniforms[n];if(u)s.add(u)}});return [...s]};pin(W.getObjectByName('night fill'),'intensity',0);"
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_night_nocards",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "js": "window.__pins=window.__pins||[];window.__pins.forEach(f=>f());window.__pins=[];const pin=(o,k,v)=>{if(!o)return;let cur=o[k];Object.defineProperty(o,k,{configurable:true,get(){return v},set(x){cur=x}});window.__pins.push(()=>{delete o[k];o[k]=cur;});};const W=g.world,R=g.renderer,L=[];W.traverse(o=>{if(o.isLight)L.push(o)});const U=n=>{const s=new Set();W.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){const p=R.properties.get(m);const u=p&&p.uniforms&&p.uniforms[n];if(u)s.add(u)}});return [...s]};L.filter(o=>o.isRectAreaLight&&o.userData.k!=null).forEach(o=>pin(o,'intensity',0));"
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_night_noscreens",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "js": "window.__pins=window.__pins||[];window.__pins.forEach(f=>f());window.__pins=[];const pin=(o,k,v)=>{if(!o)return;let cur=o[k];Object.defineProperty(o,k,{configurable:true,get(){return v},set(x){cur=x}});window.__pins.push(()=>{delete o[k];o[k]=cur;});};const W=g.world,R=g.renderer,L=[];W.traverse(o=>{if(o.isLight)L.push(o)});const U=n=>{const s=new Set();W.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){const p=R.properties.get(m);const u=p&&p.uniforms&&p.uniforms[n];if(u)s.add(u)}});return [...s]};L.filter(o=>o.isRectAreaLight&&o.userData.k==null).forEach(o=>pin(o,'intensity',0));"
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_night_nomap",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "js": "window.__pins=window.__pins||[];window.__pins.forEach(f=>f());window.__pins=[];const pin=(o,k,v)=>{if(!o)return;let cur=o[k];Object.defineProperty(o,k,{configurable:true,get(){return v},set(x){cur=x}});window.__pins.push(()=>{delete o[k];o[k]=cur;});};const W=g.world,R=g.renderer,L=[];W.traverse(o=>{if(o.isLight)L.push(o)});const U=n=>{const s=new Set();W.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){const p=R.properties.get(m);const u=p&&p.uniforms&&p.uniforms[n];if(u)s.add(u)}});return [...s]};U('uNightOn').forEach(u=>pin(u,'value',0));"
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_night_nodiscs",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "js": "window.__pins=window.__pins||[];window.__pins.forEach(f=>f());window.__pins=[];const pin=(o,k,v)=>{if(!o)return;let cur=o[k];Object.defineProperty(o,k,{configurable:true,get(){return v},set(x){cur=x}});window.__pins.push(()=>{delete o[k];o[k]=cur;});};const W=g.world,R=g.renderer,L=[];W.traverse(o=>{if(o.isLight)L.push(o)});const U=n=>{const s=new Set();W.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){const p=R.properties.get(m);const u=p&&p.uniforms&&p.uniforms[n];if(u)s.add(u)}});return [...s]};U('uGlowOn').forEach(u=>pin(u,'value',0));"
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_night_nobake",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "js": "window.__pins=window.__pins||[];window.__pins.forEach(f=>f());window.__pins=[];const pin=(o,k,v)=>{if(!o)return;let cur=o[k];Object.defineProperty(o,k,{configurable:true,get(){return v},set(x){cur=x}});window.__pins.push(()=>{delete o[k];o[k]=cur;});};const W=g.world,R=g.renderer,L=[];W.traverse(o=>{if(o.isLight)L.push(o)});const U=n=>{const s=new Set();W.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){const p=R.properties.get(m);const u=p&&p.uniforms&&p.uniforms[n];if(u)s.add(u)}});return [...s]};pin(g.hero()&&g.hero().light.bake,'value',0);"
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_night_nohemi",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "js": "window.__pins=window.__pins||[];window.__pins.forEach(f=>f());window.__pins=[];const pin=(o,k,v)=>{if(!o)return;let cur=o[k];Object.defineProperty(o,k,{configurable:true,get(){return v},set(x){cur=x}});window.__pins.push(()=>{delete o[k];o[k]=cur;});};const W=g.world,R=g.renderer,L=[];W.traverse(o=>{if(o.isLight)L.push(o)});const U=n=>{const s=new Set();W.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){const p=R.properties.get(m);const u=p&&p.uniforms&&p.uniforms[n];if(u)s.add(u)}});return [...s]};L.filter(o=>o.isHemisphereLight).forEach(o=>pin(o,'intensity',0));"
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_night_noenv",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "js": "window.__pins=window.__pins||[];window.__pins.forEach(f=>f());window.__pins=[];const pin=(o,k,v)=>{if(!o)return;let cur=o[k];Object.defineProperty(o,k,{configurable:true,get(){return v},set(x){cur=x}});window.__pins.push(()=>{delete o[k];o[k]=cur;});};const W=g.world,R=g.renderer,L=[];W.traverse(o=>{if(o.isLight)L.push(o)});const U=n=>{const s=new Set();W.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){const p=R.properties.get(m);const u=p&&p.uniforms&&p.uniforms[n];if(u)s.add(u)}});return [...s]};pin(W,'environmentIntensity',0);"
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_night_nopool",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "js": "window.__pins=window.__pins||[];window.__pins.forEach(f=>f());window.__pins=[];const pin=(o,k,v)=>{if(!o)return;let cur=o[k];Object.defineProperty(o,k,{configurable:true,get(){return v},set(x){cur=x}});window.__pins.push(()=>{delete o[k];o[k]=cur;});};const W=g.world,R=g.renderer,L=[];W.traverse(o=>{if(o.isLight)L.push(o)});const U=n=>{const s=new Set();W.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){const p=R.properties.get(m);const u=p&&p.uniforms&&p.uniforms[n];if(u)s.add(u)}});return [...s]};U('uPoolScr').forEach(u=>pin(u,'value',0));U('uPoolCardK').forEach(u=>pin(u,'value',0));"
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_night_restore",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "js": "window.__pins=window.__pins||[];window.__pins.forEach(f=>f());window.__pins=[];const pin=(o,k,v)=>{if(!o)return;let cur=o[k];Object.defineProperty(o,k,{configurable:true,get(){return v},set(x){cur=x}});window.__pins.push(()=>{delete o[k];o[k]=cur;});};const W=g.world,R=g.renderer,L=[];W.traverse(o=>{if(o.isLight)L.push(o)});const U=n=>{const s=new Set();W.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){const p=R.properties.get(m);const u=p&&p.uniforms&&p.uniforms[n];if(u)s.add(u)}});return [...s]};"
+ }
+]

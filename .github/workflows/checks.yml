@@ -340,6 +340,17 @@ jobs:
           name: check-${{ strategy.job-index }}
           path: ${{ runner.temp }}/check
           retention-days: 1
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        if: always() && matrix.target == 'night'
+        with:
+          name: night-probe-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/check/night/probe
+            ${{ runner.temp }}/check/night/*/air_*.png
+            ${{ runner.temp }}/check/night/*/*.json
+            ${{ runner.temp }}/check/night*.log
+          retention-days: 3
       - id: flaky
         if: always()
         run: '[ ! -s "$RUNNER_TEMP/check/flaky.txt" ] || echo found=1 >>"$GITHUB_OUTPUT"'
