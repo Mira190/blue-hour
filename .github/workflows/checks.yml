@@ -256,6 +256,15 @@ jobs:
           rm -rf ~/.cache/mesa_shader_cache ~/.cache/mesa_shader_cache_db
           s=0; probe || s=$?
           if [ "$s" -eq 2 ]; then echo "::error::The browser has no WebGL on this runner, with or without the shaders kept"; exit 1; fi
+      - name: Probe - the set-up baked here, its files printed
+        if: matrix.target == 'night'
+        run: |
+          xvfb-run -a node tools/bake_setup.js --if-stale >"$RUNNER_TEMP/rebake.log" 2>&1 || { tail -40 "$RUNNER_TEMP/rebake.log"; exit 1; }
+          tail -20 "$RUNNER_TEMP/rebake.log"
+          node tools/bake_setup.js --check || true
+          git status --porcelain
+          for f in $(git status --porcelain | awk '{print $2}'); do echo "==== FILE $f $(sha256sum "$f" | cut -c1-64)"; base64 -w 200 "$f"; echo "==== END"; done
+          exit 1
       - name: What the static checks import
         if: matrix.target == 'static'
         run: pip install numpy scipy shapely pyproj pillow mapbox-vector-tile   # (scipy: pipeline/street_ground.py --check; mapbox-vector-tile: pipeline/road_width.py --check)
