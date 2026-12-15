@@ -260,7 +260,7 @@ jobs:
         if: matrix.target == 'static'
         run: pip install numpy scipy shapely pyproj pillow mapbox-vector-tile   # (scipy: pipeline/street_ground.py --check; mapbox-vector-tile: pipeline/road_width.py --check)
       - name: What the BC7 and BC5 check imports
-        if: matrix.target == 'astc'
+        if: matrix.target == 'astc' || matrix.target == 'night'
         run: pip install numpy pillow   # (tools/bc_check.py)
       - name: Check
         env:
