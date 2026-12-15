@@ -387,5 +387,9 @@
  "paw_floor.js": {
   "kind": "probe",
   "why": "a probe: the guide's paws posed through his walk, trot and idle at frame 2's Stop and measured; on this machine it does not tell his old twelve-point grip from the new (1.4 cm against 1.0), so it holds no rule yet"
+ },
+ "fit_probe.js": {
+  "kind": "probe",
+  "why": "looks at the fitting's colour on a phone frame by frame, the rig worn and its wardrobe (walk2's 'navy ... not on it', run 49332407587); walk_play's fitting step holds it"
  }
 }

@@ -108,6 +108,23 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
   if (!r.ok) fail(`at the wheel the radio is not on with its card (${JSON.stringify(r.q)})`); else ok(`at the wheel: ${r.q.id} on, its card up (${r.q.el ? 'a media element' : 'the context'})`);
   // round the dial: from wherever it is to the first station, then each in turn, then Off; a still of the card at each
   for (let i = 0; i < 6 && r.q && r.q.id !== list[0].id; i++) { await dial(); r = await until(q => q.cardOn, 3000); }
+  // the card up: no film, photograph, overlay or title over it, and faded in; put up again once what hid it has gone
+  const cardUp = async want => {
+    const t0 = Date.now(), hid = new Set(); let was = false, q = null;
+    while (Date.now() - t0 < 40000) {
+      q = await p.evaluate(() => { const st = document.getElementById('game-stage'), e = document.getElementById('g-radio'), h = [];
+        for (const c of ['photo', 'cine']) if (st.classList.contains(c)) h.push(c);
+        for (const o of document.querySelectorAll('.g-overlay:not([hidden])')) h.push(o.id || 'overlay');
+        const t = document.getElementById('g-title'); if (t && !t.hidden) h.push('title');
+        return { op: +getComputedStyle(e).opacity, on: e.classList.contains('on'), h }; });
+      for (const h of q.h) hid.add(h);
+      if (q.h.length) was = true;
+      else if (was || !q.on) { was = false; await p.evaluate(() => window.__game.radio().card(true)); }
+      else if (q.op >= 0.9) return { ok: true, hid: [...hid], ms: Date.now() - t0 };
+      await p.waitForTimeout(200);
+    }
+    return { ok: false, why: `after ${Math.round((Date.now() - t0) / 1000)} s: opacity ${q && q.op}, on ${q && q.on}, over it ${q && q.h.length ? q.h.join(', ') : 'nothing now'}${hid.size ? `; over it during the wait: ${[...hid].join(', ')}` : ''}` };
+  };
   const seen = [];
   for (let i = 0; i <= list.length; i++) {
     const want = i < list.length ? list[i].id : null;
@@ -119,7 +136,15 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
       // (the dial's word and this one, said as it comes up: taken down and put up again at every word, the card stayed at 0
       // past the 5 s wait at avenue, every play; counterexample audio.radio_blink)
       await p.evaluate(() => window.__game.radio().card(true));
-      await p.waitForFunction(() => +getComputedStyle(document.getElementById('g-radio')).opacity >= 0.9, null, { timeout: 5000, polling: 100 }).catch(() => {});
+      // (and waited for until it is up with nothing over it, by a rule of the page: the card is hidden, opacity 0 !important,
+      // under a film, a photograph, an overlay or the title (story.css). The wait was 5 s of the wall's clock and swallowed:
+      // something over the card through those 5 s, gone the moment before the card was read, left it at the start of its
+      // fade, opacity 0 though nothing hid it then, at avenue, 844x390, run 49341909232. Now: up to 40 s, the card put up
+      // again once what hid it has gone (its seconds may have run out under it), and what hid it said)
+      // (RADIO_HIDE=ms: an overlay held over the stage that long from here, as a film's or a card's, the counterexample's switch)
+      if (+process.env.RADIO_HIDE && want === list[0].id) await p.evaluate(ms => { const o = document.createElement('div'); o.className = 'g-overlay'; o.id = 'radio-hide'; document.getElementById('game-stage').append(o); setTimeout(() => o.remove(), ms); }, +process.env.RADIO_HIDE);
+      const up = await cardUp(want);
+      if (!up.ok) fail(`the card at ${want || 'Off'} never came up (${up.why})`);
       const card = await p.evaluate(() => { const e = document.getElementById('g-radio'), b = e.getBoundingClientRect(); return { why: [document.getElementById('game-stage').className, ...[...document.querySelectorAll('.g-overlay:not([hidden])')].map(o => o.id), e.className].join(' | '), fq: e.querySelector('.g-radio-fq b').textContent, name: e.querySelector('.g-radio-name span').textContent, song: e.querySelector('.g-radio-np span').textContent, op: +getComputedStyle(e).opacity, box: [b.left, b.top, b.right, b.bottom].map(Math.round) }; });
       if (card.op < 0.9 || card.box[2] > W || card.box[3] > H || card.box[0] < 0) fail(`the card at ${want || 'Off'} is not wholly on the screen (${JSON.stringify(card)})`);
       if (want && (!card.fq || !card.song)) fail(`the card at ${want} has no frequency or no song (${JSON.stringify(card)})`);
@@ -135,11 +160,21 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
   if (!r.ok || !J || J.song !== J.liveSong || Math.abs(J.at - J.live) > 1.5) fail(`a station joined is not where its clock was (${JSON.stringify(r.q)})`);
   else ok(`${r.q.id} joined live: at ${J.at} s into its song ${J.song + 1}, its clock then at ${J.live} s`);
   // a song taken to its end: the next, with its name on the card
-  const s0 = r.q.song;
+  // (the song is the one toEnd() took to its end, read by it in the same moment: read from the join's state, on a slow
+  // phone page joined near a song's end, it was a song already over, and toEnd() then found the next one's element with
+  // its length not yet known and did nothing, so that next one, just begun, was called the same again: train-5 run
+  // 49332407587. A cut that could not be made yet (null) is tried again until one is)
+  let s0 = null;
   // (taken to its end again if it has not got there: an element's seek can wait on the file's bytes)
   // (and waited for until a song has begun after it, pos under 5 s, whichever: the same one again fails at once, where
   // waiting for a song other than s0 ran out the check's fifteen minutes on a radio that played its song over)
-  for (let k = 0; k < 4; k++) { await p.evaluate(() => window.__game.radio().toEnd()); r = await until(q => q.cardOn && sounding(q) && q.pos != null && q.pos < 5, 10000); if (r.ok) break; }
+  for (let k = 0; k < 4; k++) {
+    let cut = null;
+    for (let w = 0; w < 40 && cut == null; w++) { cut = await p.evaluate(() => window.__game.radio().toEnd()); if (cut == null) await p.waitForTimeout(500); }
+    if (cut == null) { r = { ok: false, q: Object.assign({ toEnd: 'never cut' }, r.q) }; break; }
+    if (s0 == null) s0 = cut;
+    r = await until(q => q.cardOn && sounding(q) && q.pos != null && q.pos < 5, 10000); if (r.ok) break;
+  }
   if (!r.ok) fail(`a song at its end is not followed by another with its card (${JSON.stringify(r.q)})`);
   else if (r.q.song === s0) fail(`a song at its end is followed by itself, not the next (song ${s0 + 1} again)`);
   else ok(`a song at its end: the next (${s0 + 1} to ${r.q.song + 1}) with its name on the card`);

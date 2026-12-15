@@ -302,6 +302,42 @@
   ]
  },
  {
+  "name": "static.press_at_wall",
+  "check": "static/press",
+  "why": "pressAt gave up on the wall's clock alone, as onTop did before walk1's pause (issue 333): on a page a busy runner slows, a press at the scene given a few seconds pressed nothing after three looks",
+  "edits": [
+   {
+    "file": "tools/press.js",
+    "old": "    if (late(t0, timeout, answered)) throw new Error(`press at ${Math.round(x)}",
+    "new": "    if (Date.now() - t0 > timeout) throw new Error(`press at ${Math.round(x)}"
+   }
+  ]
+ },
+ {
+  "name": "static.press_short",
+  "check": "static/press",
+  "why": "a tap given a short time with its failure swallowed, as ux_flow's pause press was given 3 s (issue 333): on a slow page no press is made and the harness goes on as if it had",
+  "edits": [
+   {
+    "file": "tools/seek_play.js",
+    "old": "if (phone && k === 'R') await require('./press').press(p, '#g-story-cam', { touch: true, timeout: 1500 }).catch(e => console.log(`(R: ${e.message})`));",
+    "new": "if (phone && k === 'R') await p.tap('#g-story-cam', { timeout: 1500 }).catch(() => {});"
+   }
+  ]
+ },
+ {
+  "name": "static.wait_short",
+  "check": "static/press",
+  "why": "a wait given a short time with its failure ignored, as radio_check's card was given 5 s: on a slow runner it ran out and the page was judged as if it had come (audio, 844x390, run 49341909232)",
+  "edits": [
+   {
+    "file": "tools/credits_shot.js",
+    "old": ".opacity > 0.99, null, { timeout: 30000 }).catch(() => console.log('(the credits not faded in in 30 s)'));",
+    "new": ".opacity > 0.99, null, { timeout: 5000 }).catch(() => {});"
+   }
+  ]
+ },
+ {
   "name": "static.preflight",
   "check": "static/reach",
   "why": "a script a target runs left out of its harness list, found only on the runners after a queue (hero_barred.js under ride2, ride_pass.js under ride1, 12 December 2026): the preflight before the push must refuse it",

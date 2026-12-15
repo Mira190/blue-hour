@@ -188,8 +188,47 @@
   "edits": [
    {
     "file": "web/game/companion.js",
-    "old": "if (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2) {",
-    "new": "if (false && Math.abs(L) > 1.2 && Math.abs(dw) > 1.2) {"
+    "old": "if (s.unwind || (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2)) {",
+    "new": "if (false) {"
+   }
+  ]
+ },
+ {
+  "name": "static.guide_knot_side",
+  "check": "static/guide_knot",
+  "why": "pushed back along his way he went aside on the side the push leaned, which flipped with the frames in a knot: 380 degrees on the spot at f7's start (guide4, December 2026)",
+  "expect": "FAIL the guide turned a whole turn on the spot",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "const hs = Math.cos(s.h) * -fy + Math.sin(s.h) * fx, sd = Math.sign(hs) || Math.sign(across) || 1,",
+    "new": "const hs = 0, sd = Math.sign(across) || 1,"
+   }
+  ]
+ },
+ {
+  "name": "static.guide_knot_unwind",
+  "check": "static/guide_knot",
+  "why": "his unwinding stopped at 1.2 rad and the shorter way on was the way he had looked: round again (issue 283's case at a lead's start)",
+  "expect": "FAIL the guide turned a whole turn on the spot",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "if (s.unwind || (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2)) {",
+    "new": "if (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2) {"
+   }
+  ]
+ },
+ {
+  "name": "static.guide_knot_corner",
+  "check": "static/guide_knot",
+  "why": "a corner passed on its line out, the way planned again a step short of it, stayed his target and he turned back for it",
+  "expect": "FAIL the guide turned a whole turn on the spot",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "|| Math.abs(ex * qy - ey * qx) / ql < 1.2); };",
+    "new": "|| false); };"
    }
   ]
  },

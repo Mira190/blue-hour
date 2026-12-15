@@ -1341,7 +1341,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           await snap(`${s.fi + 1}-hint-dog`);
           // (the light is put on at the story's next step, which a whole play's load can take past four frames drawn: waited
           // for, up to ten seconds, and still failed where it never comes; main's budget on d1a6016 read it too soon)
-          await press('KeyH'); await frames(4); await p.waitForFunction(() => window.__game.lights().story, null, { timeout: 10000, polling: 200 }).catch(() => {});
+          await press('KeyH'); await frames(4); await p.waitForFunction(() => window.__game.lights().story, null, { timeout: 30000, polling: 200 }).catch(() => {}); // wait: judged on the next line, h3.light
           const h3 = await p.evaluate(() => { const st = window.__game.story.state, L = window.__game.lights(); return { n: st.hint, lit: st.lit, kind: st.kind, target: !!st.target, light: L.story, objective: L.objective }; });
           console.log(`frame ${s.fi + 1} hints:`, JSON.stringify({ h1, h2, h3 }));
           if (h1.n !== 1 || h2.n !== 2 || !h2.dog || h2.to < 0 || h2.to > 1.5 || h2.lit || h3.n !== 3 || !h3.lit || !h3.light || h3.objective) { errors.push(`frame ${s.fi + 1}: its hints did not give a word, the dog at the place and the light in turn: ${JSON.stringify({ h1, h2, h3 })}`); console.log(errors[errors.length - 1]); }
@@ -1602,7 +1602,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       if (!seen.has('menu')) {
         seen.add('menu');
         const tap = async sel => { const r = await p.locator(sel).first().boundingBox(); if (!r) return false; const x = r.x + r.width / 2, y = r.y + r.height / 2; if (Math.min(w, h) < 500) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); return true; }; // press: what lies on top there is judged below as the check's own failure (#248), not waited out
-        await p.waitForFunction(() => { const e = document.getElementById('g-story-menu'); return e && getComputedStyle(e).display !== 'none'; }, null, { timeout: 8000, polling: 200 }).catch(() => {});
+        await p.waitForFunction(() => { const e = document.getElementById('g-story-menu'); return e && getComputedStyle(e).display !== 'none'; }, null, { timeout: 30000, polling: 200 }).catch(() => {}); // wait: the tap below says what lies over the button
         // (what lies at the button's middle as it is tapped: a card, a folded goal or a note over it is a phone player's tap
         // lost, and said so; #248)
         // (not shown at all is said as that, with what hid it: read through an empty box it was "under canvas#game-gl", #248)

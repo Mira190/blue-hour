@@ -1031,8 +1031,8 @@
     ],
     "OEEdges": [
      "clampX",
-     "span",
-     "under"
+     "meets",
+     "span"
     ],
     "OEFx": [],
     "OEGameHeights": [],

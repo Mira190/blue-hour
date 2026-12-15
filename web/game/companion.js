@@ -197,7 +197,10 @@ window.OECompanion = (function () {
       // kerb (guide4's f7 and f3 on the runners, December 2026; tools/guide_spin.js's knot). His heading stays within a right
       // angle of his way; a crowd that blocks that much is one he goes through after a second, as below)
       { const fx = (tx - s.x) / d, fy = (ty - s.y) / d, along = vx * fx + vy * fy, across = vx * -fy + vy * fx;
-        if (along < 0) { const sd = Math.sign(across) || 1, m = Math.hypot(vx, vy); vx = -fy * sd * m; vy = fx * sd * m; } }
+        // (square to the way, on the side he already faces: the side the push leaned flipped with the frames in a knot, his
+        // want with it between the two, and he turned round after it, 380 degrees at the start of f7 on the runners,
+        // December 2026; tools/guide_spin.js KNOT=1)
+        if (along < 0) { const hs = Math.cos(s.h) * -fy + Math.sin(s.h) * fx, sd = Math.sign(hs) || Math.sign(across) || 1, m = Math.hypot(vx, vy); vx = -fy * sd * m; vy = fx * sd * m; } }
       // (and off the edge of the way he is beside, leading: a wall, a kerb, a well within EDGE_KEEP of his flank, and none on
       // the other, and he bears away from it; pushed round the crowd and the player he ran along the kerb at Hachiko)
       if (edge && s.state === 'lead') {
@@ -210,7 +213,12 @@ window.OECompanion = (function () {
       // and he went a whole turn on the spot, issue 283 (tools/guide_spin.js); an animal turns back the way it came
       let off;
       const want = Math.atan2(vy, vx), dw = Math.atan2(Math.sin(want - s.h), Math.cos(want - s.h)), L = s.lookTurn || 0;
-      if (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2) {
+      // (and once begun the unwinding goes on until he faces the way: it began at 1.2 of a turn looked round and stopped
+      // there, and at 68 degrees left the shorter way on was the way he had looked, round again, a whole turn at the
+      // start of a lead with the player behind him, tools/guide_spin.js KNOT=1)
+      if (s.unwind && !(Math.abs(L) > 0.05 && Math.abs(dw) > 0.6)) s.unwind = false;
+      if (s.unwind || (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2)) {
+        s.unwind = true;
         const way = -Math.sign(L), go = Math.sign(dw) === way ? Math.abs(dw) : 2 * Math.PI - Math.abs(dw), step = Math.min(go, 5.5 * dt);
         s.h += way * step; s.lookTurn = L + way * step; s.goTurn = (s.goTurn || 0) + way * step; off = Math.abs(dw);
       } else { const h0 = s.h; off = turn(want, 5.5, dt); if (Math.abs(dw) > 1.2) s.goTurn = (s.goTurn || 0) + Math.atan2(Math.sin(s.h - h0), Math.cos(s.h - h0)); if (Math.abs(dw) < 0.6) s.lookTurn = 0; }
@@ -548,7 +556,11 @@ window.OECompanion = (function () {
       // aside, round the player he passed wide of or round the crowd, he went by a point more than 1.2 m off, and it stayed
       // the one he made for: he turned back for it and went round a whole turn, guide3 on main's run 817 and guide1 on 803)
       const by = i => { const p = P[i], q = P[i + 1], o = P[i - 1], ex = s.x - p[0], ey = s.y - p[1];
-        return ex * ex + ey * ey < 36 && ex * (q[0] - p[0]) + ey * (q[1] - p[1]) > 0 && (!o || ex * (p[0] - o[0]) + ey * (p[1] - o[1]) > 0); };
+        // (or past it on the stretch out of it and within 1.2 m of that stretch, as near as reaching it: planned again a step
+        // short of a corner, the stretch into it was his own sidestep, and stood past the corner on the line out he turned
+        // back for it and round again, a whole turn, tools/guide_spin.js KNOT=1)
+        const qx = q[0] - p[0], qy = q[1] - p[1], ql = Math.hypot(qx, qy) || 1;
+        return ex * ex + ey * ey < 36 && ex * qx + ey * qy > 0 && (!o || ex * (p[0] - o[0]) + ey * (p[1] - o[1]) > 0 || Math.abs(ex * qy - ey * qx) / ql < 1.2); };
       while (s.pi < P.length - 1 && (dist(P[s.pi][0], P[s.pi][1]) < 1.2 || by(s.pi))) s.pi++;
       // pushed off the stretch it is on (measured to the stretch, not to its far end: a straight way's next point can be
       // thirty metres on, and was taken for being lost, the way planned again from its feet, and the dog stood still)

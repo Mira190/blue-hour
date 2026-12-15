@@ -492,6 +492,52 @@ window.OEHud = (function () {
     for (const q of TOP) { const e = st.querySelector(q); if (e && !underSeen.has(e)) { underSeen.add(e); underObs.observe(e); new MutationObserver(() => under()).observe(e, { attributes: true, attributeFilter: ['class'] }); for (const ev of ['transitionend', 'animationend']) e.addEventListener(ev, () => under()); } } // (and as a fade ends: neither its size nor its class changes then)
   }
   { const t = setInterval(() => { under(); if (underSeen.size) clearInterval(t); }, 1000); } // (the foot measured before any notice too, once the corner's words exist: the lesson stands under it; then the observers keep it)
+  // One lane for a notice on a phone, found on the screen as it stands (walk2 at 360x740, December 2026): a lane kept by
+  // rules alone, under the corner's foot or over the prompt by a fixed room, met the corner at the wheel, where the
+  // corner, the radio's card, the prompt and the thumbs leave a notice little room, and a notice put over the prompt
+  // stood across the corner's last line ("Officer at the koban" on "35 m"). So the notice is placed in the first gap,
+  // from the top, between what stands above it (the corner's lines, the goal, the slip, the radio's card, what was
+  // told) and what stands below it (the prompt, the keys' line), 14 px clear of both; where no gap holds it, it stands
+  // over the prompt and what it lies on gives way while it stands (data-yield, as a world label does): the corner's lines,
+  // the radio's card (at 360x740 at the wheel the radio's card and Get out leave 102 px for a notice of 93).
+  // Placed as it is put and again whenever what stands there changes (an observer, before the frame is drawn): never a
+  // frame across the corner's words. The story's own lanes (the finder, a talk's box, the camera's column) keep theirs.
+  // Held by tools/lane_unit.js
+  const LANE_GAP = 14;
+  let laneObs = null;
+  function lane() {
+    const box = $('#g-toasts'), st = $('#game-stage');
+    if (!box || !st) return;
+    for (const e of st.querySelectorAll('[data-lane-yield]')) { e.removeAttribute('data-lane-yield'); e.removeAttribute('data-yield'); }
+    const live = [...box.children].filter(t => !t.classList.contains('out'));
+    const own = typeof matchMedia !== 'function' || !matchMedia('(pointer: coarse), (max-width: 640px)').matches || !!st.querySelector('#g-story-finder.on, .g-dialog:not([hidden]):not(.free):not(.cut), #g-story-cam.on:not(.up), #g-story-shutter.on');
+    if (!live.length || own) { if (st.classList.contains('toast-lane')) st.classList.remove('toast-lane'); if (laneObs && !live.length) { laneObs.disconnect(); laneObs = null; } return; }
+    if (!laneObs && typeof MutationObserver !== 'undefined') { laneObs = new MutationObserver(() => lane()); laneObs.observe(st, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] }); }
+    const S = st.getBoundingClientRect(), B = box.getBoundingClientRect();
+    const need = live[live.length - 1].getBoundingClientRect().bottom - live[0].getBoundingClientRect().top;
+    // (what the screen shows now, every element of it across the notice's width, edges.js screen(): above and below it)
+    const things = (window.OEEdges && OEEdges.screen ? OEEdges.screen(st, box) : []).map(o => ({ top: o.r.top - S.top, bottom: o.r.bottom - S.top, el: o.el, btn: o.btn, r: o.r }))
+      .filter(o => o.r.left < B.right && o.r.right > B.left).sort((a, b) => a.top - b.top);
+    const H = S.height, fits = (y) => things.filter(o => o.top < y + need + LANE_GAP && o.bottom > y - LANE_GAP);
+    // (the first gap from the top, under the first thing there, that holds the notice with its room both sides)
+    let at = null, cursor = 0;
+    for (const o of things.concat([{ top: H, bottom: H }])) {
+      if (cursor > 0 && o.top - cursor >= need + 2 * LANE_GAP) { at = cursor + LANE_GAP; break; }
+      cursor = Math.max(cursor, o.bottom);
+    }
+    if (at == null) {
+      // (no gap holds it: where it lies on no button and on fewest things, the words it lies on giving way while it stands)
+      let best = null;
+      for (const y of [...new Set(things.map(o => o.bottom + LANE_GAP).concat(things.map(o => o.top - LANE_GAP - need)))].filter(y => y >= LANE_GAP && y + need <= H - LANE_GAP)) {
+        const on = fits(y), score = on.filter(o => o.btn).length * 100 + on.length;
+        if (!best || score < best.score) best = { y, on, score };
+      }
+      at = best ? best.y : Math.max(LANE_GAP, H * 0.5 - need / 2);
+      for (const o of (best ? best.on : [])) if (!o.btn) { o.el.setAttribute('data-yield', ''); o.el.setAttribute('data-lane-yield', ''); }
+    }
+    box.style.setProperty('--lane-top', `${Math.round(at)}px`);
+    if (!st.classList.contains('toast-lane')) st.classList.add('toast-lane'); // (only when it changes: a class written again is a mutation, and the observer would call this again)
+  }
   function put(text, kind, stay = kind === 'stamp' ? 4200 : 2800, gone = null) {
     const el = document.createElement('div');
     el.className = `g-toast ${kind}`;
@@ -500,8 +546,9 @@ window.OEHud = (function () {
     under();
     box.appendChild(el);
     while (box.children.length > (gone ? 1 : 3)) box.firstChild.remove(); // keep the stack short
-    setTimeout(() => el.classList.add('out'), stay);
-    setTimeout(() => { el.remove(); if (gone) gone(); }, stay + 600);
+    lane();
+    setTimeout(() => { el.classList.add('out'); lane(); }, stay);
+    setTimeout(() => { el.remove(); lane(); if (gone) gone(); }, stay + 600);
   }
 
   // ------------------------------------------------------------ a passport stamp comes down, then flies to the Passport button
@@ -519,6 +566,6 @@ window.OEHud = (function () {
     setTimeout(() => el.remove(), 3200);
   }
 
-  const api = { baseMap, minimap, rideMap, rideLine, dialogue, toast, drawIcon, stamp, keys: null, log: null }; // (log: a story's log, log.js)
+  const api = { baseMap, minimap, rideMap, rideLine, dialogue, toast, drawIcon, stamp, keys: null, log: null, relayout: () => { under(); lane(); } }; // (log: a story's log, log.js)
   return api;
 })();

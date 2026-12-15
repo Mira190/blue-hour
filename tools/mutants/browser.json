@@ -325,6 +325,22 @@
   "expect": "a far copy in another tone from its whole figure"
  },
  {
+  "name": "hold.far_tone_frames",
+  "check": "hold",
+  "why": "far_tone read the near and far copies in two frames: a light the world moves between them (a car's headlights at night) moved the measure (train-5 run 49301395867, chest 19 on a figure that measures 6 in one frame)",
+  "edits": [
+   {
+    "file": "tools/far_tone.js",
+    "old": "const ONE_FRAME = true;",
+    "new": "const ONE_FRAME = false;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "FT_WOBBLE=1 HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 1440x900 R_Business_Male_06_m017,R_Female_Adult_04",
+  "expect": "far copy in another tone"
+ },
+ {
   "name": "launch.keys",
   "check": "launch",
   "why": "a storage key of the project this one was split from read in web/ (issue 116)",
@@ -1530,6 +1546,22 @@
   ]
  },
  {
+  "name": "pursuit.taxi_off_level",
+  "check": "pursuit",
+  "why": "the place behind a taxi taken only where a hero level's drawn ground says carriageway: outside every hero level it says nothing, and walk4 found no taxi to follow among 26 (train-5's runner, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/taxi_behind_unit.js",
+  "expect": "FAIL taxi_behind_unit: no taxi outside the hero levels",
+  "edits": [
+   {
+    "file": "tools/taxi_behind.js",
+    "old": "g.nav.carriageway(at.x, at.y) === false) { why.onKerb++",
+    "new": "g.nav.carriageway(at.x, at.y) !== true) { why.onKerb++"
+   }
+  ]
+ },
+ {
   "name": "roads.berth_empty",
   "check": "roads",
   "why": "the west exit's bus pool left to the buses that happen to come round to it: empty most of the time, the buses laying over on the street west of it (December 2026)",
@@ -2028,16 +2060,50 @@
   "name": "walk.lane",
   "check": "walk",
   "part": "walk2",
-  "why": "a notice placed under a tall corner coming down onto the prompt: Hey! That car isn't yours over Get out at 360 (walk2 on the runner)",
+  "why": "a notice's lane by a fixed room over the prompt, whatever stands above it: \"Officer at the koban\" across the corner's last line (35 m) at the wheel at 360 (walk2, December 2026)",
   "serve": true,
   "timeout": 600,
   "run": "xvfb-run -a node tools/lane_unit.js",
-  "expect": "meets the prompt",
+  "expect": "the notice put",
   "edits": [
    {
     "file": "web/game/story.css",
-    "old": "#game-stage:has(#g-prompt:not([hidden])):not(:has(#g-story-finder.on)):not(:has(.g-dialog:not([hidden]):not(.free):not(.cut))) #g-toasts {",
-    "new": "#game-stage.never #g-toasts {"
+    "old": "#game-stage.toast-lane #g-toasts { top: var(--lane-top) !important; bottom: auto !important; }",
+    "new": "#game-stage.toast-lane #g-toasts { top: auto !important; bottom: calc(var(--g-prompt-bottom, 120px) + var(--g-prompt-room, 104px)) !important; }"
+   }
+  ]
+ },
+ {
+  "name": "walk.lane_bubble",
+  "check": "walk",
+  "part": "walk2",
+  "why": "a bubble overheard over the walk's menu, given way only at the sweep's next turn: a still of walk2 caught \"All the lights go green at once\" across Hour · sky · story",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/lane_unit.js",
+  "expect": "has not given way",
+  "edits": [
+   {
+    "file": "web/game/places.js",
+    "old": "if (OEEdges.meets) { const y = OEEdges.meets(",
+    "new": "if (false) { const y = OEEdges.meets("
+   }
+  ]
+ },
+ {
+  "name": "walk.lane_screen",
+  "check": "walk",
+  "part": "walk2",
+  "why": "a notice placed against a list of the known things only, not whatever the screen shows: the calico's errand slip (FOR THE KOBAN'S NIGHT OFFICER) under \"She sniffs your fingers\" at 360 (walk2, run 49341909232)",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/lane_unit.js",
+  "expect": "the notice put",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "const things = (window.OEEdges && OEEdges.screen ? OEEdges.screen(st, box) : [])",
+    "new": "const things = (window.OEEdges && OEEdges.screen ? OEEdges.screen(st, box).filter(o => o.el.closest('#g-walk-where')) : [])"
    }
   ]
  },
@@ -2059,6 +2125,38 @@
     "file": "web/game/radio.js",
     "old": "const st = list[si], k = (j + 1) % st.songs.length, tok = P.tok;",
     "new": "const st = list[si], k = j, tok = P.tok;"
+   }
+  ]
+ },
+ {
+  "name": "audio.radio_no_cut",
+  "check": "audio",
+  "why": "the harness's toEnd() made nothing on a phone's element, and the song after it was read as the cut one (train-5 run 49332407587): a cut that never lands must fail, not pass or call the next song the same",
+  "serve": false,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/radio_check.js /tmp/radio-mutant 390x844",
+  "expect": "FAIL",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "if (EL) { const e = P.t && P.t.el; if (!e ||",
+    "new": "if (EL) { return null; const e = P.t && P.t.el; if (!e ||"
+   }
+  ]
+ },
+ {
+  "name": "audio.radio_card_wait",
+  "check": "audio",
+  "why": "the card waited for 5 s of the wall's clock with the timeout swallowed: an overlay over it through the wait, gone the moment before it was read, left it at the start of its fade, opacity 0 with nothing over it (audio, 844x390, run 49341909232)",
+  "serve": false,
+  "timeout": 900,
+  "run": "RADIO_HIDE=5300 xvfb-run -a node tools/radio_check.js /tmp/radio-mutant 844x390",
+  "expect": "FAIL the card at avenue",
+  "edits": [
+   {
+    "file": "tools/radio_check.js",
+    "old": "      const up = await cardUp(want);\n      if (!up.ok) fail(`the card at ${want || 'Off'} never came up (${up.why})`);",
+    "new": "      await p.waitForFunction(() => +getComputedStyle(document.getElementById('g-radio')).opacity >= 0.9, null, { timeout: 5000, polling: 100 }).catch(() => {});"
    }
   ]
  },
@@ -2098,6 +2196,23 @@
     "file": "web/game/loose.js",
     "old": "b.velocity.set((nx - L[0]) / dt, (ny - L[1]) / dt, (nz - L[2]) / dt);",
     "new": "b.velocity.set(0, 0, 0);"
+   }
+  ]
+ },
+ {
+  "name": "walk.fit_navy",
+  "check": "walk",
+  "part": "walk2",
+  "why": "an outer colour chosen at the fitting not kept or put on (wardrobe.js set): the fitting's step read the outer slot's uOn, 1 for any colour but its grey dye, and passed on the coat's first oatmeal with no navy at all (walk2, run 49332407587)",
+  "serve": true,
+  "timeout": 2400,
+  "run": "WALK_ONLY=fit STILLS=0 DRAW=20 xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 390x844 night rain",
+  "expect": "FAIL the fitting: navy chosen for the outer layer is not on it",
+  "edits": [
+   {
+    "file": "web/game/wardrobe.js",
+    "old": "else if (SLOT_COLOURS[k] && CLOTH[v]) o.col[o.outfit][k] = v;",
+    "new": "else if (SLOT_COLOURS[k] && CLOTH[v] && k !== 'outer') o.col[o.outfit][k] = v;"
    }
   ]
  },
@@ -2539,8 +2654,8 @@
    },
    {
     "file": "tools/press.js",
-    "old": "if (Date.now() - t0 > timeout && (answered >= LOOKS || Date.now() - t0 > 3 * timeout)) throw",
-    "new": "if (Date.now() - t0 > timeout) throw"
+    "old": "const late = (t0, timeout, answered) => Date.now() - t0 > timeout && (answered >= LOOKS || Date.now() - t0 > 3 * timeout);",
+    "new": "const late = (t0, timeout, answered) => Date.now() - t0 > timeout;"
    }
   ],
   "serve": true,
