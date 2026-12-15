@@ -41,9 +41,10 @@
     failed = true;
     // (the words in the player's language where web/i18n.js has come in, else the English: this runs before it may)
     show(why === 'old' ? (window.OEI18n && OEI18n.has('sys.boot.old') ? OEI18n.t('sys.boot.old') : 'This browser is too old to run Blue Hour. It needs a current Chrome, Edge or Firefox, or Safari 16.4 or later.')
+      : why === 'gl' ? (window.OEI18n && OEI18n.has('sys.boot.gl') ? OEI18n.t('sys.boot.gl') : 'Blue Hour needs WebGL 2, which this browser has turned off or does not support.')
       : why === 'net' ? (window.OEI18n && OEI18n.has('sys.boot.net') ? OEI18n.t('sys.boot.net') : 'Blue Hour could not be loaded: a part of it did not arrive. Check the connection, then reload to try again.')
         : why === 'stall' ? (window.OEI18n && OEI18n.has('sys.boot.stall') ? OEI18n.t('sys.boot.stall') : 'Loading has stopped moving. Reload to try again.')
-        : (window.OEI18n && OEI18n.has('sys.boot.start') ? OEI18n.t('sys.boot.start') : 'Blue Hour could not start: something went wrong while it was loading. Reload to try again.'), why !== 'old');
+        : (window.OEI18n && OEI18n.has('sys.boot.start') ? OEI18n.t('sys.boot.start') : 'Blue Hour could not start: something went wrong while it was loading. Reload to try again.'), why !== 'old' && why !== 'gl'); // (a reload brings neither a newer browser nor WebGL 2)
     say('boot_fail', { why: why, msg: String(msg || '').slice(0, 200), build: BUILD.slice(0, 7) });
     try { console.error('boot: ' + why + (msg ? ': ' + msg : '')); } catch (e) { /* no console */ }
   }
@@ -470,8 +471,11 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
    plate, never a default left in the markup; the words came up for a moment on every load as "On foot") */
 .loader .ld-mode:empty { display: none; }
 .loader:not(.has-roll):not(.has-plate):not(.err) > div { visibility: hidden; }
-.loader.err small { margin-top: 30px; max-width: 42ch; font: 400 13px/1.6 var(--f-body); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.loader.err small { margin-top: 30px; max-width: 42ch; font: 400 15px/1.6 var(--f-body); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
 .loader.err .ld-err { display: flex; }
+/* (the failure's Reload under a thumb: 44 px at least, as every control a finger presses, docs/UX.md; the button's own
+   padding gave it 39) */
+@media (pointer: coarse) { .loader .ld-err .btn { min-height: 44px; min-width: 44px; } }
 .loader.err.no-reload .ld-err { display: none; }
 .loader.err { opacity: 1; pointer-events: auto; }
 .loader.out { opacity: 0; pointer-events: none; }
@@ -611,7 +615,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .loader.err.has-roll > div { width: min(86vw, 440px); padding: 24px 26px 26px; background: rgba(4, 6, 11, 0.84); border: 1px solid var(--line); border-radius: 2px; }
 .loader.err.has-roll > div::before { content: ""; width: 36px; height: 1px; margin-bottom: 18px; background: var(--accent); }
 .loader.err.has-roll .ld-native, .loader.err.has-roll .roll-count, .loader.err.has-roll .roll-frames { display: none; }
-.loader.err.has-roll #g-load-msg { margin-top: 0; max-width: 40ch; font: 400 14px/1.6 var(--f-body); letter-spacing: 0; text-transform: none; color: #f4f1ea; text-shadow: none; }
+.loader.err.has-roll #g-load-msg { margin-top: 0; max-width: 40ch; font: 400 15px/1.6 var(--f-body); letter-spacing: 0; text-transform: none; color: #f4f1ea; text-shadow: none; }
 .loader.err.has-roll .ld-err { margin-top: 20px; }
 .loader.err:not(.has-roll) .wm { display: none; }
 @media (max-width: 640px) { .roll-bar .wide { display: none; } .roll-art { background-position: 50% center; } /* (a phone sees the middle quarter of each picture: the open crossing between the waiting crowds, the helicopter over the roof, the sky between the towers; tools/key_shot.js) */ .roll-title b { letter-spacing: 0.18em; margin-right: -0.18em; } }
@@ -1492,7 +1496,11 @@ window.dispatchEvent(new Event('three-ready'));
 (async function boot() {
   const $ = id => document.getElementById(id), MAP = 'shibuya';
   let cities = [];
-  try { cities = await (window.OE_CITIES_P || fetch('data/cities.json').then(r => r.json())); } catch (e) { cities = []; } // (asked for at the top, with the packs)
+  // (asked for at the top, with the packs. A list that did not come is a part of the page that did not arrive: the loader
+  // says so in the player's language, with its Reload, as for any other file, where it said "The map could not be loaded."
+  // in English alone, with nothing to press and nothing counted)
+  let lost = '';
+  try { cities = await (window.OE_CITIES_P || fetch('data/cities.json').then(r => r.json())); } catch (e) { cities = []; lost = (e && e.message) || 'no answer'; }
   window.OE_CITIES = cities; // the loader reads the map's download size from it
   window.OE_ARRIVE = null; window.OE_DISTRICT = null;
   const city = cities.find(c => c.id === MAP);
@@ -1504,10 +1512,8 @@ window.dispatchEvent(new Event('three-ready'));
   $('g-loader').querySelector('.ld-mode').textContent = ep.no != null ? `Episode ${ep.no}` : '';
   $('g-load-title').textContent = ep.title || 'Blue Hour';
   $('g-load-native').textContent = 'Shibuya 渋谷'; $('g-load-native').hidden = false;
-  if (!city || !window.OEQuality.probe().gl2) { // the map needs WebGL 2; without it the loader says so instead of never ending
-    $('g-load-msg').textContent = city ? 'Blue Hour needs WebGL 2, which this browser has turned off or does not support.' : 'The map could not be loaded.';
-    $('g-loader').classList.add('err'); return;
-  }
+  if (!city) { window.OEBoot.fail(lost ? 'net' : 'error', 'data/cities.json: ' + (lost || 'no map ' + MAP)); return; }
+  if (!window.OEQuality.probe().gl2) { window.OEBoot.fail('gl', 'no WebGL 2'); return; } // the map needs WebGL 2; without it the loader says so instead of never ending
   // the loading screen (styled above): the job as it was given and the roll being loaded, a frame exposed for each
   // seventh of the load
   $('g-loader').classList.add('has-roll');
@@ -1522,7 +1528,13 @@ window.dispatchEvent(new Event('three-ready'));
   new MutationObserver(expose).observe($('g-load-bar'), { attributes: true, attributeFilter: ['style'] }); expose();
   // (what the game's start ends in before its first frame is the loader's to say: the guard at the top of the page)
   const made = await window.OpenEarthGame(MAP);
-  if (!made && !$('g-loader').classList.contains('err')) throw new Error('the game did not start');
+  // (a start the game gave up on is the loader's to say as well, with its Reload, its role of alert and the failure
+  // counted: the game's own line, left on the loader, kept "Building the city" over a load that had stopped, December
+  // 2026. Its words say which: a file that did not arrive, or a start that broke)
+  if (!made && !window.OEBoot.failed) {
+    const said = $('g-load-msg').textContent;
+    window.OEBoot.fail(/fetch|network|load failed|no answer|did not arrive|HTTP [0-9]{3}/i.test(said) ? 'net' : 'error', said || 'the game did not start');
+  }
 })().catch(e => window.OEBoot.fail(/fetch|network|load failed|no answer/i.test(e && e.message) ? 'net' : 'error', e && e.message));
 </script>
 </body>

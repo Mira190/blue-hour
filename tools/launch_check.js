@@ -93,7 +93,8 @@ const ARGS = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', 
 const URL0 = `http://localhost:${PORT}/?overture=0`;
 const loaderState = p => p.evaluate(() => { const L = document.getElementById('g-loader'), m = document.getElementById('g-load-msg'), b = L && L.querySelector('[data-reload]');
   return { err: !!L && L.classList.contains('err'), shown: !!L && !L.hidden && !L.classList.contains('out') && getComputedStyle(L).opacity !== '0', msg: m ? m.textContent : '',
-    reload: !!b && !!b.offsetParent, failed: !!(window.OEBoot && window.OEBoot.failed) }; });
+    reload: !!b && !!b.offsetParent, failed: !!(window.OEBoot && window.OEBoot.failed), alert: !!L && L.getAttribute('role') === 'alert',
+    reloadH: b && b.offsetParent ? Math.round(b.getBoundingClientRect().height) : 0, msgPx: m ? parseFloat(getComputedStyle(m).fontSize) : 0 }; });
 const titled = p => p.waitForFunction(() => { const l = document.getElementById('g-loader'), t = document.getElementById('g-title'); return window.__game && l && (l.hidden || l.classList.contains('out')) && t && !t.hidden; }, null, { timeout: 480000, polling: 1000 })
   .catch(async () => { throw new Error(`the page did not reach its title in 8 minutes: the loader at "${await p.evaluate(() => (document.getElementById('g-load-msg') || {}).textContent).catch(() => '?')}"`); });
 // the story's shape as the page works it out (story.js is the browser's: read here with a window of its own)
@@ -164,6 +165,24 @@ async function start(b, S) {
     r = await run('error', { init: () => { window.OE_NET = { still_ms: 4000, head_ms: 600000 }; addEventListener('DOMContentLoaded', () => setTimeout(() => { throw new Error('a start that broke'); }, 0)); },
       faults: { 'data/cities.json': { silent: true, times: 99 } }, until: errShown, still: 'error', wait: 60000 });
     check(r.st && errShown(r.st) && r.st.reload && /could not start/.test(r.st.msg), `${name}: an error before the first frame, and a loader that stands still after it, ends in the error state with Reload ("${r.st && r.st.msg.slice(0, 60)}")`);
+    // the map's own data that does not arrive (a file of OEWorld.load's, which the guard does not watch): the start
+    // ended in the game's own words with no Reload, no role of alert and nothing counted, the loader left at
+    // "Building the city" (game.js caught it and wrote one line, December 2026); now the loader's, as every other
+    const gameData = { 'data/shibuya/game.bin': { status: 404, times: 99 }, 'data/shibuya/d/game.bin': { status: 404, times: 99 }, 'data/shibuya/game.json': { status: 404, times: 99 } };
+    r = await run('data', { faults: gameData, until: errShown, still: 'data', wait: 240000 });
+    check(r.st && errShown(r.st) && r.st.reload && r.st.alert && r.st.failed && /did not arrive/.test(r.st.msg),
+      `${name}: the map's data that does not arrive ends in the loader's error state, said as a part that did not arrive, with Reload ("${r.st && r.st.msg.slice(0, 60)}", alert ${r.st && r.st.alert}, ${Math.round(r.ms / 100) / 10} s)`);
+    // and its words and its Reload, readable and pressed by a thumb: the reading floor and the touch floor (docs/UX.md)
+    check(r.st && r.st.msgPx >= 15 && (name !== 'phone' || r.st.reloadH >= 44), `${name}: the failure's words at 15 px at least (${r.st && r.st.msgPx}) and, on a phone, its Reload 44 px tall at least (${r.st && r.st.reloadH})`);
+    // the same in Japanese: the words are the player's language, not the English
+    r = await run('data-ja', { init: () => { try { localStorage.setItem('bh-lang', 'ja'); } catch (e) { /* storage blocked */ } }, faults: gameData, until: errShown, wait: 240000 });
+    check(r.st && errShown(r.st) && r.st.reload && /届いていません/.test(r.st.msg) && r.st.msgPx >= 15, `${name}: in Japanese, the same failure is said in Japanese at 15 px at least ("${r.st && r.st.msg.slice(0, 40)}", ${r.st && r.st.msgPx} px)`);
+    // the map's list answered 404: the page said "The map could not be loaded." in English alone, nothing counted
+    r = await run('list', { faults: { 'data/cities.json': { status: 404, times: 99 } }, until: errShown, wait: 120000 });
+    check(r.st && errShown(r.st) && r.st.reload && r.st.alert && r.st.failed && /did not arrive/.test(r.st.msg), `${name}: the map's list that does not arrive is said by the loader, with Reload ("${r.st && r.st.msg.slice(0, 60)}")`);
+    // no WebGL 2: said so, and no Reload to press in vain (a reload brings no WebGL 2)
+    r = await run('gl', { init: () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return k === 'webgl2' ? null : g.call(this, k, o); }; }, until: errShown, still: 'gl', wait: 120000 });
+    check(r.st && errShown(r.st) && !r.st.reload && r.st.alert && /WebGL 2/.test(r.st.msg), `${name}: a browser without WebGL 2 is told so, with no Reload ("${r.st && r.st.msg.slice(0, 60)}", Reload shown ${r.st && r.st.reload})`);
     // a browser that cannot run the page
     r = await run('old', { init: () => { try { delete HTMLScriptElement.supports; } catch (e) { HTMLScriptElement.supports = undefined; } }, until: errShown, still: 'old' });
     check(r.st && errShown(r.st) && !r.st.reload && /too old/.test(r.st.msg), `${name}: a browser without import maps is told so, with no Reload to press in vain ("${r.st && r.st.msg.slice(0, 70)}")`);

@@ -1272,6 +1272,7 @@
     "other": "Answered her wrongly {n} times."
   },
   "story.you": "You",
+  "sys.boot.gl": "Blue Hour needs WebGL 2, which this browser has turned off or does not support.",
   "sys.boot.net": "Blue Hour could not be loaded: a part of it did not arrive. Check the connection, then reload to try again.",
   "sys.boot.newer": "A newer Blue Hour is out",
   "sys.boot.old": "This browser is too old to run Blue Hour. It needs a current Chrome, Edge or Firefox, or Safari 16.4 or later.",

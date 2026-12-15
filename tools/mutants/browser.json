@@ -353,6 +353,30 @@
   ]
  },
  {
+  "name": "launch.load_swallowed",
+  "check": "launch",
+  "why": "a start the game gave up on left in the game's own line, not the loader's: no Reload, no role of alert, nothing counted (game.js's catch round OEWorld.load, December 2026)",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "  if (!made && !window.OEBoot.failed) {",
+    "new": "  if (!made && false) {"
+   }
+  ]
+ },
+ {
+  "name": "launch.list_english",
+  "check": "launch",
+  "why": "the map's list that did not arrive said in English alone, outside the loader's failure: not counted, no role of alert (index.html's boot, December 2026)",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "  if (!city) { window.OEBoot.fail(lost ? 'net' : 'error', 'data/cities.json: ' + (lost || 'no map ' + MAP)); return; }",
+    "new": "  if (!city) { $('g-load-msg').textContent = 'The map could not be loaded.'; $('g-loader').classList.add('err'); return; }"
+   }
+  ]
+ },
+ {
   "name": "ctx.restore",
   "check": "ctx",
   "why": "a lost WebGL context given back and the game never told: its programs, buffers and textures not made again",

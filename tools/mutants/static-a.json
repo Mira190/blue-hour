@@ -36,6 +36,18 @@
   ]
  },
  {
+  "name": "static.cjkfloor_kept",
+  "check": "static/cjkfloor",
+  "why": "a rule raised for Chinese and Japanese left more particular than the page's own at or over the floor: the failure screen's 15 px words at 14 under \".loader small\" (December 2026)",
+  "edits": [
+   {
+    "file": "tools/cjk_floor.py",
+    "old": "    for ctx, sel, px in kept:",
+    "new": "    for ctx, sel, px in []:"
+   }
+  ]
+ },
+ {
   "name": "static.i18ntext",
   "check": "static/i18ntext",
   "why": "a new kind of words added to the map's data under a key neither list places: the guide's motto never asked of a translator",
