@@ -1447,6 +1447,18 @@ line held red, the first lane filled to its back, a car coming in the second lan
 must be let in, waiting no more than 3 s for room. Counted blind (`roads.box_lanes_blind`), it waited 5 to 25 s on all
 four, or was never let in.
 
+**A red at 867, and why box_lanes replays each case exactly.** On train-5-next cf4cd595 one play in about 22 failed at
+867: the lane-1 car was held for room behind a car in lane 0. The page could not replay it. `room` counts a lane-0 car
+against a lane-1 one only if it is in that lane, if its own next turn leaves from lane 1 only (it will cross into it), or
+if its next turn is not known. A car's turn is chosen on its first step on a piece (`actors.js`, `c.nx === undefined`),
+so "not known" lasts a frame at most. The car it waited on was a car of the traffic come onto the staged piece with
+lane 1 for its next turn: a lawful hold, the one `room` keeps for box_full's case, let into the case by the old staging.
+Each case is now staged apart (`tools/seed_page.js`): reseeded from its seed and junction, the page's own frames stopped,
+every car within 150 m of the junction put far off, and the junction's signal begun red with the staged arm's turn next.
+The window is 25 s of the staged movement's green: a fixed 25 s failed a car waiting lawfully at 867's red (SEED 7).
+The same seed twice gives each staged car's end the same to 1 mm. A loop that plays a check over seeds reads its closing
+`ok` line, not the absence of a `FAIL` one: a check that throws prints neither, and 30 seeds were read as passes so.
+
 ## A car across the way, and a queue that is not parked (issue 286, December 2026)
 
 Two faults of the autopilot's drive to 109, each from a rule that judged a car by less than the car.
