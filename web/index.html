@@ -1530,12 +1530,12 @@ window.dispatchEvent(new Event('three-ready'));
   const made = await window.OpenEarthGame(MAP);
   // (a start the game gave up on is the loader's to say as well, with its Reload, its role of alert and the failure
   // counted: the game's own line, left on the loader, kept "Building the city" over a load that had stopped, December
-  // 2026. Its words say which: a file that did not arrive, or a start that broke)
+  // 2026. Its words say which: a file that did not arrive or stalled past its retries, or a start that broke)
   if (!made && !window.OEBoot.failed) {
     const said = $('g-load-msg').textContent;
-    window.OEBoot.fail(/fetch|network|load failed|no answer|did not arrive|HTTP [0-9]{3}/i.test(said) ? 'net' : 'error', said || 'the game did not start');
+    window.OEBoot.fail(/fetch|network|load failed|no answer|did not arrive|stalled|HTTP [0-9]{3}/i.test(said) ? 'net' : 'error', said || 'the game did not start');
   }
-})().catch(e => window.OEBoot.fail(/fetch|network|load failed|no answer/i.test(e && e.message) ? 'net' : 'error', e && e.message));
+})().catch(e => window.OEBoot.fail(/fetch|network|load failed|no answer|stalled/i.test(e && e.message) ? 'net' : 'error', e && e.message));
 </script>
 </body>
 </html>

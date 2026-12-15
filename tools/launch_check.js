@@ -190,8 +190,8 @@ async function start(b, S) {
     const pack = name === 'phone' ? 'data/shibuya/d/buildings.bin' : 'data/shibuya/buildings.bin';
     // (a desktop's pack has its JSON beside it, asked for when the pack cannot be had: stalled too)
     r = await run('stall', { init: () => { window.OE_NET = { stall_ms: 2500, retry_ms: 200 }; }, faults: { [pack]: { stall: true, times: 99 }, 'data/shibuya/buildings.json': { stall: true, times: 99 } }, until: errShown, still: 'stall', wait: 240000 });
-    check(r.st && errShown(r.st) && r.st.reload && r.faults[pack].hits === 3 && /stalled/.test(r.st.msg),
-      `${name}: a pack that stalls is given up and fetched again twice, then the loader says so with Reload (${r.faults[pack].hits} requests; "${r.st && r.st.msg.slice(0, 80)}")`);
+    check(r.st && errShown(r.st) && r.st.reload && r.faults[pack].hits === 3 && /did not arrive/.test(r.st.msg),
+      `${name}: a pack that stalls is given up and fetched again twice, then the loader says a part did not arrive, with Reload (${r.faults[pack].hits} requests; "${r.st && r.st.msg.slice(0, 80)}")`);
     // a request never answered: the guard's own wait, three tries
     r = await run('silent', { init: () => { window.OE_NET = { head_ms: 1500, retry_ms: 200 }; }, faults: { 'data/cities.json': { silent: true, times: 99 } }, until: errShown, wait: 60000 });
     check(r.st && errShown(r.st) && r.faults['data/cities.json'].hits === 3, `${name}: a request that is never answered is given up and asked twice more, and the loader ends in its error state (${r.faults['data/cities.json'].hits} requests, ${Math.round(r.ms / 100) / 10} s)`);
