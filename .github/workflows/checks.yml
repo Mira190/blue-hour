@@ -259,6 +259,7 @@ jobs:
       - name: Probe - the set-up baked here, its files printed
         if: matrix.target == 'night'
         run: |
+          export NODE_PATH=$(npm root -g)
           xvfb-run -a node tools/bake_setup.js --if-stale >"$RUNNER_TEMP/rebake.log" 2>&1 || { tail -40 "$RUNNER_TEMP/rebake.log"; exit 1; }
           tail -20 "$RUNNER_TEMP/rebake.log"
           node tools/bake_setup.js --check || true
