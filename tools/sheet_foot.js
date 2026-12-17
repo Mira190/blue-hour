@@ -5,7 +5,7 @@
 // stands (--bar-foot, story.css).
 //  - the roll drawn with its row's three buttons, then with a fourth (a taller row), each time the last button of what
 //    scrolls brought into view by scrollIntoView({ block: 'nearest' }), as a finger's focus or a harness's tap brings
-//    it: at its middle it is on top, not the bar.
+//    it: it stands whole above the row.
 // Fails on either.
 //   xvfb-run -a node tools/sheet_foot.js        (serve web/ on PORT, 8800 by default)
 'use strict';
@@ -38,13 +38,14 @@ const PORT = process.env.PORT || 8800;
       if (getComputedStyle(a).display === 'none') return { err: 'the roll not shown' };
       if (getComputedStyle(bar).position !== 'sticky') return { err: 'the roll\'s row is not stuck to its foot at 390 px' };
       e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      const R = e.getBoundingClientRect(), top = document.elementsFromPoint(R.left + R.width / 2, R.top + R.height / 2).find(x => a.contains(x)) /* (within the roll: the page's title screen, still up here, lies over all of it) */, B = bar.getBoundingClientRect();
-      const out = { bar: Math.round(B.height), at: Math.round(R.top + R.height / 2), room: getComputedStyle(a).scrollPaddingBottom, hit: !!top && (top === e || e.contains(top)), over: top && top !== e && !e.contains(top) ? `${top.tagName.toLowerCase()}${top.dataset && top.dataset.do ? `[data-do=${top.dataset.do}]` : ''} "${(top.textContent || '').trim().slice(0, 30)}"` : '' };
+      // (where it stands, not what a point hits: the page's title screen is still up over all of the roll here)
+      const R = e.getBoundingClientRect(), B = bar.getBoundingClientRect(), A = a.getBoundingClientRect();
+      const out = { bar: Math.round(B.height), at: `${Math.round(R.top)}..${Math.round(R.bottom)}`, foot: Math.round(B.top), room: getComputedStyle(a).scrollPaddingBottom, hit: R.bottom <= B.top + 1 && R.top >= A.top - 1 };
       a.classList.remove('on'); a.innerHTML = '';
       return out;
     });
     if (r.err) bad.push(`the roll, its row of ${n} buttons: ${r.err}`);
-    else if (!r.hit) bad.push(`the roll's row of ${n} buttons (${r.bar} px, the room kept under what is brought into view ${r.room}): the last Set beside brought into view stands under ${r.over} at its middle (${r.at})`);
+    else if (!r.hit) bad.push(`the roll's row of ${n} buttons (${r.bar} px, the room kept under what is brought into view ${r.room}): the last Set beside brought into view stands under the row (it at ${r.at}, the row from ${r.foot})`);
     else said.push(`${n} buttons: row ${r.bar} px, room ${r.room}`);
   }
   await b.close();
