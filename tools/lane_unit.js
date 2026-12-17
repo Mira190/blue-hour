@@ -80,15 +80,15 @@ const FIXES = fs.readdirSync(path.join(__dirname, 'lane_fixture')).filter(f => f
         void getComputedStyle(t).opacity; // (its opacity 0 drawn, so that the next is a fade)
         t.style.opacity = '1';
         OEHud.toast('Street sound off to keep the frame smooth · Menu › Sound to have it back');
-        const o = (+getComputedStyle(t).opacity).toFixed(2);
-        // (the fade and the notice's own coming in played to their ends here and now: nothing lane() watches changes as a
-        // fade ends, so its end is the fade's last frame, and a wait of real time let the page, at 360x740, take the card
-        // away before it was read)
-        for (const x of [t, box]) for (const a of x.getAnimations({ subtree: true })) a.finish();
-        return { o };
+        return { o: (+getComputedStyle(t).opacity).toFixed(2) };
       });
       const r = r0.err ? r0 : await p.evaluate(() => {
         const box = document.getElementById('g-toasts'), t = document.getElementById('lane-fade-card'), n = box.lastElementChild;
+        // (the fade and the notice's own coming in played to their ends here, a task after the notice was put, so that what
+        // lane() does as the page sees the notice come is done with the card still at the fade's start; nothing lane()
+        // watches changes as a fade ends, so this is its end as lane() sees it. A wait of real time let the page, at
+        // 360x740, take the card away before it was read)
+        if (t) for (const x of [t, box]) for (const a of x.getAnimations({ subtree: true })) a.finish();
         const vis = e => { for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.08 || x.hidden) return false; } return true; };
         if (!n) { t.remove(); return { err: 'the notice gone before the card\'s fade ended' }; }
         if (!vis(t)) { const c = getComputedStyle(t); t.remove(); return { err: `the card not shown at the fade's end (opacity ${c.opacity}, ${c.display}, ${c.visibility})` }; }
