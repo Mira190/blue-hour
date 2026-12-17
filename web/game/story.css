@@ -422,7 +422,9 @@
 #g-story-album .row kbd { margin-left: 8px; padding: 2px 5px; border: 1px solid currentColor; border-radius: 2px; font: inherit; }
 /* (on a phone the roll is several screens long, and its way back was at the foot of it: opened from a question, or from
    the card of a player seen through, the way back to the question was a long scroll down. It stays at the foot of the screen) */
-@media (max-width: 640px) { #g-story-album .row { position: sticky; bottom: 0; z-index: 3; gap: 8px; margin: 0 -20px -28px; padding: 26px 20px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(6, 9, 18, 0), rgb(6, 9, 18) 22px); } }
+/* (the row stuck where it stands at the scroll's end, its bottom the sheet's padding below it, as its margin is: stuck at 0
+   it stood 28 px over that, so at the end of the roll it lay 28 px over the last Set beside, whatever room was kept, storyp) */
+@media (max-width: 640px) { #g-story-album .row { position: sticky; bottom: -28px; z-index: 3; gap: 8px; margin: 0 -20px -28px; padding: 26px 20px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(6, 9, 18, 0), rgb(6, 9, 18) 22px); } }
 
 /* ---- the print in your hand after the shutter, and its postmark: struck on it as a stamp is cancelled */
 .pm { position: absolute; right: 4%; top: 6%; width: 46%; color: #f6f1e6; opacity: 0.82; transform: rotate(-11deg); filter: drop-shadow(0 0 1.5px rgba(4, 8, 18, 0.9)); pointer-events: none; } /* (struck in white: every picture on this roll is of the night, and black ink would not be read on it) */

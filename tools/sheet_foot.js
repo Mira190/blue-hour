@@ -3,8 +3,8 @@
 // a fixed 112 px clear under what is brought into view, so the second print's Set beside, scrolled into view, stopped
 // under Read the log and a tap on it went to the bar. edges.js feet() keeps the room by the bar's own height as it
 // stands (--bar-foot, story.css).
-//  - the roll drawn with its row's three buttons, then with a fourth (a taller row), each time the last button of what
-//    scrolls brought into view by scrollIntoView({ block: 'nearest' }), as a finger's focus or a harness's tap brings
+//  - the roll drawn with its row's three buttons, then with a fourth (a taller row), each time the second print's Set beside
+//    brought into view by scrollIntoView({ block: 'nearest' }), as a finger's focus or a harness's tap brings
 //    it: it stands whole above the row.
 // Fails on either.
 //   xvfb-run -a node tools/sheet_foot.js        (serve web/ on PORT, 8800 by default)
@@ -34,7 +34,7 @@ const PORT = process.env.PORT || 8800;
     }, [ROW.join('') + extra]);
     await frames(3);
     const r = await p.evaluate(() => {
-      const a = document.getElementById('g-story-album'), bar = a.querySelector('.row'), vs = [...a.querySelectorAll('button.vs')], e = vs[vs.length - 1];
+      const a = document.getElementById('g-story-album'), bar = a.querySelector('.row'), vs = [...a.querySelectorAll('button.vs')], e = vs[1]; // (the second print's, with prints after it: the last is at the roll's end, where the row stands below all of it)
       if (getComputedStyle(a).display === 'none') return { err: 'the roll not shown' };
       if (getComputedStyle(bar).position !== 'sticky') return { err: 'the roll\'s row is not stuck to its foot at 390 px' };
       e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -45,7 +45,7 @@ const PORT = process.env.PORT || 8800;
       return out;
     });
     if (r.err) bad.push(`the roll, its row of ${n} buttons: ${r.err}`);
-    else if (!r.hit) bad.push(`the roll's row of ${n} buttons (${r.bar} px, the room kept under what is brought into view ${r.room}): the last Set beside brought into view stands under the row (it at ${r.at}, the row from ${r.foot})`);
+    else if (!r.hit) bad.push(`the roll's row of ${n} buttons (${r.bar} px, the room kept under what is brought into view ${r.room}): the second print's Set beside brought into view stands under the row (it at ${r.at}, the row from ${r.foot})`);
     else said.push(`${n} buttons: row ${r.bar} px, room ${r.room}`);
   }
   await b.close();
