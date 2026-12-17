@@ -38,7 +38,7 @@ const PORT = process.env.PORT || 8800;
       if (getComputedStyle(a).display === 'none') return { err: 'the roll not shown' };
       if (getComputedStyle(bar).position !== 'sticky') return { err: 'the roll\'s row is not stuck to its foot at 390 px' };
       e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      const R = e.getBoundingClientRect(), top = document.elementFromPoint(R.left + R.width / 2, R.top + R.height / 2), B = bar.getBoundingClientRect();
+      const R = e.getBoundingClientRect(), top = document.elementsFromPoint(R.left + R.width / 2, R.top + R.height / 2).find(x => a.contains(x)) /* (within the roll: the page's title screen, still up here, lies over all of it) */, B = bar.getBoundingClientRect();
       const out = { bar: Math.round(B.height), at: Math.round(R.top + R.height / 2), room: getComputedStyle(a).scrollPaddingBottom, hit: !!top && (top === e || e.contains(top)), over: top && top !== e && !e.contains(top) ? `${top.tagName.toLowerCase()}${top.dataset && top.dataset.do ? `[data-do=${top.dataset.do}]` : ''} "${(top.textContent || '').trim().slice(0, 30)}"` : '' };
       a.classList.remove('on'); a.innerHTML = '';
       return out;
