@@ -143,8 +143,8 @@ window.OEHero = (function () {
         if (Wd.streetLit && !/^(glow|tube|chase|paper|lamp|refl)/.test(name)) {
           Wd.streetLit(sh);
           sh.uniforms.uHeroStreet = uStreet;
-          sh.fragmentShader = sh.fragmentShader.replace('uniform float uHeroBake, uHeroNight;', 'uniform float uHeroBake, uHeroNight, uHeroStreet;')
-            .replace('* streetLight(', '* uHeroStreet * streetLight(');
+          sh.fragmentShader = '#define OE_NO_GLOW\n' + sh.fragmentShader.replace('uniform float uHeroBake, uHeroNight;', 'uniform float uHeroBake, uHeroNight, uHeroStreet;')
+            .replace('* streetLight(', '* uHeroStreet * streetLight('); // (not the screens' discs in the map: its screens light it themselves, night.js OE_NO_GLOW)
         }
       };
       // a face that gives light (a shop's light box, a lit sign, a lit window) is held under the picture's ceiling for a

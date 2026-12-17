@@ -245,10 +245,9 @@ the camera moves. A screen lights the crowd, the cars, the asphalt and the facad
 it, never what is behind it, and by day very little. The street's static pools of the screens'
 light (`night.js`) stay for the far city and the low tier.
 
-A square with no street lamp in it (the scramble) gets a light card after dark
-(`game.look.fill`): a large area light over its middle, standing for the shopfronts,
-floodlights and signs round it. A card may be aimed (`aim`) to light one thing from its
-side: a small warm one lights Hachiko's bronze, which lamps drawn as points leave black.
+A card (`game.look.fill`) is an area light that stands for light no modelled thing gives. It is aimed (`aim`) to
+light one thing from its side: a small warm one lights Hachiko's bronze, which lamps drawn as points leave black. A
+card over a whole square is no longer used: see "The ground at night" below.
 
 The scramble's card was set (k 1.2, a peach #ffe4c8) before the hero level baked the shopfronts' and signs' own light
 into the crossing (`hero.bake`) and took a share of the street lights and the screens' area lights; on top of them it lit
@@ -264,6 +263,64 @@ A card stood 3.6 m over the paving under the Ginza Line station's slab (508, -10
 linear lights onto that paving, and with the card still on the new paving went cream and 12 % of frame 5's view
 clipped at 17:39 (7 % at 20:00). Without it: 0.15 %, all of it lamps, and the paving's mean 0.50 at dusk and 0.45 at
 night in its own tones and joints (`tools/light_split.js` `CARDI=3 CARD=0,0.2`). It was taken out.
+
+### The ground at night (December 2026)
+
+At 21:00 the ground round the Scramble's planters and kerb was 0.82 to 0.94 as bright as at sunset+20, a pale grey with
+no pools in it, and the frame read as late dusk (docs/images/issues/night-under-lamps.md). Each light was held at zero
+in turn at 21:00 on the issue's views (`tools/views/night-parts.json`; the lower half's mean linear luminance). At the
+planter, which no lamp stands over: with everything on 0.172; without the hero level's baked light 0.062, without the
+card over the square 0.100, without the screens' area lights 0.126, without the lamps' map 0.127, without the fill
+round the player 0.137; the lamps' own pools alone, 0.0135. And within the lamps' map there (`night.js` `lightAt`, which
+now gives its parts): the screens' discs 0.46, the pools 0.02, the district's glow 0.03.
+
+So the night's ground was not lit by its lights but by estimates of them, each counted again:
+
+- the screens, by their area lights (`neon.js`) and again by the soft discs of their light in the lamps' map;
+- the shopfronts, signs and the station's canopy, by the hero level's bake and again by the card over the square that
+  stood for "the shopfronts, floodlights and signs round it" from before the level baked them;
+- whoever stands there, by the fill that goes with the player and by the spill the map lays round each of the story's
+  people where no lamp reaches them, on a level whose bake already lights them.
+
+Together they were an even wash. And they are on at dusk too: at sunset+20 the city's lights are 85 % on (`uNight`
+0.85), while the twilight sky's own light was 12 % of the dusk frame (0.021 of 0.178). Removing a wash darkens both
+hours alike, so the ratio could not fall while any wash stayed.
+
+Each light is now counted once, from the thing that gives it:
+
+- no card over a square (the Scramble's 60 by 56 m one and Miyamasu's 78 by 46 m one taken out; Hachiko's aimed card
+  stays);
+- a hero level reads no screens' discs from the lamps' map (`night.js` `OE_NO_GLOW`, set by `hero.js`): its screens light
+  it from where they stand, the area lights on a desktop and their pool on a phone;
+- the street-level levels take none of the fill (`hero.fill` 0 for the Scramble and Miyamasu: their bake lights the
+  people and the paving at your feet), and the map lays no spill round a person standing on a level that bakes.
+
+Measured with `tools/night_ground.py` (below), on the desktop: between the pools 21:00 over dusk went from 0.81 to 0.65
+at the planter and from 0.67 to 0.35 on the crossing; on a phone from 0.73 to 0.70 and from 0.65 to 0.47. Still: the
+four views at dusk and at 21:00, before and after, on a desktop and a phone, in docs/images/night-ground.jpg. The crossing at 21:00 is dark asphalt with its stripes
+lit and the shopfronts carrying the light, as the photographs show it. The station front's paving stays lighter: it is
+under the station's canopy and its lamps, which a photograph of Hachiko Square after dark shows lit too.
+
+The references, beside the stills in docs/images/night-ground.jpg: "Shibuya crossing night" by Hide1228 (17:17,
+24 February 2016, just before sunset) and "Shibuya Crossing at night during Coronavirus" by Macgills2 (9 March 2020),
+both on Wikimedia Commons under CC BY-SA 4.0, shown reduced and unchanged otherwise. At 21:00 the photograph's crossing
+is darker than its shopfronts and screens, its asphalt a dark grey (a median of 59 of 255, its stripes 130), with the
+lamps and signs as the brightest things in it; ours is now darker still (28 and 63), as its exposure is fixed and a
+phone's brightens a night.
+
+`tools/night_ground.py` (target `night`, `tools/night_ground.sh`): each view of `tools/views/night-ground.json` taken at
+overcast noon, at sunset+20 and at 21:00 from the same place, on a desktop and a phone. Pixel by pixel on the lower half,
+21:00 over noon is the light the ground has at night with the paving's colour cancelled, and 21:00 over dusk how much
+darker the night is. The quarter of the ground the night lights most is the pools, the half it lights least the ground
+between. It fails when between the pools the night is more than 0.72 of the dusk (0.55 on the crossing, which no lamp
+stands over), when in the pools it is more than 0.85 of the dusk, or when the pools are less than 1.1 times the ground
+between. Before: between 0.74 to 0.81 on a desktop and 0.65 to 0.76 on a phone, the crossing 0.67 and 0.65; after,
+0.64 to 0.66 and 0.68 to 0.70, the crossing 0.35 and 0.47. The phone's margin is the thinner: its frames see mostly the
+station front's paving, lit by the canopy's baked light. Its counterexample puts the card back over the Scramble (`night.card`).
+
+What is left is the twilight sky: at sunset+20 its light on the ground is still a small share of the city's, so a pool
+keeps 0.8 of its dusk at 21:00, as a lamp does. The sky's light at dusk is the story's approved look and is not changed
+here.
 
 ### A reflection has a cause
 

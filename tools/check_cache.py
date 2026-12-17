@@ -55,6 +55,7 @@ HARNESS = {
     'touch': ['tools/touch_check.js', 'tools/pad_check.js'], 'astc': ['tools/astc_check.js'], 'gates': ['tools/vis_check.js'], 'hold': ['tools/hold_check.js', 'tools/hold_depth.js', 'tools/crowd_colour.js', 'tools/far_tone.js', 'tools/kerb_twins.js'], 'game': ['tools/game_check.js', 'tools/chase_jolt.js'],
     'launch': ['tools/launch_check.js', 'tools/telemetry_story_check.js', 'tools/opening_play.js'],
     'air': ['tools/air_play.js', 'tools/bounds_check.js'],
+    'night': ['tools/night_ground.sh', 'tools/night_ground.py', 'tools/game_shot.js', 'tools/start_play.js', 'tools/views/night-ground.json'],
     'flat': ['tools/furnish_play.js'],
     'i18n': ['tools/i18n_play.js', 'tools/talk_face.js'],
 }

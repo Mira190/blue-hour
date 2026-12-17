@@ -54,7 +54,10 @@ window.OENight = (function () {
   // The screens' light is in the map's alpha (one sampler where it had two: the ground of a GPU with sixteen texture
   // units asked for seventeen, glcare.js fit). It is the screens' brightness alone: their colours are near-white pinks
   // and blues (Shibuya's 21 timed glows are within a few percent of their mean), so their mean colour is a uniform.
-  // The map is the light on the street, a plan: it has no height. So it fades out over the 25 m above the street lamps'
+  // A hero level takes none of the screens' discs (OE_NO_GLOW, hero.js): its screens light it from where they stand (neon.js,
+// the area lights on a desktop and their pool on a phone), and the discs counted them twice over the Scramble, an even
+// wash that left the paving as pale at 21:00 as at dusk (docs/LOOK.md, "The ground at night")
+// The map is the light on the street, a plan: it has no height. So it fades out over the 25 m above the street lamps'
 // heads (uNightTop: their heads' height, the highest but a few, and 10 m), and a surface or a person high over a lit
 // street does not take its light: on SHIBUYA SKY's roof, 229 m up, whoever stood over the lit street at the tower's
 // north foot was lit orange by its lamps, and so was the deck round them (the owner's report, November 2026)
@@ -88,6 +91,9 @@ vec3 streetLight(vec3 wp) {
   if (uNightOn <= 0.0 || wp.y > uNightTop + 25.0) return vec3(0.0);
   vec2 uv = vec2((wp.x - uNightXf.x) * uNightXf.z, (-wp.z - uNightXf.y) * uNightXf.w);
   vec4 c = texture2D(uNightMap, uv); vec3 g = texture2D(uNightMap, uv, 6.0).rgb; // the pools and the screens, and the district's glow
+#ifdef OE_NO_GLOW
+  c.a = 0.0;
+#endif
   return (c.rgb * c.rgb + 0.4 * g * g + c.a * c.a * uGlowCol * uGlowOn) * ${VMAX.toFixed(1)} * uNightOn * (1.0 - smoothstep(uNightTop, uNightTop + 25.0, wp.y)) * streetFace(wp, uv);
 }`;
   // the uniforms that GLSL reads; world.js shares them with every material it patches
@@ -307,9 +313,14 @@ void main() {
       const dx = x - (L.x[i] + uy * arm), dy = y - (L.y[i] - ux * arm), a = (dx * ux + dy * uy) / sa, b = (-dx * uy + dy * ux) / sc;
       return Math.exp(-(a * a + b * b) * 0.5) * (dir ? 0.95 : 1.3) * L.b[i];
     };
+    // (not inside a hero level at street level: it bakes the light its shopfronts, signs and lamps put on whoever stands
+    // there, hero.js bake, and a spill on top of it lifted the Scramble's paving round each of the story's people to the
+    // same pale tone at 21:00 as at dusk: docs/LOOK.md, "The ground at night")
+    const baked = (x, y) => ((D.G && D.G.hero) || []).some(h => h.z == null && (h.bake ?? 1) > 0 && Math.hypot(x - h.at[0], y - h.at[1]) < (h.r || 100));
     const spill = [];
     if (game && D.G && D.G.npcs) for (const n of D.G.npcs) {
       const [x, y] = n.at;
+      if (baked(x, y)) continue;
       let lit = 0;
       for (let i = 0; i < L.x.length; i++) if (Math.abs(L.x[i] - x) < 40 && Math.abs(L.y[i] - y) < 40) lit += poolAt(i, x, y);
       for (let i = 0; i < mapped.length; i += 3) if (Math.abs(mapped[i] - x) < 30 && Math.abs(mapped[i + 1] - y) < 30) {
@@ -765,7 +776,7 @@ void main() {
       // the street lights' light on the ground at (x, y), local metres, once they are all on: the
       // luminance streetLight() gives there (the pools, the district's glow from the coarse mip, and
       // the screens' light if they play at that hour). For checks: a person standing there at night
-      lightAt(x, y, hour = 21) {
+      lightAt(x, y, hour = 21, parts = false) { // (parts: {pool, district, screens, spill} apart, the spill round a waiting person within the pool)
         const fx = (x - fr.x[0]) / mpp - 0.5, fy = (y - fr.y[0]) / mpp - 0.5;
         const lum = (A, w, h, i, j) => {
           i = Math.max(0, Math.min(w - 1, i)); j = Math.max(0, Math.min(h - 1, j));
@@ -784,6 +795,11 @@ void main() {
         const m = k => n ? (k / n / 255) ** 2 : 0, district = 0.2126 * m(r) + 0.7152 * m(g) + 0.0722 * m(b);
         let screens = 0;
         if (gp && glowHours && [hour, hour + 24].some(h => h >= glowHours[0] && h < glowHours[1])) screens = lum(gp, gw, gh, Math.round((x - fr.x[0]) / (mw * mpp / gw) - 0.5), Math.round((y - fr.y[0]) / (mh * mpp / gh) - 0.5));
+        if (parts) {
+          let sp = 0;
+          for (const [gx, gy, R, hex, k] of spill) { const q = R / 2.2, d2 = ((x - gx) ** 2 + (y - gy) ** 2) / (q * q), c = lampColour(hex); if (d2 < 13) sp += Math.exp(-0.5 * d2) * k * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b); }
+          return { pool: pool * VMAX, district: 0.4 * district * VMAX, screens: screens * VMAX, spill: sp };
+        }
         return (pool + 0.4 * district + screens) * VMAX;
       },
       skyglow: st.skyglow ? OEWorld.lin(st.skyglow) : null,
