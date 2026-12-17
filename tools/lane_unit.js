@@ -4,6 +4,8 @@
 //    last line ("35 m"), placed over the prompt by a fixed room. hud.js lane() places it in the gap the screen leaves,
 //    as it is put; measured in the same task, before any frame: it meets no words and no button the screen shows (the
 //    calico's: an errand's slip, FOR THE KOBAN'S NIGHT OFFICER) that have not given way.
+//  - a notice put as the lesson's card fades in (budget1 at 390x844, issue 345): lane() read the card at opacity 0
+//    and placed the notice over its step row, which nothing moved once the fade had ended.
 //  - a bubble overheard (places.js chatter) said where the walk's menu (Hour · sky · story) stands: in the frame it is
 //    placed it has given way (data-yield), not at the sweep's next turn, as a still of walk2 caught it.
 // Fails on any of them.
@@ -57,6 +59,48 @@ const FIXES = fs.readdirSync(path.join(__dirname, 'lane_fixture')).filter(f => f
       if (r.err) bad.push(`${F.name} ${w}x${h}: ${r.err}`);
       else if (r.out.length) bad.push(`${F.name} at ${w}x${h}: the notice put (${r.at.join('..')}) meets ${r.out.join(', ')}`);
       else said.push(`${F.name} ${w}x${h} notice at ${r.at.join('..')}${r.yielded ? `, ${r.yielded} given way` : ''}`);
+    }
+    // the lesson's card coming on as a notice is put (budget1 at 390x844, issue 345): the card at 0 of its fade when
+    // the notice is placed, laid where the notice would stand without it; once the fade is done the notice meets none
+    // of its words that have not given way
+    {
+      await p.evaluate(lay, FIXES[0].d);
+      const r0 = await p.evaluate(() => {
+        const st = document.getElementById('game-stage'), box = document.getElementById('g-toasts');
+        let t = document.getElementById('g-story-teach');
+        if (!t) { t = document.createElement('div'); t.id = 'g-story-teach'; st.appendChild(t); }
+        t.className = ''; t.removeAttribute('hidden');
+        t.innerHTML = '<small>Lesson</small><ol><li class="now"><b>1</b><span>Raise the camera</span><p>Tap the camera to raise it, then frame the crossing</p></li><li><b>2</b><span>Take the picture</span></li><li><b>3</b><span>Look at it</span></li></ol>';
+        box.innerHTML = '';
+        OEHud.toast('Street sound off to keep the frame smooth · Menu › Sound to have it back');
+        const n = box.lastElementChild; if (!n) return { err: 'no notice put' };
+        const N = n.getBoundingClientRect(), S = st.getBoundingClientRect();
+        box.innerHTML = ''; OEHud.relayout();
+        // (the card where the notice stood, then shown and the notice put in the same task: the card at the start of its fade)
+        Object.assign(t.style, { top: `${Math.round(N.top - S.top)}px`, bottom: 'auto', transform: 'none' });
+        t.classList.add('on');
+        OEHud.toast('Street sound off to keep the frame smooth · Menu › Sound to have it back');
+        return { o: getComputedStyle(t).opacity };
+      });
+      await p.waitForTimeout(900);
+      const r = r0.err ? r0 : await p.evaluate(() => {
+        const st = document.getElementById('game-stage'), box = document.getElementById('g-toasts'), t = document.getElementById('g-story-teach'), n = box.lastElementChild;
+        const vis = e => { for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.08 || x.hidden) return false; } return true; };
+        if (!n) return { err: 'the notice gone before the card\'s fade ended' };
+        if (!vis(t)) return { err: 'the lesson\'s card not shown on this screen' };
+        const T = n.getBoundingClientRect(), out = [];
+        for (const e of t.querySelectorAll('*')) {
+          if (e.closest('[data-yield]') || !vis(e) || ![...e.childNodes].some(k => k.nodeType === 3 && k.textContent.trim())) continue;
+          const R = e.getBoundingClientRect();
+          if (R.width > 0 && R.height > 0 && R.left < T.right + 8 && R.right > T.left - 8 && R.top < T.bottom + 8 && R.bottom > T.top - 8) out.push(`"${e.textContent.trim().slice(0, 30)}"`);
+        }
+        const at = [Math.round(T.top), Math.round(T.bottom)];
+        box.innerHTML = ''; t.className = ''; t.removeAttribute('style'); OEHud.relayout();
+        return { at, out };
+      });
+      if (r.err) bad.push(`the lesson's card at ${w}x${h}: ${r.err}`);
+      else if (r.out.length) bad.push(`at ${w}x${h} a notice put while the lesson's card fades in (at opacity ${r0.o}) meets its words once it is shown: ${r.out.slice(0, 3).join(', ')} (notice at ${r.at.join('..')})`);
+      else said.push(`${w}x${h} notice put as the lesson's card fades in at ${r.at.join('..')}, clear of it`);
     }
     // the bubble
     const q = await p.evaluate(() => {

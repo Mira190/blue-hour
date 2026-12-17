@@ -2145,6 +2145,23 @@
   ]
  },
  {
+  "name": "walk.lane_fade",
+  "check": "walk",
+  "part": "walk2",
+  "why": "a notice placed against the screen as its opacity stands, a card fading in read at 0: the sound's notice 7 px into the lesson's step row on a phone with the camera raised (budget1 at 390x844, issue 345)",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/lane_unit.js",
+  "expect": "while the lesson's card fades in",
+  "edits": [
+   {
+    "file": "web/game/edges.js",
+    "old": "(+c.opacity < 0.05 && !coming(e))",
+    "new": "+c.opacity < 0.05"
+   }
+  ]
+ },
+ {
   "name": "audio.radio_repeat",
   "check": "audio",
   "why": "the radio's song at its end followed by itself, not the next, its name never changing on the card (issue 325: radio_check wired into the audio target)",
