@@ -265,6 +265,7 @@ jobs:
       - name: Check
         env:
           TARGET: ${{ matrix.target }}
+          TAPLOG: 1
         run: |
           [ "$TARGET" = static ] || export CHECK_STATIC=0
           # (main's shards store their passes to share them; a branch's reads main's, which a store of its own would
@@ -272,6 +273,11 @@ jobs:
           [ "$GITHUB_REF" = refs/heads/main ] && export CHECK_STORE="$RUNNER_TEMP/passes"
           echo "T0=$(date +%s)" >>"$GITHUB_ENV"
           CHECK_JOBS=1 CHECK_OUT="$RUNNER_TEMP/check" tools/check.sh "$TARGET"
+      - name: Probe - the story's tap log printed
+        if: always() && matrix.target == 'storyp'
+        run: |
+          ls "$RUNNER_TEMP/check" | head -40
+          for f in "$RUNNER_TEMP"/check/storyp*.log; do echo "==== $f"; grep -n -B2 -A4 "cannot be tapped\|then:\|data-c\|roll" "$f" | cut -c1-900 | head -120; done
       # (the numbers the shard measured, for the metrics ledger: each beat's memory, draws and triangles, its frames,
       # how long each play and the shard took; tools/metrics.py, docs/LEARNING.md "The metrics ledger")
       - name: Metrics
