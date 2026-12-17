@@ -103,7 +103,7 @@ window.OEEdges = (function () {
     return false;
   }
   // A sheet whose buttons stand stuck to its foot (the roll's row, the log's, Play as, the wardrobe's Done) keeps what is
-  // brought into view, by a finger's focus or a scroll to it, clear of them by the bar's own height as it stands
+  // brought into view, by a finger's focus or a scroll to it, clear of them by the room the bar takes at the foot as it stands
   // (--bar-foot, story.css): a fixed 112 px held the roll's row on one line, but its three buttons at 390 px take two
   // lines and stood 140 px, so the second print's Set beside, scrolled into view, stopped under Read the log and its
   // tap went to the bar (storyp). Measured whenever a bar changes size or a sheet is drawn again; a bar not stuck to its
@@ -117,7 +117,15 @@ window.OEEdges = (function () {
       if (!footSeen.has(sh)) { footSeen.add(sh); new MutationObserver(feet).observe(sh, { childList: true, subtree: true }); }
       const bar = sh.querySelector(b), c = bar ? getComputedStyle(bar) : null;
       if (bar && footRO && !footSeen.has(bar)) { footSeen.add(bar); footRO.observe(bar); }
-      const h = c && c.position === 'sticky' && c.display !== 'none' ? Math.ceil(bar.getBoundingClientRect().height) : 0;
+      // (the room counts from the scroller's own foot to the bar's top as it stands stuck: the bar's height, the scroller's
+      // padding under it and the bar's own bottom, the roll's row stuck at 0 above the sheet's 28 px stood 220 px over the
+      // foot, not 192, and the Set beside brought into view stopped 28 px into it)
+      let h = 0;
+      if (c && c.position === 'sticky' && c.display !== 'none') {
+        let sc = bar.parentElement; while (sc && sc !== sh.parentElement && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+        const pad = sc && sc !== sh.parentElement ? parseFloat(getComputedStyle(sc).paddingBottom) || 0 : 0, at = parseFloat(c.bottom) || 0;
+        h = Math.max(0, Math.ceil(bar.getBoundingClientRect().height + pad + at));
+      }
       const was = sh.style.getPropertyValue('--bar-foot');
       if (h > 0 && was !== `${h}px`) sh.style.setProperty('--bar-foot', `${h}px`);
       else if (!h && was) sh.style.removeProperty('--bar-foot');
