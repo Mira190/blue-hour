@@ -80,9 +80,13 @@ const FIXES = fs.readdirSync(path.join(__dirname, 'lane_fixture')).filter(f => f
         void getComputedStyle(t).opacity; // (its opacity 0 drawn, so that the next is a fade)
         t.style.opacity = '1';
         OEHud.toast('Street sound off to keep the frame smooth · Menu › Sound to have it back');
-        return { o: (+getComputedStyle(t).opacity).toFixed(2) };
+        const o = (+getComputedStyle(t).opacity).toFixed(2);
+        // (the fade and the notice's own coming in played to their ends here and now: nothing lane() watches changes as a
+        // fade ends, so its end is the fade's last frame, and a wait of real time let the page, at 360x740, take the card
+        // away before it was read)
+        for (const x of [t, box]) for (const a of x.getAnimations({ subtree: true })) a.finish();
+        return { o };
       });
-      await p.waitForTimeout(900);
       const r = r0.err ? r0 : await p.evaluate(() => {
         const box = document.getElementById('g-toasts'), t = document.getElementById('lane-fade-card'), n = box.lastElementChild;
         const vis = e => { for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.08 || x.hidden) return false; } return true; };
