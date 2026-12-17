@@ -11,7 +11,6 @@
 :root:is(:lang(zh), :lang(ja)) .loader .ld-mode { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .loader small { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .loader .ld-stage { font-size: 14px; }
-:root:is(:lang(zh), :lang(ja)) .loader.err small { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .plate-tick { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .plate-pin { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .plate-hud { font-size: 14px; }
@@ -314,3 +313,6 @@
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-switch > span { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-switch button { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-measure .cr-measure-state { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .loader.err small { font-size: 15px; }
+:root:is(:lang(zh), :lang(ja)) .loader.err.has-roll #g-load-msg { font-size: 15px; }
+:root:is(:lang(zh), :lang(ja)) #g-story-album li p.note { font-size: 14px; }

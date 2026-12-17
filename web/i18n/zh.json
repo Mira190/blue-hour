@@ -1267,6 +1267,7 @@
     "other": "答错了她{n}次。"
   },
   "story.you": "你",
+  "sys.boot.gl": "蓝调时刻需要 WebGL 2，此浏览器已将其关闭或不支持。",
   "sys.boot.net": "蓝调时刻无法加载：有部分内容没有下载成功。请检查网络连接后重新载入。",
   "sys.boot.newer": "蓝调时刻有新版本了",
   "sys.boot.old": "此浏览器版本过旧，无法运行蓝调时刻。需要最新版 Chrome、Edge 或 Firefox，或 Safari 16.4 及以上。",
