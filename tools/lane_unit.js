@@ -60,34 +60,34 @@ const FIXES = fs.readdirSync(path.join(__dirname, 'lane_fixture')).filter(f => f
       else if (r.out.length) bad.push(`${F.name} at ${w}x${h}: the notice put (${r.at.join('..')}) meets ${r.out.join(', ')}`);
       else said.push(`${F.name} ${w}x${h} notice at ${r.at.join('..')}${r.yielded ? `, ${r.yielded} given way` : ''}`);
     }
-    // the lesson's card coming on as a notice is put (budget1 at 390x844, issue 345): the card at 0 of its fade when
-    // the notice is placed, laid where the notice would stand without it; once the fade is done the notice meets none
-    // of its words that have not given way
+    // a card coming on as a notice is put (the lesson's card, budget1 at 390x844, issue 345): a card of words laid where
+    // the notice would stand without it, at opacity 0 with a fade of 0.6 s to 1 begun as the notice is placed; once the
+    // fade is done the notice meets none of its words that have not given way. (A card of this check's own, so that
+    // what the page does with the lesson's card on a screen laid over the title, a talk or a cut, is not what is read)
     {
       await p.evaluate(lay, FIXES[0].d);
       const r0 = await p.evaluate(() => {
         const st = document.getElementById('game-stage'), box = document.getElementById('g-toasts');
-        let t = document.getElementById('g-story-teach');
-        if (!t) { t = document.createElement('div'); t.id = 'g-story-teach'; st.appendChild(t); }
-        t.className = ''; t.removeAttribute('hidden');
-        t.innerHTML = '<small>Lesson</small><ol><li class="now"><b>1</b><span>Raise the camera</span><p>Tap the camera to raise it, then frame the crossing</p></li><li><b>2</b><span>Take the picture</span></li><li><b>3</b><span>Look at it</span></li></ol>';
         box.innerHTML = '';
         OEHud.toast('Street sound off to keep the frame smooth · Menu › Sound to have it back');
         const n = box.lastElementChild; if (!n) return { err: 'no notice put' };
         const N = n.getBoundingClientRect(), S = st.getBoundingClientRect();
         box.innerHTML = ''; OEHud.relayout();
-        // (the card where the notice stood, then shown and the notice put in the same task: the card at the start of its fade)
-        Object.assign(t.style, { top: `${Math.round(N.top - S.top)}px`, bottom: 'auto', transform: 'none' });
-        t.classList.add('on');
+        const t = document.createElement('div'); t.id = 'lane-fade-card';
+        t.innerHTML = '<small>Lesson</small><ol style="margin:0;padding:0;list-style:none"><li><b>1</b> <span>Raise the camera</span><p style="margin:4px 0 0">Tap the camera to raise it, then frame the crossing</p></li></ol>';
+        Object.assign(t.style, { position: 'absolute', left: '16px', right: '88px', top: `${Math.round(N.top - S.top)}px`, zIndex: 6, color: '#f4efe6', font: '400 14px/1.35 sans-serif', opacity: '0', transition: 'opacity 0.6s ease', pointerEvents: 'none' });
+        st.appendChild(t);
+        void getComputedStyle(t).opacity; // (its opacity 0 drawn, so that the next is a fade)
+        t.style.opacity = '1';
         OEHud.toast('Street sound off to keep the frame smooth · Menu › Sound to have it back');
-        return { o: getComputedStyle(t).opacity };
+        return { o: (+getComputedStyle(t).opacity).toFixed(2) };
       });
       await p.waitForTimeout(900);
       const r = r0.err ? r0 : await p.evaluate(() => {
-        const st = document.getElementById('game-stage'), box = document.getElementById('g-toasts'), t = document.getElementById('g-story-teach'), n = box.lastElementChild;
+        const box = document.getElementById('g-toasts'), t = document.getElementById('lane-fade-card'), n = box.lastElementChild;
         const vis = e => { for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.08 || x.hidden) return false; } return true; };
-        if (!n) return { err: 'the notice gone before the card\'s fade ended' };
-        if (!vis(t)) return { err: 'the lesson\'s card not shown on this screen' };
+        if (!n) { t.remove(); return { err: 'the notice gone before the card\'s fade ended' }; }
+        if (!vis(t)) { const c = getComputedStyle(t); t.remove(); return { err: `the card not shown at the fade's end (opacity ${c.opacity}, ${c.display}, ${c.visibility})` }; }
         const T = n.getBoundingClientRect(), out = [];
         for (const e of t.querySelectorAll('*')) {
           if (e.closest('[data-yield]') || !vis(e) || ![...e.childNodes].some(k => k.nodeType === 3 && k.textContent.trim())) continue;
@@ -95,12 +95,12 @@ const FIXES = fs.readdirSync(path.join(__dirname, 'lane_fixture')).filter(f => f
           if (R.width > 0 && R.height > 0 && R.left < T.right + 8 && R.right > T.left - 8 && R.top < T.bottom + 8 && R.bottom > T.top - 8) out.push(`"${e.textContent.trim().slice(0, 30)}"`);
         }
         const at = [Math.round(T.top), Math.round(T.bottom)];
-        box.innerHTML = ''; t.className = ''; t.removeAttribute('style'); OEHud.relayout();
+        box.innerHTML = ''; t.remove(); OEHud.relayout();
         return { at, out };
       });
-      if (r.err) bad.push(`the lesson's card at ${w}x${h}: ${r.err}`);
+      if (r.err) bad.push(`a card coming on at ${w}x${h}: ${r.err}`);
       else if (r.out.length) bad.push(`at ${w}x${h} a notice put while the lesson's card fades in (at opacity ${r0.o}) meets its words once it is shown: ${r.out.slice(0, 3).join(', ')} (notice at ${r.at.join('..')})`);
-      else said.push(`${w}x${h} notice put as the lesson's card fades in at ${r.at.join('..')}, clear of it`);
+      else said.push(`${w}x${h} notice put as a card fades in at ${r.at.join('..')}, clear of it`);
     }
     // the bubble
     const q = await p.evaluate(() => {

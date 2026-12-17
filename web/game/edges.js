@@ -56,7 +56,7 @@ window.OEEdges = (function () {
       if (c.display === 'none' || c.visibility === 'hidden' || (+c.opacity < 0.05 && !coming(e))) return;
       const r = e.getBoundingClientRect();
       if (!(r.width > 0 && r.height > 0)) { if (c.display === 'contents') for (const k of e.children) visit(k, d + 1); return; }
-      const big = r.width * r.height > A * 0.5, bare = bareBg(c), btn = e.matches('button, [role="button"], a[href], #gt-joy');
+      const big = r.width * r.height > A * 0.5, bare = bareBg(c), btn = e.matches('button, [role="button"], a[href], #gt-joy, #gp-main'); // (#gp-main: the prompt's own part to tap, Get out, a button as tools/ui_fit.js judges it: a notice with no gap left lay over it and had it give way, walk2 at 360)
       if ((big || (bare && !btn)) && e.children.length && d < 5) { for (const k of e.children) visit(k, d + 1); if (!bare || big) return; if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) out.push({ el: e, r, btn }); return; }
       if (big) return;
       if (bare && !btn && !e.textContent.trim() && !e.matches('img, svg, i, b, s, kbd')) return;
