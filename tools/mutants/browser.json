@@ -1412,6 +1412,19 @@
   ]
  },
  {
+  "name": "sidep.fail_veil",
+  "check": "sidep",
+  "part": "sidep",
+  "why": "the frame count and the keys left showing under the fail card's veil: on a phone on its side their words stood 2 px from the card's buttons",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": ".g-prompt, #g-story-goal, #g-story-keys, #g-story-frames, #g-story-hint) { visibility: hidden; }",
+    "new": ".g-prompt) { visibility: hidden; }"
+   }
+  ]
+ },
+ {
   "name": "mem.peek_opaque",
   "check": "mem",
   "why": "a thin thing near the lens left opaque between it and the player: the materials never given the fade",

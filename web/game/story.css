@@ -196,7 +196,7 @@
 #g-story-fail.on { display: grid; animation: g-story-album-in 0.6s ease; }
 /* (a card to be read: nothing of the street's words under it. A line said over the picture as the player came up to the
    old man was still up when the card came, and on a phone it showed through between the card's two buttons) */
-.game-stage.story:is(:has(#g-story-fail.on), :has(#g-story-spend.on)) :is(.g-toasts, #g-story-chip, #g-story-mark, .g-prompt) { visibility: hidden; }
+.game-stage.story:is(:has(#g-story-fail.on), :has(#g-story-spend.on)) :is(.g-toasts, #g-story-chip, #g-story-mark, .g-prompt, #g-story-goal, #g-story-keys, #g-story-frames, #g-story-hint) { visibility: hidden; } /* (as under the log: the frame count and the keys showed through the card's veil, a phone on its side their words 2 px from its buttons; the card offers the roll itself) */
 #g-story-fail .card { display: grid; justify-items: center; gap: 18px; max-width: min(92vw, 520px); text-align: center; }
 #g-story-fail small { font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.4em; margin-right: -0.4em; text-transform: uppercase; color: var(--amber); }
 #g-story-fail h2 { margin: 0; font: 200 clamp(26px, 4.4vw, 46px)/1.1 var(--f-display); letter-spacing: 0.12em; margin-right: -0.12em; text-transform: uppercase; }
