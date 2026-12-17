@@ -1605,7 +1605,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 /* (and the foot of a sheet whose buttons stand stuck to it over what scrolls (the wardrobe's Done, the roll's and the log's
    rows, Play as): what is brought into view, by a finger's focus or a scroll to it, stops over the bar, not under it. A
    colour chip brought into view stood under Done and its tap went to the bar, issue 318) */
-:is(.g-fit, #g-story-album, #g-story-log, .gt-who, .gt-who-file) { scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+:is(.g-fit, #g-story-album, #g-story-log, .gt-who, .gt-who-file) { scroll-padding-bottom: var(--bar-foot, calc(112px + env(safe-area-inset-bottom, 0px))); } /* (--bar-foot: the bar's height as it stands, edges.js feet(): the roll's row on two lines at 390 px stood 140, storyp) */
 .gt-scr-back { position: absolute; top: var(--g-edge-y); left: max(4vw, 24px, env(safe-area-inset-left, 0px)); z-index: 2; display: inline-flex; align-items: center; gap: 10px;
   padding: 8px 2px; border: 0; background: none; cursor: pointer; color: rgba(244, 239, 230, 0.72); font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; }
 .gt-scr-back i { width: 7px; height: 7px; border-left: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); }
