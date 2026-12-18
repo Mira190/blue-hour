@@ -42,6 +42,10 @@ window.OEEdges = (function () {
   // slip at the calico (walk2, December 2026); whatever the walk shows at the moment counts
   const PINNED = WORLD + ', #game-gl, canvas, .g-chatter, .g-labels, .g-walk-marks, #g-car-mark, #g-fare-mark, [data-yield]';
   const bareBg = c => c.backgroundImage === 'none' && (c.backgroundColor === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c.backgroundColor)) && !(parseFloat(c.borderTopWidth) > 0 && c.borderTopStyle !== 'none') && c.boxShadow === 'none';
+  // (an element fading in counts from the moment it is shown, by the opacity its fade ends at: a notice put as the
+  // lesson's card came on read the card at 0 of its 0.6 s fade and lay over it, and nothing lane() watches changes as
+  // a fade ends, so the notice stood 7 px into the card's step row; budget1 at 390x844, issue 345)
+  const coming = e => typeof e.getAnimations === 'function' && e.getAnimations().some(a => { if (a.playState === 'finished' || !a.effect) return false; const k = a.effect.getKeyframes().filter(f => f.opacity != null); return k.length > 0 && +k[k.length - 1].opacity >= 0.05; });
   function screen(stage, skip) {
     stage = stage || document.getElementById('game-stage');
     if (!stage) return [];
@@ -49,10 +53,10 @@ window.OEEdges = (function () {
     const visit = (e, d) => {
       if (e.hidden || e === skip || e.matches(PINNED)) return;
       const c = getComputedStyle(e);
-      if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return;
+      if (c.display === 'none' || c.visibility === 'hidden' || (+c.opacity < 0.05 && !coming(e))) return;
       const r = e.getBoundingClientRect();
       if (!(r.width > 0 && r.height > 0)) { if (c.display === 'contents') for (const k of e.children) visit(k, d + 1); return; }
-      const big = r.width * r.height > A * 0.5, bare = bareBg(c), btn = e.matches('button, [role="button"], a[href], #gt-joy');
+      const big = r.width * r.height > A * 0.5, bare = bareBg(c), btn = e.matches('button, [role="button"], a[href], #gt-joy, #gp-main'); // (#gp-main: the prompt's own part to tap, Get out, a button as tools/ui_fit.js judges it: a notice with no gap left lay over it and had it give way, walk2 at 360)
       if ((big || (bare && !btn)) && e.children.length && d < 5) { for (const k of e.children) visit(k, d + 1); if (!bare || big) return; if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) out.push({ el: e, r, btn }); return; }
       if (big) return;
       if (bare && !btn && !e.textContent.trim() && !e.matches('img, svg, i, b, s, kbd')) return;
