@@ -2162,6 +2162,22 @@
   ]
  },
  {
+  "name": "storyp.sheet_foot",
+  "check": "storyp",
+  "why": "a sheet's room under what is brought into view kept at a fixed 112 px, not its stuck bar's height: the roll's row on two lines at 390 px stood 140 px and the second print's Set beside, scrolled into view, stood under Read the log (storyp, December 2026)",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/sheet_foot.js",
+  "expect": "stands under",
+  "edits": [
+   {
+    "file": "web/game/edges.js",
+    "old": "      if (h > 0 && was !== `${h}px`) sh.style.setProperty('--bar-foot', `${h}px`);",
+    "new": "      if (h > 0 && was !== `${h}px`) sh.style.removeProperty('--bar-foot');"
+   }
+  ]
+ },
+ {
   "name": "audio.radio_repeat",
   "check": "audio",
   "why": "the radio's song at its end followed by itself, not the next, its name never changing on the card (issue 325: radio_check wired into the audio target)",
