@@ -272,6 +272,12 @@ jobs:
           [ "$GITHUB_REF" = refs/heads/main ] && export CHECK_STORE="$RUNNER_TEMP/passes"
           echo "T0=$(date +%s)" >>"$GITHUB_ENV"
           CHECK_JOBS=1 CHECK_OUT="$RUNNER_TEMP/check" tools/check.sh "$TARGET"
+      - name: Probe - the stray log printed
+        if: always() && matrix.target == 'roads'
+        run: |
+          grep -n '^FAIL\|^ok  ' "$RUNNER_TEMP/check/roads-stray.log" | cut -c1-600 || true
+          echo ==== FULL
+          head -c 400000 "$RUNNER_TEMP/check/roads-stray.log" || true
       # (the numbers the shard measured, for the metrics ledger: each beat's memory, draws and triangles, its frames,
       # how long each play and the shard took; tools/metrics.py, docs/LEARNING.md "The metrics ledger")
       - name: Metrics
