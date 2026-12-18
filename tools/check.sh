@@ -900,6 +900,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (a walker of the Scramble's crowd caught in its lane as the cars' green begins is off the carriageway within 25 s, each
   # in-arm in turn: the staged case of a count that came and went at random, tools/stray_clear.js)
   if ! GAME_TIME=${GAME_TIME:-17:57} TRACE=1 timeout 1200 $X node tools/stray_clear.js >"$OUT/roads-stray.log" 2>&1; then ok=0; echo "FAIL roads  a stray in the Scramble's road: $(grep '^FAIL\|pageerror' "$OUT/roads-stray.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-stray.log)"; fi
+  # (and set down as if already held going south, round arm 4's first car: a step round is judged by the ways it was held on,
+  # or it walks between two steps, issue 335)
+  if ! GAME_TIME=${GAME_TIME:-17:57} HELD=0,-1 ONLY='4 car' TRACE=1 timeout 600 $X node tools/stray_clear.js >"$OUT/roads-held.log" 2>&1; then ok=0; echo "FAIL roads  a stray held going one way: $(grep '^FAIL\|pageerror' "$OUT/roads-held.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-held.log)"; fi
   # (no car let into a box its way out cannot hold: each short piece between two close junctions held red at its far line
   # in turn, none may stand in the near junction's box; the gridlock family, 803's bus, tools/box_full.js)
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/box_full.js 799,800,801,803,804,812,1906,1974 120 >"$OUT/roads-boxfull.log" 2>&1; then ok=0; echo "FAIL roads  a car let into a box its way out could not hold: $(grep '^FAIL\|pageerror' "$OUT/roads-boxfull.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxfull.log)"; fi
@@ -1565,6 +1568,7 @@ rm -rf "$OUT/keep"
     st walkintro walk_intro - '^FAIL|Error' python3 tools/walk_intro_check.py   # (a harness that sets out on the walk has the office's call heard or says it plays it)
     st obccompose obc_compose - '^FAIL|Error' python3 tools/obc_compose_check.py   # (each wrapper of Material's onBeforeCompile laid over the one already there: glcare.js's fitting kept)
     st worldclock world_clock - '^FAIL|Error' python3 tools/world_clock_check.py   # (a harness that steps the world waits on the world's clock, the wall only a guard: tools/world_wait.js)
+    st clearance clearance "a stray off its walk is kept from a car and sent off the road by one room round the car, CAR_ROOM (issue 336)" '^FAIL|Error' python3 tools/clearance_check.py
     st peoplekerb people_kerb "no one placed by hand stands or walks in a carriageway: the street's own people, the visitors, the NPCs (issue 325)" '^FAIL|Error' python3 tools/people_kerb.py
     st offerwait offer_wait - '^FAIL|Error' python3 tools/offer_wait_check.py   # (a harness waiting for a place's offer lets a pursuit's pass: L43)
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)

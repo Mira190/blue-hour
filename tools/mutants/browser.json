@@ -946,7 +946,7 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, 0.3, false) : carsOn(x0, y0, ox, oy, q.z))",
+    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, CAR_ROOM, false) : carsOn(x0, y0, ox, oy, q.z))",
     "new": "!(pass ? false : carsOn(x0, y0, ox, oy, q.z))"
    }
   ],
@@ -2790,6 +2790,38 @@
     "new": "    // (each foot's three lowest points after skinning, the floor asked under those: at a lip the deepest under its floor is\n    // not always the lowest, a toe a little higher over a floor higher still, story2 at frame 6's approach, 3.4 cm)\n    const low = { L: [], R: [] };\n    for (const p of rig.soleAt) {\n      const sk = p.o.skeleton; soleV.set(0, 0, 0);\n      for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);\n      if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)\n      const L = low[p.side]; L.push(soleV.clone()); L.sort((a, b) => a.y - b.y); if (L.length > 3) L.pop();\n    }\n    let lift = 0;\n    for (const v of [...low.L, ...low.R]) {\n      // (asked from as high as it is trusted: a body under its floor, set at the ground's height or still easing up a rise,\n      // asked from 5 cm over itself saw no floor 8 cm above and left the soles in the ground, budget1 on train-5's runner at\n      // frame 3's approach, 4.4 cm; tools/plant_floor.js)\n      const f = nav.floorAt(v.x, -v.z, z + PLANT_UP), h = f && Math.abs(f.z - z) < PLANT_UP ? f.z : z;\n      lift = Math.max(lift, h - v.y);\n    }\n"
    }
   ]
+ },
+ {
+  "name": "roads.stray_gap",
+  "check": "roads",
+  "why": "a stray in a car's room held by the step's gate instead of sliding along the car: set down between a bus first at the line and a car beside it, 0.76 m apart, it stood 40 s (issue 336)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "if (o && Math.abs(dot) > 0.05 && !carWorse(q.x, q.y, ex, ey, CAR_ROOM)",
+    "new": "if (false && Math.abs(dot) > 0.05 && !carWorse(q.x, q.y, ex, ey, CAR_ROOM)"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "ONLY='0 pair' xvfb-run -a node tools/stray_clear.js",
+  "expect": "between the bus and the car first at its line"
+ },
+ {
+  "name": "roads.stray_held",
+  "check": "roads",
+  "why": "a step round judged by a way on the walker was held on: by arm 4's first car one held going south for the kerb was given a step whose way on went south, refused there, given the step back, and walked between the two past 40 s (issue 335)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "const p2 = pave(wx, wy, 1, 8, true) || kerbFrom(wx, wy, true);",
+    "new": "const p2 = pave(wx, wy, 1, 8, false) || kerbFrom(wx, wy, false);"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 HELD=0,-1 ONLY='4 car' xvfb-run -a node tools/stray_clear.js",
+  "expect": "FAIL arm 4"
  },
  {
   "name": "night.card",
