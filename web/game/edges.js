@@ -102,7 +102,38 @@ window.OEEdges = (function () {
     for (const { r } of screen()) if (r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4) return true;
     return false;
   }
+  // A sheet whose buttons stand stuck to its foot (the roll's row, the log's, Play as, the wardrobe's Done) keeps what is
+  // brought into view, by a finger's focus or a scroll to it, clear of them by the room the bar takes at the foot as it stands
+  // (--bar-foot, story.css): a fixed 112 px held the roll's row on one line, but its three buttons at 390 px take two
+  // lines and stood 140 px, so the second print's Set beside, scrolled into view, stopped under Read the log and its
+  // tap went to the bar (storyp). Measured whenever a bar changes size or a sheet is drawn again; a bar not stuck to its
+  // sheet's foot (a wide screen's) leaves the room as it was
+  const FEET = [['#g-story-album', '.row'], ['#g-story-log', '.row'], ['#gt-who', '.gt-who-acts'], ['#g-fit', '.gf-acts']];
+  let footRO = null;
+  const footSeen = new WeakSet();
+  function feet() {
+    for (const [s, b] of FEET) {
+      const sh = document.querySelector(s); if (!sh) continue;
+      if (!footSeen.has(sh)) { footSeen.add(sh); new MutationObserver(feet).observe(sh, { childList: true, subtree: true }); }
+      const bar = sh.querySelector(b), c = bar ? getComputedStyle(bar) : null;
+      if (bar && footRO && !footSeen.has(bar)) { footSeen.add(bar); footRO.observe(bar); }
+      // (the room counts from the scroller's own foot to the bar's top as it stands stuck: the bar's height, the scroller's
+      // padding under it and the bar's own bottom, the roll's row stuck at 0 above the sheet's 28 px stood 220 px over the
+      // foot, not 192, and the Set beside brought into view stopped 28 px into it)
+      let h = 0;
+      if (c && c.position === 'sticky' && c.display !== 'none') {
+        let sc = bar.parentElement; while (sc && sc !== sh.parentElement && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+        const pad = sc && sc !== sh.parentElement ? parseFloat(getComputedStyle(sc).paddingBottom) || 0 : 0, at = parseFloat(c.bottom) || 0;
+        h = Math.max(0, Math.ceil(bar.getBoundingClientRect().height + pad + at));
+      }
+      const was = sh.style.getPropertyValue('--bar-foot');
+      if (h > 0 && was !== `${h}px`) sh.style.setProperty('--bar-foot', `${h}px`);
+      else if (!h && was) sh.style.removeProperty('--bar-foot');
+    }
+  }
+  if (typeof ResizeObserver !== 'undefined') footRO = new ResizeObserver(feet);
+  { const stage = () => document.getElementById('game-stage'); const t = setInterval(() => { feet(); const st = stage(); if (st) { clearInterval(t); new MutationObserver(feet).observe(st, { childList: true }); } }, 1000); } // (the wardrobe's sheet is made when it is first opened, a child of the stage)
   // (and one sweep now, for a screen laid out again at another size: tools/ui_fit.js)
   const sweepNow = () => sweep(performance.now(), true);
-  return { span, clampX, under, meets, screen, sweepNow, GAP, WORLD };
+  return { span, clampX, under, meets, screen, sweepNow, feet, GAP, WORLD };
 })();
