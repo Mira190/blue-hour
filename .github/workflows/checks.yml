@@ -291,6 +291,11 @@ jobs:
           grep -n '^FAIL\|^ok  ' "$RUNNER_TEMP/check/roads-stray.log" | cut -c1-600 || true
           echo ==== FULL
           head -c 400000 "$RUNNER_TEMP/check/roads-stray.log" || true
+      - name: Probe - the guide's failures printed whole
+        if: always() && matrix.target == 'guide4'
+        run: |
+          grep '^FAIL\|^ok  \|stuck\|turned' "$RUNNER_TEMP/check/guide-ways.log" | cut -c1-4000 || true
+          ls "$RUNNER_TEMP/check" | head -50
       # (the numbers the shard measured, for the metrics ledger: each beat's memory, draws and triangles, its frames,
       # how long each play and the shard took; tools/metrics.py, docs/LEARNING.md "The metrics ledger")
       - name: Metrics
