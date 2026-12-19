@@ -268,12 +268,10 @@ jobs:
           export NODE_PATH=$(npm root -g)
           python3 -m http.server 8800 --directory web >/dev/null 2>&1 &
           sleep 2
-          for sd in 1 2 3 4; do
-            echo "==== SEED $sd"
-            SEED=$sd GAME_TIME=17:57 ONLY='0 box' REPEAT=6 TRACE=1 timeout 1200 xvfb-run -a node tools/stray_clear.js >"$RUNNER_TEMP/s$sd.log" 2>&1 || true
-            grep '^FAIL\|^ok  \|pageerror' "$RUNNER_TEMP/s$sd.log" | cut -c1-400
-          done
-          for sd in 1 2 3 4; do if grep -q '^FAIL arm' "$RUNNER_TEMP/s$sd.log"; then echo "---- trace $sd"; head -c 200000 "$RUNNER_TEMP/s$sd.log"; break; fi; done
+          SEED=1 GAME_TIME=17:57 ONLY='0 box' REPEAT=6 TRACE=1 timeout 1200 xvfb-run -a node tools/stray_clear.js >"$RUNNER_TEMP/s1.log" 2>&1 || true
+          grep -n '^FAIL\|^ok  \|pageerror' "$RUNNER_TEMP/s1.log" | cut -c1-300
+          echo ==== TRACE
+          awk '/^(ok  |FAIL) arm/{n++} n==5' "$RUNNER_TEMP/s1.log" | head -c 250000
           exit 1
       - name: Check
         env:
