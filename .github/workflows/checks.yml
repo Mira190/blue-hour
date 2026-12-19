@@ -268,10 +268,11 @@ jobs:
           export NODE_PATH=$(npm root -g)
           python3 -m http.server 8800 --directory web >/dev/null 2>&1 &
           sleep 2
-          SEED=1 GAME_TIME=17:57 ONLY='0 box' REPEAT=6 TRACE=1 timeout 1200 xvfb-run -a node tools/stray_clear.js >"$RUNNER_TEMP/s1.log" 2>&1 || true
-          grep -n '^FAIL\|^ok  \|pageerror' "$RUNNER_TEMP/s1.log" | cut -c1-300
-          echo ==== TRACE
-          awk '/^(ok  |FAIL) arm/{n++} n==5' "$RUNNER_TEMP/s1.log" | head -c 250000
+          for sd in 5 6 7; do
+            SEED=$sd GAME_TIME=17:57 ONLY='0 box' REPEAT=10 TRACE=1 timeout 1500 xvfb-run -a node tools/stray_clear.js >"$RUNNER_TEMP/s$sd.log" 2>&1 || true
+            echo "==== SEED $sd"; grep '^FAIL\|^ok  \|pageerror' "$RUNNER_TEMP/s$sd.log" | cut -c1-200
+            awk '/^(ok  |FAIL) arm/{ if (match($0, /off the road in [0-9.]+/)) { t=substr($0, RSTART+16, RLENGTH-16)+0 } else t=99; if (t>12) { print "---- slow case"; printf "%s", buf; print } buf=""; next } { buf = buf $0 "\n" }' "$RUNNER_TEMP/s$sd.log" | head -c 150000
+          done
           exit 1
       - name: Check
         env:
