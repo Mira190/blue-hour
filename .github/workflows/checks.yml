@@ -262,6 +262,18 @@ jobs:
       - name: What the BC7 and BC5 check imports
         if: matrix.target == 'astc'
         run: pip install numpy pillow   # (tools/bc_check.py)
+      - name: Probe - arm 1's car played over
+        if: matrix.target == 'roads'
+        run: |
+          export NODE_PATH=$(npm root -g)
+          python3 -m http.server 8800 --directory web >/dev/null 2>&1 &
+          sleep 2
+          for sd in 1 2 3; do
+            SEED=$sd GAME_TIME=17:57 ONLY='1 car' RING=3 REPEAT=3 TRACE=1 timeout 1200 xvfb-run -a node tools/stray_clear.js >"$RUNNER_TEMP/p.log" 2>&1 || true
+            echo "==== SEED $sd"; grep '^FAIL\|^ok  \|pageerror' "$RUNNER_TEMP/p.log" | cut -c1-500
+            awk '/^(ok  |FAIL) arm/{ if ($1=="FAIL") { print "---- failed case"; printf "%s", buf; print } buf=""; next } { buf = buf $0 "\n" }' "$RUNNER_TEMP/p.log" | head -c 40000
+          done
+          exit 1
       - name: Check
         env:
           TARGET: ${{ matrix.target }}
