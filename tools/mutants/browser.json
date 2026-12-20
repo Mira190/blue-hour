@@ -924,6 +924,22 @@
   "expect": "FAIL arm"
  },
  {
+  "name": "roads.stray_held_there",
+  "check": "roads",
+  "why": "a way a walker in the Scramble's road was held on stays refused wherever it goes after: 4 m on from where it was held, the way straight to the kerb was still shut, and one in the box took steps round left and right of it, 16 s where 7 is usual (stray_clear, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "Math.hypot(q.x - q.outBadAt[0], q.y - q.outBadAt[1]) > 3) { q.outBad = null; q.outBadAt = null; }",
+    "new": "Math.hypot(q.x - q.outBadAt[0], q.y - q.outBadAt[1]) > 1e9) { q.outBad = null; q.outBadAt = null; }"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "ONLY='0 held' xvfb-run -a node tools/stray_clear.js",
+  "expect": "FAIL arm 0 1.7 m out, held"
+ },
+ {
   "name": "roads.stray_pair",
   "check": "roads",
   "why": "a walker with no straight way off takes no step round the cars: between two cars standing side by side at a scramble's line, the kerb's rail beside them, it stood in arm 4's lane 40 s, train-4's roads on a runner (stray_clear, December 2026)",

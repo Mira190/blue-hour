@@ -802,7 +802,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // and the engine reads a field quickly only where the objects it meets there are laid out in one way or a few.
       // Nothing reads a walker's keys; a field not yet given is undefined here as it was when it was absent)
       pz: undefined, g: undefined, gc: undefined, ph: undefined, lst: undefined, react: undefined, T: undefined,
-      cars: undefined, posts: undefined, hashed: undefined, roadCk: undefined, roadT: undefined, roadOut: undefined, outStill: undefined, outX: undefined, outY: undefined, outBad: undefined, outWhy: undefined, outHow: undefined, outFx: undefined, outFy: undefined, outLeg: undefined,
+      cars: undefined, posts: undefined, hashed: undefined, roadCk: undefined, roadT: undefined, roadOut: undefined, outStill: undefined, outX: undefined, outY: undefined, outBad: undefined, outBadAt: undefined, outWhy: undefined, outHow: undefined, outFx: undefined, outFy: undefined, outLeg: undefined,
       stuck: undefined, umbPush: undefined, jam: undefined, tight: undefined, ejected: undefined, kerbT: undefined,
       held: undefined, umbSlot: undefined, umbChk: undefined, lh: undefined, fx: undefined, fy: undefined,
       gzS: undefined, gzT: undefined, gz: undefined, landT: undefined, gx: undefined, gy: undefined, av: undefined,
@@ -2087,12 +2087,17 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           // 0.36 m/s, and a pace under 0.3 never came)
           const moved = Math.hypot(q.x - (q.outX ?? q.x), q.y - (q.outY ?? q.y)); q.outX = q.x; q.outY = q.y;
           if (q.roadOut && Math.hypot(q.T.x - q.x, q.T.y - q.y) < 0.6) q.roadOut = false; // (at a place on its way round a car, still in the road: on from there)
-          if (q.roadOut && moved < 0.2) { if ((q.outStill = (q.outStill || 0) + 0.5) > 1.5) { const e = Math.hypot(q.T.x - q.x, q.T.y - q.y) || 1; (q.outBad || (q.outBad = [])).push((q.T.x - q.x) / e, (q.T.y - q.y) / e); if (q.outBad.length > 6) q.outBad.splice(0, q.outBad.length - 6); q.roadOut = false; q.outStill = 0; } } else q.outStill = 0; // (and not the way it was held on again: pinned against a standing car's side, a pair found the same way through it every time, 40 s. The last three only: each shuts a quarter turn, and kept all, the ways held on as the cars came and went shut every way there was, and one between two cars at the northern arm's line stood 40 s with 0 of 66 steps round clear, stray_clear)
+          if (q.roadOut && moved < 0.2) { if ((q.outStill = (q.outStill || 0) + 0.5) > 1.5) { const e = Math.hypot(q.T.x - q.x, q.T.y - q.y) || 1; (q.outBad || (q.outBad = [])).push((q.T.x - q.x) / e, (q.T.y - q.y) / e); if (q.outBad.length > 6) q.outBad.splice(0, q.outBad.length - 6); q.outBadAt = [q.x, q.y]; q.roadOut = false; q.outStill = 0; } } else q.outStill = 0; // (and not the way it was held on again: pinned against a standing car's side, a pair found the same way through it every time, 40 s. The last three only: each shuts a quarter turn, and kept all, the ways held on as the cars came and went shut every way there was, and one between two cars at the northern arm's line stood 40 s with 0 of 66 steps round clear, stray_clear)
           // (each its own way off, out of its group: a mate keeps its place by its leader, and one sent for the kerb behind it as
           // its leader went for the one ahead was held at its old place 18 s and more, then walked off across the box alone,
           // tools/stray_clear.js)
           if (q.roadT > 1 && !q.roadOut && (q.lead >= 0 || q.mates)) partGroup(q);
           if (q.roadT > 1 && !q.roadOut) {
+            // (the ways it was held on are held from where it was held: 3 m on from there, a car that stood for it there gone by,
+            // they are no ways refused. Kept for the rest of its time in the road, the way straight to the kerb held on once in the
+            // Scramble's box shut every way near it: it took steps round left and right of it, a metre on each, 7 s for the last
+            // 3 m, and 16 s in all where 7 is usual, train-5's roads on a runner)
+            if (q.outBad && q.outBadAt && Math.hypot(q.x - q.outBadAt[0], q.y - q.outBadAt[1]) > 3) { q.outBad = null; q.outBadAt = null; }
             // (nothing solid on the way there, every half metre: a place across a kerb's rail was no way out; the walker stood
             // in the lane against the rail past the cars' green)
             const wayFree = (x0, y0, x1, y1, z) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.5); for (let k = 1; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; if ((solidR ? solidR(x, y, z, 0.25) : wall && wall(x, y, z)) || postDepth(x, y, z) > 0) return false; } return true; }; // (the step's own solids: a hero level's rails among them)
@@ -2155,7 +2160,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // (outLeg: on its way off the road, through every place on the way, until it is off: at a step round a car, roadOut is
             // dropped and its place there is still in the road, and junction_flow took it for a place to wait, 377,-1012 on train-5)
           }
-        } else { q.roadT = 0; q.roadOut = false; q.outBad = null; q.outWhy = null; q.outLeg = false; }
+        } else { q.roadT = 0; q.roadOut = false; q.outBad = null; q.outBadAt = null; q.outWhy = null; q.outLeg = false; }
       }
       // (and one of them out in the road off the walk, strolling or waiting, as a crosser is: asked only for a spot behind
       // its kerb, one strolling through the Scramble's box toward it stood before a car that waited on it 144 s, each
