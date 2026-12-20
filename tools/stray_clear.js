@@ -71,9 +71,10 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
     for (const lat of [1.7, 3.4]) for (const a of j.arms.filter(x => x.in)) CASES.push({ a, lat, kind: 'one' });
     for (const a of j.arms.filter(x => x.in)) CASES.push({ a, lat: 1.7, kind: 'group' });
     for (const a of j.arms.filter(x => x.in)) CASES.push({ a, lat: 0, kind: 'box' });
-    // (and one 1.7 m out as held once on its way to the kerb, 4 m further out: a way held on is held from where it was held, and
+    // (and one 1.7 m out as held once on its way to the kerb, 8 m further out: a way held on is held from where it was held, and
     // from here the kerb's way is open. Kept for good, the way to the kerb held on once in the box shut every way near it, and one
-    // took steps round left and right of it for 7 s, 16 s in all where 7 is usual, train-5's roads on a runner)
+    // took steps round left and right of it for 7 s, 16 s in all where 7 is usual, train-5's roads on a runner. 8 m, as the walker
+    // is on its way before its first look, two metres and more: at 4 m one on arm 4 was within 3 m of the place by then)
     for (const a of j.arms.filter(x => x.in)) CASES.push({ a, lat: 1.7, kind: 'held' });
     // (and one set down round the car that stands first at the arm's line, at each eighth of a turn, 0.6 m off its box: on the
     // runners one 1.7 m out with a car 1.6 m off was sent on a way past the car, pressed against its corner, sent again
@@ -87,7 +88,7 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
     let rep = 0, lastKey = '';
     for (const { a, lat, kind } of CASES.filter(c => !window.__only || window.__only === `${c.a.i} ${c.kind}`).flatMap(c => Array(Math.max(1, +window.__rep || 1)).fill(c))) {
       { const key = `${a.i} ${kind} ${lat}`; rep = key === lastKey ? rep + 1 : 0; lastKey = key; if (window.__reseed) { let h = (+window.__seed0 || 1) >>> 0; for (const ch of `${key} ${rep}`) h = Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0; window.__reseed(h); } }
-      const label = kind === 'pair' ? `${a.i} between the two cars first at its line` : kind === 'car' ? `${a.i} by its first car, ${lat * 45} degrees round from its nose` : kind === 'box' ? `${a.i} in the box` : kind === 'held' ? `${a.i} ${lat} m out, held 4 m further out` : kind === 'group' ? `${a.i} a group` : `${a.i} ${lat} m out`;
+      const label = kind === 'pair' ? `${a.i} between the two cars first at its line` : kind === 'car' ? `${a.i} by its first car, ${lat * 45} degrees round from its nose` : kind === 'box' ? `${a.i} in the box` : kind === 'held' ? `${a.i} ${lat} m out, held 8 m further out` : kind === 'group' ? `${a.i} a group` : `${a.i} ${lat} m out`;
       // (the cars' turn of this arm about to begin: the world on until it is)
       // (or, by a car, the scramble's walk kept off for the case and the arm's light held red: the walker is on its own to get
       // off, and the car stands for its own reason, as it stood for a crossing and for room on the runner)
@@ -152,8 +153,8 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
       // (staged: the walker's own make as every play has it, whichever of the crowd it is: its pace, its room, its keenness)
       if (window.__reseed && (kind === 'car' || kind === 'pair')) for (const m of group) Object.assign(m, { speed: 1.4, room: 0.85, keen: 0.7, wf: 0, side: 1.2, spread: 0, beat: 1, scale: 1 });
       group.forEach((m, k) => { const mx = x + (k % 2 ? 1 : -1) * 0.75 * Math.ceil(k / 2) * q.hy, my = y - (k % 2 ? 1 : -1) * 0.75 * Math.ceil(k / 2) * q.hx; Object.assign(m, { x: mx, y: my, vx: 0, vy: 0, v: 0, ph: m === w ? 'stroll' : m.ph === 'cross' ? 'stroll' : m.ph, roadT: 0, roadOut: false, sTries: 0, squeeze: 0, pause: 0 }); if (m.T) { m.T.x = mx; m.T.y = my; } });
-      // (held: its way to the kerb, straight back across the lane, held on 4 m further out)
-      if (kind === 'held') { const e = Math.hypot(q.hy, q.hx) || 1, kx = q.hy * sgn * (g.keepSign || 1) / e, ky = -q.hx * sgn * (g.keepSign || 1) / e; w.outBad = [kx, ky]; w.outBadAt = [x - kx * 4, y - ky * 4]; }
+      // (held: its way to the kerb, straight back across the lane, held on 8 m further out)
+      if (kind === 'held') { const e = Math.hypot(q.hy, q.hx) || 1, kx = q.hy * sgn * (g.keepSign || 1) / e, ky = -q.hx * sgn * (g.keepSign || 1) / e; w.outBad = [kx, ky]; w.outBadAt = [x - kx * 8, y - ky * 8]; }
       let t = 0, at = null, held = 0, through = 0, thru = '', lastT = '', banKept = null; const tr = [];
       // (its way off, the straight line to where it is sent, never through a standing car's box grown by the room the step
       // keeps from it, 0.3 m: that way it can only walk on the spot against the car)
@@ -197,7 +198,7 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
     const ok = o.clear != null && o.clear <= CLEAR_S && !o.through && !(o.kind === 'held' && o.banKept);
     if (!ok) bad++;
     if (!ok || process.env.TRACE) for (const l of o.tr || []) console.log('       ' + l);
-    console.log(`${ok ? 'ok  ' : 'FAIL'} arm ${o.arm}: ${o.n > 1 ? `${o.n} set down` : 'set down'} at ${o.from.join(',')} ${/by its first car|between the two/.test(o.arm) ? 'with the cars held at their red' : 'as the cars\' green began'}, ${o.clear != null ? `off the road in ${o.clear} s` : `still on it after 40 s (at ${o.end.join(',')}, ${o.ph})`}; a car stood for it ${o.held} s${o.clear == null && o.why ? `; no way given: ${o.why}` : ''}${o.through ? `; its way off given through a standing car ${o.through} time(s) (first ${o.thru})` : ''}${o.kind === 'held' && o.banKept ? `; its way off given with ${o.banKept} way(s) held on 4 m back still refused` : ''}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} arm ${o.arm}: ${o.n > 1 ? `${o.n} set down` : 'set down'} at ${o.from.join(',')} ${/by its first car|between the two/.test(o.arm) ? 'with the cars held at their red' : 'as the cars\' green began'}, ${o.clear != null ? `off the road in ${o.clear} s` : `still on it after 40 s (at ${o.end.join(',')}, ${o.ph})`}; a car stood for it ${o.held} s${o.clear == null && o.why ? `; no way given: ${o.why}` : ''}${o.through ? `; its way off given through a standing car ${o.through} time(s) (first ${o.thru})` : ''}${o.kind === 'held' && o.banKept ? `; its way off given with ${o.banKept} way(s) held on 8 m back still refused` : ''}`);
   }
   console.log(bad ? 'FAIL' : `ok   every stray of the Scramble's crowd off its road within ${CLEAR_S} s of the cars' green, and by a standing car on no way through it`);
   await b.close();
