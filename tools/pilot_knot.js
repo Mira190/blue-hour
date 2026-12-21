@@ -163,6 +163,7 @@ function take(at, line, s, dir, pose, park) {
       let t = 0, endedAt = null, stuckB = 0, why = '';
       for (; t < 150; t += 0.1) {
         g.advance(0.1);
+        if (t >= HOLD && window.__pinQ && window.__trace) { const l = L[bq.line], ae = bq.dir > 0 ? bq.s <= 0.05 : bq.s >= l.len - 0.05; window.__trace.push(`RELEASE b line ${bq.line} len ${l.len.toFixed(1)} s ${bq.s.toFixed(1)} dir ${bq.dir} atEnd ${ae} rev ${!!bq.rev}`); }
         if (t >= HOLD) window.__pinQ = null;
         stuckB = Math.max(stuckB, bq.stuck || 0);
         const o = g.pilot(); if (o) why = o.drv.st.why;
