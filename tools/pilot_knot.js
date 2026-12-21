@@ -158,6 +158,7 @@ function take(at, line, s, dir, pose, park) {
       e = put([...from, 40]); if (e) return { no: e };
       if (!go(dest)) return { no: 'no road to the place after the queue formed' };
       const HOLD = 30;
+      if (window.__trace) window.__trace.push(`PRE b rev ${!!bq.rev} ban ${(bq.revBan || 0).toFixed(0)} end ${bq.revEnd || ''} stuck ${(bq.stuck || 0).toFixed(0)} revlog ${JSON.stringify((g.cars.revLog || []).filter(r => r.i === g.cars.C.indexOf(bq)).slice(-3))}`);
       window.__lastE2 = g.pilot().drv.st.end; window.__lastD2 = g.pilot().drv;
       let t = 0, endedAt = null, stuckB = 0, why = '';
       for (; t < 150; t += 0.1) {
@@ -165,6 +166,7 @@ function take(at, line, s, dir, pose, park) {
         if (t >= HOLD) window.__pinQ = null;
         stuckB = Math.max(stuckB, bq.stuck || 0);
         const o = g.pilot(); if (o) why = o.drv.st.why;
+        if (window.__trace) { const R = bq.rev, k = (R ? 'rev' : 'no') + '|' + (bq.revBan > 0 ? 'ban' : '') + '|' + (bq.revEnd || ''); if (k !== window.__bk) { window.__bk = k; window.__trace.push(`${t.toFixed(1)} B STATE ${k} d ${R ? R.d.toFixed(1) : '-'} wait ${R ? R.wait.toFixed(1) : '-'} box ${R ? (R.boxT || 0).toFixed(1) : '-'} by ${R && R.by ? (R.by.id || 'car ' + g.cars.C.indexOf(R.by)) : '-'} s ${bq.s.toFixed(1)} line ${bq.line} you ${Math.hypot(bq.x - st.x, bq.y - st.y).toFixed(1)} m`); } }
         if (window.__trace && bq.why === 'reversing' && !window.__revSeen) { window.__revSeen = 1; window.__trace.push(`${t.toFixed(1)} B REVERSING from ${bq.x.toFixed(1)},${bq.y.toFixed(1)}; you at ${st.x.toFixed(1)},${st.y.toFixed(1)} ${Math.hypot(bq.x - st.x, bq.y - st.y).toFixed(1)} m; extra ${(g.cars.extra || []).length}; last rev ${JSON.stringify((g.cars.revLog || []).slice(-1))}`); }
         if (!o) { endedAt = { t: +t.toFixed(1), d: +Math.hypot(st.x - dest[0], st.y - dest[1]).toFixed(1), how: g.pilotEnd ? g.pilotEnd() : 'ended', held: t < HOLD }; break; }
         if (window.__trace && window.__lastE2 != null && o.drv.st.end < window.__lastE2 - 0.01) { const d = o.drv.st, bl = d.block; window.__trace.push(`${t.toFixed(1)} END MOVED ${window.__lastE2.toFixed(1)} -> ${d.end.toFixed(1)} at s ${d.s.toFixed(1)} v ${d.v.toFixed(1)} ${d.why} gap ${(+d.gap).toFixed(1)} held ${d.held.toFixed(1)} stall ${d.stall.toFixed(1)} pass ${d.pass} block ${bl ? (bl === a || bl.of === a ? 'A' : bl === bq || bl.of === bq ? 'B' : bl.walker ? 'walker' : 'other') + (bl.stay ? ' stay' : '') + (bl.still ? ' still' : '') : 'none'}`); }
