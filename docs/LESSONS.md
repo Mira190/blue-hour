@@ -74,8 +74,10 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   the same batch, or a pair that changed nothing), so the script stopped before writing anything. The commands chained
   after it ran anyway, against the old file, and the still that followed "passed" on code that had never changed.
 - **Bit:** several sessions, November 2026.
-- **Enforced by:** prose (AGENTS.md "Checking your own work"); partly by `tools/check_mutants.py`, which refuses an
-  anchor not found exactly once. Owed a check.
+- **Enforced by:** the tool that makes a batch (`tools/edit_batch.py`: every anchor of every file found once, and changing
+  something, before any file is written; exit 1 and the anchor named otherwise), whose promise static `edit_batch` holds
+  (21 December 2026; counterexample `static.edit_batch`), and `tools/check_mutants.py`, which refuses an anchor not found
+  exactly once. That a session uses the tool, and not a script of its own, is practice.
 
 ### L03 Every sound is made on the audio thread on a phone
 - **Cause:** iOS plays Web Audio in blocks of 2.7 ms. Anything a sound waits on from another thread (an AudioWorklet, a
@@ -83,7 +85,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   by a busy page, and heard as crackle.
 - **Bit:** the owner's iPhone, twice: the Stop's AudioWorklet, then the reverbs' long convolutions.
 - **Enforced by:** static `audio_thread` (`tools/audio_thread_check.py`) and the `audio` target. Counterexamples:
-  `static.audio_thread`, `audio.hold`.
+  `static.audio_thread`, `audio.hold`. Since 21 December 2026 the rule covers a score rendered in the page
+  (OfflineAudioContext: `static.audio_offline`) and is held at the commit.
 
 ### L04 On an iPhone a late render is noise, not a click
 - **Cause:** the page's audio thread and the output are a ring apart, in two processes, with one 2.7 ms block in hand.
@@ -91,15 +94,19 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   fix it: what loads, compiles or uploads under a sound does. `snd_stall` and `snd_xrun` read zero through an opening
   the owner heard break; only the probe (`snd_lag`) reads it.
 - **Bit:** the owner's iPhone, the third time on the opening (issue 166).
-- **Enforced by:** the `audio` target (`tools/opening_audio.js`); held on the runners only, and the issue stays open
-  until the owner has heard it.
+- **Enforced by:** the `audio` target (`tools/opening_audio.js`), on the runners. Before the push, where a file that sounds
+  changed, the seven checks of a phone's sound that need no map (`tools/check.sh` SOUND_JS: the probe, the guard, a stalled
+  element, shed sounds, the graph, the reverbs, the tunes' levels); at the commit, who may let the context run (L53). No
+  machine here is an iPhone, and the issue stays open until the owner has heard it.
 
 ### L05 A pose laid over an animation is taken off before the next frame
 - **Cause:** a bone turned after the mixer had posed it, in a clip that does not key that bone (or a frame with no
   time in it: a stopped world, a paused game), was turned again on top of itself every frame and wound round.
 - **Bit:** an old woman's back; the guide dog's head, turned to look at you.
-- **Enforced by:** prose and stills (five seconds of stills with time held). Owed a check: a pose held N frames with
-  dt = 0 must come back unchanged.
+- **Enforced by:** static `poseover` (`tools/pose_over_check.py`, 21 December 2026): every turn laid on a bone in web/ is
+  listed with the line that puts the pose back, and one not listed, or whose line has gone, fails. Counterexamples
+  `static.poseover`, `static.poseover_new`. It reads the source: that the pose does come back is still seen in five seconds
+  of stills with time held.
 
 ### L06 The walking grid is not the picture
 - **Cause:** `nav.floorAt` answers from the walk's own solids, which are simpler than what is drawn. Round Hachiko's
@@ -114,7 +121,9 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   glass mirrored it, black. The harness left the cube's draws out of the frames it skips, so no check saw it.
 - **Bit:** the owner's M3, after a play from the title (issue 203).
 - **Enforced by:** `tools/story_play.js` (reads the cube back; the roof with and without the glass); static `pmrem`
-  for the PMREM half.
+  for the PMREM half; and static `camsign` (`tools/camera_sign_check.py`, 21 December 2026, counterexample
+  `static.camsign`): a size worked from the projection takes its absolute value. It found three that did not, the rain, the
+  snow and the lightning (weather.js), and they do now.
 
 ### L08 A check is evidence only while it can still fail
 - **Cause:** `car_rail`'s drives never reached the rail: the kerb held them short, and the walls' world holds the rails
@@ -249,9 +258,12 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   six seconds.
 - **Bit:** twice on 12 December 2026: `hero_barred.js` under ride2 (known-lists, after a merge of main), and
   `ride_pass.js` under ride1 (ride-pass, put under `ride` alone).
-- **Enforced by:** `tools/check.sh` plays the quick static rules (reach, the counterexamples' anchors, the bake, the
-  seams; about 50 s) before it pushes, and does not push on a failure (`preflight`; `tools/check.sh --preflight` alone,
-  `CHECK_PREFLIGHT=0` past it). Counterexample: `static.preflight`.
+- **Bit again:** in the ledger of 21 December 2026, `static` failed on the runners 108 times, over 65 causes. Only the
+  four rules named here had been moved before the push; of the other hundred and more, each was still heard from a runner.
+- **Enforced by:** `tools/check.sh` plays every static rule before it pushes, in lanes, and does not push on a failure
+  (`preflight`; `tools/check.sh --preflight` alone, `CHECK_PREFLIGHT=0` past it); the ones of a second or two are played at
+  the commit (`tools/hooks/pre-commit`, `tools/check.sh --quick`). A new static check is before the push without being
+  put on a list. Counterexample: `static.preflight`.
 
 ### L35 A merge of FETCH_HEAD after another fetch merges what the last fetch wrote there
 - **Cause:** `git fetch origin <branch>` then `git fetch origin`: the second rewrote FETCH_HEAD, and `git merge
@@ -462,3 +474,27 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   measured); the plant holds every sole point within SOLE_M of the lowest, so a heavier sole is held by its build, not
   by the probe's. Counterexamples `walk.plant_held`, `walk.plant_eight` and `walk.plant_low_ask`. A probe that reads a
   model loads the one the beat it judges loads, on the tier it is drawn at, or it says which it read.
+
+### L51 A question refused, read as an answer
+- **Cause:** `tools/mine_failures.py` took any failure to read a job's log for the log being gone, and kept that in its
+  cache for good. When GitHub refused (a limit, an outage, a permission: which one was not recorded), every log was
+  written down as gone and never asked for again.
+- **Bit:** the weekly digest: 1,742 of 1,742 failed shards "log gone", though logs of 5 to 21 December could still be read,
+  so the ledger named no cause at all and nobody was told. Found on 21 December 2026.
+- **Enforced by:** static `mine` (`tools/mine_failures.py unit`, counterexample `static.mine`): only a 404 or a 410 is gone; a
+  refusal is never cached, is counted as unread, and is said first in docs/FAILURES.md and in the digest.
+
+### L52 A house rule held by prose is broken by the tool that has not read it
+- **Cause:** who a commit is by, that it has no trailer, and that no coding tool is named were sentences in AGENTS.md,
+  while the tools' own defaults say the opposite. A rule read at a session's start is forgotten at its hundredth commit.
+- **Bit:** two commits on main under another author or with a trailer (97e8bbd1, c4313e61; main is not rewritten).
+- **Enforced by:** static `house` (`tools/house_check.py`, counterexamples `static.house`, `static.house_trailer`), and before the
+  commit exists by `tools/hooks/commit-msg`, which `tools/check.sh` sets up in a session's clone.
+
+### L53 The context held for a load is let run by another part
+- **Cause:** a phone's street holds its AudioContext (suspended) while a level or a person comes in, since a late block is
+  noise (L04). `audio.js` holds it and lets it go; `music.js` `start()` also resumed whatever context it was given,
+  so a tune begun during a load ended the hold.
+- **Bit:** found by reading, 21 December 2026, while the rule was written; not tied to a noise the owner reported.
+- **Enforced by:** static `audio_thread`: `resume()` and `suspend()` of the context are `audio.js`'s, and `music.js`'s only for
+  a context it made itself. Counterexample: `static.audio_resume`.

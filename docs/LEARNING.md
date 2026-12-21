@@ -203,3 +203,39 @@ failure ledger it was made from; nothing else is written anywhere, and main is n
 players' part is as `tools/players.py` last wrote it: a runner holds no PostHog key, so a session refreshes it (the
 proxy reads PostHog for it) and lands docs/PLAYERS.md like any other change. The digest in docs/ on main is the one
 made when this was built; the week's is on `check-digest`.
+
+## 7. Shift left
+
+A fault costs by where it is caught. The same wrong line is a second at the commit, a minute or two before the push, up to an
+hour on the runners behind other branches, a red main for everybody after that, and at the end the owner's phone. So a
+lesson is finished when it is held at the **earliest place that can see it**, not when it is held somewhere:
+
+| Where | What it can see | Command |
+|---|---|---|
+| the commit | what the source or the message says by itself, in seconds | `tools/hooks/`; `tools/check.sh --quick` |
+| before the push | every static rule; a phone's sound without the map, when what sounds changed | `tools/check.sh --preflight`, and first in `tools/check.sh` |
+| the runners | what only the page shows: the beats, the drives, the memory, the opening's sound | `tools/check.sh` |
+| main | two branches together, the full tier | `checks.yml` |
+| the owner | an iPhone's own output, a real GPU, taste | a playable page, a recording |
+
+The hooks are the clone's: `tools/check.sh` points `core.hooksPath` at `tools/hooks` on a session's machine when nothing else is
+set there (`git config core.hooksPath tools/hooks` by hand). `CHECK_QUICK=0` goes past the static ones for one commit.
+
+**When a lesson is written**, ask in this order: can the thing be made impossible (a module everyone goes through, as
+`tools/press.js`)? Can the source be read for it (a static check, and into `QUICK` if it takes a second or two)? Can it be tried
+on a blank page (as the sound's are)? Only then is it a step in a play. A step of a play that reads only files is moved out
+of it: the storage keys were read off the source in the launch check, twelve failed shards, and are static `storage` now.
+Static `lessons` fails on a lesson that does not say what holds it, or that names a static check nothing plays, and prints the
+ones held by practice alone.
+
+**When the ledger is brought up to date** (docs/FAILURES.md), a cause under `static` that a branch met on the runners means the
+preflight was gone past; a cause under a browser check is asked the three questions above.
+
+What was moved on 21 December 2026, and what stays where it was:
+
+- to the commit: L02, L03, L05, L07's sign, L51, L52, L53, the storage keys, and 25 static rules that were there already;
+- to before the push: every other static rule, and the seven checks of a phone's sound. Three of the static rules were made
+  faster for it with the same output (`herosolid` 50 s to 1, `seams` 29 to 4, `titles` 13 to 6);
+- not moved: L06 (a body on what is drawn) needs the built scene, L04's last word is an iPhone's, L35 is a habit at the
+  prompt, and the most frequent causes of all (the drive to 109, the car's rails, the Scramble's turns, a phone's GPU
+  memory) are the world running and can only be seen in it.

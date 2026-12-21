@@ -593,7 +593,7 @@ window.OEMusic = (function () {
       if (qi > 64) { queue = queue.slice(qi); qi = 0; }
     }
     function start(c, destination) {
-      if (ctx && (!c || c === ctx)) { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); return true; }
+      if (ctx && (!c || c === ctx)) { if (own && ctx.state === 'suspended') ctx.resume(); return true; } // (its own only: the game's is audio.js's to let run, which holds a phone's while a level loads, docs/LESSONS.md L53)
       if (ctx) stop();
       if (!c) {
         const AC = window.AudioContext || window.webkitAudioContext;

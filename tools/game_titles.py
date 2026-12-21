@@ -46,8 +46,10 @@ TITLES = [
     r"对马岛之魂", r"ゴースト・オブ・ツシマ", r"荒野大镖客", r"最后生还者", r"赛博朋克2077", r"あつまれ どうぶつの森", r"动物森友会",
 ]
 PATTERN = re.compile("|".join(f"(?:{t})" for t in TITLES))
-# each title's longest plain run of letters, looked for first: a file holding none of them is passed without the regex
-ANCHORS = sorted({max(re.findall(r"[A-Za-z0-9\u3000-\u9fff]{2,}", t), key=len) for t in TITLES})
+# a title with no choice in it is looked for by its longest plain run of letters first, and only those a file holds are
+# tried on it with the ones that have a choice: all of them tried on every file took 13 s
+CHOICE = [t for t in TITLES if re.search(r"[(\[|?]", t)]
+PLAIN = [(max(re.findall(r"[A-Za-z0-9\u3000-\u9fff]{2,}", re.sub(r"\\[a-zA-Z]", " ", t)), key=len), t) for t in TITLES if t not in CHOICE]
 UESC = re.compile(r"\\u([0-9a-fA-F]{4})")
 
 # what is not ours to word: a vendored library, the list above, binary packs
@@ -71,9 +73,8 @@ def main():
             continue
         if f.endswith(".json"):   # built JSON may keep its Japanese and its accents escaped (三): read them as written
             text = UESC.sub(lambda m: chr(int(m.group(1), 16)), text)
-        if not any(a in text for a in ANCHORS):
-            continue
-        for m in PATTERN.finditer(text):
+        pat = re.compile("|".join(f"(?:{t})" for t in CHOICE + [t for a, t in PLAIN if a in text]))
+        for m in pat.finditer(text):
             line = text.count("\n", 0, m.start()) + 1
             print(f"FAIL {f}:{line}: names another game ({m.group(0)!r}); describe the idea in our own words")
             found += 1

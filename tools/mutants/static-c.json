@@ -340,16 +340,17 @@
  {
   "name": "static.preflight",
   "check": "static/reach",
-  "why": "a script a target runs left out of its harness list, found only on the runners after a queue (hero_barred.js under ride2, ride_pass.js under ride1, 12 December 2026): the preflight before the push must refuse it",
+  "why": "a script a target runs left out of its harness list, found only on the runners after a queue (hero_barred.js under ride2, ride_pass.js under ride1, 12 December 2026): the preflight before the push, which plays every static rule, must refuse it",
   "run": "tools/check.sh --preflight",
-  "expect": "FAIL preflight  python3 tools/reach_unit.py",
+  "expect": "FAIL preflight  reach",
   "edits": [
    {
     "file": "tools/check_cache.py",
     "old": "'clip': ['tools/clip_check.js']",
     "new": "'clip': []"
    }
-  ]
+  ],
+  "timeout": 600
  },
  {
   "name": "static.seams",
@@ -989,6 +990,135 @@
     "file": "web/game/actors.js",
     "old": "      if (!net.walkAt(p.line, p.s, p.dir, p.handL === p.line ? p.hand : null, Math.abs(p.s - p.handS), tmp)) p.hand = null;",
     "new": "      net.at(p.line, p.s, tmp); p.hand = null;"
+   }
+  ]
+ },
+ {
+  "name": "static.house",
+  "check": "static/house",
+  "why": "a coding tool named in a file of the repository (the owner's rule, held by prose until 21 December 2026)",
+  "edits": [
+   {
+    "file": "docs/STAGE.md",
+    "old": "# From the street to the stage",
+    "new_rot13": "# Sebz gur fgerrg gb gur fgntr Pynhqr"
+   }
+  ]
+ },
+ {
+  "name": "static.house_trailer",
+  "check": "static/house",
+  "why": "a commit whose message ends in a trailer that credits an author: the hook reads the message as git hands it over",
+  "run": "sh -c 'f=$(mktemp); printf \"Subject\\n\\nBody\\n\\nCo-%s-by: A <a@b.c>\\n\" authored >$f; python3 tools/house_check.py --message $f'",
+  "expect": "a trailer that credits an author",
+  "edits": []
+ },
+ {
+  "name": "static.edit_batch",
+  "check": "static/edit_batch",
+  "why": "a batch that writes the pairs that did land when one did not: half an edit in the tree (L02)",
+  "edits": [
+   {
+    "file": "tools/edit_batch.py",
+    "old": "    if not bad:\n        for f, t in text.items():",
+    "new": "    if text:\n        for f, t in text.items():"
+   }
+  ]
+ },
+ {
+  "name": "static.mine",
+  "check": "static/mine",
+  "why": "a log GitHub refused read as one that is gone: the digest of 21 December 2026, \"log gone\" for all 1,742 failed shards",
+  "edits": [
+   {
+    "file": "tools/mine_failures.py",
+    "old": "        if log is None:\n            return None\n",
+    "new": "        if log is None:\n            return {'gone': True, 'fail': [], 'flaky': []}\n"
+   }
+  ]
+ },
+ {
+  "name": "static.camsign",
+  "check": "static/camsign",
+  "why": "the rain's width from the projection without its absolute value, as it was until 21 December 2026: negative in a cube's camera (issue 203's class)",
+  "edits": [
+   {
+    "file": "web/game/weather.js",
+    "old": "float wpx = uWidth * (0.7 + 0.6 * rnd) * abs(projectionMatrix[1][1])",
+    "new": "float wpx = uWidth * (0.7 + 0.6 * rnd) * projectionMatrix[1][1]"
+   }
+  ]
+ },
+ {
+  "name": "static.poseover",
+  "check": "static/poseover",
+  "why": "the old woman's bent back laid over her clip and never taken off: with time held she wound round and round (L05)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "for (const b of bend) if (b.userData.bent && b.quaternion.equals(b.userData.bent)) b.quaternion.copy(b.userData.raw);",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "static.poseover_new",
+  "check": "static/poseover",
+  "why": "a new turn laid over a clip with nothing that takes it off: the guide dog's head (L05)",
+  "edits": [
+   {
+    "file": "web/game/ramen.js",
+    "old": "        if (head && c._headQ) head.quaternion.copy(c._headQ);",
+    "new": "        if (head) head.rotateX(0.02);"
+   }
+  ]
+ },
+ {
+  "name": "static.audio_resume",
+  "check": "static/audio_thread",
+  "why": "a part other than audio.js lets the context run: a phone's street held while a level loads sounds under the load (L53)",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "      s.buffer = b; s.connect(f); f.connect(bus);",
+    "new": "      if (c.state === 'suspended') c.resume(); s.buffer = b; s.connect(f); f.connect(bus);"
+   }
+  ]
+ },
+ {
+  "name": "static.audio_offline",
+  "check": "static/audio_thread",
+  "why": "a score rendered in the page by one more part: an iPhone's own offline render was the noise of 24 November 2026 (issue 166)",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "      s.buffer = b; s.connect(f); f.connect(bus);",
+    "new": "      void (() => new OfflineAudioContext(2, 1, 24000)); s.buffer = b; s.connect(f); f.connect(bus);"
+   }
+  ]
+ },
+ {
+  "name": "static.storage",
+  "check": "static/storage",
+  "why": "a storage key of the project this one was split from read in web/ (issue 116); heard from the launch check's runner until 21 December 2026",
+  "edits": [
+   {
+    "file": "web/i18n.js",
+    "old": "const KEY = 'bh-lang';",
+    "new": "const KEY = 'oe-lang';"
+   }
+  ]
+ },
+ {
+  "name": "static.lessons_held",
+  "check": "static/lessons",
+  "why": "a lesson that says a static check holds it, when tools/check.sh plays none of that name",
+  "expect": "held by static `poseovr`",
+  "edits": [
+   {
+    "file": "docs/LESSONS.md",
+    "old": "static `poseover` (`tools/pose_over_check.py`",
+    "new": "static `poseovr` (`tools/pose_over_check.py`"
    }
   ]
  }

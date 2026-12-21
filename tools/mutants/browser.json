@@ -341,18 +341,6 @@
   "expect": "far copy in another tone"
  },
  {
-  "name": "launch.keys",
-  "check": "launch",
-  "why": "a storage key of the project this one was split from read in web/ (issue 116)",
-  "edits": [
-   {
-    "file": "web/i18n.js",
-    "old": "const KEY = 'bh-lang';",
-    "new": "const KEY = 'oe-lang';"
-   }
-  ]
- },
- {
   "name": "launch.load_swallowed",
   "check": "launch",
   "why": "a start the game gave up on left in the game's own line, not the loader's: no Reload, no role of alert, nothing counted (game.js's catch round OEWorld.load, December 2026)",

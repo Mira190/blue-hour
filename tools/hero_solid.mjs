@@ -26,14 +26,18 @@ const solids = B.s.map(s => { const r = s[4].map(v => v / 10); let x0 = 1e9, y0 
 const inside = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { const xi = r[i], yi = r[i + 1], xj = r[j], yj = r[j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 const edgeD = (r, x, y) => { let d = Infinity; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { const ax = r[j], ay = r[j + 1], dx = r[i] - ax, dy = r[i + 1] - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0; d = Math.min(d, Math.hypot(x - ax - t * dx, y - ay - t * dy)); } return d; };
 // how far outside every solid at its height a point stands (0 inside one); only solids within reach are asked
-const outside = (x, y, z) => { let d = Infinity; for (const s of solids) { if (z < s[4] - 0.05 || z > s[5] + 0.05 || x < s[0] - 5 || x > s[2] + 5 || y < s[1] - 5 || y > s[3] + 5) continue; if (inside(s[6], x, y)) return 0; d = Math.min(d, edgeD(s[6], x, y)); } return d; };
+// (looked up by cells of 40 m, each solid in every cell it reaches: every point against every solid took 50 s of the checks)
+const cells = new Map(), CW = 40;
+const file = s => { for (let i = Math.floor((s[0] - 5) / CW); i <= Math.floor((s[2] + 5) / CW); i++) for (let j = Math.floor((s[1] - 5) / CW); j <= Math.floor((s[3] + 5) / CW); j++) { const k = i * 1e5 + j, l = cells.get(k); if (l) l.push(s); else cells.set(k, [s]); } };
+solids.forEach(file);
+const outside = (x, y, z) => { let d = Infinity; for (const s of cells.get(Math.floor(x / CW) * 1e5 + Math.floor(y / CW)) || []) { if (z < s[4] - 0.05 || z > s[5] + 0.05 || x < s[0] - 5 || x > s[2] + 5 || y < s[1] - 5 || y > s[3] + 5) continue; if (inside(s[6], x, y)) return 0; d = Math.min(d, edgeD(s[6], x, y)); } return d; };
 // ... and the hero levels' own boxes (game.hero[].boxes [x, y, heading, half length, half width, z0, z1]: walls of the
 // collision world that nothing draws, game.js), as solids of the same kind
 for (const h of G.hero || []) for (const [x, y, hd, hl, hw, z0, z1] of h.boxes || []) {
   const fx = Math.sin(hd), fy = Math.cos(hd), r = [];
   for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) r.push(x + fx * hl * u - fy * hw * v, y + fy * hl * u + fx * hw * v);
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < 8; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
-  solids.push([x0, y0, x1, y1, z0, z1, r]);
+  file([x0, y0, x1, y1, z0, z1, r]);
 }
 // ... and the landmarks' solid meshes, as nav holds them (web/game/navcells.js raster): each mesh but a decal or one marked
 // solid: false fills, in each 2 m cell of the frame its triangles reach, the heights from its lowest point there to its

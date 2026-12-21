@@ -100,7 +100,7 @@
 #   launch  what a player who comes back meets (tools/launch_check.js, issue 116): the site as two commits, the second
 #           loaded in a browser whose cache holds the first, and every file it used the second's; a start that fails
 #           saying so on a desktop and a phone; a case kept by another build of the story not taken up; storage full;
-#           the page's storage keys its own; when the page's loading, the story's save, the stamp or the hosts' rules change;
+#           a visit's old keys copied once; when the page's loading, the story's save, the stamp or the hosts' rules change;
 #   look    the models, pictures and sounds changed, each loaded as the page loads it (every texture decoded, every
 #           material drawn) and set beside itself as it was, in a still (tools/look_check.js); for a change of those
 #           alone the fast tier runs this and mem, not the story (a model whose names, flags or attributes changed, as
@@ -167,7 +167,7 @@ plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # page checks for 40 to 60 there. The same command asked again while the run goes attaches to it and prints what it has
 # done since: a run is never started twice, nor beside another job. --wait [s] waits on it again, --status and --stop.
 # On a runner (CI), without setsid (macOS) or with CHECK_INLINE=1 the run is played here, in the foreground.
-if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && [ "${1:-}" != --preflight ] && command -v setsid >/dev/null; then
+if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && [ "${1:-}" != --preflight ] && [ "${1:-}" != --quick ] && command -v setsid >/dev/null; then
   case "${1:-}" in
     --wait) exec tools/job.sh wait check "${2:-${JOB_WAIT:-540}}" ;;
     --status) exec tools/job.sh status check ;;
@@ -181,26 +181,204 @@ if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && [ "${
 fi
 case "${1:-}" in --wait|--status|--stop) echo "$1: no run to wait on here (on a runner, without setsid or with CHECK_INLINE=1 a run plays in the foreground)"; exit 2 ;; esac
 mkdir -p "$OUT"
-# The static rules that take seconds, played here before the branch is pushed: a script a target runs left out of its
-# harness (reach), a counterexample's anchor, a stale bake, a seam. Each was failed only on the runners, after a queue of
-# up to an hour: twice on 12 December 2026 a probe was missing from its part's harness list (hero_barred.js under ride2,
-# ride_pass.js under ride1), a whole run lost each time to a rule that tools/reach_unit.py settles in six seconds.
-# CHECK_PREFLIGHT=0 skips it; tools/check.sh --preflight plays it alone.
-preflight() {
-  local f=0 c
-  for c in "python3 tools/reach_unit.py" "python3 tools/check_mutants.py --listed" "node tools/bake_setup.js --check" "python3 tools/seams.py"; do
-    if ! $c >"$OUT/preflight.log" 2>&1; then f=1; echo "FAIL preflight  $c: $(grep '^FAIL' "$OUT/preflight.log" | head -2 | cut -c1-200 | paste -sd ';' -)"; fi
-  done
-  [ $f = 0 ] && echo "ok   preflight  reach, counterexamples, bake and seams, here before the push"
-  return $f
+# Every rule that needs no page of the game, played here before the branch is pushed (docs/LEARNING.md, "Shift left"): all
+# the static checks, the lanes of this machine side by side (a minute and a half on four cores; one after another they took
+# over two), and, where the change touches what sounds, the checks of a phone's sound that need a blank page and no map
+# (a minute). Four of them were played here until 21 December 2026, and what the others say was heard from the runners,
+# after a queue of up to an hour. CHECK_PREFLIGHT=0 skips it; tools/check.sh --preflight plays it alone, and --quick the
+# static rules that take under a second or two, as the commit's hook does (tools/hooks/pre-commit).
+QUICK="house mutants lessons edit_batch mine camsign poseover storage audio_thread midline shell spread glsync release obc_compose dupkeys batchframe pmrem stills answers typed take walk_intro prompt_tap offer_wait world_clock unrun credits score_files radio_files"
+SOUND_JS="snd_probe_check snd_guard_check el_stall_check audio_shed_check audio_graph_check reverb_check tune_levels"
+SOUND_FILES='^web/game/(audio|music|radio|overture)\.js$|^web/film-score\.js$|^web/assets/(story/late|radio)/|^tools/(snd_|el_stall|audio_|reverb_|tune_levels|score_)'
+[ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ -z "$(git config core.hooksPath)" ] && git config core.hooksPath tools/hooks   # (the commit's rules: tools/hooks)
+lanes() { local n; n=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1); [ "$n" -gt 4 ] && n=4; echo "$n"; }
+sound_unit() {   # one of SOUND_JS, on the server at PORT
+  if timeout 300 node "tools/$1.js" >"$OUT/pre-$1.log" 2>&1; then echo "ok   audio    $1"
+  else echo "FAIL audio    $1: $(grep '^FAIL\|Error' "$OUT/pre-$1.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/pre-$1.log)"; fi
 }
-[ "${1:-}" = --preflight ] && { preflight; exit $?; }
+preflight() {
+  local out="$OUT/preflight.txt" t0 mb srv k; t0=$(date +%s)
+  ( ST_LANES=$(lanes); statics ) >"$out"
+  mb=$(git merge-base HEAD origin/main 2>/dev/null)
+  if { git diff --name-only "${mb:-HEAD}"; git ls-files --others --exclude-standard; } 2>/dev/null | grep -qE "$SOUND_FILES"; then
+    python3 -u -m http.server "$((PORT + 90))" --directory web >"$OUT/server-pre.log" 2>&1 & srv=$!
+    for k in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://localhost:$((PORT + 90))/version.js" && break; sleep 0.3; done
+    ( PORT=$((PORT + 90)); export PORT; for k in $SOUND_JS; do st_room 3; sound_unit "$k" & done; wait ) >>"$out"
+    kill "$srv" 2>/dev/null; wait "$srv" 2>/dev/null
+  fi
+  sed -n 's/^FAIL /FAIL preflight  /p' "$out"
+  grep -q '^FAIL' "$out" && return 1
+  grep -q '^ok' "$out" || { echo "FAIL preflight  nothing was played"; return 1; }
+  echo "ok   preflight  $(wc -l <"$out") rules held here before the push, in $(( $(date +%s) - t0 )) s"
+}
+st_room() { while [ "$(jobs -rp | wc -l)" -ge "$1" ]; do wait -n 2>/dev/null || sleep 0.1; done; }   # (a lane free)
+st() {   # (ST_LANES of them side by side, each its line as it ends; ST_ONLY: the names to play, all without it)
+  case " ${ST_ONLY:-$2} " in *" $2 "*) ;; *) return 0 ;; esac
+  if [ "${ST_LANES:-1}" -gt 1 ]; then st_room "$ST_LANES"; st_one "$@" & else st_one "$@"; fi
+}
+st_one() {
+  local name=$1 log="$OUT/$2.log" ok=$3 pat=$4; shift 4
+  if "$@" >"$log" 2>&1; then [ "$ok" = - ] && tail -1 "$log" || printf 'ok   %-8s %s\n' "$name" "$ok"
+  else printf 'FAIL %-8s %s   (see %s)\n' "$name" "$(grep -E "$pat" "$log" | head -2 | cut -c1-150 | paste -sd ';' -)" "$log"; fi
+}
+parts() {   # the parts of the shared models loaded before playable and after, as their model splits now
+  local p dir
+  rm -rf "$OUT/parts"; mkdir -p "$OUT/parts"
+  python3 pipeline/meshopt.py split web/assets/vehicles/cars.glb web/assets/trees/trees.glb --out "$OUT/parts" || return 1
+  for p in "$OUT"/parts/*.glb; do
+    case $(basename "$p") in cars*) dir=vehicles ;; *) dir=trees ;; esac
+    cmp -s "$p" "web/assets/$dir/$(basename "$p")" || { echo "FAIL $(basename "$p") is not its model's part: python3 pipeline/meshopt.py split web/assets/$dir/<model>.glb"; return 1; }
+  done
+}
+budgets_kept() {   # (static: the counts of each play whose pass is kept, against the budgets as they are now)
+  local f k n=0
+  for f in "$BUDGETS"/*.jsonl; do
+    [ -e "$f" ] || continue
+    k=$(basename "$f" .jsonl); k=${k%-*}
+    kept "$k" || continue   # (as this run keeps it: one over today's budgets is played again, above)
+    python3 tools/beat_budget.py check "$f" "$(basename "$f" .jsonl | sed 's/.*-//')" --map "$MAP" | grep '^FAIL' && return 1
+    n=$((n + 1))
+  done
+  # (and every beat as last measured, which every clone has: a fresh clone or a runner keeps no play, and the check said
+  # "0 kept plays" and passed on anything, 10 December 2026; docs/LESSONS.md L09)
+  python3 tools/beat_budget.py recorded --map "$MAP" | grep '^FAIL' && return 1
+  echo "ok   $n kept plays' beats within their budgets, and every beat as last measured"
+}
+statics() {   # every static check, the longest first
+    st titles titles "no other game named in the repository: a reference described by its design, not its title (issues 293, 300)" '^FAIL|Error' python3 tools/game_titles.py
+    st roads firstdrive "your car's first drive leads on, and every street open to it in the area is one a car can use" '^FAIL|Error' python3 tools/first_drive.py "$MAP"
+    st levels passes "the buildings a fixed point of their five passes: proportion, stations, lobby, Scramble Square's base and the roofs (AGENTS.md 'Shared assets')" '^FAIL|Error' python3 tools/passes_fixed.py "$MAP"
+    st float float "every landmark stands on something" '^FLOATS|Error' python3 tools/float_check.py "$MAP"
+    st herosolid herosolid "every hero level's window layers within the game's solids" '^FAIL|Error' node tools/hero_solid.mjs
+    st seams seams - '^FAIL|Error' python3 tools/seams.py
+    st voice voice - '^FAIL' python3 tools/voice_check.py
+    st i18n i18n_pick "the language pick: zh-*, ja-*, en-*, the first of the system's that is one, else English" '^FAIL' node tools/i18n_pick_unit.js
+    st i18n cjkfloor "no words under 14 px in Chinese or Japanese: web/game/cjk.css as the style sheets make it" '^FAIL' python3 tools/cjk_floor.py
+    st i18n i18ntext "every string of the story's and the walk's data is placed as words or as not" '^FAIL' python3 pipeline/i18n_text.py --check
+    st i18n i18n "the words in English, Chinese and Japanese: every key in all three, in step, none empty or left in English" '^FAIL' python3 tools/i18n_check.py
+    st goals goals - '^FAIL' node tools/goals_check.js
+    st pack pack "the packs up to date" '^FAIL' python3 pipeline/pack.py --check
+    st pack pack_decode "the packs decode to their JSON" '^FAIL|Error' node tools/pack_check.js
+    st bake bake - '^FAIL' node tools/bake_setup.js --check
+    st vis vis "the sweep hides nothing an exact ray reaches" '^FAIL|Error' env EYES=12 node tools/vis_unit.js
+    st vis visdraw "every draw of the city judged from its own camera's eye: a film's camera placed in the draw, a cube's" '^FAIL|Error' node tools/vis_draw_unit.js
+    st budget budget - '^FAIL' budgets_kept
+    st governor governor "a device at its limit settles, gives way and comes back" '^FAIL' node tools/governor_unit.js
+    st quality quality "a desktop whose page died loads a tier lighter, two at most; a phone's by its level" '^FAIL' node tools/quality_unit.js
+    st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
+    st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
+    st guide guide_knot "nor with a knot of fourteen people where he sets off, through 400 runs (guide4's f7 on the runners)" '^FAIL' env KNOT=1 node tools/guide_spin.js web/game/companion.js 400
+    st crowd crowd_bends "no footway of the crowd where a walker 1.5 m off it moves more than a frame's worth in a frame's step: every line, every 5 cm (issue 328)" '^FAIL|Error' node tools/crowd_bends.js
+    st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
+    st phoneside phone_side "a harness tells a phone by its short side: a phone held sideways is played and written down as one (issue 270)" '^FAIL' python3 tools/phone_side.py
+    st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
+    st mainfirst main_first "a branch never waits on a main run that was cancelled or replaced, nor past its limit" '^FAIL|Error' python3 tools/main_first.py --self-test
+    st storyclock story_clock "the story times what the player reads, hears or does on its own clock; a wall-clock timer says why" '^FAIL|Error' python3 tools/story_clock.py
+    st prompttap prompt_tap - '^FAIL|Error' python3 tools/prompt_tap_check.py   # (a harness taps the prompt's action, #gp-main, never the bar's middle, where a second button can stand)
+    st walkintro walk_intro - '^FAIL|Error' python3 tools/walk_intro_check.py   # (a harness that sets out on the walk has the office's call heard or says it plays it)
+    st obccompose obc_compose - '^FAIL|Error' python3 tools/obc_compose_check.py   # (each wrapper of Material's onBeforeCompile laid over the one already there: glcare.js's fitting kept)
+    st worldclock world_clock - '^FAIL|Error' python3 tools/world_clock_check.py   # (a harness that steps the world waits on the world's clock, the wall only a guard: tools/world_wait.js)
+    st peoplekerb people_kerb "no one placed by hand stands or walks in a carriageway: the street's own people, the visitors, the NPCs (issue 325)" '^FAIL|Error' python3 tools/people_kerb.py
+    st offerwait offer_wait - '^FAIL|Error' python3 tools/offer_wait_check.py   # (a harness waiting for a place's offer lets a pursuit's pass: L43)
+    st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
+    st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
+    st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)
+    st films films "the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)" '^FAIL|Error' python3 tools/film_length.py
+    st farband far_band "the city goes on past the map's frame: no line where it ends from the air" '^FAIL|Error' python3 tools/far_band.py
+    st heroalbedo hero_albedo "the hero levels' ground sends back the light its real surface does: the crossings' paint not a lamp's mirror at dusk (issue 320)" '^FAIL|Error' python3 tools/hero_albedo.py
+    st batch batchframe - '^FAIL|Error' python3 tools/batch_frame_check.py   # (a shader taking an object's frame from instanceMatrix takes it from batchingMatrix too)
+    st stills stills - '^FAIL|Error' python3 tools/still_check.py   # (a harness's still once the renderer has drawn what it set: tools/drawn_still.js)
+    st rails rail_step "a ride looks for the guard rails every half rail cell or closer (ride2: a rail's end between two looks, across the door's way out)" '^FAIL|Error' python3 tools/rail_step.py
+    st dupkeys dupkeys "no part's option given twice in one .create(): the second replaces the first (the night shift's clock replaced by the ramen rush's minutes)" '^FAIL|Error' python3 tools/dup_keys.py
+    st take take "every harness that takes a car of the traffic asks the prompt which car it offers (main's walk4: the car in the next lane taken for the taxi)" '^FAIL|Error' python3 tools/take_check.py
+    st warmclk warmclk "a warm-up waited on is given up on the wall's clock, not the world's (main's walk4: a hailer dropped still warming)" '^FAIL|Error' python3 tools/warm_clock_check.py
+    st answers answers "every harness answers in the dialogue box through tools/answer.js, past hud.js's 350 ms guard (main's walk2, Nagi then Saki)" '^FAIL|Error' python3 tools/answer_check.py
+    st takeover takeover "a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)" '^FAIL|Error' node tools/takeover_unit.js
+    st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js
+    st telemetry telemetry_local "only a published page a person opened reaches the project's telemetry: no checkout, automated browser or debug page (docs/LESSONS.md L27)" '^FAIL' node tools/telemetry_local_unit.js
+    st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js
+    st locals locals "the street's regulars: their routines, every line in three languages, what they remember and say back, each reaction once" '^FAIL' node tools/locals_unit.js
+    st happen happen "the street's small happenings: rare, in their hour and place, each played through, a kindness told to the regulars" '^FAIL' node tools/happen_unit.js
+    st under under "a notice placed under the corner's words as drawn, whatever its class (a Stop's goal is .again)" '^FAIL' node tools/under_unit.js
+    st typed typed "no harness judges a line by what the box has typed of it" '^FAIL' python3 tools/typed_box_check.py
+    st askonce askonce "a start-over is chosen once: no question after New walk or Start the evening again" '^FAIL' python3 tools/ask_once_check.py
+    st zebras zebras "every crossing's bars widened to their cells, their paint where it was laid" '^FAIL' node tools/zebra_unit.js "$MAP"
+    st rings rings "the solids valid on their grid" '^FAIL|Error' python3 pipeline/solid_rings.py --check "$MAP"
+    st ground ground - '^FAIL|Error' python3 pipeline/street_ground.py --city "$MAP" --check
+    st roads roadplan - '^FAIL|Error' python3 pipeline/road_plan.py --city "$MAP" --check
+    st roads roadwidth - '^FAIL|Error' python3 pipeline/road_width.py --city "$MAP" --check
+    st roads footways "no footway of the crowd's runs along a road inside its surveyed carriageway (its walkers in the road at any time)" '^FAIL|Error' python3 pipeline/footway_clear.py --city "$MAP" --check
+    st roads roadground "the planned area's ground and every hero level's as the survey has them, every lane inside its kerbs" '^FAIL|Error' bash -c "python3 pipeline/road_ground.py --city $MAP --check && python3 tools/hero_survey_map.py $MAP --check && python3 pipeline/road_fit.py --city $MAP --check"
+    st roads busways - '^FAIL|Error' python3 pipeline/bus_ways.py --city "$MAP" --check
+    st roads buslines - '^FAIL|Error' python3 pipeline/bus_lines.py --city "$MAP" --check
+    st roads routes - '^FAIL|Error' python3 pipeline/road_routes.py "$MAP" --check
+    st roads decks "no building stands on a road the survey has: a deck or a bridge over it stands off the ground" '^FAIL|Error' python3 tools/deck_check.py "$MAP"
+    st night night "no street lamp's head in a deck or a raised building over its road" '^FAIL|Error' python3 tools/night_check.py "$MAP"
+    st levels railclear "no building stands in a train's way: the Yamanote Line's envelope outside the stations' boxes" '^FAIL|Error' python3 tools/rail_clear.py "$MAP"
+    st levels platforms "every platform at its source's height and edge (cities/shibuya/stations.json, docs/RAIL.md)" '^FAIL|Error' python3 tools/platform_check.py "$MAP"
+    st levels railgauge "every track on its line's gauge as built (cities/shibuya/rail_lines.json, docs/RAIL.md), its OpenStreetMap ways and its builders agreeing" '^FAIL|Error' python3 tools/rail_check.py
+    st levels levels - '^FAIL|^  |Error' python3 tools/levels_check.py "$MAP"
+    st levels rootyaw - '^FAIL|Error' node tools/root_yaw_check.mjs
+    st levels inland "every walled channel's bank stands at the walk beside it, not over it: its coping and rail are seen over" '^FAIL|Error' python3 tools/inland_check.py --city "$MAP"
+    st signs signclear "no sign or screen behind another landmark" '^COVERED|Error' python3 tools/sign_clear.py "$MAP"
+    st lobby lobby "nothing stands in a lift's lobby, its hall's posts and belts inside it" '^FAIL|Error' python3 tools/lobby_check.py "$MAP"
+    st heroground heroground "no hero level's paving under the game's ground or under its own grout" '^FAIL|Error' node tools/hero_ground.mjs
+    st signs signs "every sign reads the right way round and faces the street" '^[^o]' python3 tools/sign_check.py "$MAP"
+    st signs decals "the vehicles' names read the right way round" '^[^o]' node tools/decal_check.js
+    st flight air_courses "the walk's air courses as the map gives them: every gate with room, every way between clear, all over the hero level" '^air_courses: FAIL|Error' python3 pipeline/air_courses.py --city "$MAP" --check
+    st flight flight "the story's flight clears the buildings" 'too close|Error' python3 tools/flight_clear.py "$MAP"
+    st flight flight_frames "the story's flight in every frame of its shots, from one side of it and clear of the buildings" '^FAIL|Error' python3 tools/flight_frames.py "$MAP"
+    st stands standpoints - '^FAIL|Error' python3 tools/standpoints.py "$MAP"
+    st bounds bounds "the planned area's edge as the story's and the walk's places give it" '^FAIL|Error' python3 pipeline/bounds.py --city "$MAP" --check
+    st crowd crowd_cast - '^FAIL|Error' python3 pipeline/crowd_cast.py --check
+    st meshopt meshopt - '^FAIL|Error' node pipeline/meshopt_glb.mjs --check web/assets/*/*.glb
+    st parts parts "the parts of the shared models up to date" '^FAIL|Error' parts
+    st face street_face "the street lights light what faces them: a soffit takes only the street's bounce" '^FAIL|Error' python3 tools/street_face_check.py
+    st apron apron_kit - '^FAIL|Error' python3 tools/apron_kit_check.py
+    st stopgap stop_gap - '^FAIL|Error' python3 tools/stop_gap_check.py
+    st paint traced_paint - '^FAIL|Error' python3 tools/traced_paint_check.py
+    st audio audio_thread - '^FAIL' python3 tools/audio_thread_check.py
+    st release release - '^FAIL' python3 tools/release_check.py
+    st skin skin_fresh - '^FAIL' python3 tools/skin_fresh_check.py
+    st pmrem pmrem - '^FAIL' python3 tools/pmrem_check.py
+    st audio score_files - '^FAIL' node tools/score_files.js --check
+    st audio radio_files - '^FAIL' node tools/radio_files.js
+    st credits credits - '^FAIL' python3 tools/credits_check.py "$MAP"
+    st first first - '^FAIL' python3 tools/first_check.py
+    st type type_floor - '^FAIL' python3 tools/type_floor.py
+    st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
+    st margins margins - '^FAIL|Error' python3 tools/mine_margins.py unit   # (the margins ledger's alarm on made-up series, and docs/margins.json's flags said, not failed: docs/CHECKS.md "Margins")
+    st cover cover - '^FAIL|Error' python3 tools/remote_cover.py unit   # (a stored result of the runners counts only for the targets it, or a pass behind it, played)
+    st lessons lessons - '^FAIL|Error' python3 tools/lesson_check.py   # (no two lessons of docs/LESSONS.md under one number)
+    st unrun unrun - '^FAIL|Error' python3 tools/unrun_check.py   # (every harness in tools/ played by a target, or listed in tools/unrun.json with why not)
+    st press press - '^FAIL|Error' python3 tools/press_check.py   # (a harness presses at an element through tools/press.js, once it is on top: docs/LESSONS.md L40)
+    st glsync glsync - '^FAIL|Error' python3 tools/glsync_check.py   # (no question put to GL that waits on a frame's path: each listed where it may wait, with why)
+    st beatsync beatsync - '^FAIL|Error' node tools/beat_count_unit.js   # (the beats' count of what waits on GL: a read behind its fence passes, a read that waits does not)
+    st defer defer - '^FAIL|Error' python3 tools/defer_check.py   # (a commit checked once on the runners: a branch pushed at it defers to the run going or passed)
+    st steps steps - '^FAIL|Error' python3 tools/steps_check.py   # (every step under a limit timed against it, and each target's runner speed, for the margins ledger)
+    st mutants mutants - '^FAIL|Error' python3 tools/check_mutants.py --listed   # (every check has a counterexample that must make it fail, its anchors found once: docs/LEARNING.md)
+    st cityvoice cityvoice "the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network" '^FAIL|Error' python3 tools/cityvoice_check.py
+    st people people - '^FAIL|Error' python3 tools/people_contract.py
+    st people look_wear - '^FAIL|Error' python3 tools/look_wear.py
+    st vendor vendor "three.js carries its fixes (an ImageBitmap made smaller sent unturned)" '^FAIL|Error' python3 pipeline/fetch_vendor.py --check
+    st cloudsbake clouds_bake - '^FAIL|Error' node tools/bake_clouds.js --check   # (the clouds' noise the page fetches is what clouds.js makes: a phone's title)
+    st house house - '^FAIL|Error' python3 tools/house_check.py   # (a commit the owner's, no trailer, no coding tool named, nobody's address)
+    st edits edit_batch - '^FAIL|Error' python3 tools/edit_batch.py --unit
+    st mine mine - '^FAIL|Error' python3 tools/mine_failures.py unit   # (a log GitHub refused told from one that is gone)
+    st camsign camsign - '^FAIL|Error' python3 tools/camera_sign_check.py   # (a size from the projection is its absolute value: a cube's camera)
+    st storage storage - '^FAIL|Error' node tools/storage_keys_check.js   # (a storage key in web/ is the page's own)
+    st poseover poseover - '^FAIL|Error' python3 tools/pose_over_check.py   # (a turn laid over a pose is put back first)
+    wait
+}
 # main's passes, for the checks this clone has no pass of (tools/check_cache.py passes): asked for once a run, and gone without when the remote does not answer
 [ -z "${CI:-}" ] && [ "${CHECK_SHARED:-1}" != 0 ] && [ $plan -eq 0 ] && timeout 20 git fetch -q origin check-passes 2>/dev/null
 export NODE_PATH=${NODE_PATH:-$(npm root -g 2>/dev/null)}
 # (every node a check starts: a browser that will not close is killed at its deadline, and the harness goes on to its own
 # verdict, not to the check's timeout: ride2's car_rail said ok and was killed at 1200 s, 4 December 2026. tools/close_deadline.js)
 case " ${NODE_OPTIONS:-} " in *close_deadline.js*) ;; *) export NODE_OPTIONS="--require $PWD/tools/close_deadline.js ${NODE_OPTIONS:-}" ;; esac
+# (the two modes that need no routing, no job and no runner)
+[ "${1:-}" = --preflight ] && { preflight; exit $?; }
+[ "${1:-}" = --quick ] && { ST_ONLY="$QUICK"; ST_LANES=$(lanes); statics >"$OUT/quick.txt"; grep '^FAIL' "$OUT/quick.txt" && exit 1; grep -q '^ok' "$OUT/quick.txt" || { echo "FAIL quick  nothing was played"; exit 1; }; echo "ok   quick  $(wc -l <"$OUT/quick.txt") rules"; exit 0; }
 # The set-up's bake, made again here first when what it was baked from has changed since: its packs, its scene, or a function
 # of the page that ran before it was done (tools/bake_setup.js --check). Each branch's bake held its own page, and a nav.js change
 # met another branch's ground only on main, which carried a stale setup.bin (December 2026); fourteen of main's thirty merges
@@ -706,20 +884,6 @@ beats_of() {   # <target> <desktop|phone> <the play's counts>
   mkdir -p "$BUDGETS"; cp "$3" "$BUDGETS/$1-$2.jsonl"
   if python3 tools/beat_budget.py check "$3" "$2" --map "$MAP" >"$OUT/$1-budget.txt" 2>&1; then printf 'ok   %-6s %s beats within the %s budget\n' "$1" "$(grep -c '^ok' "$OUT/$1-budget.txt")" "$2"
   else printf 'FAIL %-6s %s   (see %s)\n' "$1" "$(grep '^FAIL' "$OUT/$1-budget.txt" | head -2 | cut -c6-200 | paste -sd ';' -)" "$OUT/$1-budget.txt"; fi
-}
-budgets_kept() {   # (static: the counts of each play whose pass is kept, against the budgets as they are now)
-  local f k n=0
-  for f in "$BUDGETS"/*.jsonl; do
-    [ -e "$f" ] || continue
-    k=$(basename "$f" .jsonl); k=${k%-*}
-    kept "$k" || continue   # (as this run keeps it: one over today's budgets is played again, above)
-    python3 tools/beat_budget.py check "$f" "$(basename "$f" .jsonl | sed 's/.*-//')" --map "$MAP" | grep '^FAIL' && return 1
-    n=$((n + 1))
-  done
-  # (and every beat as last measured, which every clone has: a fresh clone or a runner keeps no play, and the check said
-  # "0 kept plays" and passed on anything, 10 December 2026; docs/LESSONS.md L09)
-  python3 tools/beat_budget.py recorded --map "$MAP" | grep '^FAIL' && return 1
-  echo "ok   $n kept plays' beats within their budgets, and every beat as last measured"
 }
 # the story as an iPhone plays it (390 x 844 at three pixels to the point, the low tier, its user agent), every still's
 # frame counted: each beat against a phone's budget. One frame in sixty drawn: the stills' frames are drawn whole
@@ -1421,20 +1585,6 @@ run_astc() {   # SwiftShader decodes ASTC; Mesa's llvmpipe offers none, so witho
   else echo "FAIL astc   $(grep '^FAIL' "$OUT/astc.log" | head -2 | cut -c6-140 | paste -sd ';' -)   (see $OUT/astc.log)"; fi
 }
 # one static check: <name> <log> <what a pass says, or - for the log's last line> <the lines of a failure to show> <command...>
-st() {
-  local name=$1 log="$OUT/$2.log" ok=$3 pat=$4; shift 4
-  if "$@" >"$log" 2>&1; then [ "$ok" = - ] && tail -1 "$log" || printf 'ok   %-8s %s\n' "$name" "$ok"
-  else printf 'FAIL %-8s %s   (see %s)\n' "$name" "$(grep -E "$pat" "$log" | head -2 | cut -c1-150 | paste -sd ';' -)" "$log"; fi
-}
-parts() {   # the parts of the shared models loaded before playable and after, as their model splits now
-  local p dir
-  rm -rf "$OUT/parts"; mkdir -p "$OUT/parts"
-  python3 pipeline/meshopt.py split web/assets/vehicles/cars.glb web/assets/trees/trees.glb --out "$OUT/parts" || return 1
-  for p in "$OUT"/parts/*.glb; do
-    case $(basename "$p") in cars*) dir=vehicles ;; *) dir=trees ;; esac
-    cmp -s "$p" "web/assets/$dir/$(basename "$p")" || { echo "FAIL $(basename "$p") is not its model's part: python3 pipeline/meshopt.py split web/assets/$dir/<model>.glb"; return 1; }
-  done
-}
 
 # One browser check, or its pass kept: when everything it read at its last pass in this clone (the files the page
 # fetched, by the server's log; its harness; its settings) is byte for byte as it is now, it would play the same page
@@ -1541,123 +1691,9 @@ rm -rf "$OUT/keep"
   # (the static checks beside the browser checks, on a session's machine: they take one core for a minute, which a run
   # of a few minutes should not wait out first; a runner has them on a shard of their own)
   if [ $static -eq 1 ] && [ "${CHECK_STATIC:-1}" != 0 ]; then (
-    st voice voice - '^FAIL' python3 tools/voice_check.py
-    st i18n i18n_pick "the language pick: zh-*, ja-*, en-*, the first of the system's that is one, else English" '^FAIL' node tools/i18n_pick_unit.js
-    st i18n cjkfloor "no words under 14 px in Chinese or Japanese: web/game/cjk.css as the style sheets make it" '^FAIL' python3 tools/cjk_floor.py
-    st i18n i18ntext "every string of the story's and the walk's data is placed as words or as not" '^FAIL' python3 pipeline/i18n_text.py --check
-    st i18n i18n "the words in English, Chinese and Japanese: every key in all three, in step, none empty or left in English" '^FAIL' python3 tools/i18n_check.py
-    st goals goals - '^FAIL' node tools/goals_check.js
-    st pack pack "the packs up to date" '^FAIL' python3 pipeline/pack.py --check
-    st pack pack_decode "the packs decode to their JSON" '^FAIL|Error' node tools/pack_check.js
-    st bake bake - '^FAIL' node tools/bake_setup.js --check
-    st vis vis "the sweep hides nothing an exact ray reaches" '^FAIL|Error' env EYES=12 node tools/vis_unit.js
-    st vis visdraw "every draw of the city judged from its own camera's eye: a film's camera placed in the draw, a cube's" '^FAIL|Error' node tools/vis_draw_unit.js
-    st budget budget - '^FAIL' budgets_kept
-    st governor governor "a device at its limit settles, gives way and comes back" '^FAIL' node tools/governor_unit.js
-    st quality quality "a desktop whose page died loads a tier lighter, two at most; a phone's by its level" '^FAIL' node tools/quality_unit.js
-    st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
-    st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
-    st guide guide_knot "nor with a knot of fourteen people where he sets off, through 400 runs (guide4's f7 on the runners)" '^FAIL' env KNOT=1 node tools/guide_spin.js web/game/companion.js 400
-    st crowd crowd_bends "no footway of the crowd where a walker 1.5 m off it moves more than a frame's worth in a frame's step: every line, every 5 cm (issue 328)" '^FAIL|Error' node tools/crowd_bends.js
-    st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
-    st phoneside phone_side "a harness tells a phone by its short side: a phone held sideways is played and written down as one (issue 270)" '^FAIL' python3 tools/phone_side.py
-    st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
-    st mainfirst main_first "a branch never waits on a main run that was cancelled or replaced, nor past its limit" '^FAIL|Error' python3 tools/main_first.py --self-test
-    st storyclock story_clock "the story times what the player reads, hears or does on its own clock; a wall-clock timer says why" '^FAIL|Error' python3 tools/story_clock.py
-    st prompttap prompt_tap - '^FAIL|Error' python3 tools/prompt_tap_check.py   # (a harness taps the prompt's action, #gp-main, never the bar's middle, where a second button can stand)
-    st walkintro walk_intro - '^FAIL|Error' python3 tools/walk_intro_check.py   # (a harness that sets out on the walk has the office's call heard or says it plays it)
-    st obccompose obc_compose - '^FAIL|Error' python3 tools/obc_compose_check.py   # (each wrapper of Material's onBeforeCompile laid over the one already there: glcare.js's fitting kept)
-    st worldclock world_clock - '^FAIL|Error' python3 tools/world_clock_check.py   # (a harness that steps the world waits on the world's clock, the wall only a guard: tools/world_wait.js)
-    st peoplekerb people_kerb "no one placed by hand stands or walks in a carriageway: the street's own people, the visitors, the NPCs (issue 325)" '^FAIL|Error' python3 tools/people_kerb.py
-    st offerwait offer_wait - '^FAIL|Error' python3 tools/offer_wait_check.py   # (a harness waiting for a place's offer lets a pursuit's pass: L43)
-    st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
-    st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
-    st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)
-    st films films "the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)" '^FAIL|Error' python3 tools/film_length.py
-    st farband far_band "the city goes on past the map's frame: no line where it ends from the air" '^FAIL|Error' python3 tools/far_band.py
-    st heroalbedo hero_albedo "the hero levels' ground sends back the light its real surface does: the crossings' paint not a lamp's mirror at dusk (issue 320)" '^FAIL|Error' python3 tools/hero_albedo.py
-    st titles titles "no other game named in the repository: a reference described by its design, not its title (issues 293, 300)" '^FAIL|Error' python3 tools/game_titles.py
-    st batch batchframe - '^FAIL|Error' python3 tools/batch_frame_check.py   # (a shader taking an object's frame from instanceMatrix takes it from batchingMatrix too)
-    st stills stills - '^FAIL|Error' python3 tools/still_check.py   # (a harness's still once the renderer has drawn what it set: tools/drawn_still.js)
-    st rails rail_step "a ride looks for the guard rails every half rail cell or closer (ride2: a rail's end between two looks, across the door's way out)" '^FAIL|Error' python3 tools/rail_step.py
-    st dupkeys dupkeys "no part's option given twice in one .create(): the second replaces the first (the night shift's clock replaced by the ramen rush's minutes)" '^FAIL|Error' python3 tools/dup_keys.py
-    st take take "every harness that takes a car of the traffic asks the prompt which car it offers (main's walk4: the car in the next lane taken for the taxi)" '^FAIL|Error' python3 tools/take_check.py
-    st warmclk warmclk "a warm-up waited on is given up on the wall's clock, not the world's (main's walk4: a hailer dropped still warming)" '^FAIL|Error' python3 tools/warm_clock_check.py
-    st answers answers "every harness answers in the dialogue box through tools/answer.js, past hud.js's 350 ms guard (main's walk2, Nagi then Saki)" '^FAIL|Error' python3 tools/answer_check.py
-    st takeover takeover "a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)" '^FAIL|Error' node tools/takeover_unit.js
-    st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js
-    st telemetry telemetry_local "only a published page a person opened reaches the project's telemetry: no checkout, automated browser or debug page (docs/LESSONS.md L27)" '^FAIL' node tools/telemetry_local_unit.js
-    st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js
-    st locals locals "the street's regulars: their routines, every line in three languages, what they remember and say back, each reaction once" '^FAIL' node tools/locals_unit.js
-    st happen happen "the street's small happenings: rare, in their hour and place, each played through, a kindness told to the regulars" '^FAIL' node tools/happen_unit.js
-    st under under "a notice placed under the corner's words as drawn, whatever its class (a Stop's goal is .again)" '^FAIL' node tools/under_unit.js
-    st typed typed "no harness judges a line by what the box has typed of it" '^FAIL' python3 tools/typed_box_check.py
-    st askonce askonce "a start-over is chosen once: no question after New walk or Start the evening again" '^FAIL' python3 tools/ask_once_check.py
-    st zebras zebras "every crossing's bars widened to their cells, their paint where it was laid" '^FAIL' node tools/zebra_unit.js "$MAP"
-    st rings rings "the solids valid on their grid" '^FAIL|Error' python3 pipeline/solid_rings.py --check "$MAP"
-    st ground ground - '^FAIL|Error' python3 pipeline/street_ground.py --city "$MAP" --check
-    st roads roadplan - '^FAIL|Error' python3 pipeline/road_plan.py --city "$MAP" --check
-    st roads roadwidth - '^FAIL|Error' python3 pipeline/road_width.py --city "$MAP" --check
-    st roads footways "no footway of the crowd's runs along a road inside its surveyed carriageway (its walkers in the road at any time)" '^FAIL|Error' python3 pipeline/footway_clear.py --city "$MAP" --check
-    st roads roadground "the planned area's ground and every hero level's as the survey has them, every lane inside its kerbs" '^FAIL|Error' bash -c "python3 pipeline/road_ground.py --city $MAP --check && python3 tools/hero_survey_map.py $MAP --check && python3 pipeline/road_fit.py --city $MAP --check"
-    st roads busways - '^FAIL|Error' python3 pipeline/bus_ways.py --city "$MAP" --check
-    st roads buslines - '^FAIL|Error' python3 pipeline/bus_lines.py --city "$MAP" --check
-    st roads routes - '^FAIL|Error' python3 pipeline/road_routes.py "$MAP" --check
-    st roads decks "no building stands on a road the survey has: a deck or a bridge over it stands off the ground" '^FAIL|Error' python3 tools/deck_check.py "$MAP"
-    st night night "no street lamp's head in a deck or a raised building over its road" '^FAIL|Error' python3 tools/night_check.py "$MAP"
-    st levels railclear "no building stands in a train's way: the Yamanote Line's envelope outside the stations' boxes" '^FAIL|Error' python3 tools/rail_clear.py "$MAP"
-    st levels platforms "every platform at its source's height and edge (cities/shibuya/stations.json, docs/RAIL.md)" '^FAIL|Error' python3 tools/platform_check.py "$MAP"
-    st levels railgauge "every track on its line's gauge as built (cities/shibuya/rail_lines.json, docs/RAIL.md), its OpenStreetMap ways and its builders agreeing" '^FAIL|Error' python3 tools/rail_check.py
-    st roads firstdrive "your car's first drive leads on, and every street open to it in the area is one a car can use" '^FAIL|Error' python3 tools/first_drive.py "$MAP"
-    st levels levels - '^FAIL|^  |Error' python3 tools/levels_check.py "$MAP"
-    st levels rootyaw - '^FAIL|Error' node tools/root_yaw_check.mjs
-    st levels passes "the buildings a fixed point of their five passes: proportion, stations, lobby, Scramble Square's base and the roofs (AGENTS.md 'Shared assets')" '^FAIL|Error' python3 tools/passes_fixed.py "$MAP"
-    st levels inland "every walled channel's bank stands at the walk beside it, not over it: its coping and rail are seen over" '^FAIL|Error' python3 tools/inland_check.py --city "$MAP"
-    st float float "every landmark stands on something" '^FLOATS|Error' python3 tools/float_check.py "$MAP"
-    st signs signclear "no sign or screen behind another landmark" '^COVERED|Error' python3 tools/sign_clear.py "$MAP"
-    st lobby lobby "nothing stands in a lift's lobby, its hall's posts and belts inside it" '^FAIL|Error' python3 tools/lobby_check.py "$MAP"
-    st heroground heroground "no hero level's paving under the game's ground or under its own grout" '^FAIL|Error' node tools/hero_ground.mjs
-    st herosolid herosolid "every hero level's window layers within the game's solids" '^FAIL|Error' node tools/hero_solid.mjs
-    st signs signs "every sign reads the right way round and faces the street" '^[^o]' python3 tools/sign_check.py "$MAP"
-    st signs decals "the vehicles' names read the right way round" '^[^o]' node tools/decal_check.js
-    st flight air_courses "the walk's air courses as the map gives them: every gate with room, every way between clear, all over the hero level" '^air_courses: FAIL|Error' python3 pipeline/air_courses.py --city "$MAP" --check
-    st flight flight "the story's flight clears the buildings" 'too close|Error' python3 tools/flight_clear.py "$MAP"
-    st flight flight_frames "the story's flight in every frame of its shots, from one side of it and clear of the buildings" '^FAIL|Error' python3 tools/flight_frames.py "$MAP"
-    st stands standpoints - '^FAIL|Error' python3 tools/standpoints.py "$MAP"
-    st bounds bounds "the planned area's edge as the story's and the walk's places give it" '^FAIL|Error' python3 pipeline/bounds.py --city "$MAP" --check
-    st crowd crowd_cast - '^FAIL|Error' python3 pipeline/crowd_cast.py --check
-    st meshopt meshopt - '^FAIL|Error' node pipeline/meshopt_glb.mjs --check web/assets/*/*.glb
-    st parts parts "the parts of the shared models up to date" '^FAIL|Error' parts
-    st face street_face "the street lights light what faces them: a soffit takes only the street's bounce" '^FAIL|Error' python3 tools/street_face_check.py
-    st apron apron_kit - '^FAIL|Error' python3 tools/apron_kit_check.py
-    st stopgap stop_gap - '^FAIL|Error' python3 tools/stop_gap_check.py
-    st paint traced_paint - '^FAIL|Error' python3 tools/traced_paint_check.py
-    st audio audio_thread - '^FAIL' python3 tools/audio_thread_check.py
-    st release release - '^FAIL' python3 tools/release_check.py
-    st skin skin_fresh - '^FAIL' python3 tools/skin_fresh_check.py
-    st pmrem pmrem - '^FAIL' python3 tools/pmrem_check.py
-    st audio score_files - '^FAIL' node tools/score_files.js --check
-    st audio radio_files - '^FAIL' node tools/radio_files.js
-    st credits credits - '^FAIL' python3 tools/credits_check.py "$MAP"
-    st first first - '^FAIL' python3 tools/first_check.py
-    st type type_floor - '^FAIL' python3 tools/type_floor.py
-    st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
-    st margins margins - '^FAIL|Error' python3 tools/mine_margins.py unit   # (the margins ledger's alarm on made-up series, and docs/margins.json's flags said, not failed: docs/CHECKS.md "Margins")
-    st cover cover - '^FAIL|Error' python3 tools/remote_cover.py unit   # (a stored result of the runners counts only for the targets it, or a pass behind it, played)
-    st lessons lessons - '^FAIL|Error' python3 tools/lesson_check.py   # (no two lessons of docs/LESSONS.md under one number)
-    st unrun unrun - '^FAIL|Error' python3 tools/unrun_check.py   # (every harness in tools/ played by a target, or listed in tools/unrun.json with why not)
-    st press press - '^FAIL|Error' python3 tools/press_check.py   # (a harness presses at an element through tools/press.js, once it is on top: docs/LESSONS.md L40)
-    st glsync glsync - '^FAIL|Error' python3 tools/glsync_check.py   # (no question put to GL that waits on a frame's path: each listed where it may wait, with why)
-    st beatsync beatsync - '^FAIL|Error' node tools/beat_count_unit.js   # (the beats' count of what waits on GL: a read behind its fence passes, a read that waits does not)
-    st defer defer - '^FAIL|Error' python3 tools/defer_check.py   # (a commit checked once on the runners: a branch pushed at it defers to the run going or passed)
-    st steps steps - '^FAIL|Error' python3 tools/steps_check.py   # (every step under a limit timed against it, and each target's runner speed, for the margins ledger)
-    st seams seams - '^FAIL|Error' python3 tools/seams.py
-    st mutants mutants - '^FAIL|Error' python3 tools/check_mutants.py --listed   # (every check has a counterexample that must make it fail, its anchors found once: docs/LEARNING.md)
-    st cityvoice cityvoice "the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network" '^FAIL|Error' python3 tools/cityvoice_check.py
-    st people people - '^FAIL|Error' python3 tools/people_contract.py
-    st people look_wear - '^FAIL|Error' python3 tools/look_wear.py
-    st vendor vendor "three.js carries its fixes (an ImageBitmap made smaller sent unturned)" '^FAIL|Error' python3 pipeline/fetch_vendor.py --check
-    st cloudsbake clouds_bake - '^FAIL|Error' node tools/bake_clouds.js --check   # (the clouds' noise the page fetches is what clouds.js makes: a phone's title)
+    # (beside browser checks on this machine: one core)
+    ST_LANES=${ST_LANES:-$([ -n "${CI:-}" ] || [ -z "$want" ] && lanes || echo 1)}
+    statics
     echo "static $(( $(date +%s) - t_static ))" >>"$OUT/times.txt"; echo "static $(( $(date +%s) - t_static )) $(date +%s)" >>"$HIST"
   ) & fi
   [ -n "${CI:-}" ] && wait

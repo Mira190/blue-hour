@@ -1,8 +1,8 @@
 // What a player who comes back meets (issue 116; docs/CHECKS.md "A load is of one commit"). The site is published
 // many times a day, so every one of these is met by somebody:
 //
-//   keys   the page's storage keys are its own (bh-*, and the walk's pastimes' bh.*.v1): none of the project it was split from is read or written in
-//          web/, and a visit's old keys are copied once.
+//   keys   a visit's old keys, of the project the page was split from, are copied once (that web/ names none of them any
+//          more is read off the source: static `storage`, tools/storage_keys_check.js).
 //   start  a start that fails says so, on a desktop and a phone: a script that does not arrive, an error before the
 //          first frame after which the loader stands still, a browser without import maps, a pack that stalls
 //          (given up, fetched again twice, then the loader's error state with its Reload); and a pack that fails
@@ -105,20 +105,6 @@ function shapeNow() {
 }
 
 // ---------------------------------------------------------------- keys
-function keys() {
-  const bad = [];
-  const scan = dir => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const f = path.join(dir, e.name);
-    if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'data' && e.name !== 'assets') scan(f); continue; }
-    if (!/\.(js|html)$/.test(e.name)) continue;
-    const text = fs.readFileSync(f, 'utf8');
-    // every key given to the storage as a literal, and every constant the files name a key by
-    for (const m of text.matchAll(/(?:local|session)Storage\.(?:get|set|remove)Item\(\s*(['"`])([^'"`$]*)/g)) if (!/^bh[-.]/.test(m[2])) bad.push(`${path.relative(ROOT, f)}: ${m[2]}`);
-    for (const m of text.matchAll(/\b(?:[A-Z_]*KEY|KEEP|WORDS|ALIVE|CLOSED)\b\s*=\s*(?:\(?\w*\)?\s*=>\s*)?(['"`])(oe3d-|oe-)/g)) bad.push(`${path.relative(ROOT, f)}: ${m[0].slice(0, 40)}`);
-  } };
-  scan(WEB);
-  check(!bad.length, `every storage key in web/ is the page's own, bh-* or bh.* (${bad.length ? bad.slice(0, 4).join('; ') : 'none of the old project\'s'})`);
-}
 async function keysMoved(b, S) {
   const ctx = await b.newContext(SCREENS.desktop), p = await ctx.newPage();
   // (the old keys as a visit before the change left them; the page itself held before its scripts: only the guard runs)
@@ -339,7 +325,6 @@ async function cache(b, S) {
   const S = await serve();
   let b = null;
   try {
-    if (on('keys')) keys();
     if (on('save')) saveUnit();
     if (on('cache')) vercelRules();
     if (on('keys') || on('start') || on('save')) b = await chromium.launch({ headless: !process.env.DISPLAY, args: ARGS });
