@@ -1,0 +1,124 @@
+{
+ "made": "2026-12-21 13:27 UTC",
+ "items": [
+  {
+   "rank": 2,
+   "kind": "no proof yet",
+   "what": "no run of the counterexamples on main yet: the weekly one (Sunday 03:17 UTC) or one by hand",
+   "evidence": "none completed on main",
+   "where": ".github/workflows/mutants.yml"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "ride: ride no line: log gone",
+   "evidence": "261 failures, 40 on main, 28 of them flakes, last 2026-12-21; no later run of main passed ride, ride1, ride2",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "roads: roads no line: log gone",
+   "evidence": "201 failures, 39 on main, 9 of them flakes, last 2026-12-21; no later run of main passed roads",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "budget: budget no line: log gone",
+   "evidence": "186 failures, 77 on main, 4 of them flakes, last 2026-12-21; no later run of main passed budget, budget1, budget2",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "gl: gl no line: log gone",
+   "evidence": "26 failures, 26 on main, 0 of them flakes, last 2026-12-13; no later run of main passed gl",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "pursuit is flaky",
+   "evidence": "7 flakes in 314 runs (2.2 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "roads is flaky",
+   "evidence": "9 flakes in 516 runs (1.7 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "ride2 is flaky",
+   "evidence": "14 flakes in 855 runs (1.6 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "walk4 is flaky",
+   "evidence": "17 flakes in 1156 runs (1.5 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 5,
+   "kind": "regression",
+   "what": "513f53ed budget2/all/draws_sum",
+   "evidence": "513f53ed budget2/all/draws_sum: 21850 against a median of 12898.5 over the commits before (+69 %), held: a shift",
+   "where": "check-metrics, python3 tools/metrics.py trend"
+  },
+  {
+   "rank": 5,
+   "kind": "regression",
+   "what": "513f53ed budget2/all/tris_sum",
+   "evidence": "513f53ed budget2/all/tris_sum: 5.90446e+07 against a median of 3.44514e+07 over the commits before (+71 %), held: a shift",
+   "where": "check-metrics, python3 tools/metrics.py trend"
+  },
+  {
+   "rank": 5,
+   "kind": "regression",
+   "what": "513f53ed budget3/all/draws_sum",
+   "evidence": "513f53ed budget3/all/draws_sum: 14891 against a median of 9976.5 over the commits before (+49 %), held: a shift",
+   "where": "check-metrics, python3 tools/metrics.py trend"
+  },
+  {
+   "rank": 5,
+   "kind": "regression",
+   "what": "513f53ed budget3/all/tris_sum",
+   "evidence": "513f53ed budget3/all/tris_sum: 4.06177e+07 against a median of 2.73363e+07 over the commits before (+49 %), held: a shift",
+   "where": "check-metrics, python3 tools/metrics.py trend"
+  },
+  {
+   "rank": 6,
+   "kind": "players",
+   "what": "phone: the funnel's largest drop is from began the story to frame 2",
+   "evidence": "19 to 6 visitors (68 % lost), over the 30 days to 2026-12-11",
+   "where": "docs/PLAYERS.md"
+  },
+  {
+   "rank": 6,
+   "kind": "players",
+   "what": "desktop: the funnel's largest drop is from began the story to frame 2",
+   "evidence": "12 to 2 visitors (83 % lost), over the 30 days to 2026-12-11",
+   "where": "docs/PLAYERS.md"
+  },
+  {
+   "rank": 7,
+   "kind": "players fail",
+   "what": "phone: load closed",
+   "evidence": "9 visitors, 16 events",
+   "where": "docs/PLAYERS.md, \"What fails them\""
+  },
+  {
+   "rank": 7,
+   "kind": "players fail",
+   "what": "desktop: load closed",
+   "evidence": "7 visitors, 15 events",
+   "where": "docs/PLAYERS.md, \"What fails them\""
+  }
+ ]
+}
