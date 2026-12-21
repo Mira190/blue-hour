@@ -900,6 +900,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (a walker of the Scramble's crowd caught in its lane as the cars' green begins is off the carriageway within 25 s, each
   # in-arm in turn: the staged case of a count that came and went at random, tools/stray_clear.js)
   if ! GAME_TIME=${GAME_TIME:-17:57} TRACE=1 timeout 1200 $X node tools/stray_clear.js >"$OUT/roads-stray.log" 2>&1; then ok=0; echo "FAIL roads  a stray in the Scramble's road: $(grep '^FAIL\|pageerror' "$OUT/roads-stray.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-stray.log)"; fi
+  # (and one off arm 1's first car's rear corner where the runners left one, at the case's next plays, the cars laid in the other
+  # lane: given a way across behind the bumper that the step's own room would not walk, it stood against the car 40 s, train-5)
+  if ! GAME_TIME=${GAME_TIME:-17:57} AT=344.7,-1024.4 ONLY='1 car' RING=3 REPEAT=3 TRACE=1 timeout 900 $X node tools/stray_clear.js >"$OUT/roads-tail.log" 2>&1; then ok=0; echo "FAIL roads  a stray by a car's rear corner: $(grep '^FAIL\|pageerror' "$OUT/roads-tail.log" | head -2 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-tail.log)"; fi
   # (no car let into a box its way out cannot hold: each short piece between two close junctions held red at its far line
   # in turn, none may stand in the near junction's box; the gridlock family, 803's bus, tools/box_full.js)
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/box_full.js 799,800,801,803,804,812,1906,1974 120 >"$OUT/roads-boxfull.log" 2>&1; then ok=0; echo "FAIL roads  a car let into a box its way out could not hold: $(grep '^FAIL\|pageerror' "$OUT/roads-boxfull.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxfull.log)"; fi
