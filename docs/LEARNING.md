@@ -233,7 +233,7 @@ preflight was gone past; a cause under a browser check is asked the three questi
 
 What was moved on 21 December 2026, and what stays where it was:
 
-- to the commit: L02, L03, L05, L07's sign, L51, L52, L53, the storage keys, and 25 static rules that were there already;
+- to the commit: L02, L03, L05, L07's sign, L51, L52, L53, the storage keys, and 24 static rules that were there already;
 - to before the push: every other static rule, and the seven checks of a phone's sound. Three of the static rules were made
   faster for it with the same output (`herosolid` 50 s to 1, `seams` 29 to 4, `titles` 13 to 6);
 - not moved: L06 (a body on what is drawn) needs the built scene, L04's last word is an iPhone's, L35 is a habit at the
