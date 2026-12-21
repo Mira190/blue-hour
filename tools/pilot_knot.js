@@ -136,16 +136,17 @@ function take(at, line, s, dir, pose, park) {
       for (const c of g.cars.C) if (c.line >= 0 && (c.park || c.why === 'parked') && Math.hypot(c.x - dest[0], c.y - dest[1]) < 80) { c.park = null; c.why = ''; g.cars.take(c); }
       // the queue: two cars in its lane, the front one 15 m short of the end, the other 7 m behind it
       const at = s => { const r = {}; D.path.at(Math.max(0, Math.min(E, s)), r); const n = g.roadNet.nearest(r.x, r.y, 6); if (!n) return null; const l = L[n.line], k = Math.min(l.pts.length / 3 - 1, 1 + l.cum.findIndex(v => v > n.s) || 1); const lx = l.pts[3 * k] - l.pts[3 * k - 3], ly = l.pts[3 * k + 1] - l.pts[3 * k - 2]; return { line: n.line, s: n.s, dir: lx * r.hx + ly * r.hy >= 0 ? 1 : -1, x: r.x, y: r.y, h: Math.atan2(r.hx, r.hy) }; };
-      const fa = at(E - 15), fb = at(E - 22);
+      const fa = at(E - 15), fb = at(E - 22), fc = at(E - 29);
       if (!fa || !fb) return { no: 'no lane at the queue' };
       const a = take([fa.x, fa.y], fa.line, fa.s, fa.dir, [fa.x, fa.y, fa.h], false), bq = take([fb.x, fb.y], fb.line, fb.s, fb.dir, [fb.x, fb.y, fb.h], false);
       if (!a || !bq) return { no: 'no cars of the traffic to take' };
+      const c3 = take([fc.x, fc.y], fc.line, fc.s, fc.dir, [fc.x, fc.y, fc.h], false); if (!c3) return { no: 'no third car' };
       // the front one held where it is by a car in its way (why 'held', as the drives' dumps had it: not a queue for a
       // junction's rule, which is waited in already) and the one behind it stood in its queue, each step of
       // the traffic's (cars.update): left to itself, the one behind turns round after a few seconds stood out of your sight,
       // as a car in a jam does, and the queue the drive met near 109 is never there to meet. 12 s of it before the
       // autopilot sets off; the front one let go 30 s after
-      const st = g.myCar().D.st, A = g.cars, pa = { x: a.x, y: a.y, h: a.h, s: a.s, line: a.line }, pb = { x: bq.x, y: bq.y, h: bq.h, s: bq.s, line: bq.line };
+      const st = g.myCar().D.st, A = g.cars, pa = { x: a.x, y: a.y, h: a.h, s: a.s, line: a.line }, pb = { x: bq.x, y: bq.y, h: bq.h, s: bq.s, line: bq.line }, pc = { x: c3.x, y: c3.y, h: c3.h, s: c3.s, line: c3.line };
       const set = (c, p) => { c.x = p.x; c.y = p.y; c.h = p.h; c.s = p.s; c.line = p.line; c.v = 0; c.q = false; };
       let stood = 0;
       // (and neither backs out while it is held there: stood over 10 s in sight on a one-way street, the one behind began
@@ -153,7 +154,7 @@ function take(at, line, s, dir, pose, park) {
       // stood "backing out" between that car and yours, nose to tail with yours, and your car's drive ended 26 m short
       // behind a queue the case had made stand for good, in a quarter of the plays: a knot of the case's own making)
       const hold = c => { c.rev = null; c.revBan = Math.max(c.revBan || 0, 3); };
-      window.__pinQ = dt => { hold(a); hold(bq); set(a, pa); a.why = 'held'; a.heldBy = 'car'; a.front = null; set(bq, pb); bq.why = 'car'; bq.front = a; bq.stuck = stood += dt; };
+      window.__pinQ = dt => { hold(a); hold(bq); hold(c3); set(c3, pc); c3.why = 'car'; c3.front = bq; c3.stuck = stood; set(a, pa); a.why = 'held'; a.heldBy = 'car'; a.front = null; set(bq, pb); bq.why = 'car'; bq.front = a; bq.stuck = stood += dt; };
       if (!A.__pinWrapped) { const u = A.update; A.update = function (dt) { const r = u.apply(this, arguments); if (window.__pinQ) window.__pinQ(dt); return r; }; A.__pinWrapped = true; }
       g.pilotOff();
       for (let k = 0; k < 120; k++) g.advance(0.1);
@@ -167,6 +168,7 @@ function take(at, line, s, dir, pose, park) {
       let t = 0, endedAt = null, stuckB = 0, why = '';
       for (; t < 150; t += 0.1) {
         g.advance(0.1);
+        if (window.__trace && t > 29 && t < 40 && Math.abs(t * 10 % 5) < 0.5) { const f = o => `${o.x.toFixed(1)},${o.y.toFixed(1)} v ${o.v.toFixed(1)} why ${o.why} by ${o.heldBy || ''} stuck ${(o.stuck || 0).toFixed(1)} rev ${!!o.rev} ban ${(o.revBan || 0).toFixed(1)} front ${o.front ? g.cars.C.indexOf(o.front) : '-'} q ${!!o.q} still ${o.still}`; const kl = (g.cars.stats().knotLog || []).slice(-1); window.__trace.push(`  Q ${t.toFixed(1)} A ${f(a)} | B ${f(bq)} | C ${f(c3)} | knot ${JSON.stringify(kl).slice(0, 200)}`); }
         if (t >= HOLD) window.__pinQ = null;
         stuckB = Math.max(stuckB, bq.stuck || 0);
         const o = g.pilot(); if (o) why = o.drv.st.why;
