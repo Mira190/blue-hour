@@ -24,9 +24,10 @@ const TEXT = ['#g-story-goal small', '#g-story-goal span', '#g-story-goal em', '
   // (and the walk's: its corner, its keys, a name over the street; tools/walk_play.js writes them down too)
   '#g-walk-where small', '#g-walk-where .t', '#g-walk-where em', '#g-walk-where .tn', '#g-walk-where .g', '#g-walk-where .q', '#g-walk-keys', '#g-walk-told', '#g-walk-tonight'];
 const GROUNDS = [{ name: 'paving', css: '#cbc6d0', min: 4.5 }, { name: 'white', css: '#ffffff', min: 3 }];
-// (and a notice on every story screen that has none: the longest the story says, how to raise the camera at a stop, in the
-// screen's own words for its hands. Which screens had one was the still's timing: on a phone at frame 1's finder its four
-// lines ran past the ends of its shade, 4.2:1 on the paving, in one of train-5's runs, and in the others it was not up)
+// (and a notice on every screen with the finder up that has none: the longest the story says, how to raise the camera at a
+// stop, said as the finder comes up, in the screen's own words for its hands. Which screens had one was the still's timing:
+// on a phone at frame 1's finder its four lines ran past the ends of its shade, 4.2:1 on the paving, in one of train-5's
+// runs, and in the others it was not up)
 const EN = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'));
 const NOTICE = { touch: EN['dyn.story.job.touch'], desk: EN['dyn.story.job.key'].replace('{key}', 'R') };
 
@@ -93,7 +94,7 @@ const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       const grounds = GROUNDS.concat(pic ? [{ name: 'picture', img: fs.readFileSync(pic).toString('base64'), min: 4.5 }] : []);
       for (const words of WORDS) for (const G of grounds) {
         await p.evaluate(lay, d);
-        await p.evaluate(t => { const s = document.getElementById('game-stage'), box = document.getElementById('g-toasts'); if (!s.classList.contains('story') || !box || box.querySelector('.g-toast')) return; const e = document.createElement('div'); e.className = 'g-toast now'; e.textContent = t; box.appendChild(e); }, NOTICE[touch ? 'touch' : 'desk']);
+        await p.evaluate(t => { const s = document.getElementById('game-stage'), box = document.getElementById('g-toasts'); if (!s.classList.contains('story') || !box || box.querySelector('.g-toast') || !document.querySelector('#g-story-finder.on')) return; const e = document.createElement('div'); e.className = 'g-toast now'; e.textContent = t; box.appendChild(e); }, NOTICE[touch ? 'touch' : 'desk']);
         await p.evaluate(([g, n]) => {
           const gl = document.getElementById('game-gl'), s = document.getElementById('game-stage');
           gl.style.cssText = `position:absolute;inset:0;width:100%;height:100%;background:${g.img ? `url(data:image/png;base64,${g.img}) 0 0/100% 100%` : g.css}`;
