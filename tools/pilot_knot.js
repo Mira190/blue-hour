@@ -165,6 +165,7 @@ function take(at, line, s, dir, pose, park) {
         if (t >= HOLD) window.__pinQ = null;
         stuckB = Math.max(stuckB, bq.stuck || 0);
         const o = g.pilot(); if (o) why = o.drv.st.why;
+        if (window.__trace && bq.why === 'reversing' && !window.__revSeen) { window.__revSeen = 1; window.__trace.push(`${t.toFixed(1)} B REVERSING from ${bq.x.toFixed(1)},${bq.y.toFixed(1)}; you at ${st.x.toFixed(1)},${st.y.toFixed(1)} ${Math.hypot(bq.x - st.x, bq.y - st.y).toFixed(1)} m; extra ${(g.cars.extra || []).length}; last rev ${JSON.stringify((g.cars.revLog || []).slice(-1))}`); }
         if (!o) { endedAt = { t: +t.toFixed(1), d: +Math.hypot(st.x - dest[0], st.y - dest[1]).toFixed(1), how: g.pilotEnd ? g.pilotEnd() : 'ended', held: t < HOLD }; break; }
         if (window.__trace && window.__lastE2 != null && o.drv.st.end < window.__lastE2 - 0.01) { const d = o.drv.st, bl = d.block; window.__trace.push(`${t.toFixed(1)} END MOVED ${window.__lastE2.toFixed(1)} -> ${d.end.toFixed(1)} at s ${d.s.toFixed(1)} v ${d.v.toFixed(1)} ${d.why} gap ${(+d.gap).toFixed(1)} held ${d.held.toFixed(1)} stall ${d.stall.toFixed(1)} pass ${d.pass} block ${bl ? (bl === a || bl.of === a ? 'A' : bl === bq || bl.of === bq ? 'B' : bl.walker ? 'walker' : 'other') + (bl.stay ? ' stay' : '') + (bl.still ? ' still' : '') : 'none'}`); }
         if (window.__trace && window.__lastD2 !== o.drv) window.__trace.push(`${t.toFixed(1)} NEW DRIVER s ${o.drv.st.s.toFixed(1)} end ${o.drv.st.end.toFixed(1)} rerouted ${o.rerouted || 0}`);
@@ -172,6 +173,7 @@ function take(at, line, s, dir, pose, park) {
         window.__lastE2 = o.drv.st.end;
         if (window.__trace && Math.abs(t * 10 % 20) < 0.5) { const d = o.drv.st; window.__trace.push(`${t.toFixed(1)} s ${d.s.toFixed(1)}/${d.end.toFixed(1)} v ${d.v.toFixed(1)} ${d.why} held ${d.held.toFixed(1)} stall ${d.stall.toFixed(1)} | a ${a.v.toFixed(1)} ${a.why} | b ${bq.v.toFixed(1)} ${bq.why} stuck ${(bq.stuck || 0).toFixed(0)}`); }
       }
+      if (window.__trace) { window.__trace.push('REVLOG ' + JSON.stringify((g.cars.revLog || []).slice(-4))); window.__trace.push('EXTRA ' + JSON.stringify((g.cars.extra || []).map(o => ({ id: o.id, x: +o.x.toFixed(1), y: +o.y.toFixed(1), half: o.half, ahead: !!o.ahead })))); window.__trace.push(`B ${bq.x.toFixed(1)},${bq.y.toFixed(1)} h${bq.h.toFixed(2)} idx ${g.cars.C.indexOf(bq)} YOU ${st.x.toFixed(1)},${st.y.toFixed(1)} end ${g.pilotEnd ? g.pilotEnd() : ''}`); }
       return { endedAt, stuckB: +stuckB.toFixed(0), why, room: +room.toFixed(0), dest: dest.map(v => +v.toFixed(0)) };
     }, { TO, put: put.toString(), take: take.toString() });
     if (r.no) bad.push(`queue: set-up: ${r.no}`);
