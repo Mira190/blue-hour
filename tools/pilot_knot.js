@@ -167,6 +167,7 @@ function take(at, line, s, dir, pose, park) {
       let t = 0, endedAt = null, stuckB = 0, why = '';
       for (; t < 150; t += 0.1) {
         g.advance(0.1);
+        if (window.__trace && t > 18 && t < 34 && Math.abs(t * 10 % 5) < 0.5) { const near = g.cars.C.filter(o => o !== a && o !== bq && o.line >= 0 && Math.hypot(o.x - st.x, o.y - st.y) < 14); const d = o0 => o0 ? o0.drv.st : null, q = d(g.pilot()); window.__trace.push(`  W ${t.toFixed(1)} you ${st.x.toFixed(1)},${st.y.toFixed(1)} h ${st.h.toFixed(2)} v ${(q ? q.v : 0).toFixed(1)} ${q ? q.why : ''} gap ${q ? (+q.gap).toFixed(1) : ''} :: ` + near.map(o => `car ${g.cars.C.indexOf(o)} ${o.x.toFixed(1)},${o.y.toFixed(1)} h ${o.h.toFixed(2)} v ${o.v.toFixed(1)} line ${o.line} s ${o.s.toFixed(1)} dir ${o.dir} off ${(o.off || 0).toFixed(1)} lo ${(o.lo || 0).toFixed(1)} why ${o.why} by ${o.heldBy || ''} rev ${o.rev ? 'd' + o.rev.d.toFixed(1) + ' w' + o.rev.wait.toFixed(1) : '-'} end ${o.revEnd || ''} ban ${(o.revBan || 0).toFixed(0)} stuck ${(o.stuck || 0).toFixed(1)} front ${o.front ? (g.cars.C.indexOf(o.front) >= 0 ? g.cars.C.indexOf(o.front) : o.front.id) : '-'}`).join(' ; ')); }
         if (t >= HOLD) window.__pinQ = null;
         stuckB = Math.max(stuckB, bq.stuck || 0);
         const o = g.pilot(); if (o) why = o.drv.st.why;
