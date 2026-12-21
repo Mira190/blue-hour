@@ -270,8 +270,9 @@ jobs:
           sleep 2
           for i in 1 2 3 4 5 6 7 8; do
             echo "==== play $i"
-            GAME_TIME=17:57 timeout 900 xvfb-run -a node tools/pilot_knot.js >"$RUNNER_TEMP/k$i.log" 2>&1 || true
-            grep -v '^\s*$' "$RUNNER_TEMP/k$i.log" | grep -iv 'deprecat\|trace-deprecation' | cut -c1-600 | tail -15
+            TRACE=1 GAME_TIME=17:57 timeout 900 xvfb-run -a node tools/pilot_knot.js >"$RUNNER_TEMP/k$i.log" 2>&1 || true
+            grep '^ok\|^FAIL' "$RUNNER_TEMP/k$i.log" | cut -c1-300
+            if grep -q '^FAIL' "$RUNNER_TEMP/k$i.log"; then grep -iv 'deprecat' "$RUNNER_TEMP/k$i.log" | cut -c1-500 | tail -80; fi
           done
           exit 1
       - name: Check
