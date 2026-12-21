@@ -175,7 +175,7 @@ function take(at, line, s, dir, pose, park) {
         if (window.__trace && window.__lastD2 !== o.drv) window.__trace.push(`${t.toFixed(1)} NEW DRIVER s ${o.drv.st.s.toFixed(1)} end ${o.drv.st.end.toFixed(1)} rerouted ${o.rerouted || 0}`);
         window.__lastD2 = o.drv;
         window.__lastE2 = o.drv.st.end;
-        if (window.__trace && Math.abs(t * 10 % 20) < 0.5) { const d = o.drv.st; window.__trace.push(`${t.toFixed(1)} s ${d.s.toFixed(1)}/${d.end.toFixed(1)} v ${d.v.toFixed(1)} ${d.why} held ${d.held.toFixed(1)} stall ${d.stall.toFixed(1)} | a ${a.v.toFixed(1)} ${a.why} | b ${bq.v.toFixed(1)} ${bq.why} stuck ${(bq.stuck || 0).toFixed(0)}`); }
+        if (window.__trace && Math.abs(t * 10 % 20) < 0.5) { const d = o.drv.st; window.__trace.push(`${t.toFixed(1)} s ${d.s.toFixed(1)}/${d.end.toFixed(1)} v ${d.v.toFixed(1)} ${d.why} held ${d.held.toFixed(1)} stall ${d.stall.toFixed(1)} | a ${a.v.toFixed(1)} ${a.why} | b ${bq.v.toFixed(1)} ${bq.why} stuck ${(bq.stuck || 0).toFixed(0)} | block ${(bl => !bl ? 'none' : bl === a || bl.of === a ? 'A' : bl === bq || bl.of === bq ? 'B' : bl.walker ? 'walker' : (o => `car ${g.cars.C.indexOf(o)} at ${o.x.toFixed(1)},${o.y.toFixed(1)} ${Math.hypot(o.x - st.x, o.y - st.y).toFixed(1)} m h ${(o.h || 0).toFixed(2)} line ${o.line} why ${o.why} v ${(+o.v || 0).toFixed(1)} rev ${!!o.rev} stuck ${(+o.stuck || 0).toFixed(0)} front ${o.front ? g.cars.C.indexOf(o.front) : '-'}${o.id ? ' id ' + o.id : ''}${bl.still ? ' still' : ''}${bl.stay ? ' stay' : ''}`)(bl.of || bl))(o.drv.st.block)} you h ${st.h.toFixed(2)}`); }
       }
       return { endedAt, stuckB: +stuckB.toFixed(0), why, room: +room.toFixed(0), dest: dest.map(v => +v.toFixed(0)) };
     }, { TO, put: put.toString(), take: take.toString() });
