@@ -262,6 +262,19 @@ jobs:
       - name: What the BC7 and BC5 check imports
         if: matrix.target == 'astc'
         run: pip install numpy pillow   # (tools/bc_check.py)
+      - name: Probe - the autopilot's queue played over
+        if: matrix.target == 'roads'
+        run: |
+          export NODE_PATH=$(npm root -g)
+          python3 -m http.server 8800 --directory web >/dev/null 2>&1 &
+          sleep 2
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            echo "==== play $i"
+            GAME_TIME=17:57 timeout 900 xvfb-run -a node tools/pilot_knot.js >"$RUNNER_TEMP/k$i.log" 2>&1 || true
+            grep '^ok\|^FAIL' "$RUNNER_TEMP/k$i.log" | cut -c1-300
+            if grep -q '^FAIL' "$RUNNER_TEMP/k$i.log"; then grep -iv 'deprecat' "$RUNNER_TEMP/k$i.log" | cut -c1-500 | tail -80; fi
+          done
+          exit 1
       - name: Check
         env:
           TARGET: ${{ matrix.target }}
