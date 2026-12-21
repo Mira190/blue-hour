@@ -163,7 +163,7 @@ function take(at, line, s, dir, pose, park) {
       let t = 0, endedAt = null, stuckB = 0, why = '';
       for (; t < 150; t += 0.1) {
         g.advance(0.1);
-        if (t >= HOLD && window.__pinQ && window.__trace) { const l = L[bq.line], ae = bq.dir > 0 ? bq.s <= 0.05 : bq.s >= l.len - 0.05; window.__trace.push(`RELEASE b line ${bq.line} len ${l.len.toFixed(1)} s ${bq.s.toFixed(1)} dir ${bq.dir} atEnd ${ae} rev ${!!bq.rev}`); }
+        if (t >= HOLD && window.__pinQ && window.__trace) { const l = L[bq.line], ae = bq.dir > 0 ? bq.s <= 0.05 : bq.s >= l.len - 0.05; window.__trace.push(`RELEASE b line ${bq.line} len ${l.len.toFixed(1)} s ${bq.s.toFixed(1)} dir ${bq.dir} atEnd ${ae} rev ${!!bq.rev}`); const by = bq.rev && bq.rev.by; for (const o of g.cars.C) if (o !== bq && o.line >= 0 && Math.hypot(o.x - bq.x, o.y - bq.y) < 15) window.__trace.push(`  NEAR car ${g.cars.C.indexOf(o)}${o === by ? ' (BY)' : ''} at ${o.x.toFixed(1)},${o.y.toFixed(1)} h ${o.h.toFixed(2)} line ${o.line} s ${o.s.toFixed(1)} dir ${o.dir} v ${o.v.toFixed(1)} why ${o.why} rev ${!!o.rev} stuck ${(o.stuck || 0).toFixed(0)} half ${o.half} front ${o.front ? g.cars.C.indexOf(o.front) : '-'}`); window.__trace.push(`  YOU at ${st.x.toFixed(1)},${st.y.toFixed(1)} h ${st.h.toFixed(2)}; B at ${bq.x.toFixed(1)},${bq.y.toFixed(1)} h ${bq.h.toFixed(2)}; by ${by ? (by.id || 'car ' + g.cars.C.indexOf(by)) : '-'}`); }
         if (t >= HOLD) window.__pinQ = null;
         stuckB = Math.max(stuckB, bq.stuck || 0);
         const o = g.pilot(); if (o) why = o.drv.st.why;
