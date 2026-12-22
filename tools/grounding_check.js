@@ -51,7 +51,7 @@ check(!gone.length, `game.js tells it of everyone it draws on the street${gone.l
         for (const [x, y] of people) { const q = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 1.34, 6, 16), m); q.position.set(x, z(x) + 0.84, -y); S.add(q); }
         const c = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.2, 4.4), m); c.position.set(car.x, z(car.x) + 0.85, -car.y); c.rotation.y = -car.h; S.add(c);
       }
-      if (paw) { const q = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.12), OEGrounding.over(new THREE.MeshBasicMaterial({ color: 0xffffff }))); q.position.set(8, 0.02, -8); S.add(q); }
+      if (paw) { const q = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.12), OEGrounding.over(new THREE.MeshBasicMaterial({ color: 0xffffff, opacity: 0.4, alphaTest: 0.2 }), !paw.fade)); q.position.set(8, 0.02, -8); S.add(q); }
       const cam = new THREE.PerspectiveCamera(50, 1000 / 640, 0.3, 4000);
       const draw = (at, look) => {
         cam.position.set(at[0], at[2], -at[1]); cam.lookAt(look[0], look[2], -look[1]); cam.updateMatrixWorld(true);
@@ -87,10 +87,11 @@ check(!gone.length, `game.js tells it of everyone it draws on the street${gone.l
     }
   }
   for (const reversed of [true, false]) {
-    const paw = await p.evaluate(r => {   // (a white paw 4 cm high in the middle of a dog's shade, seen from a dog's play's lens)
-      const s = scene1({ reversed: r, night: 0, paw: true }); s.draw([8, 9.6, 0.9], [8, 8, 0]); const o = s.left(8.02, 8.0, 0.035); s.done(); return o;
-    }, reversed);
-    check(paw > 1.8, `${reversed ? 'reversed depth' : 'ordinary depth'}: an animal's paw keeps its own white in its own shade (${(paw / 2).toFixed(2)} of it)`);
+    const shot = fade => p.evaluate(([r, fade]) => {   // (a white paw 4 cm high, its alpha 0.4 as a coat's, in the middle of a dog's shade, seen from a dog's play's lens)
+      const s = scene1({ reversed: r, night: 0, paw: { fade } }); s.draw([8, 9.6, 0.9], [8, 8, 0]); const o = s.left(8.02, 8.0, 0.035); s.done(); return o;
+    }, [reversed, fade]), paw = await shot(false), faint = await shot(true);
+    check(paw > 1.8, `${reversed ? 'reversed depth' : 'ordinary depth'}: an animal's paw keeps its own white in its own shade (${(paw / 2).toFixed(2)} of it), and nothing shows through it`);
+    check(faint < paw - 0.2, `${reversed ? 'reversed depth' : 'ordinary depth'}: and as he fades the street shows through (${(faint / 2).toFixed(2)})`);
   }
   const many = await p.evaluate(() => { const s = scene1({ reversed: true, cap: 50, crowd: 300 }); s.draw([-10, 0, 1.65], [-10, -20, 0]); const o = s.G.stats; s.done(); return o; });
   check(many.bodies <= 50 && many.drawn <= 150 && many.reach < 60, `three hundred people and a cap of 50: ${many.bodies} bodies in ${many.drawn} quads, the reach drawn in to ${many.reach} m`);
