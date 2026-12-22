@@ -1228,12 +1228,22 @@ class Level:
         tall = len(keys) * (PANEL_M[1] + 0.04)
         signed = (self.cur or {}).get("osm") in self.SIGNED
         n = 0
-        for u in ((0.42, Ln - 0.42) if Ln > 11 else (0.42,) if rng.random() < 0.5 else (Ln - 0.42,)):
+        at = [(0.42, 0), (Ln - 0.42, 0)] if Ln > 11 else [(0.42, 0)] if rng.random() < 0.5 else [(Ln - 0.42, 0)]
+        # (a lane, its other side within 16 m: signs all along it, one to every other pier, set up and down by a panel)
+        mid = (F.a + F.b) / 2
+        if any(self.allp.contains(Point(*(mid + F.n * q))) for q in (6.0, 9.0, 12.0, 15.0)):
+            nb = max(1, int(round(Ln / (4.2 if ribbon else 3.3))))
+            at += [(j * Ln / nb, 1 + (j // 2) % 2) for j in range(2, nb - 1, 2)]
+        for u, up in at:
             tip = F.a + F.t * u + F.n * (o + 1.3)
             # (not over a picture's face or beside one, where it would stand before it; nor into a neighbour's wall)
-            if signed or Ln < 4.0 or len(keys) < 2 or not clear(u - 1.8, u + 1.8, z - 0.3, z + tall + 0.3) or self.allp.contains(Point(*tip)) or self.allp.contains(Point(*(tip + F.t * 0.5))) or self.allp.contains(Point(*(tip - F.t * 0.5))):
+            if signed or Ln < 4.0 or len(keys) < 2 or not clear(u - 1.8, u + 1.8, z - 0.3, z + tall + 1.6) or self.allp.contains(Point(*tip)) or self.allp.contains(Point(*(tip + F.t * 0.5))) or self.allp.contains(Point(*(tip - F.t * 0.5))):
                 continue
-            self.tower(F, u, z, keys if u < Ln / 2 else keys[::-1])
+            mine = keys if u < Ln / 2 else keys[::-1]
+            if up:                                             # (three or four of them, from another tenant on each)
+                q = int(rng.integers(len(keys)))
+                mine = (keys[q:] + keys[:q])[:max(2, min(4, len(keys) - 1))]
+            self.tower(F, u, z + (PANEL_M[1] * 0.5 if up == 2 else 0.0), mine)
             n += 1
         if not ribbon:
             u = 0.16 if rng.random() < 0.5 else Ln - 0.16
