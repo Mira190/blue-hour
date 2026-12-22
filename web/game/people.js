@@ -143,10 +143,12 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     m.customProgramCacheKey = () => 'person-vinyl';
     return m;
   }
-  const stdMat = hex => MAT[hex] || (MAT[hex] = hex === 'clear' ? vinylMaterial()
-    : new THREE.MeshStandardMaterial({ color: lin(hex), roughness: 0.75, metalness: 0, side: THREE.DoubleSide }));
+  // (somebody's, as they are: a phone stayed in the air when the hand that held it was faded before the lens, lens.js)
+  const theirs = m => { m.userData.person = true; return m; };
+  const stdMat = hex => MAT[hex] || (MAT[hex] = theirs(hex === 'clear' ? vinylMaterial()
+    : new THREE.MeshStandardMaterial({ color: lin(hex), roughness: 0.75, metalness: 0, side: THREE.DoubleSide })));
   // (the earphones' plastics: glossier than the clothes' stdMat)
-  const budMat = (hex, rough) => MAT[`bud${hex}`] || (MAT[`bud${hex}`] = new THREE.MeshStandardMaterial({ color: lin(hex), roughness: rough, metalness: 0 }));
+  const budMat = (hex, rough) => MAT[`bud${hex}`] || (MAT[`bud${hex}`] = theirs(new THREE.MeshStandardMaterial({ color: lin(hex), roughness: rough, metalness: 0 })));
   // an open umbrella's canopy: eight panels over a cone, open underneath (the apex up)
   // (a metre across, as a convenience store's 60 cm umbrella is open: UMB_R; UMB_H from its rim to its tip)
   const UMB_R = 0.5, UMB_H = 0.22;

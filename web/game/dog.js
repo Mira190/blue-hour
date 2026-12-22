@@ -69,7 +69,7 @@ window.OEDog = (function () {
       const css = document.createElement('style');
       css.textContent = `.game-stage.dog-on > :not(canvas):not(.dog-ui):not(#g-touch):not(#g-loader):not(#g-menu), .game-stage.dog-on #g-touch > .gt-btns { display: none !important; }
 .game-stage.dog-on #g-touch { display: ${g.touch ? 'block' : 'none'} !important; }
-.game-stage.dog-wait #g-touch { visibility: hidden; }
+.game-stage.dog-wait #g-touch, .game-stage.dog-end #g-touch, .dog-end .dog-ui > :not(.shot):not(.g-walk-bark) { visibility: hidden; }
 .dog-ui { position: absolute; inset: 0; z-index: 9; pointer-events: none; }
 .dog-ui .keys { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); font: 400 13px/1 var(--f-mono); letter-spacing: 0.12em; color: var(--paper); text-shadow: 0 1px 10px #000, 0 0 3px #000; transition: opacity 0.8s; white-space: nowrap; }
 .dog-ui .bt { position: absolute; right: max(18px, env(safe-area-inset-right)); display: grid; gap: 10px; bottom: max(18px, env(safe-area-inset-bottom)); pointer-events: auto; }
@@ -133,7 +133,7 @@ window.OEDog = (function () {
     // (a dog shown before the street is there, window.OEDogFirst, says when it has handed over: its `gone`. Without one he
     // begins at once, and so he does when something here has failed, or he would stand for good)
     function starts() {
-      const go = () => { still0 = false; ui.style.visibility = ''; g.stage.classList.remove('dog-wait'); }, F = window.OEDogFirst;
+      const go = () => { still0 = false; setTimeout(() => { ui.style.visibility = ''; g.stage.classList.remove('dog-wait'); }, g.reduced ? 0 : 750); } /* (once the loader has faded, 0.7 s: game.js loaderOut) */, F = window.OEDogFirst;
       if (F && F.gone) F.gone.then(go, go); else go();
     }
     async function ready(msg) { try { await behind(msg); } finally { starts(); } }
@@ -440,7 +440,7 @@ window.OEDog = (function () {
       // (and whoever was standing about there is in it as well, though not of those who ran: left out they stood in it with their arms hanging)
       end.more = []; for (let i = 0; i < (slim ? 4 : 10); i++) { const reg = newReg(), p = g.crowd.enlist(q => Math.hypot(q.x - player.x, q.y - player.y) < 6 && Math.abs(q.z - player.z) < 0.5, player.x, player.y, player.z, 0, reg, true); if (!p) break; reg.goal.x = p.x; reg.goal.y = p.y; end.more.push({ p, reg, off: 0 }); }
       const all = [...band, ...herd, ...end.more];
-      const her = [slim ? 0.42 : 0.72, slim ? 1.0 : 0.85]; end.her = [player.x + sy * her[0] + sx * her[1], player.y - sx * her[0] + sy * her[1]];
+      const her = [slim ? 0.42 : 0.95, slim ? 1.0 : 1.5]; end.her = [player.x + sy * her[0] + sx * her[1], player.y - sx * her[0] + sy * her[1]];
       for (let r = 0; S.length < all.length && r < 9; r++) { const z = 0.5 + r * 0.68, w = half * (SHOT.back + z) * 0.93, gap = r ? 0.6 : 0.8, c = Math.max(1, Math.floor(w / gap)); // (from the middle out, each row between the heads of the one before it)
         for (let i = 0; i <= c; i++) for (const s of i || !(r % 2) ? [-1, 1] : [1]) { const x = s * (i + (r % 2 ? 0 : 0.5)) * gap; if (Math.abs(x) > w || !r && Math.abs(x) < 0.38 || Math.hypot(x - her[0], z - her[1]) < 0.5 || r && Math.abs(x / (SHOT.back + z) - her[0] / (SHOT.back + her[1])) < 0.16) continue; if (S.length < all.length) S.push([x, z, r]); } }
       end.at = new Map(); const left = all.slice(), worn = new Map(), faceOf = q => { const u = rigOf(q.p); return u ? u.character : ''; }; // (nobody twice at the front)
@@ -472,12 +472,12 @@ window.OEDog = (function () {
     function caught(dt) {
       if (!end) {
         stood = st.owner === 'chase' && st.mouth && st.v < 0.3 ? stood + dt : 0;
-        if (stood > 2 && want() >= WAVES[2] && many() >= WAVES[2] * 0.6 || kept > GROW * WAVES.length + 12) { wedge = null; end = { t: 0, n: st.most, yaw: facing ? facing.yaw : ang(st.h + TURNED) }; st.ended = (st.ended || 0) + 1; }
+        if (stood > 2 && want() >= WAVES[2] && many() >= WAVES[2] * 0.6 || kept > GROW * WAVES.length + 12) { g.stage.classList.add('dog-end'); wedge = null; end = { t: 0, n: st.most, yaw: facing ? facing.yaw : ang(st.h + TURNED) }; st.ended = (st.ended || 0) + 1; }
         return;
       }
       end.t += dt; end.n = Math.max(end.n, many());
       if (end.t > 1.5 && st.mouth) { bus.drop(); st.mouth = ''; st.owner = 'wait'; reach = 0; puffT = 0; say(pick(words().got), headOf(owner), 2); nag = 99; petCool = 99; }
-      if (!end.at) { if (st.v < 0.2 || end.t > 1) stage(); return; } // (where he has come to a stand)
+      if (!end.at) { if (!(st.v > 0.02) || end.t > 2.5) { stage(); end.t = 0; } return; } // (where he has come to a stand)
       gather(dt); if (st.owner === 'wait') { hot = 9; const s = Math.sin(owner.yaw || 0), c = Math.cos(owner.yaw || 0), z = clamp((end.t - 1.7) / 0.5, 0, 1); owner.rig.hold = (end.up = end.up || new THREE.Vector3()).copy(W(owner.x + c * 0.34 + s * 0.12, owner.y - s * 0.34 + c * 0.12, owner.z + 1.95)); owner.rig.holdW = z * z * (3 - 2 * z); } // (she has it, and holds it up)
       st.h = ang(st.h + ang(end.yaw + Math.PI - 0.4 - st.h) * ease(3, dt));
       if (!end.go && end.t > 2.4 && (end.share > 0.85 || end.t > 5)) end.go = end.t; // (the last one sets off for it, and is in it half way there)
@@ -494,7 +494,7 @@ window.OEDog = (function () {
       c.querySelector('[data-k=again]').onclick = again; c.addEventListener('pointerdown', e => e.stopPropagation()); ui.appendChild(c); end.card = c; requestAnimationFrame(() => c.classList.add('on'));
     }
     function again() {
-      if (!end) return; if (end.card) end.card.remove(); for (const h of end.more || []) { if (h.clip) wear(h, null); h.reg.goal.face = null; g.crowd.resume(h.p); } end = null; stood = 0; kept = 0; looks = 0; wedge = null; glance = null; seenN = 0; owner.rig.hold = null; owner.rig.holdW = 1; g.whole(0); hot = 0; for (const h of herd) if (h.clip) wear(h, null); for (const b of band) { grasp(b, 0); idleOf(b); g.crowd.resume(b.p); } for (const h of herd) g.crowd.resume(h.p); band = []; herd = [];
+      if (!end) return; g.stage.classList.remove('dog-end'); if (end.card) end.card.remove(); for (const h of end.more || []) { if (h.clip) wear(h, null); h.reg.goal.face = null; g.crowd.resume(h.p); } end = null; stood = 0; kept = 0; looks = 0; wedge = null; glance = null; seenN = 0; owner.rig.hold = null; owner.rig.holdW = 1; g.whole(0); hot = 0; for (const h of herd) if (h.clip) wear(h, null); for (const b of band) { grasp(b, 0); idleOf(b); g.crowd.resume(b.p); } for (const h of herd) g.crowd.resume(h.p); band = []; herd = [];
       Object.assign(player, first.me); Object.assign(st, { thefts: 0, many: 0, most: 0, owner: 'wait', ownT: 0, mouth: '', v: 0, vx: 0, vy: 0, h: first.me.h, sit: false }); trail.length = 0; owner.x = first.her[0]; owner.y = first.her[1]; owner.has = false; dare = null; nag = 99; petCool = 6; dareT = 0; tired = 0; reach = 0; let0 = false; heldT = 0; facing = null; frontK = 0; intro = 1.9; camAt = null; st.h0 = null;
       const j = g.scramble(); if (j) { g.walkIn(j, 4); g.clearBox(j); g.muster(); } g.clearRound(player.x, player.y, 4);
     }
@@ -802,7 +802,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
     function swap(next) { if (owner) owner.remove(); if (glove) g.world.remove(glove); if (ui) ui.remove(); st.on = false; const n = next.create(Object.assign(Object.create(Object.getPrototypeOf(g), Object.getOwnPropertyDescriptors(g)), { guide: () => dog, bus: (bus.withdraw('glove'), bus) })); for (const k of ['begin', 'step', 'lens', 'key', 'on', 'state', 'bark', 'mouth', 'owner', 'petter', 'dog', 'glove', 'swap']) Object.defineProperty(me, k, { get: () => n[k], configurable: true }); n.home(home); }
     let home = null;
     const chasers = []; function after_() { chasers.length = 0; if (st.owner !== 'chase' || !st.mouth || !owner) return chasers; const s = Math.sin(st.h), c = Math.cos(st.h); chasers.push([owner.x, owner.y, s, c]); for (const b of band) chasers.push([b.p.x, b.p.y, s, c]); return chasers; }
-    return me = { after: after_, get ran() { return [...band, ...herd].map(q => q.p); }, get look() { return bigK; }, get caught() { return !!end; }, get photo() { return end && end.card ? end.card.querySelector('canvas') : null; }, bus, ready, peek, get room() { return intro < INTRO ? 1.6 : petter ? 0.15 : st.v < 2 ? 0.75 : 0.4; } /* (whoever comes to pet him has to reach him) */, get intro() { return intro; }, begin, home(h) { Object.assign(player, h); begin(); intro = INTRO; st.upMs = 1; still0 = false; ui.style.visibility = ''; g.stage.classList.remove('dog-wait'); }, swap, step, lens, key, get on() { return st.on; }, state: st, bark, mouth, get owner() { return owner; }, get petter() { return petter; }, get dog() { return dog; }, get glove() { return glove; } };
+    return me = { after: after_, get ran() { return [...band, ...herd].map(q => q.p); }, get look() { return bigK; }, get caught() { return !!end; }, get photo() { return end && end.card ? end.card.querySelector('canvas') : null; }, bus, ready, peek, get room() { return intro < INTRO ? 1.6 : petter ? 0.15 : st.v < 2 ? 0.75 : 0.4; } /* (whoever comes to pet him has to reach him) */, get intro() { return intro; }, begin, home(h) { Object.assign(player, h); begin(); intro = INTRO; st.upMs = 1; still0 = false; ui.style.visibility = ''; g.stage.classList.remove('dog-wait', 'dog-end'); }, swap, step, lens, key, get on() { return st.on; }, state: st, bark, mouth, get owner() { return owner; }, get petter() { return petter; }, get dog() { return dog; }, get glove() { return glove; } };
   }
   return { create };
 })();
