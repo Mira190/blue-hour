@@ -38,7 +38,8 @@ What makes it a toy, and what a living one has:
 | a white ball for a muzzle | a wedge that grows out of the cheeks |
 | a mouth drawn as a line, a chin that drops out like a plug | a slit cut in the one skin, from under the nose to below the eye's outer corner; dark lips; a hollow behind |
 | a jaw that opens as a box | the lips meet at the corner and each goes half the way: it opens as a V |
-| lips that curl up, or turn down at the ends | nearly level, falling a little as they go back, a peak under the nose |
+| lips that curl up, or turn down at the ends | a small dip, and a few degrees up to the corner: level or falling all the way he looks stern, shut |
+| a tear at the haunch when it sits | the white of the groin turned out against the red flank: the fold before the thigh is the flank's colour |
 | pink under the nose with the mouth shut | the lips are shut in the bound shape; the tongue and teeth marked, and none of them counted from nine sides |
 | a pink or grey patch on the lip, in some lights only | the lips' outside takes the normals of the head uncut; no dark band finer than the coat's vertices. Look under every colour the screens go through |
 | a tongue the lip comes up through | look at every clip that opens the mouth at four moments, close |

@@ -118,9 +118,10 @@ LIP_FRONT, LIP_CORNER, LIP_SIDE = 0.084, 0.0345, 0.0365      # (how far forward 
 
 
 def lip_line(x):
-    """The height of the mouth's slit along the head: from under the nose it falls a little all the way back, never up into a smile."""
+    """The height of the mouth's slit along the head: from under the nose it falls a little, and comes up a few degrees to its corner. Level or
+    falling all the way he looked stern, shut; a mouth that curls up is a toy's."""
     s = np.clip((LIP_FRONT - np.asarray(x, float)) / (LIP_FRONT - LIP_CORNER), 0, 1.3)
-    return -0.0322 - 0.0080 * s * (1 - s) - 0.0100 * s * s
+    return -0.0322 - 0.0180 * s * (1 - s) - 0.0024 * s * s
 
 
 def lip_peak(x, y):
@@ -300,7 +301,9 @@ def coat_of(v, n):
     breast = sstep(x + 0.35 * (0.23 - z), 0.078, 0.102) * (1 - sstep(np.abs(y), 0.056, 0.074))
     legs = 1 - sstep(z - 0.012 * sstep(-x, 0, 0.05), 0.062, 0.082)
     inner = (1 - sstep(z, 0.15, 0.20)) * sstep(-n[:, 1] * np.sign(y), 0.0, 0.4) * (1 - sstep(-x, 0.115, 0.140) * sstep(z, 0.09, 0.11))
-    white = trunk * np.maximum.reduce([under, breast, legs, inner])
+    # (but not the fold before the thigh, nor the knee's front: sitting, they turn out against the red flank, white with a hard edge like a tear)
+    fold = sstep(-x, 0.010, 0.040) * (1 - sstep(-x, 0.105, 0.130)) * sstep(np.abs(y), 0.010, 0.026) * sstep(z, 0.062, 0.086)
+    white = trunk * np.maximum.reduce([under * (1 - fold), breast, legs * (1 - fold), inner * (1 - fold)])
     # the breeches, pale behind under the tail
     white = np.maximum(white, trunk * sstep(-x, 0.134, 0.150) * (1 - sstep(np.abs(y), 0.010, 0.022)) * (1 - sstep(z, 0.205, 0.222)))
     # the tail's underside (inside its curl) and its tip
