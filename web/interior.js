@@ -262,8 +262,10 @@ ${worldOf('vPrW', 'vPrN')}`);
   { vec2 prX = dFdx(vEmissiveMapUv), prY = dFdy(vEmissiveMapUv), prA = ${v2(S.atlas)}, prP = vEmissiveMapUv * prA - ${v2(S.at)};
     vec2 prC = floor(prP / ${v2(S.pitch)});
     vec3 prE;
-    if (min(prC.x, prC.y) < 0.0 || prC.x > ${f(S.cols - 0.5)} || prC.y > ${f(rows - 0.5)}) prE = textureGrad(emissiveMap, vEmissiveMapUv, prX, prY).rgb;
-    else {
+    if (min(prC.x, prC.y) < 0.0 || prC.x > ${f(S.cols - 0.5)} || prC.y > ${f(rows - 0.5)}) {
+      prE = textureGrad(emissiveMap, vEmissiveMapUv, prX, prY).rgb;
+      diffuseColor.rgb = prE * 0.8; // (a sign is a painted face as well as a light: by day the street's light is what shows it)
+    } else {
       const float prD[${S.depth.length}] = float[${S.depth.length}](${S.depth.map(f).join(', ')});
       vec2 prO = ${v2(S.opening)}, prCell = ${v2(S.cell)}, prShow = ${v2(S.show)};
       vec3 prEye = vec3(${S.eye.map(f).join(', ')}), N = normalize(vPrN), V = normalize(vPrW - cameraPosition);
