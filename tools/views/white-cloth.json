@@ -34,7 +34,7 @@
    "fov": 42,
    "figures": [
     {
-     "character": "R_Business_Male_06_m008",
+     "character": "R_Business_Male_06",
      "at": [
       348.6,
       -983.6
@@ -45,7 +45,7 @@
      ]
     },
     {
-     "character": "R_Male_Adult_11_m017_daypack",
+     "character": "R_Male_Adult_11_m008_daypack",
      "at": [
       347.4,
       -982.2

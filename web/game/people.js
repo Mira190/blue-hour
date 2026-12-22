@@ -2454,6 +2454,9 @@ transformed = crowdPose(transformed, false);`);
     // (the walker's colours lighter or darker, all but a white: the neutrals fully, a coloured cloth most of the way)
     Y = min(Y * mix(1.0, dress.z, mix(0.7, 1.0, neutral) * (1.0 - smoothstep(0.42, 0.7, Y))), max(Y, 0.8));
     iq += dye * neutral * (0.5 + Y * 3.0);
+    // (a white shirt is white, a pale blue or a pale grey: with every white left white, a kerb's office shirts were one shirt)
+    float wh = smoothstep(0.42, 0.7, Yt) * (1.0 - smoothstep(0.3, 0.62, sat));
+    Y *= mix(1.0, clamp(dress.z, 0.55, 1.0), 0.6 * wh); iq += dye * wh * 1.3;
     vec3 d = max(vec3(0.0), vec3(Y + 0.956 * iq.x + 0.621 * iq.y, Y - 0.272 * iq.x - 0.647 * iq.y, Y - 1.106 * iq.x + 1.703 * iq.y));
     diffuseColor.rgb = mix(d, c * skinK, skin); // (skinK: the skin taken to the face worn over it, rig.wear)
   }`;
@@ -2510,7 +2513,7 @@ transformed = crowdPose(transformed, false);`);
       if (own) own.call(m, sh, r);
       sh.uniforms.uDress = m.userData.dress; sh.uniforms.uDye = m.userData.dye; sh.uniforms.uSkinK = m.userData.skinK;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uDress;\nuniform vec2 uDye;\nuniform vec3 uSkinK;')
-        .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 dress = uDress, skinK = uSkinK; vec2 dye = uDye; vec4 cs = texture2D(map, vMapUv, 4.0);\n${DRESS_GLSL} }`);
+        .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 dress = uDress, skinK = uSkinK; vec2 dye = uDye; vec4 cs = texture2D(map, vMapUv, 5.5);\n${DRESS_GLSL} }`);
     };
     if (masked) m.defines = Object.assign({}, m.defines, { OE_SKIN_MASK: '' });
     m.customProgramCacheKey = () => `dress8${masked ? 'm' : ''}|${key ? key.call(m) : ''}`;

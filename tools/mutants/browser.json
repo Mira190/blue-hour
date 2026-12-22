@@ -337,7 +337,7 @@
   ],
   "serve": true,
   "timeout": 1500,
-  "run": "FT_WOBBLE=1 HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 1440x900 R_Business_Male_06_m008,R_Female_Adult_04",
+  "run": "FT_WOBBLE=1 HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 1440x900 R_Business_Male_06,R_Female_Adult_04",
   "expect": "far copy in another tone"
  },
  {

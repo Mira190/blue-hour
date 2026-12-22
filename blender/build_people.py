@@ -1866,7 +1866,7 @@ def cie_lab(px):
     return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
 
 
-def whole_skin(px, ids, n, loose, ref_px, ref_m):
+def whole_skin(px, ids, n, loose, ref_px, ref_m, low=0.38):
     """Which of n faces (ids: the picture of face numbers, 1..n, 0 outside) are skin as a whole, by their skin-like
     texels (loose) against the hands' (the texels ref_m marks in ref_px: the body's picture, or the face's in
     gloves): a hue angle within 12 degrees of theirs, at least half their
@@ -1876,7 +1876,7 @@ def whole_skin(px, ids, n, loose, ref_px, ref_m):
     kept its own colour in patches in the crowd's change of clothes, salmon blotches on a pale jacket (November
     2026). As a whole it is told apart: the check's lines are four to seven times the hands' detail, the knit 24
     degrees yellower, the jacket a third as light and as coloured; a shaded thigh is darker and greyer than a hand,
-    but by half at most, and as smooth."""
+    but by half at most, and as smooth. low: the least lightness, a number a face where the faces differ."""
     from scipy import ndimage
 
     def measures(pic):
@@ -1894,7 +1894,7 @@ def whole_skin(px, ids, n, loose, ref_px, ref_m):
     mean = lambda v: np.bincount(idx, weights=v[sel], minlength=n) / cnt
     dH = np.degrees(np.abs(np.angle(np.exp(1j * (np.arctan2(mean(np.sin(H)), mean(np.cos(H))) - rH)))))
     mL = mean(L)
-    return (dH < 12) & (mean(C) > 0.5 * rC) & (mL > 0.38 * rL) & (mL < 1.35 * rL) & (mean(hf) < 1.7 * rhf + 0.25)
+    return (dH < 12) & (mean(C) > 0.5 * rC) & (mL > low * rL) & (mL < 1.35 * rL) & (mean(hf) < 1.7 * rhf + 0.25)
 
 
 def match_skin(arm, mesh):
@@ -2051,10 +2051,16 @@ def skin_mask(arm, mesh):
     # reached through its warm texels is dropped here, and so is a wristband the walk crossed, though not what lies
     # beyond it)
     if ref_m is not None:
-        whole = whole_skin(px, ids, len(bp), loose, ref_px, ref_m)
+        # (an arm is in the light a hand is in, and what is darker there is a sleeve: a brown leather jacket's lit upper
+        # arms were skin at a thigh's limit, bare patches on a blue sleeve once it was dyed)
+        low = np.array([0.55 if share(p, re.compile(r" (UpperArm|Forearm|Clavicle)")) > 0.5 else 0.38 for p in bp])
+        whole = whole_skin(px, ids, len(bp), loose, ref_px, ref_m, low)
         seen = {k for k in seen if whole[k] or bp[k].index in hand_set}
     gate = uv_mask(mesh, [bp[k] for k in seen], w, h, grow=3) > 0.5
     skin = gate & loose
+    # (a hand is skin all over, however dark in its creases and pale in its palm: a dark hand under a light face was
+    # taken to it in patches. What is not of a warm hue there is a ring, a watch or a shirt's cuff)
+    skin |= (uv_mask(mesh, hands, w, h, grow=2) > 0.5) & (px[..., 0] > px[..., 1]) & (px[..., 1] > px[..., 2] * 0.98) & (px[..., 0] - px[..., 2] > 0.18 * px[..., 0]) & (dh < 0.1)
     # (specks gone, pinholes filled: a 3 x 3 majority)
     im = Image.fromarray((skin * 255).astype(np.uint8), "L").filter(ImageFilter.MedianFilter(3))
     skin = np.asarray(im) > 127

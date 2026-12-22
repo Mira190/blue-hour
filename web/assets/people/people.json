@@ -1757,7 +1757,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.072
+    "mask": 0.0763
    },
    "R_Business_Female_02": {
     "file": "R_Business_Female_02.glb",
@@ -1770,7 +1770,7 @@
     "cities": [
      "walk"
     ],
-    "mask": 0.0604
+    "mask": 0.068
    },
    "R_Business_Female_03": {
     "file": "R_Business_Female_03.glb",
@@ -1817,7 +1817,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.173
+    "mask": 0.1763
    },
    "R_Business_Female_04_f003": {
     "file": "R_Business_Female_04_f003.glb",
@@ -1902,7 +1902,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.059
+    "mask": 0.0648
    },
    "R_Business_Male_03": {
     "file": "R_Business_Male_03.glb",
@@ -1939,21 +1939,9 @@
     "height_m": 1.809,
     "triangles": 6950,
     "cities": [
-     "paris"
-    ]
-   },
-   "R_Business_Male_06_m008": {
-    "file": "R_Business_Male_06_m008.glb",
-    "sex": "m",
-    "avatar": "Professions/Business_Male_06",
-    "head": "Professions/Business_Male_02",
-    "tags": [],
-    "height_m": 1.822,
-    "triangles": 7132,
-    "cities": [
      "shibuya"
     ],
-    "mask": 0.0552
+    "mask": 0.0549
    },
    "R_Business_Male_06_m024": {
     "file": "R_Business_Male_06_m024.glb",
@@ -1982,7 +1970,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.0552
+    "mask": 0.0549
    },
    "R_Construction_Male_05_m008_bare": {
     "file": "R_Construction_Male_05_m008_bare.glb",
@@ -2055,7 +2043,7 @@
      "shibuya",
      "walk"
     ],
-    "mask": 0.1186
+    "mask": 0.1184
    },
    "R_Female_Adult_02": {
     "file": "R_Female_Adult_02.glb",
@@ -2098,7 +2086,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.1518
+    "mask": 0.1521
    },
    "R_Female_Adult_03": {
     "file": "R_Female_Adult_03.glb",
@@ -2124,7 +2112,7 @@
      "shibuya",
      "walk"
     ],
-    "mask": 0.0837
+    "mask": 0.0812
    },
    "R_Female_Adult_04_f003": {
     "file": "R_Female_Adult_04_f003.glb",
@@ -2155,7 +2143,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.0874
+    "mask": 0.095
    },
    "R_Female_Adult_06": {
     "file": "R_Female_Adult_06.glb",
@@ -2212,7 +2200,7 @@
      "shibuya",
      "walk"
     ],
-    "mask": 0.1613
+    "mask": 0.1609
    },
    "R_Female_Adult_08_mariniere": {
     "file": "R_Female_Adult_08_mariniere.glb",
@@ -2227,7 +2215,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.1608
+    "mask": 0.1609
    },
    "R_Female_Adult_09_f011_grey_handbag": {
     "file": "R_Female_Adult_09_f011_grey_handbag.glb",
@@ -2259,7 +2247,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.0767
+    "mask": 0.0861
    },
    "R_Female_Adult_09_f011_grey_leopard": {
     "file": "R_Female_Adult_09_f011_grey_leopard.glb",
@@ -2287,7 +2275,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.1618
+    "mask": 0.1743
    },
    "R_Female_Adult_12": {
     "file": "R_Female_Adult_12.glb",
@@ -2312,7 +2300,7 @@
     "cities": [
      "walk"
     ],
-    "mask": 0.1335
+    "mask": 0.1336
    },
    "R_Female_Adult_13": {
     "file": "R_Female_Adult_13.glb",
@@ -2358,7 +2346,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.1538
+    "mask": 0.1539
    },
    "R_Female_Adult_13_f012": {
     "file": "R_Female_Adult_13_f012.glb",
@@ -2371,7 +2359,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.1541
+    "mask": 0.1539
    },
    "R_Female_Adult_14": {
     "file": "R_Female_Adult_14.glb",
@@ -2400,7 +2388,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.0602
+    "mask": 0.0754
    },
    "R_Female_Adult_15": {
     "file": "R_Female_Adult_15.glb",
@@ -2427,7 +2415,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.1122
+    "mask": 0.1037
    },
    "R_Female_Adult_15_f013": {
     "file": "R_Female_Adult_15_f013.glb",
@@ -2440,7 +2428,7 @@
     "cities": [
      "walk"
     ],
-    "mask": 0.1036
+    "mask": 0.1037
    },
    "R_Female_Adult_17": {
     "file": "R_Female_Adult_17.glb",
@@ -2484,7 +2472,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.1441
+    "mask": 0.1442
    },
    "R_Female_Party_02": {
     "file": "R_Female_Party_02.glb",
@@ -2539,7 +2527,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.1424
+    "mask": 0.0668
    },
    "R_Male_Adult_03": {
     "file": "R_Male_Adult_03.glb",
@@ -2582,16 +2570,16 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.0474
+    "mask": 0.0551
    },
-   "R_Male_Adult_04_m027": {
-    "file": "R_Male_Adult_04_m027.glb",
+   "R_Male_Adult_04_m017": {
+    "file": "R_Male_Adult_04_m017.glb",
     "sex": "m",
     "avatar": "Adults/Male_Adult_04",
-    "head": "Adults/Male_Adult_20",
+    "head": "Adults/Male_Adult_09",
     "tags": [],
-    "height_m": 1.805,
-    "triangles": 7856,
+    "height_m": 1.821,
+    "triangles": 8372,
     "cities": [
      "shibuya"
     ],
@@ -2641,7 +2629,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.0522
+    "mask": 0.0523
    },
    "R_Male_Adult_05_m024": {
     "file": "R_Male_Adult_05_m024.glb",
@@ -2773,20 +2761,20 @@
     ],
     "mask": 0.151
    },
-   "R_Male_Adult_11_m017_daypack": {
-    "file": "R_Male_Adult_11_m017_daypack.glb",
+   "R_Male_Adult_11_m008_daypack": {
+    "file": "R_Male_Adult_11_m008_daypack.glb",
     "sex": "m",
     "avatar": "Adults/Male_Adult_11",
-    "head": "Adults/Male_Adult_09",
+    "head": "Professions/Business_Male_02",
     "tags": [
      "daypack"
     ],
-    "height_m": 1.821,
-    "triangles": 7649,
+    "height_m": 1.822,
+    "triangles": 7249,
     "cities": [
      "shibuya"
     ],
-    "mask": 0.1639
+    "mask": 0.164
    },
    "R_Male_Adult_12_daypack": {
     "file": "R_Male_Adult_12_daypack.glb",
@@ -2801,7 +2789,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.0495
+    "mask": 0.0554
    },
    "R_Male_Adult_13": {
     "file": "R_Male_Adult_13.glb",
@@ -2849,7 +2837,7 @@
     "cities": [
      "shibuya"
     ],
-    "mask": 0.0545
+    "mask": 0.0549
    },
    "R_Male_Adult_13_m017_grey": {
     "file": "R_Male_Adult_13_m017_grey.glb",
@@ -2864,7 +2852,7 @@
     "cities": [
      "walk"
     ],
-    "mask": 0.0545
+    "mask": 0.0549
    },
    "R_Male_Adult_14": {
     "file": "R_Male_Adult_14.glb",
@@ -2926,20 +2914,20 @@
     ],
     "mask": 0.0532
    },
-   "R_Male_Adult_18_m025_daypack": {
-    "file": "R_Male_Adult_18_m025_daypack.glb",
+   "R_Male_Adult_18_m027_daypack": {
+    "file": "R_Male_Adult_18_m027_daypack.glb",
     "sex": "m",
     "avatar": "Adults/Male_Adult_18",
-    "head": "Professions/Business_Male_06",
+    "head": "Adults/Male_Adult_20",
     "tags": [
      "daypack"
     ],
     "height_m": 1.813,
-    "triangles": 7652,
+    "triangles": 7718,
     "cities": [
      "shibuya"
     ],
-    "mask": 0.0473
+    "mask": 0.0518
    },
    "R_Male_Adult_20_m008": {
     "file": "R_Male_Adult_20_m008.glb",
@@ -3292,33 +3280,33 @@
      ]
     }
    },
-   "R_Business_Male_06_m008": {
-    "triangles": 1210,
-    "coarse_triangles": 341,
-    "height_m": 1.811,
+   "R_Business_Male_06": {
+    "triangles": 1180,
+    "coarse_triangles": 299,
+    "height_m": 1.807,
     "wound_against": 0.0,
     "shape_error": 0.0199,
     "hair": [
-     0.215,
-     0.071,
-     0.087,
+     0.212,
+     0.096,
+     0.089,
      0.0
     ],
     "tone": {
      "skin": [
-      0.552,
-      0.2961,
-      0.162
+      0.4678,
+      0.1912,
+      0.107
      ],
      "hair": [
-      0.0056,
-      0.0048,
-      0.0037
+      0.0116,
+      0.007,
+      0.0048
      ],
      "face": [
-      0.5711,
-      0.3005,
-      0.162
+      0.491,
+      0.1981,
+      0.1046
      ]
     }
    },
@@ -3338,7 +3326,7 @@
      "skin": [
       0.5149,
       0.2747,
-      0.15
+      0.1529
      ],
      "hair": [
       0.0044,
@@ -3397,7 +3385,7 @@
     "tone": {
      "skin": [
       0.5271,
-      0.2542,
+      0.2582,
       0.147
      ],
      "hair": [
@@ -3428,7 +3416,7 @@
      "skin": [
       0.4342,
       0.1981,
-      0.107
+      0.1095
      ],
      "hair": [
       0.0065,
@@ -3456,7 +3444,7 @@
     ],
     "tone": {
      "skin": [
-      0.5029,
+      0.4969,
       0.2346,
       0.1119
      ],
@@ -3487,7 +3475,7 @@
     "tone": {
      "skin": [
       0.4851,
-      0.2384,
+      0.2423,
       0.1329
      ],
      "hair": [
@@ -3592,33 +3580,33 @@
      ]
     }
    },
-   "R_Male_Adult_04_m027": {
-    "triangles": 1416,
-    "coarse_triangles": 300,
-    "height_m": 1.804,
+   "R_Male_Adult_04_m017": {
+    "triangles": 1536,
+    "coarse_triangles": 320,
+    "height_m": 1.814,
     "wound_against": 0.0,
     "shape_error": 0.0199,
     "hair": [
-     0.211,
-     0.09,
-     0.09,
-     0.0
+     0.366,
+     0.156,
+     0.097,
+     0.083
     ],
     "tone": {
      "skin": [
-      0.4072,
-      0.1912,
-      0.1248
+      0.5089,
+      0.2705,
+      0.1529
      ],
      "hair": [
-      0.0222,
-      0.008,
-      0.0052
+      0.0086,
+      0.0065,
+      0.0048
      ],
      "face": [
-      0.4287,
-      0.2016,
-      0.1274
+      0.5457,
+      0.2918,
+      0.1559
      ]
     }
    },
@@ -3652,33 +3640,33 @@
      ]
     }
    },
-   "R_Male_Adult_11_m017_daypack": {
-    "triangles": 1417,
-    "coarse_triangles": 319,
-    "height_m": 1.814,
+   "R_Male_Adult_11_m008_daypack": {
+    "triangles": 1299,
+    "coarse_triangles": 339,
+    "height_m": 1.818,
     "wound_against": 0.0,
     "shape_error": 0.0199,
     "hair": [
-     0.366,
-     0.156,
-     0.097,
-     0.083
+     0.222,
+     0.071,
+     0.087,
+     0.032
     ],
     "tone": {
      "skin": [
-      0.5149,
-      0.2747,
-      0.1559
+      0.5583,
+      0.2918,
+      0.1651
      ],
      "hair": [
-      0.0086,
-      0.0065,
-      0.0048
+      0.0056,
+      0.0048,
+      0.0037
      ],
      "face": [
-      0.5457,
-      0.2918,
-      0.1559
+      0.5711,
+      0.3005,
+      0.162
      ]
     }
    },
@@ -3696,9 +3684,9 @@
     ],
     "tone": {
      "skin": [
-      0.0908,
-      0.0356,
-      0.0176
+      0.0887,
+      0.0382,
+      0.0185
      ],
      "hair": [
       0.0086,
@@ -3712,33 +3700,33 @@
      ]
     }
    },
-   "R_Male_Adult_18_m025_daypack": {
-    "triangles": 1278,
-    "coarse_triangles": 298,
+   "R_Male_Adult_18_m027_daypack": {
+    "triangles": 1320,
+    "coarse_triangles": 300,
     "height_m": 1.81,
     "wound_against": 0.0,
     "shape_error": 0.0198,
     "hair": [
-     0.212,
-     0.096,
-     0.089,
+     0.211,
+     0.09,
+     0.09,
      0.0
     ],
     "tone": {
      "skin": [
-      0.4564,
-      0.1912,
-      0.1046
+      0.4072,
+      0.1946,
+      0.1274
      ],
      "hair": [
-      0.0116,
-      0.007,
-      0.0048
+      0.0222,
+      0.008,
+      0.0052
      ],
      "face": [
-      0.491,
-      0.1981,
-      0.1046
+      0.4287,
+      0.2016,
+      0.1274
      ]
     }
    }
