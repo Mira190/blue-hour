@@ -29,6 +29,10 @@ WATCH = re.compile(r'\.arriving\(\)|cine\.active')
 PAGE = re.compile(r'pastimes|\.vending\b|\.sites\(\)|\.busk\b|\.live\b|\.finds\b|\.stray\b|\.secrets\b')
 SLEEP = re.compile(r'waitForTimeout\(|setTimeout\(|\bframes\(\s*\d')
 PAGE_T = re.compile(r'\.t\(\)|pageWait|pageT\(')
+# (the prompt's words and buttons, which the page's own frame writes and __game.frame(dt) does not: read in the task that steps the
+# world, they are what the last drawn frame left. "Arrange the room" not offered, flat on a phone, issue 330)
+PROMPT = re.compile(r'gp-(?:main|alt|text)|g-prompt')
+LATER = re.compile(r'\bawait\b|requestAnimationFrame|setTimeout|\}\s*(?:,[^()\n]*)?\)|=>')
 WALL = re.compile(r'Date\.now\(\)|performance\.now\(\)|timeout\s*:')
 GAME = re.compile(r'\b(?:i|k|n|s|steps?|stepped|gs|gT|game[A-Za-z]*|world[A-Za-z]*)\s*(?:<|<=)\s*[\w.(]|worldWait|worldFor|pageWait|world_wait|__wT|gameS|\.t\(\)\s*-\s*\w+\s*<|pageT\(p\)\)\s*-\s*\w+\s*<')  # (g.t() - t0 < S: the page's own seconds)
 
@@ -127,6 +131,15 @@ def main():
             if GAME.search(cond) or 'wall-clock:' in lineText(at):
                 continue
             bad.append((rel, line(at), 'a loop that steps the world while the wall allows'))
+        for m in STEP.finditer(src):
+            got = PROMPT.search(src, m.end(), m.end() + 1500)
+            if not got or LATER.search(src, m.end(), got.start()):
+                continue
+            # (asked again and again until it is so, a poll reads the frame drawn since)
+            if any(at < m.start() < at + len(t) for nm in ('worldFor', 'worldWait', 'pageWait', 'waitForFunction') for at, t in calls(src, nm)) or 'page-frame:' in lineText(m.start()):
+                continue
+            bad.append((rel, line(m.start()), "the prompt read in the same breath as the world is stepped: the page's own frame writes "
+                        "it, so wait for one (tools/world_wait.js worldFor)"))
         # (and a helper the harness reads them through: const R = () => G(() => window.__game.pastimes.ramen.state))
         helpers = [m.group(1) for m in re.finditer(r'\bconst\s+(\w+)\s*=\s*(?:async\s*)?\([^)]*\)\s*=>[^\n]*', src) if PAGE.search(m.group(0))]
         reads = re.compile(r'\b(?:' + '|'.join(map(re.escape, helpers)) + r')\(') if helpers else None

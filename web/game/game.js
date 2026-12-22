@@ -3245,7 +3245,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     cut: () => dlg.cut(), // (a call cut off by the Stop) // (log: kept in the evening's log)
     hush: on => { if (A.hush) A.hush(on); if (on && window.speechSynthesis) window.speechSynthesis.cancel(); }, // (a platform's spoken announcement is the browser's own voice, past the tape: cut at a Stop)
     // the score under the story (music.js), set to the scene: {slot: 'evening' | 'night', hour, rain, mode: 'foot' | 'ride' | 'heli'}
-    score: state => { if (!window.OEMusic || !A.ctx) return; if (!storyMusic) { cueOut(); storyMusic = OEMusic.create(); storyMusic.start(A.ctx, A.musicBus()); } storyMusic.set(Object.assign({ palette: G.story.palette || 'tokyo' }, state)); },
+    score: state => { if (!window.OEMusic || !A.ctx) return; if (!storyMusic) { cueOut(); storyMusic = OEMusic.create({ speech: () => (dlg.open ? (dlg.hasChoices ? 2 : 1) : 0) }); storyMusic.start(A.ctx, A.musicBus()); } storyMusic.set(Object.assign({ palette: G.story.palette || 'tokyo' }, state)); },
+    // the piece the evening ends on (tools/coda_render.js; docs/SOUND.md "The coda"), once, over the last card: a file, so
+    // that on a phone it is a media element's and nothing of it is the audio thread's
+    coda: () => { if (coda) return true; if (A.tunes) coda = A.tune(CODA); else if (window.OEMusic && A.ctx) coda = OEMusic.loop(A.ctx, A.musicBus(), CODA, 0, 0, 3); return !!coda; },
     sting: kind => { if (storyMusic) storyMusic.sting(kind); }, // (a phrase of the score at a beat of the story: music.js's stings)
     // the story's own sound (audio.js): a cue by name, and the still chord of time held
     sfx: name => { if (name === 'wrong' || (name === 'right' && talkPrint)) talkPrint = true; else if (name === 'right') talkPrint = false; if (A.sfx) A.sfx(name); if (gamepad && (name === 'stop' || name === 'shutter')) gamepad.rumble(name); }, // (an answer judged: the line after it is a closer single; and the pad's rumble, where it has one)
@@ -3476,6 +3479,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const dogPlay = window.OEDog ? OEDog.create({ THREE, world, stage, touch, player, camera, W, nav, posts, reduced, lang: OEI18n, get A() { return A; }, get crowd() { return crowd; }, get gamepad() { return gamepad; }, get clockT() { return clockT; }, get cam() { return cam; },
     boxes: (x, y) => carBoxes(x, y, 5), pushCars: (x, y, z, r, b) => OECars.pushOut(x, y, z, r, b), clearLens: at => lensClear({ look: at }, true),
     hurry: c => { if (lib) { if (lib.hurry) lib.hurry(c); Promise.resolve(lib.require(c)).catch(() => {}); } },
+    rigOf: i => { const r = crowdDraw && crowdDraw.active ? crowdDraw.active.get(i) : null; return r && !r.cold ? r : null; }, // (one of the crowd near enough to be drawn whole: whoever crouches to him)
+    warm: o => warmFor(o, { first: true }),
     figure: (a, at) => storyFigure(Object.assign({ alive: true }, a), at), guide: () => makeGuide((G.story.episodes.find(e => e.guide) || {}).guide),
     scramble: () => junctions.J.find(j => j.scramble && Math.hypot(j.x - player.x, j.y - player.y) < 80), walkIn: (j, s) => junctions.walkIn(j, s), muster: () => musterScramble(), clearBox: j => cars.clearBox(j.x, j.y, 45),
     dress: () => { const e = G.story.episodes[0], [m, d] = e.date || [clock.m, clock.d]; setClock(clock.y, m, d, S.presetTime('blue', clock.y, m, d)); if (weather) weather.set('clear', { now: true }); } }) : null;
@@ -3812,6 +3817,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (p) [player.x, player.y, player.z] = p;
   }
   let heliWait = null; // (and before it: on its pad, seen, { then: E beside it gets you in, idle: its rotor turning over } (story ctx board)
+  let coda = null; const CODA = 'assets/story/late/coda.mp3';
   let storyMusic = null; // (the score under the story: music.js, started with the first scene)
   let joy = { x: 0, y: 0 }, touchLift = 0, uiOpen = () => (window.OEMetro && OEMetro.isOpen()) || !$('#g-menu').hidden || !$('#g-bigmap').hidden || !$('#g-pass').hidden || !$('#g-title').hidden || !!(life && life.open) || !!(fish && fish.api && fish.api.logOpen()) || !!(finds && finds.isOpen);
   const k = c => keys.has(c);
@@ -4232,7 +4238,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // lets the loading cue go as it sets out; opts.walk, opts.fill: the walk's film, and what its type's {tokens} say)
   // (a phone's music plays on media elements, one at a time, audio.js tune: the loading cue is let go as the film's score
   // begins, so that score has its own bed; issue 166)
-  makeFilm = (ov, guideAt = null, opts = {}) => OEOverture.create({ G: Object.assign({}, G, { overture: ov && ov.score && !opts.own && ((cue && !A.tunes) || storyMusic) ? Object.assign({}, ov, { score: Object.assign({}, ov.score, { under: true }) }) : ov }), guideAt, scene, CITY, W, world, camera, stage, cine, get live() { return live; }, handOver: (k, f) => handOver(k, f),
+  makeFilm = (ov, guideAt = null, opts = {}) => OEOverture.create({ G: Object.assign({}, G, { overture: ov && ov.score && !opts.own && ((cue && !A.tunes) || (storyMusic && !storyMusic.state.held)) ? Object.assign({}, ov, { score: Object.assign({}, ov.score, { under: true }) }) : ov }), guideAt, scene, CITY, W, world, camera, stage, cine, get live() { return live; }, handOver: (k, f) => handOver(k, f),
     walk: !!opts.walk, fill: opts.fill || null, levelReady: () => levelReady(), get levelWait() { return LEVEL_WAIT_S; }, // (both read when played: they are declared further on)
     junctions, crowd, faceShare, footNet, crowdNet, nav, clock, setClock: (y, m, d, min) => setClock(y, m, d, min, !clock.own), player, spawn, tier: QC.name, reduced, sun: () => sun, U, DSM, Wd, weather, show, get atmos() { return atmos; },
     walkIn: (j, inS) => { junctions.walkIn(j, inS); if (inS > 0) { cars.clearBox(j.x, j.y, 45); musterScramble(); } }, holdForLevel: done => holdForLevel(done) });
@@ -4421,6 +4427,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (stopFx) stopFx.dispose(); // (the held world and the scene's air: a fresh title has neither)
     if (atmos && atmos.composer && 'keepPings' in atmos.composer) atmos.composer.keepPings = false; // (the camera effect's target a Stop keeps, let go eight seconds on: atmosphere.js; under the title nothing sets it again)
     if (storyMusic) { const m = storyMusic; storyMusic = null; m.stop(); }
+    if (coda) { coda.stop(1); coda = null; }
     if (lensWas != null) cam.dist = lensWas;
     lensWas = null; lensWide = false; storySnapBase = null; storyFlown = -1; talkShot = null; talkPrint = false;
     for (const o of [storyBeacon, storyHere]) if (o) { world.remove(o); o.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material) q.material.dispose(); }); }
@@ -4617,7 +4624,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const m = storyMusic, bus = A.musicBus(), c = A.ctx;
       storyMusic = null;
       try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(0, c.currentTime, 2); } catch (e) { /* the context closed */ }
-      setTimeout(() => { m.stop(); try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(1, c.currentTime + 0.8, 0.05); } catch (e) { /* the context closed */ } }, 8500);
+      const c1 = !A.tunes && coda; // (a phone's plays to its end over the first of the walk: an iPhone's element cannot be faded, only cut)
+      setTimeout(() => { m.stop(); if (c1) c1.stop(0); try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(1, c.currentTime + 0.8, 0.05); } catch (e) { /* the context closed */ } }, 8500);
     }
     try { performance.mark('oe:walk', { detail: { view: 'game', city: cityId, hour: 'here', sky: walk.w, from: 'story' } }); } catch (e) { /* no User Timing */ }
     { const gs = $('#gm-story'), again = () => { if (gs && gs.firstChild) gs.firstChild.textContent = OEI18n.t('game.menu.play_again'); }; again(); OEI18n.on(again); } // (the case is closed: the menu's way back into it is the story again)
@@ -5014,7 +5022,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (sndCueOut && street) { sndCueOut = false; cueOut(); }
         if (sndBed && street) { sndBed.stop(3); sndBed = null; }
         else if (sndBed && stopNow) { sndBed.stop(0); sndBed = null; } // (time held: the music is time's, and a bed of it is the walk's tune, out of the graph and so never braked; it stops under the Stop's cue)
-        else if (!sndBed && !cue && !stopNow && !(radio && radio.on) && !(pastimes && pastimes.music) && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
+        else if (!sndBed && !cue && !(coda && (coda.playing || !walk)) && !stopNow && !(radio && radio.on) && !(pastimes && pastimes.music) && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
       }
     } else if (sndQuiet) { // (a phone's context is made once the opening's film is over, or two seconds into a start that has none: audio.js quiet)
       const film = !!(overture && overture.active); if (film) sndQuiet = 2;

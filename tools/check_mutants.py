@@ -22,11 +22,14 @@ for, one line), "edits": [{"file", "old", "new" or "new_rot13"}] and/or "env": {
 be run whole or is a shell function of check.sh), "serve" (true: a server of web/ for it, its port in PORT), "part" (a target's part
 to play instead of all of it: story1), "expect" (a pattern its output must show: the failure it stands for), "timeout"
 (s)}. "old" is copied from the file as it is now and is
-found in it exactly once; the file is put back byte for byte afterwards, also on an interrupt. A check "fails" as
+found in it exactly once. A file a build writes (web/data/) is changed by what it holds, not by its bytes, which move
+with every build (docs/LESSONS.md L72): {"file", "data": python run with `d`, the file's JSON, and one(list, test), the
+one row that fits}, and "old" there is refused. The file is put back byte for byte afterwards, also on an interrupt. A check "fails" as
 tools/check.sh judges it: a nonzero exit. A change to a harness shows its counterexample still fails (AGENTS.md).
 """
 import glob
 import json
+import marshal
 import os
 import re
 import shlex
@@ -117,17 +120,26 @@ def listed():
             if not os.path.isfile(f):
                 bad.append(f"{n}: no file {ed.get('file')}")
                 continue
-            if ed.get('old') == new_of(ed):
+            if 'data' not in ed and ed['file'].startswith('web/data/'):
+                bad.append(f"{n}: anchored on the bytes of {ed['file']}, which a build writes and the next one moves: name its place in the data (\"data\", docs/LESSONS.md L72)")
+                continue
+            if 'data' not in ed and ed.get('old') == new_of(ed):
                 bad.append(f"{n}: an edit of {ed['file']} that changes nothing")
                 continue
-            c = open(f, encoding='utf-8', errors='surrogateescape').read().count(ed.get('old') or '\0')
-            if c != 1:
-                bad.append(f"{n}: its anchor in {ed['file']} is found {c} times, not once (the code moved on: copy it again from the file as it is now)")
+            try:
+                applied(ed, open(f, encoding='utf-8', errors='surrogateescape').read(), whole=False)
+            except LookupError as x:
+                bad.append(f"{n}: its anchor in {ed['file']} {'is ' if 'data' not in ed else ''}{x} (the code moved on: copy it again from the file as it is now)")
         for k in (e.get('env') or {}):
             # (a switch is read by the harness it names: one no file of tools/ reads any more is a counterexample of nothing)
             if not e.get('edits') and not e.get('run') and not any(re.search(r'env\.' + re.escape(k) + r'\b|\$\{?' + re.escape(k) + r'\b', open(p, encoding='utf-8', errors='replace').read())
                                               for p in glob.glob(os.path.join(ROOT, 'tools', '*.*'))):
                 bad.append(f'{n}: its switch {k} is read by no file of tools/')
+    # (LATER, the static checks too slow for the commit: a name no check has any more hides nothing and says it does)
+    m = re.search(r'^LATER="([^"]*)"', check_sh(), re.M)
+    for c in (m.group(1).split() if m else ['(no LATER in tools/check.sh)']):
+        if c not in st:
+            bad.append(f'LATER in tools/check.sh names {c}, which is no static check')
     have = {e.get('check') for e in reg}
     for c in ['static/' + k for k in st] + ts:
         if c not in have:
@@ -137,6 +149,38 @@ def listed():
     if not bad:
         print(f'ok   mutants {len(reg)} counterexamples, one or more for each of the {len(st)} static checks and {len(ts)} targets, every anchor found once')
     return 1 if bad else 0
+
+
+def one(rows, test):
+    """the one row (of a list, or a dict's values) that fits: a counterexample's place in what a build wrote"""
+    got = [x for x in (rows.values() if isinstance(rows, dict) else rows) if test(x)]
+    if len(got) != 1:
+        raise LookupError(f'{len(got)} rows fit, not one')
+    return got[0]
+
+
+_DATA = {}
+
+
+def applied(ed, text, whole=True):
+    """the file's text with the edit in it; LookupError when its place is not there, once"""
+    if 'data' not in ed:
+        n = text.count(ed.get('old') or '\0')
+        if n != 1:
+            raise LookupError(f'found {n} times, not once')
+        return text.replace(ed['old'], new_of(ed))
+    # (the file parsed once a run, each edit given a copy of its own: the listing is at the commit, and game.json is 5 MB)
+    if ed['file'] not in _DATA or _DATA[ed['file']][0] != text:
+        _DATA[ed['file']] = (text, marshal.dumps(json.loads(text), 2))
+    before = _DATA[ed['file']][1]
+    d = marshal.loads(before)
+    try:
+        exec(ed['data'], {'d': d, 'one': one})
+    except Exception as x:
+        raise LookupError(f'has lost its place in the data: {type(x).__name__}: {x}')
+    if marshal.dumps(d, 2) == before:
+        raise LookupError('is changed to what it is')
+    return json.dumps(d, ensure_ascii=False, separators=(',', ':')) if whole else ''
 
 
 def new_of(ed):
@@ -161,9 +205,11 @@ def run_one(e, st):
         for ed in e.get('edits') or []:
             p = os.path.join(ROOT, ed['file'])
             s = open(p, encoding='utf-8', errors='surrogateescape').read()
-            if s.count(ed['old']) != 1:
-                return 'stale', 0, [f"the anchor in {ed['file']} is not found once"]
-            open(p, 'w', encoding='utf-8', errors='surrogateescape').write(s.replace(ed['old'], new_of(ed)))
+            try:
+                s = applied(ed, s)
+            except LookupError as x:
+                return 'stale', 0, [f"the anchor in {ed['file']} is {x}"]
+            open(p, 'w', encoding='utf-8', errors='surrogateescape').write(s)
         env = dict(os.environ, **{k: str(v) for k, v in (e.get('env') or {}).items()})
         if e.get('serve'):
             # (a harness's own server of web/, on a port of its own: PORT, which the harnesses read)

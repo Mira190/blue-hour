@@ -18,6 +18,7 @@
 //     bus.withdraw(id)             gone from the street (put away, given back)
 //     bus.scent(s) -> s            { id, who | dish, hue, at: [x, y, z] | () => [x, y, z] | null, trail: [[x, y, z], ...], k }
 //     bus.unscent(id)
+//     bus.busy                     true while something of the day's is on with him: nobody else comes up to him (read by dog.js)
 //     bus.clear()                  the day over: everyone let go
 'use strict';
 window.OEDogBus = (function () {
@@ -72,12 +73,12 @@ window.OEDogBus = (function () {
       return out.sort((a, b) => a.d - b.d);
     }
     return {
-      dog, did, on, take, drop, smells, placeOf,
+      busy: false, dog, did, on, take, drop, smells, placeOf,
       offer(t) { if (!t || !t.id || !t.at) throw new Error('a thing has an id and a place'); things.set(t.id, t); return t; },
       withdraw(id) { if (dog.mouth && dog.mouth.id === id) dog.mouth = null; things.delete(id); },
       scent(s) { if (!s || !s.id) throw new Error('a scent has an id'); scents.set(s.id, s); return s; },
       unscent: id => scents.delete(id),
-      clear() { ears = []; things.clear(); scents.clear(); dog.mouth = null; dog.sit = dog.sniff = false; },
+      clear() { ears = []; things.clear(); scents.clear(); dog.mouth = null; dog.sit = dog.sniff = false; this.busy = false; },
       get things() { return [...things.values()]; }, get scents() { return [...scents.values()]; },
     };
   }

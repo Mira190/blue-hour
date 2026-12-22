@@ -13,7 +13,7 @@ window.OEGameDogWire = function (g, play) {
   const ready = c => !!(g.lib && g.lib.tpl[c]);
   const load = c => { if (!g.lib || g.lib.tpl[c]) return; Promise.resolve(g.lib.require(c)).catch(e => console.warn(`dogwire: ${c} unavailable`, e)); if (g.lib.hurry) g.lib.hurry(c); };
   const quiet = (who, f, lines, a, b) => { const done = b || a; if (done) done(null); }; // (nobody opens a talk with a dog)
-  let data = null, day = null, stage = null, scent = null, nosed = false, on = false, ended = false, t = 0;
+  let data = null, day = null, stage = null, scent = null, on = false, ended = false, t = 0;
   const get = f => fetch(`data/${g.cityId}/${f}`).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); });
 
   function begin() {
@@ -41,23 +41,7 @@ window.OEGameDogWire = function (g, play) {
       locals: () => g.locals, regulars: () => g.regulars, stray: () => g.stray, loose: () => g.loose, A: () => g.A, yaw: () => g.cam.yaw, cars: () => g.cars.live, honk: c => g.A.honk && g.A.honk(0.35),
       walkOn: () => { const j = g.junctions.J.find(q => q.scramble && Math.hypot(q.x - 368, q.y + 1002) < 60); return !!j && j.ph === 3 && j.st === 'g'; } });
     scent = OEDogScent.create({ THREE, world: g.world, bus: play.bus, lean: !!g.QC.lean, lens: () => (g.atmos && g.atmos.lens) || null, ground: (x, y, z) => { const f = floor(x, y, z + 0.6); return f == null ? g.nav.terrain(x, y) : f; } });
-    nose();
     day = OEDogDay.create({ bus: play.bus, data, clock: () => g.clock.min, near: stage.near, here: stage.here, play: stage.play });
-  }
-  // his nose: held down with Q, or with a third button over his bark and his mouth, for as long as it is held
-  function sniff(down) { const d = play.bus.dog; if (!!d.sniff !== down) play.bus.did(down ? 'sniff' : 'unsniff'); }
-  function nose() {
-    if (nosed) return; nosed = true;
-    const word = () => OEI18n.t('dyn.dogday.ui.sniff');
-    addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat && play.on && on) sniff(true); });
-    addEventListener('keyup', e => { if (e.code === 'KeyQ') sniff(false); });
-    addEventListener('blur', () => sniff(false));
-    const box = g.stage.querySelector('.dog-ui .bt'), keys = g.stage.querySelector('.dog-ui .keys');
-    if (box) {
-      const b = document.createElement('button'); b.type = 'button'; b.dataset.k = 'sniff'; { const w = word(); b.textContent = w[0].toUpperCase() + w.slice(1); } box.prepend(b);
-      b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (err) { /* gone already */ } sniff(true); });
-      for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(k, () => sniff(false));
-    } else if (keys) keys.textContent += ` · Q ${word()}`;
   }
   function tick(dt) {
     if (!on || ended || !play.on) return;

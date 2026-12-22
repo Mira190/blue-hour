@@ -132,6 +132,7 @@ window.OEDogDay = (function () {
           else { const n = crowded('') ? null : next(); if (n) begin(n); }
          }
       }
+      bus.busy = !!cur && dist(cur.at) < cur.e.r + 3;
       // (about to be a gap, whatever the reason: something left from before is brought on beside it)
       if (t - last > GAP - 4 && !crowded('')) echo(true) || glance();
     }
@@ -152,7 +153,7 @@ window.OEDogDay = (function () {
       tick, noses, GAP,
       state: () => ({ t, on: cur ? { id: cur.e.id, out: cur.out, t: cur.t, at: cur.at } : null, quiet: t - last, met: [...book.values()].filter(r => r.st === 'done').map(r => [r.e.id, r.how]), open: [...book.values()].filter(r => r.st === 'open').map(r => r.e.id), echoes: echoes.length }),
       played: () => played.slice(), left: () => echoes.slice(),
-      end() { off(); for (const s of data.trails) bus.unscent(`trail-${s.id}`); if (cur && cur.e.offer) bus.withdraw(cur.e.offer); cur = null; },
+      end() { off(); bus.busy = false; for (const s of data.trails) bus.unscent(`trail-${s.id}`); if (cur && cur.e.offer) bus.withdraw(cur.e.offer); cur = null; },
     };
   }
   return { create, GAP, CARRY };

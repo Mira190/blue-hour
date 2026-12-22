@@ -28,6 +28,9 @@ const [,, out = '/tmp/dialogue-check', size = '1440x900'] = process.argv;
   // a press: a tap on the words on a phone, E on a desktop
   const press = async () => { if (phone) await require('./press').press(p, '#gd-text', { touch: true }); else await p.keyboard.press('KeyE'); await p.waitForTimeout(120); };
   const D = () => p.evaluate(() => ({ open: window.__game.dlg.open, text: document.getElementById('gd-text').textContent, back: document.getElementById('gd').classList.contains('back'), choices: document.querySelectorAll('#gd-choices button').length, name: document.getElementById('gd-name').textContent }));
+  // (what a press does shows with the page's next frame, a second away on a slow machine: read once it is so, and what it
+  // is when it never comes. A fixed 120 ms failed the phone's first press; docs/LESSONS.md L42)
+  const until = async (ok, s = 20) => { let d; for (const t0 = Date.now(); Date.now() - t0 < s * 1000; await p.waitForTimeout(100)) { d = await D(); if (ok(d)) break; } return d; }; // (wall-clock: the page's own frames, with no world to count)
   const A = 'Kagami left the camera with the stationmaster at a quarter past five, and said that whoever came for it would know what it was for.';
   const B = 'Nobody came. The stationmaster kept it in a drawer for sixty years, with the film still in it.';
   const Q = 'What did he leave it for?';
@@ -38,24 +41,23 @@ const [,, out = '/tmp/dialogue-check', size = '1440x900'] = process.argv;
   let d = await D();
   if (!(d.open && d.text.length < A.length)) fail(`the first line is not being typed: "${d.text.slice(0, 40)}" (${d.text.length} of ${A.length})`);
   await snap('1-typing');
-  await press(); d = await D();
+  await press(); d = await until(d => d.text === A);
   if (d.text !== A) fail(`the first press did not show the line whole: ${d.text.length} of ${A.length}`); else console.log('first press: the line whole');
-  await press(); await p.waitForTimeout(250); d = await D();
+  await press(); d = await until(d => d.name === 'Kagami');
   if (!(d.open && d.name === 'Kagami' && d.text.length < B.length)) fail(`the second press did not pass to the next line: ${d.name} "${d.text.slice(0, 40)}"`); else console.log('second press: the next line');
-  await press(); await press(); await p.waitForTimeout(200); d = await D(); // (B whole, then on to the question)
-  for (let i = 0; i < 40 && !(await D()).choices; i++) await p.waitForTimeout(100);
-  d = await D();
+  await press(); await until(d => d.text === B); await press(); // (B whole, then on to the question)
+  d = await until(d => d.text === Q && d.choices === 2);
   if (d.text !== Q || d.choices !== 2) fail(`the question is not up with its two answers: "${d.text}" ${d.choices}`);
   await snap('2-question');
   // one step back, and on again
   if (phone) await p.tap('#gd [data-gd="back"]'); else await p.keyboard.press('KeyQ');
-  await p.waitForTimeout(150); d = await D();
+  d = await until(d => d.back && d.text === B);
   if (!(d.back && d.text === B && d.choices === 0)) fail(`a step back did not show the line before: back ${d.back}, "${d.text.slice(0, 40)}", ${d.choices} answers`); else console.log('back: the line before');
   await snap('3-back');
   if (phone) await p.tap('#gd [data-gd="back"]'); else await p.keyboard.press('KeyQ');
-  await p.waitForTimeout(150); d = await D();
+  d = await until(d => d.back && d.text === A);
   if (!(d.back && d.text === A && d.name === 'Sumiko')) fail(`two steps back is not the first line, in its speaker's name: ${d.name} "${d.text.slice(0, 40)}"`);
-  await press(); await press(); d = await D();
+  await press(); await until(d => d.text === B); await press(); d = await until(d => !d.back && d.text === Q && d.choices === 2);
   if (!(!d.back && d.text === Q && d.choices === 2)) fail(`on again did not come back to the question: back ${d.back}, "${d.text.slice(0, 40)}", ${d.choices}`); else console.log('on again: the question, and its answers');
   // the answer, and the log
   // (on a desktop by the arrows: the hand on the first answer, then the second, ringed by an outline and not only by its
@@ -67,12 +69,12 @@ const [,, out = '/tmp/dialogue-check', size = '1440x900'] = process.argv;
     if (!on || on.k !== '1' || on.ring === 'none') fail(`the arrows did not put the hand on the second answer, ringed: ${JSON.stringify(on)}`); else console.log('arrows: the hand on the second answer, ringed');
     await p.keyboard.press('KeyE');
   }
-  await p.waitForTimeout(200);
+  await p.waitForFunction(() => window.__picked != null, null, { timeout: 20000, polling: 100 }).catch(() => {});
   if ((await p.evaluate(() => window.__picked)) !== 1) fail('the answer was not taken');
   await p.evaluate(() => { window.__game.dlg.show({ name: 'Sumiko', role: '81', alive: true, color: '#ffcf8a', log: true }, ['Then you know what I know.'], null, null); });
   await p.waitForTimeout(300);
   if (phone) await p.tap('#gd [data-gd="log"]'); else await p.keyboard.press('KeyL');
-  await p.waitForTimeout(400);
+  await p.waitForFunction(() => document.getElementById('g-story-log').classList.contains('on'), null, { timeout: 20000, polling: 100 }).catch(() => {});
   const L = await p.evaluate(() => ({ on: document.getElementById('g-story-log').classList.contains('on'), e: window.__game.storyLog.entries.filter(q => q.kind !== 'aside').map(q => `${q.kind}|${q.who}|${q.text}`) }));
   // (what the story says over the picture meanwhile, its asides, is the log's too, and left out here)
   const want = [`line|Sumiko|${A}`, `line|Kagami|${B}`, `q|Kagami|${Q}`, 'a|You|For someone to come', 'line|Sumiko|Then you know what I know.'];
@@ -84,7 +86,7 @@ const [,, out = '/tmp/dialogue-check', size = '1440x900'] = process.argv;
   await p.click('#g-story-log [data-size="2"]'); await p.click('#g-story-log [data-solid]'); await p.waitForTimeout(200);
   await snap('5-log-largest');
   if (phone) await p.tap('#g-story-log button.go'); else await p.keyboard.press('KeyL');
-  await p.waitForTimeout(300);
+  await p.waitForFunction(() => !document.getElementById('g-story-log').classList.contains('on'), null, { timeout: 20000, polling: 100 }).catch(() => {});
   if (await p.evaluate(() => document.getElementById('g-story-log').classList.contains('on'))) fail('the log did not close');
   await snap('6-words-largest');
   // nothing cut by the frame's edge: the dialogue and the goal inside the window

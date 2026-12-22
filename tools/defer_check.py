@@ -104,6 +104,25 @@ def main():
         pick = next((i for i, d in seq if run(lm.group(1), d) != '0'), None)
         if pick != 302:
             bad.append(f'lastrun: of an asked run, a plain push after it and the newest, the last pass taken is {pick}, not 302')
+    # (a run stopped only by a newer one that was asked for: a plain push of the branch, which plays nothing, shared the
+    # branch's concurrency group and cancelled the run going, 44 minutes in; run 50925078436, December 2026, L74)
+    cm = re.search(r'^concurrency:\n(?:  .*\n)+', wf, re.M)
+    if not cm or "github.ref == 'refs/heads/main' && github.ref || github.run_id" not in cm.group(0) or 'cancel-in-progress: false' not in cm.group(0):
+        bad.append("checks.yml's concurrency group lets a push stop another run of its branch before anyone knows whether it was asked for")
+    ask, dfr, stop = wf.find('echo "asked=no"'), wf.find('echo "defer=$did"'), wf.find('/cancel"')
+    if not (0 < ask < dfr < stop):
+        bad.append("checks.yml's plan does not stop the branch's older run once its own is known to be asked for and not deferred")
+    sm = re.search(r'runs\?branch=\$GITHUB_REF_NAME&event=push&per_page=100" \\\n\s*--jq "(\[[^\n]*?\.\[\]\.id)"', wf)
+    if not sm:
+        bad.append("checks.yml's plan has no filter for the branch's older runs still going")
+    else:
+        doc = {'workflow_runs': [{'id': i, 'status': s} for i, s in ((600, 'in_progress'), (500, 'in_progress'), (450, 'queued'), (400, 'in_progress'), (300, 'completed'))]}
+        q = subprocess.run(['jq', '-r', sm.group(1).replace('\\"', '"').replace('$GITHUB_RUN_ID', '500')], input=json.dumps(doc), capture_output=True, text=True)
+        if q.stdout.split() != ['450', '400']:
+            bad.append(f"stopping: of a newer run, itself, two older going and one ended, it stops {q.stdout.split() or q.stderr.strip()}, not the two older going")
+    pr = wf[wf.find("passruns='{}'"):wf.find('echo "passruns=')]
+    if 'per_page=100' not in pr or '"$played" -ge 20' not in pr:
+        bad.append("checks.yml's passruns counts runs that played nothing among the ones it looks through: enough plain pushes hide every pass")
     if '/rerun"' not in sh:
         bad.append("tools/check.sh does not run again a branch's run that played nothing, pushed at the commit before the checks were asked")
     if 'deferred = c["status"] == "completed"' not in sh:

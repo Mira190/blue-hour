@@ -25,6 +25,7 @@ LIST = [
     ('web/game/companion.js', 'bone.quaternion.premultiply(q0)', BACK, 'b.quaternion.equals(b.userData.over)) b.quaternion.copy(b.userData.raw);\n'),
     ('web/game/game.js', 'b.rotation.z -= 0.09', BACK, 'b.quaternion.equals(b.userData.bent)) b.quaternion.copy(b.userData.raw)'),
     ('web/game/dog.js', 'b.rotation.z += 0.42 * bend', BACK, 'b.quaternion.equals(b.userData.dogBent)) b.quaternion.copy(b.userData.dogRaw)'),
+    ('web/game/dog.js', 'b.quaternion.premultiply(pq).premultiply(aq)', BACK, 'for (const b of [...spine(), ...armsOf()]) if (b.userData.dogBent && b.quaternion.equals(b.userData.dogBent)) b.quaternion.copy(b.userData.dogRaw)'),
     ('web/game/ramen.js', 'head.quaternion.multiply(', BACK, 'if (head && c._headQ) head.quaternion.copy(c._headQ)'),
     ('web/game/arcade.js', 'h.rotateX(POSES[n][1]', BACK, 'h.quaternion.copy(q0); h.rotateX('),
     ('web/game/people.js', 'bone.quaternion.premultiply(sq.copy(cpq)', BACK, '      armBack();\n      bendBack();\n      headBack();\n      mixer.update(dt);'),
