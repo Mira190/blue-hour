@@ -1507,6 +1507,11 @@ run_launch() {
     if timeout 2400 $X node tools/opening_play.js "$OUT/opening-$sz" $sz >"$OUT/opening-$sz.log" 2>&1; then echo "ok   launch the opening $sz: $(grep -o "the story's name fell: [^(]*" "$OUT/opening-$sz.log" | head -1 | cut -c1-80)"
     else echo "FAIL launch the opening $sz: $(grep '^FAIL\|Error' "$OUT/opening-$sz.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/opening-$sz.log)"; fi
   done
+  # (and the finder that answers by degrees: frame 2's place found from the two images alone, tools/finder_line.js)
+  for sz in 1440x900 390x844; do
+    if timeout 1200 $X node tools/finder_line.js "$OUT/line-$sz" $sz >"$OUT/line-$sz.log" 2>&1; then echo "ok   launch the finder's two images $sz: $(grep -c ': found' "$OUT/line-$sz.log") ways found"
+    else echo "FAIL launch the finder's two images $sz: $(grep '^FAIL\|Error' "$OUT/line-$sz.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/line-$sz.log)"; fi
+  done
   for sz in 1440x900 390x844; do
     if timeout 900 $X node tools/telemetry_story_check.js $sz >"$OUT/telemetry-$sz.log" 2>&1; then echo "ok   launch telemetry $sz: $(grep '^load:\|^slowest' "$OUT/telemetry-$sz.log" | cut -c1-110 | paste -sd ';' -)"
     else echo "FAIL launch telemetry $sz: $(grep '^FAIL\|Error' "$OUT/telemetry-$sz.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/telemetry-$sz.log)"; fi

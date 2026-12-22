@@ -2709,6 +2709,37 @@ the last card to be the first word of it: a stronger turn for the few who opened
 within 16; the office answers what was said, with the picture held up), `tools/story_play.js` (the office's picture kept, and
 she is in it), and three counterexamples (`launch.first_photo`, `launch.office_deaf`, `launch.drop_late`).
 
+### The finder answers by degrees: tried on frame 2 (22 December 2026)
+
+Through the case the camera is raised from a place, and the place was a point on the ground: stood on it, the thing of 1964
+was there; a pace off it, nothing. The one verb asked for no judgement and did not deepen. The rule now tried on frame 2, in a
+player's words: **you see it twice until you stand where he stood.** A rangefinder of the time is focused that way, by bringing
+two images into one, and this camera is one.
+
+- **What is drawn** (`task.line`; `story.js` `lineUp`, `past.js` `trace`). Off the place the thing is in the finder twice, faint and in
+  grain. One image is where it stood, among tonight's street. The other is the old picture itself, moved by how far the lens
+  is from where it was seen: so walking slides one against the other by the true parallax, and nearer or farther makes
+  one the larger. They close as the place comes near, come up a little out of the grain, and in line are one and settle into the solid.
+- **Shown inside the lines.** Through this frame's 20 degree lens the true second image leaves the finder at ten degrees of turn: tried
+  so, one image was seen and the rule was not. So its side and its size are true, and how far it stands off is held in the lines.
+- **What counts** is the picture and not the point: within 8 degrees of turn and a fifth of size, taken together, and a third
+  more by touch. That is 13 square metres round the blossom on a phone and 8 on a desktop, where a circle of 1.2 m was 4.5. Rule 5 stands: elsewhere
+  it is only tonight, and the two images are never solid, never in a print, and take no clue away from whoever cannot find it.
+- **Nobody is left without a way.** The goal still says whose stone it is, and the three hints are as they were: a word, the dog, the light.
+
+![The boy's pitch on a phone: far off, nearer, in line](images/first-minute/finder-twice-phone.jpg)
+
+`tools/finder_line.js` plays someone who reads the two images alone, their sides and their sizes, from behind, from the left and
+from too near, and fails if they do not arrive (4 to 11 m walked), if the images do not close, or if anything is solid while they
+are apart. That a script can read the picture says the picture is enough. It does not say it feels good in the hand: the other
+frames keep their light on the ground until the owner has played this one.
+
+**The light on the ground is low.** The story's column of light stood 26 m over the street, and was the strongest thing in a
+photoreal picture. By itself it is now a glow under a person's waist at the place's foot; it stands over the crowd's heads, 6 m
+above them, only for a player who is lost or has asked for the third hint (`game.js` `beacon`). The line on the paving is a hand
+wide and gives the next twenty metres. The amber column over the Scramble in the still tools' pictures was the map tool's own
+(`?walk=1`), which neither the story nor the walk draws; on foot it is gone there too.
+
 ## 13. What is left, and the marks without colour
 
 What issue 10 asked that a container cannot finish is planned and split off: recorded Japanese voices and faces that

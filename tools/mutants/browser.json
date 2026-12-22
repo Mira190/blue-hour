@@ -126,8 +126,8 @@
   "edits": [
    {
     "file": "web/game/story.js",
-    "old": "const T = st.fr.task, placed = !T.stand || near(T.stand, T.within_m || 4);",
-    "new": "const T = st.fr.task, placed = false;"
+    "old": "placed = !T.stand || (T.line ? lineUp(T).e <= 1 : near(T.stand, T.within_m || 4));",
+    "new": "placed = false;"
    }
   ]
  },
@@ -710,6 +710,20 @@
    }
   ],
   "expect": "a dead moment"
+ },
+ {
+  "name": "story.line_short",
+  "check": "story",
+  "part": "story1",
+  "why": "a line of the story taken off well before it can be read by the story's own clock, as a wall's timer does on a slow page: two gaps become one dead moment (L103)",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "(c - c0) * 1000 < stay &&",
+    "new": "(c - c0) * 1000 < stay * 0.3 &&"
+   }
+  ],
+  "expect": "a line went after"
  },
  {
   "name": "story.step_help",
@@ -2753,6 +2767,22 @@
   "timeout": 2400,
   "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 844x390",
   "expect": "the finder's subject reads"
+ },
+ {
+  "name": "launch.finder_line",
+  "check": "launch",
+  "why": "the second image of the finder does not move with the player: the two never close, and nothing in the picture says which way the place is (docs/STORY.md, \"The finder answers by degrees\")",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "by: [ox * c, oy * c, 0] }",
+    "new": "by: [3, 0, 0] }"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/finder_line.js /tmp/mut-line 390x844",
+  "expect": "does not close"
  },
  {
   "name": "game.cam_going",
