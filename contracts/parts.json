@@ -23,6 +23,7 @@
    "files": [
     "web/game/story.js",
     "web/game/dog.js",
+    "web/game/dogbus.js",
     "web/game/walkwire.js",
     "web/game/log.js",
     "web/game/goals.js",
@@ -60,6 +61,7 @@
     "OEDog": [
      "create"
     ],
+    "OEDogBus": [],
     "OEFares": [
      "fare"
     ],

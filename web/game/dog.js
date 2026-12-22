@@ -6,7 +6,10 @@
 // story's way of standing a person in the street (figure) and the guide's model (companion.js drive); the crowd steps aside
 // for him by the rule it has for the guide (game.js crowdKeep: where he is, and where he will be in half a second).
 //
-//   create(g) -> { begin(), step(dt, fwd, side), lens(dt), key(code, repeat), on, state }
+// What he does he says on the day's one signal (dogbus.js): where he is each frame, and bark, take, drop, dash as he does them. Anything
+// offered there can be taken; the glove is one of them.
+//
+//   create(g) -> { bus, begin(), step(dt, fwd, side), lens(dt), key(code, repeat), on, state }
 //   state is what the harness reads (tools/dog_play.js): the run, the theft, the chase, and how often he was held up.
 'use strict';
 window.OEDog = (function () {
@@ -34,6 +37,7 @@ window.OEDog = (function () {
     const { THREE, W, player, camera, nav, posts } = g;
     const words = () => WORDS[g.lang.lang] || WORDS.en, pick = a => a[Math.floor(Math.random() * a.length)];
     const st = { on: false, t: 0, v: 0, vx: 0, vy: 0, h: 0, skid: 0, stuck: 0, stuckT: 0, brushed: 0, ran: 0, barks: 0, thefts: 0, returns: 0, chaseT: 0, gap: 0, nearest: 99, turnMs: null, mouth: '', owner: 'wait' };
+    const bus = g.bus || (window.OEDogBus ? OEDogBus.create() : null), dog0 = bus.dog;
     let dog = null, owner = null, glove = null, box = null, ui = null, bubble = null, sayT = 0, sayAt = null, streetT = 4, chaseSay = 0;
     let roll = 0, pitch = 0, camYaw = 0, camAt = null, fov = CAM.fov, bob = 0, ask = null, gaspT = 0;
     const trail = []; // (where he has run, a point each 0.6 m: his owner comes along it, and so never into a wall)
@@ -100,13 +104,17 @@ window.OEDog = (function () {
       owner = g.figure({ character: OWNER, name: 'glove' }, at);
       owner.home = [owner.x, owner.y]; owner.face(owner.x + Math.sin(st.h + 0.5) * 5, owner.y + Math.cos(st.h + 0.5) * 5);
       glove = makeGlove(); g.world.add(glove);
-      st.t = 0; st.owner = 'wait';
+      st.t = 0; st.owner = 'wait'; tell();
+      item = bus.offer({ id: 'glove', kind: 'glove', at: [owner.x, owner.y, player.z], reach: 0.6 + REACH, whose: 'glove', obj: glove });
     }
     function place(fwd, side) {
       const x = player.x + Math.sin(st.h) * fwd + Math.cos(st.h) * side, y = player.y + Math.cos(st.h) * fwd - Math.sin(st.h) * side;
       const w = nav.walk(x, y, player.z, true);
       return w.ok && !posts.pushOut(x, y, 0.6, w.z).hit ? [x, y] : null;
     }
+    // where he is, for whoever listens (each frame, and before anything is said of him)
+    let item = null, dashed = false;
+    function tell() { Object.assign(dog0, { x: player.x, y: player.y, z: player.z, h: st.h, speed: st.v }); }
     const pose = () => ({ x: player.x, y: player.y, z: player.z, h: Math.PI / 2 - st.h, v: st.v, look: ask, clip: null });
 
     // ---- him: a body with weight. The stick says a way and a pace; he turns as fast as his pace lets him, his feet slide out
@@ -157,6 +165,8 @@ window.OEDog = (function () {
       dog.drive(pose()); dog.tick(dt);
       dog.root.rotation.x = roll; dog.root.rotation.z = pitch;
       const last = trail[trail.length - 1]; if (!last || Math.hypot(last[0] - player.x, last[1] - player.y) > 0.6) { trail.push([player.x, player.y]); if (trail.length > 220) trail.shift(); }
+      tell(); if (st.v > 5 && !dashed) { dashed = true; bus.did('dash'); } else if (st.v < TROT) dashed = false;
+      if (item && !st.mouth) item.at = st.owner === 'down' ? [glove.userData.x, glove.userData.y, player.z] : [owner.x, owner.y, player.z];
       green(); chase(dt); street(dt); marks(dt);
     }
     // everyone within r of him, where they are drawn: the crowd, and the owner
@@ -175,25 +185,29 @@ window.OEDog = (function () {
     // ---- his voice, and his mouth
     function bark() {
       if (!st.on) return;
-      st.barks++; const soft = st.mouth === 'glove';
+      st.barks++; const soft = !!st.mouth; bus.did('bark');
       if (g.A && g.A.woof) g.A.woof(1, soft);
       pitch -= 0.13; gaspT = 0;
       around(soft ? 2.5 : 5, (x, y, p, i) => { if (i >= 0) look(p, 1.8); });
     }
     const nose = () => [player.x + Math.sin(st.h) * 0.6, player.y + Math.cos(st.h) * 0.6];
-    const can = () => { if (st.mouth) return true; const n = nose(); if (st.owner === 'down') return Math.hypot(glove.userData.x - n[0], glove.userData.y - n[1]) < 1; return !!owner && (st.owner === 'wait' || st.owner === 'pick') && Math.hypot(owner.x - n[0], owner.y - n[1]) < REACH; };
+    const can = () => !!st.mouth || bus.things.some(t => Math.hypot(t.at[0] - player.x, t.at[1] - player.y) <= (t.reach || OEDogBus.REACH) && Math.abs((t.at[2] ?? player.z) - player.z) < 1);
     function mouth() {
       if (!st.on || !can()) return;
       if (st.mouth) { // let go: it lies where his mouth was
-        st.mouth = ''; st.owner = 'down'; const n = nose(); glove.userData = { x: n[0], y: n[1] };
+        const t = bus.drop(); st.mouth = '';
+        if (t !== item) return; // (somebody else's: whoever offered it lays it down)
+        st.owner = 'down'; const n = nose(); glove.userData = { x: n[0], y: n[1] };
         const w = nav.walk(n[0], n[1], player.z, true); if (!w.ok) glove.userData = { x: player.x, y: player.y };
         glove.position.copy(W(glove.userData.x, glove.userData.y, w.ok ? w.z : player.z)); glove.rotation.set(0, Math.PI - st.h + 0.6, 0);
         return;
       }
       const first = st.owner === 'wait' || st.owner === 'pick';
-      st.mouth = 'glove'; st.owner = 'start'; st.ownT = 0; if (first) { st.thefts++; bow(0); say(pick(words().hey), headOf(owner), 2.2); chaseSay = 3; }
-      trail.length = 0; trail.push([player.x, player.y]);
+      const t = bus.take(); if (!t) return; st.mouth = t.kind || t.id;
       if (g.A && g.A.latch) g.A.latch();
+      if (t !== item) return;
+      st.owner = 'start'; st.ownT = 0; if (first) { st.thefts++; bow(0); say(pick(words().hey), headOf(owner), 2.2); chaseSay = 3; }
+      trail.length = 0; trail.push([player.x, player.y]);
     }
 
     // ---- whoever it is taken from: a breath of not believing it, then after him along the way he went. At his heels they
@@ -251,11 +265,12 @@ window.OEDog = (function () {
     const hv = new THREE.Vector3(), hq = new THREE.Quaternion(), bite = () => [0.195, -0.1]; // (his mouth from his head's joint: on along him, and down)
     function carry() {
       if (st.mouth) {
-        const b = dog.headBone; if (!b) return;
+        const b = dog.headBone, o = dog0.mouth && dog0.mouth.obj; if (!b || !o) return;
         dog.root.updateMatrixWorld(true); b.getWorldPosition(hv);
         const s = Math.sin(st.h), c = Math.cos(st.h);
-        const e = Math.sin(st.t * 17) * 0.12 * clamp(st.v / RUN, 0, 1), m = bite(); glove.position.set(hv.x + s * m[0], hv.y + m[1], hv.z - c * m[0]); glove.rotation.set(0.5 + e, -st.h + Math.PI / 2, 0.25 + roll, 'YXZ'); // (across his mouth, its fingers hanging out past his cheek, flapping as he runs)
-      } else if (st.owner === 'wait' || st.owner === 'pick' && owner.has) {
+        const e = Math.sin(st.t * 17) * 0.12 * clamp(st.v / RUN, 0, 1), m = bite(); o.position.set(hv.x + s * m[0], hv.y + m[1], hv.z - c * m[0]); o.rotation.set(0.5 + e, -st.h + Math.PI / 2, 0.25 + roll, 'YXZ'); // (across his mouth, its fingers hanging out past his cheek, flapping as he runs)
+      }
+      if (st.owner === 'wait' || st.owner === 'pick' && owner.has) {
         if (owner.handOf !== owner.rig) { owner.handOf = owner.rig; owner.hand = null; owner.rig.root.traverse(o => { if (o.isBone && /R_Hand$|R Hand$/.test(o.name)) owner.hand = o; }); }
         if (!owner.hand) return;
         owner.rig.root.updateMatrixWorld(true); owner.hand.getWorldPosition(hv); owner.hand.getWorldQuaternion(hq);
@@ -317,9 +332,9 @@ window.OEDog = (function () {
     }
     // (a harness: the script as it is now in the place of this one, from the kerb again: tools/dog_play.js ATTACH)
     let me = null;
-    function swap(next) { if (owner) owner.remove(); if (glove) g.world.remove(glove); if (ui) ui.remove(); st.on = false; const n = next.create(Object.assign(Object.create(Object.getPrototypeOf(g), Object.getOwnPropertyDescriptors(g)), { guide: () => dog })); for (const k of ['begin', 'step', 'lens', 'key', 'on', 'state', 'bark', 'mouth', 'owner', 'dog', 'glove', 'swap']) Object.defineProperty(me, k, { get: () => n[k], configurable: true }); n.home(home); }
+    function swap(next) { if (owner) owner.remove(); if (glove) g.world.remove(glove); if (ui) ui.remove(); st.on = false; const n = next.create(Object.assign(Object.create(Object.getPrototypeOf(g), Object.getOwnPropertyDescriptors(g)), { guide: () => dog, bus: (bus.withdraw('glove'), bus) })); for (const k of ['begin', 'step', 'lens', 'key', 'on', 'state', 'bark', 'mouth', 'owner', 'dog', 'glove', 'swap']) Object.defineProperty(me, k, { get: () => n[k], configurable: true }); n.home(home); }
     let home = null;
-    return me = { begin, home(h) { Object.assign(player, h); begin(); }, swap, step, lens, key, get on() { return st.on; }, state: st, bark, mouth, get owner() { return owner; }, get dog() { return dog; }, get glove() { return glove; } };
+    return me = { bus, begin, home(h) { Object.assign(player, h); begin(); }, swap, step, lens, key, get on() { return st.on; }, state: st, bark, mouth, get owner() { return owner; }, get dog() { return dog; }, get glove() { return glove; } };
   }
   return { create };
 })();
