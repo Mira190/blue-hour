@@ -1419,6 +1419,26 @@ ${PAT_GLSL}`)
     }
     return clips;
   }
+  // a leg of two bones bent so that its foot's joint is at `to` (the scene's), the knee going the way it went and the foot turned as it was:
+  // whoever lays it over a clip keeps the three turns and puts them back before the clip is asked for the next (people.js legsBack, companion.js)
+  const L = []; function legTo(ul, ll, ft, to) {
+    if (!L.length) { for (let i = 0; i < 7; i++) L.push(new THREE.Vector3()); for (let i = 0; i < 4; i++) L.push(new THREE.Quaternion()); }
+    const [H, K, A, w, k, a1, b1, q, p, t, was] = L; ul.getWorldPosition(H); ll.getWorldPosition(K); ft.getWorldPosition(A); ft.getWorldQuaternion(was);
+    const a = H.distanceTo(K), b = K.distanceTo(A), D = Math.min((a + b) * 0.998, Math.max(Math.abs(a - b) + 0.02 * (a + b), w.subVectors(to, H).length())); w.normalize(); a1.subVectors(K, H).normalize(); b1.subVectors(A, K).normalize();
+    k.subVectors(K, H); k.addScaledVector(w, -k.dot(w)); if (k.lengthSq() < 1e-8) return false; k.normalize();
+    const x = (a * a - b * b + D * D) / (2 * D), y = Math.sqrt(Math.max(0, a * a - x * x)); K.copy(w).multiplyScalar(x).addScaledVector(k, y); A.copy(w).multiplyScalar(D).sub(K).normalize(); K.normalize(); // (the thigh's way, and the shin's)
+    const by = (o, r) => { o.parent.getWorldQuaternion(p); t.copy(p).invert().multiply(r).multiply(p); o.quaternion.premultiply(t); o.updateWorldMatrix(false, true); };
+    by(ul, q.setFromUnitVectors(a1, K)); b1.applyQuaternion(q); by(ll, q.setFromUnitVectors(b1, A)); ll.getWorldQuaternion(p); ft.quaternion.copy(p.invert().multiply(was)); ft.updateWorldMatrix(false, true); return true;
+  }
+  // the points of a character's soles that hold them to the ground, each in its bone's own frame: the ends and the sides of the underside of
+  // the foot and of the toes. Read once a character
+  function soleOf(T, model) {
+    if (T.sole !== undefined) return T.sole; const by = [[], []], v = new THREE.Vector3(), m = new THREE.Matrix4();
+    model.traverse(o => { if (!o.isSkinnedMesh) return; const A = o.geometry.attributes, B = o.skeleton.bones, bones = B.map(b => /([LR])[ _](Foot|Toe0)$/.exec(b.name)); if (!A.skinIndex) return;
+      for (let i = 0; i < A.position.count; i++) { let k = 0, w = -1; for (let j = 0; j < 4; j++) { const x = A.skinWeight.getComponent(i, j); if (x > w) { w = x; k = A.skinIndex.getComponent(i, j); } } const n = bones[k]; if (!n) continue; v.fromBufferAttribute(A.position, i).applyMatrix4(o.bindMatrix); by[n[1] === 'L' ? 0 : 1].push({ toe: n[2] === 'Toe0', x: v.x, y: v.y, z: v.z, v: v.clone().applyMatrix4(m.copy(o.skeleton.boneInverses[k])) }); } });
+    T.sole = by.map(P => { const lo = P.reduce((q, p) => Math.min(q, p.y), Infinity), keep = new Set(); for (const toe of [false, true]) { const S = P.filter(p => p.toe === toe && p.y < lo + 0.025); if (S.length) for (const f of [p => p.z, p => -p.z, p => p.x, p => -p.x]) keep.add(S.reduce((a, b) => (f(b) > f(a) ? b : a))); } return [...keep].map(p => ({ toe: p.toe, v: p.v, x: 0, z: 0 })); });
+    if (T.sole.some(S => S.length < 3)) T.sole = null; return T.sole;
+  }
   function person(lib, look) {
     if (!up) {
       up = new THREE.Vector3(0, 1, 0); tv = new THREE.Vector3(); tq = new THREE.Quaternion(); tq2 = new THREE.Quaternion(); hp = new THREE.Vector3();
@@ -2154,6 +2174,31 @@ ${PAT_GLSL}`)
     // in a Stop, or a clip that does not key the head: Aoi's Present), and the head went round and round (tools/head_spin.js)
     const headQ = new THREE.Quaternion(); let headLaid = false;
     const headBack = () => { if (headLaid) { head.quaternion.copy(headQ); headLaid = false; } };
+    // ---- a foot that is down stays where it is (within HOLD_M of the lens: lib.eye). A clip walks straight on at one pace: as a body turns, or goes over
+    // from one clip to another, its planted foot was carried round with it, 21 to 32 cm a step (tools/foot_slip.js). So the few points of each
+    // sole that are down in this frame and were in the last say how far the clip has moved them, and the leg is bent back by that much, the foot turned as
+    // the clip has it: it rolls and it pivots, and does not slide. Up again, it swings back to the clip's own place; and where a foot is
+    // left too far behind (one who stands and turns), it is lifted and put down there
+    const HOLD_M = 8, LEFT = 0.17, STEP_S = 0.18; let held = false;
+    const legsBack = () => { if (!held) return; held = false; for (const l of legs) { if (l.uq && l.ul.quaternion.equals(l.uS)) l.ul.quaternion.copy(l.uq); if (l.uq && l.ll.quaternion.equals(l.lS)) l.ll.quaternion.copy(l.lq); if (l.uq && l.ft.quaternion.equals(l.fS)) l.ft.quaternion.copy(l.fq); } };
+    function holdFeet(dt) {
+      const eye = lib.eye; if (!eye || !legs[0].hangs || !legs[1].hangs) return;
+      if (root.position.distanceToSquared(eye.position) > HOLD_M * HOLD_M) { for (const l of legs) if (l.on) { l.on.fill(0); l.o.set(0, 0, 0); l.st = 0; } return; }
+      const P = soleOf(T, model); if (!P) return; const floor = root.position.y;
+      for (let i = 0; i < 2; i++) {
+        const l = legs[i], S = P[i], n = S.length; if (!l.o) { l.o = new THREE.Vector3(); l.on = new Uint8Array(n); l.at = new Float32Array(n * 3); l.st = 0; l.toe = l.ft.children.find(c => c.isBone) || l.ft; for (const k of ['uq', 'lq', 'fq', 'uS', 'lS', 'fS']) l[k] = new THREE.Quaternion(); }
+        l.ul.updateWorldMatrix(true, true); let lo = 1e9, dx = 0, dz = 0, both = 0;
+        for (let k = 0; k < n; k++) { sa.copy(S[k].v).applyMatrix4((S[k].toe ? l.toe : l.ft).matrixWorld); const e = k * 3; S[k].x = sa.x - l.at[e]; S[k].z = sa.z - l.at[e + 2]; l.at[e] = sa.x; l.at[e + 1] = sa.y; l.at[e + 2] = sa.z; if (sa.y < lo) lo = sa.y; }
+        for (let k = 0; k < n; k++) { const on = l.at[k * 3 + 1] < lo + 0.012 && lo < floor + 0.02 ? 1 : 0; if (on && l.on[k]) { both++; dx += S[k].x; dz += S[k].z; } l.on[k] = on; }
+        if (dt > 0) {
+          if (both && l.st <= 0) { dx /= both; dz /= both; if (dx * dx + dz * dz > 0.16) l.o.set(0, 0, 0); else { l.o.x -= dx; l.o.z -= dz; if (l.o.lengthSq() > LEFT * LEFT) l.st = STEP_S; } } // (over 0.4 m in a frame: put somewhere else)
+          else { l.o.multiplyScalar(Math.exp(-dt / (l.st > 0 ? 0.05 : 0.07))); l.st = Math.max(0, l.st - dt); }
+        }
+        const up = l.st > 0 ? 0.045 * Math.sin(Math.PI * l.st / STEP_S) : 0; if (l.o.lengthSq() < 1e-6 && !up) continue;
+        held = true; l.uq.copy(l.ul.quaternion); l.lq.copy(l.ll.quaternion); l.fq.copy(l.ft.quaternion);
+        l.ft.getWorldPosition(r1).add(l.o); r1.y += up; legTo(l.ul, l.ll, l.ft, r1); l.uS.copy(l.ul.quaternion); l.lS.copy(l.ll.quaternion); l.fS.copy(l.ft.quaternion);
+      }
+    }
     const bend = b => { const q = (b.userData.clipQ = b.userData.clipQ || new THREE.Quaternion()).copy(b.quaternion); bent.push([b, q]); };
     function seat() {
       if (!seated) return;
@@ -2257,12 +2302,13 @@ ${PAT_GLSL}`)
         if (can && dt > 0 && t >= glanceNext && t >= glanceUntil) { glanceUntil = t + act.LookAround.getClip().duration * 0.92; glanceNext = glanceUntil + 9 + 14 * grnd(); play('LookAround', 0.6, true); }
         else if (!(can && t < glanceUntil)) { glanceUntil = -Infinity; play(base, cur === act.LookAround ? 0.6 : 0.3); }
       }
-      else if (speed < 2.1) play('Walk', 0.25).setEffectiveTimeScale(Math.max(0.5, Math.min(1.7, speed / (speeds.Walk * s))));
+      else if (speed < (cur && cur === act.Run ? 1.9 : 2.3)) play('Walk', 0.25).setEffectiveTimeScale(Math.max(0.5, Math.min(1.9, speed / (speeds.Walk * s)))); // (a margin between the two: at one pace for both, somebody at it went over and back every few steps, and a foot slides while two clips are drawn)
       else if (act.Sprint && speed > 7) play('Sprint', 0.2).setEffectiveTimeScale(Math.max(0.7, Math.min(1.6, speed / (speeds.Sprint * s))));
       else play('Run', 0.2).setEffectiveTimeScale(Math.max(0.6, Math.min(2.4, speed / (speeds.Run * s)))); // up to the 8.5 m/s sprint (game.js GAIT)
       if (mode !== 'sit') feetBack();
       armBack();
       bendBack();
+      legsBack();
       headBack();
       mixer.update(dt);
       if (mode === 'sit') { rig.seatT = t; seat(); }
@@ -2306,6 +2352,7 @@ ${PAT_GLSL}`)
         head.parent.getWorldQuaternion(tq2).invert();
         head.quaternion.copy(tq2.multiply(tq));
       }
+      if (mode === 'ground' || mode === 'talk' || mode === 'listen') holdFeet(dt);
     };
     return rig;
   }
@@ -2644,6 +2691,7 @@ transformed = crowdPose(transformed, false);`);
   // as, each the sex of their far figure, instead of the far crowd's own character close up: at eye level a
   // passer-by is a person, with the scanned face, hair and clothes the NPCs have (none: the far crowd's own)
   function crowdRenderer(world, lib, U, P, { near = 14, nearR = 32, style = null, camera = null, real = null, realHeight = null, stillNear = 0, coarseM = 60, farM = Infinity, headPx = 30, headStill = 16, bigCap = 0, stillCap = 0, inPlay = null } = {}) {
+    if (camera && camera.isPerspectiveCamera) lib.eye = camera; // (whose feet are near enough to be seen to slide: holdFeet)
     { const m = /[?&]crowdnear=(\d+)/.exec(location.search); if (m) near = +m[1]; } // (to look at the far copies close up: tools/game_shot.js QUERY=?crowdnear=0)
     // a real person's height: the Japanese adult's mean (MHLW National Health and Nutrition Survey 2019: women
     // 1.58 m, men 1.71 m; a city may say otherwise in game.crowd.height) with the far figure's own spread
@@ -3336,5 +3384,5 @@ transformed = crowdPose(transformed, false);`);
     return api;
   }
 
-  return { load, close, person, randomLook, pickCharacter, crowdRenderer, farFigure, colours, setStyle, setLight, uncovered, exposure, oldCamera, opts: OPT }; // (oldCamera: the camera of 1964, its materials shared by every copy hung on a rig, warmed ahead: game.js)
+  return { load, close, legTo, person, randomLook, pickCharacter, crowdRenderer, farFigure, colours, setStyle, setLight, uncovered, exposure, oldCamera, opts: OPT }; // (oldCamera: the camera of 1964, its materials shared by every copy hung on a rig, warmed ahead: game.js)
 })();

@@ -418,6 +418,6 @@
  },
  "foot_slip.js": {
   "kind": "manual",
-  "why": "a measure: how far a planted foot of the puppy, of those after him and of the walkers slides in a step of ?dog=1, two minutes on the still page; run by hand on a change to a gait or a clip"
+  "why": "a measure: how far a planted foot of the puppy, of those after him and of the walkers slides in a step of ?dog=1, two minutes on the still page; run by hand with its counterexample (BREAK=hold) on a change to a gait, a clip, people.js holdFeet or companion.js holdPaws"
  }
 }

@@ -37,10 +37,25 @@ and the last of the getting up goes over into their run.
 
 The dark under them is `shade(rig, add)`, asked in the place of a standing body's in `game.js` `groundGather`.
 
+## Feet
+
+Measured by the skin of the sole, a step at a time, on the still page (`tools/foot_slip.js`; `BREAK=hold` is its counterexample). Going straight the puppy
+held his ground; in a turn he slid 5 to 15 cm, and those after him 5 to 32. The clips' paces were right. What was wrong:
+
+- **The people's Walk, Run and Sprint stopped a frame short of their own beginning**: the pose jumped it once a cycle, the planted foot 4 to 19 cm with it.
+  They are given it as they are loaded (`people.js` `close`; held by `tools/clip_close.js`).
+- **One pace for walk and for run**: somebody at 2.1 m/s went over and back. 2.3 up, 1.9 down.
+- **A body turns about its middle** and takes the planted foot round with it. The points of a sole that are down hold the leg where it was put, and it rolls and
+  pivots as the clip has it: people within 8 m of the lens (`people.js` `holdFeet`, 0.03 ms each a frame), the puppy while he is played
+  (`companion.js` `holdPaws`). One left too far behind is lifted and put down again. The leg is one solver's for both, `legTo`.
+
+Median now: the puppy under 1 cm at every gait, straight and turning, nine steps in ten under 1.3; those who run after him 0.4, turning 0.9, walking and turning
+1.4. Of theirs one step in ten is still over 9 to 32: between two clips, and one who stands and turns.
+
 ## Held by
 
 `node tools/body_play.js stage` (ten seconds, in `look`): four people at three speeds; into a kerb, a post, a car, somebody, the puppy and three people; a
 thousand pushes; the cost. Six counterexamples in `tools/mutants/browser.json` (`look.body_*`).
 `xvfb-run -a node tools/body_play.js film out_dir 960x540`: one of the crowd dives at the puppy on the crossing at night.
 
-Not held: the feet of those who run, stumbles, a push seen in the street, a real phone or GPU.
+Not held: one step in ten of those who walk and turn, stumbles, a push seen in the street, a real phone or GPU.

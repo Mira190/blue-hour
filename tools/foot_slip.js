@@ -2,7 +2,7 @@
 // within 8 m of the lens, over a chase. By the skin: the points of a sole that are down in two frames running, how far they went
 // between them, summed over the time the foot is down. With it what each step was made of: its pace, the clip and its rate, whether two clips were
 // being gone between, whether they turned, and how much of the slip was along the way they went (+: the foot is carried on with the body; -: it slips back).
-//   node -r ./tools/still_page.js tools/foot_slip.js [seconds of the chase]     no picture; prints a table, median and worst. OUT=file.json: every step
+//   node -r ./tools/still_page.js tools/foot_slip.js [seconds of the chase]     no picture; prints a table, median and worst. OUT=file.json: every step; BREAK=hold: nobody's feet held
 'use strict';
 const { chromium } = require('playwright'), fs = require('fs');
 const SECS = +process.argv[2] || 24;
@@ -35,10 +35,11 @@ const SECS = +process.argv[2] || 24;
     const clips = mixer => { let on = 0, best = null, w = -1; for (const a of (mixer._actions || [])) if (a.isRunning() && a.getEffectiveWeight() > 0.02) { on++; if (a.getEffectiveWeight() > w) { w = a.getEffectiveWeight(); best = a; } } return { blend: on > 1 && w < 0.97 ? 1 : 0, clip: best ? best.getClip().name : '-', rate: best ? best.getEffectiveTimeScale() : 0 }; };
     window.__watch = (label, dog = true, people = true, far = 8) => {
       const P = g.player, cam = g.camera.position, mx = d.dog.mixer; if (dog) { const m = move('pup', P.x, P.y, d.state.h); if (m) look(d.dog.root, pup, 'puppy ' + label, Object.assign(m, { z: P.z, blend: 0, clip: d.dog.clip || '-', rate: 0 }, mx ? clips(mx) : {})); else soles.delete(d.dog.root); }
-      if (!people) return; const near = (x, y) => Math.hypot(x - cam.x, y + cam.z) < far, o = d.owner; if (o && near(o.x, o.y)) { const m = move(o, o.x, o.y, o.yaw || 0); if (m) look(o.rig.root, man, 'owner', Object.assign(m, { z: o.z }, clips(o.rig.mixer))); }
-      const C = g.crowd, cd = window.__cd; if (cd) for (const [i, r] of cd.active) { const q = C.P[i]; if (r.cold || !r.root.visible) continue; const x = q.rx ?? q.x, y = q.ry ?? q.y; if (!near(x, y)) { last.delete(r); continue; } if (r.__who !== q) { r.__who = q; last.delete(r); soles.delete(r.root); } const m = move(r, x, y, q.h); if (m) look(r.root, man, q.state === 'reg' ? 'after him' : 'walker', Object.assign(m, { z: q.z, far: Math.hypot(x - cam.x, y + cam.z) }, clips(r.mixer))); }
+      if (!people) return; const near = (x, y) => Math.hypot(x - cam.x, y + cam.z) < far, o = d.owner; if (o && !near(o.x, o.y)) { last.delete(o); soles.delete(o.rig.root); } else if (o) { const m = move(o, o.x, o.y, o.yaw || 0); if (!m) soles.delete(o.rig.root); else look(o.rig.root, man, 'owner', Object.assign(m, { z: o.z }, clips(o.rig.mixer))); }
+      const C = g.crowd, cd = window.__cd; if (cd) for (const [i, r] of cd.active) { const q = C.P[i]; if (r.cold || !r.root.visible) { last.delete(r); soles.delete(r.root); continue; } const x = q.rx ?? q.x, y = q.ry ?? q.y; if (!near(x, y)) { last.delete(r); soles.delete(r.root); continue; } /* (come back later, their feet were somebody's who had gone 19 m in a frame) */ if (r.__who !== q) { r.__who = q; last.delete(r); soles.delete(r.root); } const m = move(r, x, y, q.h); if (!m) soles.delete(r.root); else look(r.root, man, q.state === 'reg' ? 'after him' : 'walker', Object.assign(m, { z: q.z, far: Math.hypot(x - cam.x, y + cam.z) }, clips(r.mixer))); }
     };
   });
+  if (process.env.BREAK === 'hold') await p.evaluate(() => { window.__game.peopleLib.eye = null; OEPeople.legTo = null; }); // (the counterexample: nobody's feet held, nor his paws)
   const run = (label, secs, how, opt = {}) => p.evaluate(([label, secs, how, opt]) => { const g = window.__game, d = g.dogPlay, C = g.crowd, had = C.active; if (opt.alone) C.active = 0; let vs = 0, n = 0; for (let i = 0; i < secs * 60; i++) { const h = how.turn ? { dir: d.state.h + how.turn, push: how.push } : { dir: how.dir ?? (window.__dir = window.__dir ?? d.state.h), push: how.push }; window.__step(h); if (i > (opt.skip ?? 30)) { window.__watch(label, true, false); vs += d.state.v; n++; } } C.active = had; return +(vs / n).toFixed(2); }, [label, secs, how, opt]);
   await p.evaluate(() => { for (let i = 0; i < 300; i++) window.__step(null); }); say('he is his own');
   // he goes back and forth over the open middle, nobody about: each gait straight, then in a circle

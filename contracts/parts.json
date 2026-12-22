@@ -517,6 +517,7 @@
     "OEPeople": [
      "crowdRenderer",
      "exposure",
+     "legTo",
      "load",
      "oldCamera",
      "person",
