@@ -145,8 +145,8 @@ LOOPS |= set(NPC_CLIPS) - {"Wave", "Nod"}   # what an NPC does while it waits go
 # hair tags: the colour the hair takes, in sRGB; and the brows' (BROW): an old face's brows go grey later and thinner
 # than its hair, and are never white against the skin. The lashes keep their own colour. Sumiko at 84 had white brows
 # and white lashes round dark eyes, and her face read as a mask, not as an old Japanese woman's (issue 34)
-HAIR = {"grey": (0.60, 0.60, 0.62), "white": (0.80, 0.80, 0.80), "brown": (0.33, 0.19, 0.10)}
-BROW = {"grey": (0.31, 0.30, 0.30), "white": (0.42, 0.41, 0.41), "brown": (0.24, 0.14, 0.08)}
+HAIR = {"grey": (0.60, 0.60, 0.62), "white": (0.80, 0.80, 0.80), "brown": (0.33, 0.19, 0.10), "black": (0.095, 0.08, 0.075)}
+BROW = {"grey": (0.31, 0.30, 0.30), "white": (0.42, 0.41, 0.41), "brown": (0.24, 0.14, 0.08), "black": (0.12, 0.09, 0.08)}
 # cloth tags: light, unsaturated cloth (a white shirt or robe) dyed this colour
 CLOTH = {"dark": (0.085, 0.085, 0.095), "navy": (0.07, 0.09, 0.17)}
 # top tags: the top's own colour (a coloured shirt) taken to this one, its folds kept: a ranger's khaki
@@ -1304,7 +1304,7 @@ def neck_camera(arm, mesh):
 # which has held his camera every tenth of October for sixty-two years (frame 7). Each is an NPC's tag (glove, liftcap,
 # handbag), made in the bind pose from this avatar's own bones and skin, weighted to what carries it and joined to the
 # body's mesh, as neck_camera is. Their materials are plain (a colour, no picture): one program for all of them.
-ACCESSORY = ("glove", "liftcap", "handbag")
+ACCESSORY = ("glove", "liftcap", "handbag", "daypack", "shoulderbag")
 
 
 def plain_material(name, rgb, rough, metal=0.0):
@@ -1578,6 +1578,221 @@ def handbag(arm, mesh, side="L"):
     print(f"  handbag: in the {side} hand, hanging along {tuple(round(v, 2) for v in D)}")
 
 
+def cloth_patch(mesh, rx=r" Thigh", size=0.075):
+    """A square of the body's own cloth on its picture (its middle in UV, and its half side), on the faces rx's bones
+    carry: the flattest there is, no seam or pocket in it. What a bag of the crowd's is cut from (sew)."""
+    from scipy import ndimage
+    slots, names, vs = mesh.material_slots, {g.index: g.name for g in mesh.vertex_groups}, mesh.data.vertices
+    drawn = {p.material_index for p in mesh.data.polygons}
+    k = next(k for k, sl in enumerate(slots) if k in drawn and sl.material and sl.material.name.endswith("_body"))
+    node, want = base_image(slots[k].material), re.compile(rx)
+    polys = [p for p in mesh.data.polygons if p.material_index == k and sum(g.weight for i in p.vertices for g in vs[i].groups if want.search(names.get(g.group, ""))) > 0.8 * len(p.vertices)]
+    w, h = node.image.size
+    inside = uv_mask(mesh, polys, w, h, grow=0) > 0.5
+    L = luma(pixels(node.image))
+    n = int(size * w)
+    room = ndimage.minimum_filter(inside.astype(np.uint8), size=n) > 0
+    while not room.any() and n > 24:
+        n = int(n * 0.8)
+        room = ndimage.minimum_filter(inside.astype(np.uint8), size=n) > 0
+    m1, m2 = ndimage.uniform_filter(L, n), ndimage.uniform_filter(L * L, n)
+    rough = np.where(room, m2 - m1 * m1, np.inf)
+    y, x = np.unravel_index(np.argmin(rough), rough.shape)
+    return k, ((x + 0.5) / w, (y + 0.5) / h), 0.47 * n / w
+
+
+def sew(mesh, name, verts, faces, weights, rx=r" Thigh"):
+    """verts (world space) and faces joined to the body in its own material, cut from a patch of its own cloth
+    (cloth_patch): a bag with no draw, no picture and no program of its own, near and in the far copy, and dyed with the
+    walker's clothes (people.js DRESS). Each face is laid flat on the patch, a metre of bag to three patches."""
+    k, (cu, cv), half = cloth_patch(mesh, rx)
+    me = bpy.data.meshes.new(name)
+    inv = mesh.matrix_world.inverted()
+    me.from_pydata([inv @ v for v in verts], [], faces)
+    me.materials.append(mesh.material_slots[k].material)
+    uv = me.uv_layers.new(name=mesh.data.uv_layers.active.name)
+    lo = [min(v[a] for v in verts) for a in range(3)]
+    hi = [max(v[a] for v in verts) for a in range(3)]
+    mid, span = [(a + b) / 2 for a, b in zip(lo, hi)], max(b - a for a, b in zip(lo, hi))
+    for p in me.polygons:
+        p.use_smooth = True
+        a = max(range(3), key=lambda q: abs(p.normal[q]))
+        b, c = [q for q in range(3) if q != a]
+        for li in p.loop_indices:
+            co = verts[me.loops[li].vertex_index]
+            uv.data[li].uv = (cu + (co[b] - mid[b]) / span * 2 * half * 0.98, cv + (co[c] - mid[c]) / span * 2 * half * 0.98)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.matrix_world = mesh.matrix_world
+    groups = {}
+    for i in range(len(verts)):
+        for b, w in weights(i).items():
+            (groups.get(b) or groups.setdefault(b, ob.vertex_groups.new(name=b))).add([i], w, "REPLACE")
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    mesh.select_set(True)
+    bpy.context.view_layer.objects.active = mesh
+    bpy.ops.object.join()
+
+
+def body_at(arm, mesh, z, half=0.03):
+    """The torso's outline at height z (world): how far forward and back it reaches and its half width, from the body's
+    own vertices there, its arms left out."""
+    names = {g.index: g.name for g in mesh.vertex_groups}
+    arms = re.compile(r" (UpperArm|Forearm|Hand|Finger|Head)")
+    pts = [mesh.matrix_world @ v.co for v in mesh.data.vertices if abs((mesh.matrix_world @ v.co).z - z) < half
+           and sum(g.weight for g in v.groups if arms.search(names.get(g.group, ""))) < 0.3]
+    return min(p.y for p in pts), max(p.y for p in pts), max(abs(p.x) for p in pts)
+
+
+def pillow(verts, faces, at, w, h, d, X, Y, Z, n=4):
+    """A soft box (a superellipsoid) about at: w along X, h along Z, d along Y."""
+    base, rows, cols = len(verts), 2 * n + 1, 4 * n
+    e = lambda v, p: math.copysign(abs(v) ** p, v)
+    for i in range(rows):
+        t = -math.pi / 2 + math.pi * i / (rows - 1)
+        for j in range(cols):
+            q = 2 * math.pi * (j + 0.5) / cols
+            r = e(math.cos(t), 0.42)
+            verts.append(at + X * (w / 2 * r * e(math.cos(q), 0.42)) + Y * (d / 2 * r * e(math.sin(q), 0.6)) + Z * (h / 2 * e(math.sin(t), 0.55)))
+    for i in range(rows - 1):
+        for j in range(cols):
+            a, b = base + i * cols + j, base + i * cols + (j + 1) % cols
+            faces.append((a, b, b + cols, a + cols))
+
+
+def ribbon(verts, faces, line, out, width, thick=0.006):
+    """A flat strap along line (points), out: which way it faces at each."""
+    base = len(verts)
+    for i, p in enumerate(line):
+        t = (line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]).normalized()
+        s = t.cross(out[i]).normalized() * (width / 2)
+        for q in (p - s, p - s + out[i] * thick, p + s + out[i] * thick, p + s):
+            verts.append(q)
+    for i in range(len(line) - 1):
+        for k in range(4):
+            a, b = base + 4 * i + k, base + 4 * i + (k + 1) % 4
+            faces.append((a, b, b + 4, a + 4))
+
+
+def outward(faces, verts):
+    """The faces wound to face out of the closed parts they make (by their volume's sign)."""
+    import bmesh
+    bm = bmesh.new()
+    vs = [bm.verts.new(v) for v in verts]
+    fs = [bm.faces.new([vs[i] for i in f]) for f in faces]
+    bmesh.ops.recalc_face_normals(bm, faces=fs)
+    out = [tuple(v.index for v in f.verts) for f in (bm.verts.index_update(), fs)[1]]
+    bm.free()
+    return out
+
+
+def on_body(arm, mesh, verts):
+    """Each vertex's weights: the torso's own at the nearest place on the body, so that a bag goes with the back it lies on."""
+    from mathutils.kdtree import KDTree
+    names = {g.index: g.name for g in mesh.vertex_groups}
+    torso = re.compile(r" (Spine\d?|Pelvis|Clavicle|Neck)$")
+    pick = [(mesh.matrix_world @ v.co, {names[g.group]: g.weight for g in v.groups if g.weight > 0.02 and torso.search(names[g.group])}) for v in mesh.data.vertices]
+    pick = [(c, w) for c, w in pick if sum(w.values()) > 0.6]
+    kd = KDTree(len(pick))
+    for i, (c, _) in enumerate(pick):
+        kd.insert(c, i)
+    kd.balance()
+    out = []
+    for v in verts:
+        w = pick[kd.find(v)[1]][1]
+        t = sum(w.values())
+        out.append({b: x / t for b, x in w.items()})
+    return out
+
+
+def daypack(arm, mesh):
+    """A day pack on the back, both straps over the shoulders: 29 cm wide, 42 tall, 15 deep with a pocket on its face, its top
+    at the shoulders. Of the person's own cloth (sew). Two in five of a Shibuya evening's men carry one, and of a cast
+    nobody carried anything (docs/LOOK.md, "What a crowd carries")."""
+    from mathutils import Vector
+    b = lambda n: arm.matrix_world @ arm.data.bones[n].head_local
+    sh, neck = b("Bip01 R UpperArm").z, b("Bip01 Neck")
+    # (which way they face: from the feet to the toes)
+    fwd = -1 if (b("Bip01 L Toe0") - b("Bip01 L Foot")).y < 0 else 1
+    top, h, w, d = sh + 0.015, 0.42, 0.29, 0.13
+    mid = top - h / 2
+    back = lambda z: (body_at(arm, mesh, z)[1] if fwd < 0 else body_at(arm, mesh, z)[0])
+    face = max((back(z) * -fwd for z in (top - 0.08, mid, top - h + 0.08)))   # (the furthest back the back stands)
+    X, Y, Z = Vector((1, 0, 0)), Vector((0, -fwd, 0)), Vector((0, 0, 1))
+    at = Vector((0, 0, mid)) + Y * (face + d / 2 - 0.022)
+    verts, faces = [], []
+    pillow(verts, faces, at, w, h, d, X, Y, Z)
+    pillow(verts, faces, at + Y * (d / 2) - Z * 0.075, w * 0.78, h * 0.42, 0.06, X, Y, Z, n=3)
+    n_bag = len(verts)
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromPolygons([mesh.matrix_world @ v.co for v in mesh.data.vertices], [tuple(p.vertices) for p in mesh.data.polygons])
+    for s in (1, -1):   # the straps: from the pack's top over the shoulder and down the chest, back under the arm
+        x, line, out = s * 0.088, [], []
+        rays = [(top - 0.02 - 0.0 * k, Y) for k in range(1)]
+        for q in range(-10, 101, 10):   # (round the shoulder, from behind over the top to the chest)
+            t = math.radians(q)
+            dr = (Y * math.cos(t * 1.8) + Z * math.sin(t * 1.8)).normalized() if q <= 100 else -Y
+            o = Vector((x, neck.y, sh - 0.05))
+            hit = tree.ray_cast(o + dr * 0.45, -dr)
+            if hit[0] is not None:
+                line.append(hit[0] + hit[1] * 0.004); out.append(hit[1])
+        for z in (0.12, 0.17, 0.22, 0.27, 0.31):   # (down the chest and outward to the side)
+            xx = s * (0.088 + 0.24 * max(0, z - 0.12))
+            hit = tree.ray_cast(Vector((xx, neck.y, sh - z)) - Y * 0.5, Y)
+            if hit[0] is not None:
+                line.append(hit[0] + hit[1] * 0.004); out.append(hit[1])
+        if len(line) > 3:
+            ribbon(verts, faces, line, out, 0.045, 0.008)
+    faces = outward(faces, verts)
+    near = on_body(arm, mesh, verts)
+    sew(mesh, "acc_daypack", verts, faces, lambda i: {"Bip01 Spine2": 0.7, "Bip01 Spine1": 0.3} if i < n_bag else near[i])
+    print(f"  daypack: {len(verts)} vertices, {sum(len(f) - 2 for f in faces)} triangles")
+
+
+def shoulderbag(arm, mesh):
+    """A shoulder bag worn across the body: a soft bag 27 cm wide, 21 tall and 9 deep lying on the right hip, its strap
+    from it up over the left shoulder, front and back. Of the person's own cloth (sew)."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    b = lambda n: arm.matrix_world @ arm.data.bones[n].head_local
+    fwd = -1 if (b("Bip01 L Toe0") - b("Bip01 L Foot")).y < 0 else 1
+    F, side = Vector((0, fwd, 0)), 1 if b("Bip01 R UpperArm").x > 0 else -1
+    hip = b("Bip01 R Thigh").z + 0.035
+    y0, y1, wide = body_at(arm, mesh, hip)
+    X, Z, verts, faces = Vector((side, 0, 0)), Vector((0, 0, 1)), [], []
+    mid_y = (y0 + y1) / 2
+    # (on the hip, turned a little to the back, clear of the hand that swings in front of it)
+    N = (X * 0.80 - F * 0.60).normalized()
+    T = Z.cross(N).normalized()
+    tree = BVHTree.FromPolygons([mesh.matrix_world @ v.co for v in mesh.data.vertices], [tuple(p.vertices) for p in mesh.data.polygons
+                                if not any(re.search(r" (UpperArm|Forearm|Hand|Finger)", mesh.vertex_groups[g.group].name) for i in p.vertices for g in mesh.data.vertices[i].groups if g.weight > 0.3)])
+    o = Vector((0, mid_y, hip))
+    hit = tree.ray_cast(o + N * 0.6, -N)
+    at = (hit[0] if hit[0] is not None else o + N * wide) + N * 0.030
+    pillow(verts, faces, at, 0.27, 0.21, 0.085, T, N, Z)
+    n_bag = len(verts)
+    shoulder = Vector((-side * 0.085, b("Bip01 Neck").y, b("Bip01 L UpperArm").z))
+    for g in (1, -1):   # up the front, and up the back
+        a = at + T * (0.125 * (1 if T.dot(F) * g > 0 else -1)) + Z * 0.085
+        line, out = [], []
+        for k in range(13):
+            u = k / 12
+            p = a.lerp(shoulder, u)
+            c = Vector((0, mid_y, p.z))
+            dr = Vector((p.x, 0, 0)) - c * 0 + F * (g * 0.16 * math.sin(math.pi * min(1, u * 0.9 + 0.1)) + 0.0) + Vector((0, 0, 0.30 * max(0, u - 0.8) / 0.2))
+            dr.normalize()
+            q = tree.ray_cast(Vector((p.x * 0.35, mid_y, p.z - 0.10 * max(0, u - 0.8) / 0.2)) + dr * 0.55, -dr)
+            if q[0] is not None:
+                line.append(q[0] + q[1] * 0.005); out.append(q[1])
+        if len(line) > 3:
+            ribbon(verts, faces, line, out, 0.032, 0.006)
+    faces = outward(faces, verts)
+    near = on_body(arm, mesh, verts)
+    sew(mesh, "acc_shoulderbag", verts, faces, lambda i: {"Bip01 Pelvis": 1.0} if i < n_bag else near[i])
+    print(f"  shoulderbag: {len(verts)} vertices, {sum(len(f) - 2 for f in faces)} triangles")
+
+
 def suit(arm, mesh, kind):
     """Dress a bare body (SUIT[kind]): the cloth's colour over the body's texture from the collar
     to the wrists and to the ankles or the knees, by where each texel is on the body in the bind
@@ -1680,38 +1895,47 @@ def whole_skin(px, ids, n, loose, ref_px, ref_m):
 
 
 def match_skin(arm, mesh):
-    """After a head swap, the body's bare skin (the hands, and arms or legs of the same tone)
-    takes the new face's colour, channel by channel: a hand painted for one face would not
-    match another's."""
-    hands = {mesh.vertex_groups[n].index for n in mesh.vertex_groups.keys() if " Hand" in n or " Finger" in n}
-    vs = mesh.data.vertices
+    """The body's bare skin (the hands, arms, a neck's V, legs) taken to the face it is worn with, channel by channel in
+    linear light: a hand painted for one face does not match another's. Where the skin is comes from skin_mask, so all
+    of an arm moves by the one gain. Until December 2026 no swapped head's body was matched at all: the last material
+    named _body was taken for the body, which after a swap is the donor's, left in the slots with no face on it, and
+    nothing was found bare there (Male_Adult_18's hands at 0.45 under a face at 0.77, salmon arms under a tan face on four
+    of the phone's eight walkers). Returns the gain, or None where nothing is bare."""
     hair = {p.index for p in scalp(arm, mesh)}
-    face_ref = body = None
-    for slot in mesh.material_slots:
+    body = face = None
+    drawn = {p.material_index for p in mesh.data.polygons}
+    for k, slot in enumerate(mesh.material_slots):
         mat = slot.material
-        node = mat and base_image(mat)
+        node = k in drawn and mat and base_image(mat)   # (the donor's own body stays on in the slots, with no face on it)
         if node and mat.name.endswith("_head"):
             polys = [p for p in mesh.data.polygons if mesh.material_slots[p.material_index].material is mat and p.index not in hair]
             px = pixels(node.image)
-            m = (uv_mask(mesh, polys, *node.image.size, grow=0) > 0.5) & skin_like(px) & (luma(px) > 0.3)
+            m = (uv_mask(mesh, polys, *node.image.size, grow=0) > 0.5) & skin_like(px) & (luma(px) > 0.12)
             if m.sum() > 500:
-                face_ref = np.median(px[m, :3], axis=0)
+                face = np.median(to_lin(px[m, :3]), axis=0)
         elif node and mat.name.endswith("_body"):
             body = (mat, node)
-    if face_ref is None or body is None:
-        return
+    if face is None or body is None or skin_mask(arm, mesh) <= 0:
+        return None
+    from scipy import ndimage
     mat, node = body
-    polys = [p for p in mesh.data.polygons if mesh.material_slots[p.material_index].material is mat
-             and sum(g.weight for i in p.vertices for g in vs[i].groups if g.group in hands) > 0.5 * len(p.vertices)]
+    mask = MASKS.pop(mat.name)[::-1]
     px = pixels(node.image)
-    m = (uv_mask(mesh, polys, *node.image.size, grow=0) > 0.5) & skin_like(px)
-    if m.sum() < 500:
-        return
-    ref = np.median(px[m, :3], axis=0)
-    near = np.clip(1 - np.linalg.norm(px[..., :3] - ref, axis=-1) / 0.22, 0, 1) * skin_like(px)
-    gain = np.clip(face_ref / np.maximum(ref, 0.02), 0.3, 3)
-    px[..., :3] = px[..., :3] * (1 - near[..., None]) + np.clip(px[..., :3] * gain, 0, 1) * near[..., None]
+    lin = to_lin(px[..., :3])
+    gain = np.clip(face / np.maximum(np.median(lin[mask], axis=0), 1e-3), 0.25, 4)
+    w = ndimage.gaussian_filter(mask.astype(np.float32), 1.0)[..., None]   # (a texel's feather, so no line is drawn at a cuff)
+    px[..., :3] = to_srgb(lin * (1 + (gain - 1) * w))
     put_pixels(node.image, px)
+    return gain
+
+
+def to_lin(c):
+    return np.where(c <= 0.04045, c / 12.92, ((np.maximum(c, 0) + 0.055) / 1.055) ** 2.4)
+
+
+def to_srgb(c):
+    c = np.clip(c, 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
 
 
 KEEP = 204   # the alpha of a body texel the crowd's change of clothes leaves as it is: skin (people.js DRESS; cloth is 255)
@@ -2042,8 +2266,7 @@ def retouch(cid, arm, mesh, head, tags):
         drop_faces(mesh, lambda n: bool(HAT.search(n)))
     clean_materials()
     fix_hair_cards(mesh)
-    if spec["head"]:
-        match_skin(arm, mesh)
+    match_skin(arm, mesh)
     for tag in spec["tags"]:
         if tag in HAIR:
             retouch_hair(arm, mesh, tag)
@@ -2062,6 +2285,8 @@ def retouch(cid, arm, mesh, head, tags):
             lift_cap(arm, mesh)
         elif tag == "handbag":
             handbag(arm, mesh, "L")
+        elif tag in ("daypack", "shoulderbag"):
+            {"daypack": daypack, "shoulderbag": shoulderbag}[tag](arm, mesh)
         elif tag != "bare":
             raise SystemExit(f"{cid}: no tag {tag} (HAIR, CLOTH, PATTERN, TOP, SUIT, ACCESSORY, bare or plain)")
 

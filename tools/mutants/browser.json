@@ -321,7 +321,7 @@
   ],
   "serve": true,
   "timeout": 900,
-  "run": "HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 390x844 R_Male_Adult_02_m017",
+  "run": "HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 390x844 R_Male_Adult_02",
   "expect": "a far copy in another tone from its whole figure"
  },
  {
@@ -337,7 +337,7 @@
   ],
   "serve": true,
   "timeout": 1500,
-  "run": "FT_WOBBLE=1 HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 1440x900 R_Business_Male_06_m017,R_Female_Adult_04",
+  "run": "FT_WOBBLE=1 HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 1440x900 R_Business_Male_06_m008,R_Female_Adult_04",
   "expect": "far copy in another tone"
  },
  {
@@ -1941,7 +1941,7 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "        if (body && o.look && o.look.character === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)",
+    "old": "        if (body && (o.far || (o.look && o.look.character)) === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)",
     "new": "        "
    }
   ],
@@ -2820,6 +2820,38 @@
     "file": "web/game/game.js",
     "old": "fill: (G.look || {}).fill || [],",
     "new": "fill: [{ at: [368.7, -1000.6], z: 12, w: 60, h: 56, colour: '#fff0e2', k: 0.5 }, ...((G.look || {}).fill || [])],"
+   }
+  ]
+ },
+ {
+  "name": "mem.cast_deal",
+  "check": "mem",
+  "why": "the crowd's bodies drawn each by its own number and not dealt: people who walk together in one suit under one face (issue 321, L80)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/cast_check.js /tmp/cast-m phone",
+  "expect": "neighbours of one body",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "dealt.set(i, rn = H.last = H.order.pop());",
+    "new": "dealt.set(i, rn = list[mixed(i) % list.length]);"
+   }
+  ]
+ },
+ {
+  "name": "mem.cast_heads",
+  "check": "mem",
+  "why": "every body of the crowd under its own head alone: a phone's eight walkers over and over (issue 322)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/cast_check.js /tmp/cast-m phone",
+  "expect": "heads are not worn in turn",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "head = L[(n + Math.floor(n / DRESS.length)) % L.length]",
+    "new": "head = rn"
    }
   ]
  },

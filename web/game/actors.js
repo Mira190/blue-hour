@@ -1425,13 +1425,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // (a place at a kerb, r the pace: kept from each stranger by the mean of the two's own room, from 0.8 to 1.25 m, and
       // from one of its own group by a shoulder's width. All at one pace, 0.9 m, the front row stood ruled along the
       // kerb one person every pace, issue 75)
-      const own = r === SLOT && q, gq = q ? (q.lead >= 0 ? q.lead : q.id) : -1, body = q && q.look && q.look.character;
+      const own = r === SLOT && q, gq = q ? (q.lead >= 0 ? q.lead : q.id) : -1, body = q && (q.far || (q.look && q.look.character)); // (the body drawn: people.js p.far. look.character is the doll's the walker was cast from, which the scanned cast replaced: compared by it, two of one suit stood together and two strangers were parted, L80)
       for (let k = 0; k < api.active; k++) {
         const o = P[k];
         if (o === q || !o.pz || !o.T || (o.ph !== 'wait' && o.ph !== 'stroll' && o.ph !== 'linger')) continue;
         const ex = o.T.x - x, ey = o.T.y - y;
         let rr = (o.lead >= 0 ? o.lead : o.id) === gq ? MATE_NEAR : own ? (q.room + o.room) / 2 : r;
-        if (body && o.look && o.look.character === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)
+        if (body && (o.far || (o.look && o.look.character)) === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)
         // (in the rain, two who will both put an umbrella up are given an umbrella's room: the two canopies' radii and a
         // little more, p.umbW, which the crowd's renderer writes. A crowd under umbrellas stands looser at a kerb, as it
         // does in the rain, and canopies meet at most at their rims; issue 165)

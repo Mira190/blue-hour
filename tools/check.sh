@@ -193,6 +193,7 @@ SOUND_FILES='^web/game/(audio|music|radio|overture)\.js$|^web/film-score\.js$|^w
 [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ -z "$(git config core.hooksPath)" ] && git config core.hooksPath tools/hooks   # (the commit's rules: tools/hooks)
 lanes() { local n; n=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1); [ "$n" -gt 4 ] && n=4; echo "$n"; }
 GROUND_FILES='^web/game/(grounding|game)\.js$|^web/night\.js$|^tools/grounding_check\.js$'   # (bodies on the ground: two seconds)
+CAST_FILES='^web/game/people\.js$|^web/assets/people/|^tools/cast_check\.js$'   # (whom the crowd is dealt as: ten seconds)
 blank_unit() {   # a check that opens a page of its own and no map, on the server at PORT
   if timeout 300 node "tools/$1.js" >"$OUT/pre-$1.log" 2>&1; then echo "ok   blank    $1"
   else echo "FAIL blank    $1: $(grep '^FAIL\|Error' "$OUT/pre-$1.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/pre-$1.log)"; fi
@@ -204,6 +205,7 @@ preflight() {
   { git diff --name-only "${mb:-HEAD}"; git ls-files --others --exclude-standard; } >"$OUT/preflight-files.txt" 2>/dev/null
   grep -qE "$SOUND_FILES" "$OUT/preflight-files.txt" && js="$SOUND_JS"
   grep -qE "$GROUND_FILES" "$OUT/preflight-files.txt" && js="$js grounding_check"
+  grep -qE "$CAST_FILES" "$OUT/preflight-files.txt" && js="$js cast_check"
   if [ -n "$js" ]; then
     python3 -u -m http.server "$((PORT + 90))" --directory web >"$OUT/server-pre.log" 2>&1 & srv=$!
     for k in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://localhost:$((PORT + 90))/version.js" && break; sleep 0.3; done
@@ -1272,6 +1274,9 @@ run_mem() {
   # (everyone and every car on the ground they stand on, off a page with no map: two seconds; before the push too)
   if timeout 300 $X node tools/grounding_check.js >"$OUT/grounding.log" 2>&1; then echo "ok   mem    bodies darken the ground they stand on, on both depths and off the walk's floor"
   else echo "FAIL mem    bodies on the ground: $(grep '^FAIL' "$OUT/grounding.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/grounding.log)"; fi
+  # (whom the crowd is dealt as, on a blank page: no two who walk together of one body, and the cast's heads worn in turn; L80)
+  if timeout 300 $X node tools/cast_check.js "$OUT/cast" phone >"$OUT/cast.log" 2>&1; then echo "ok   mem    $(grep '^phone' "$OUT/cast.log")"
+  else echo "FAIL mem    the crowd's cast: $(grep '^FAIL' "$OUT/cast.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/cast.log)"; fi
   # (the walkers' and the cars' objects each laid out one way, issue 130: a field first set on one outside the literal that
   # makes it splits the layouts, and every read of a field in the crowd's and the traffic's steps goes the slow way,
   # 59 ms a step for 17 on a desktop, with nothing else to show it; docs/PERFORMANCE.md, "The crowd's script")

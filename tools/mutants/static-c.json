@@ -108,14 +108,27 @@
   ]
  },
  {
+  "name": "static.cast_hands",
+  "check": "static/crowd_cast",
+  "why": "hands left in the tone of another face: salmon arms under a tan face on a phone's walkers (L80)",
+  "expect": "hands not in their face's tone",
+  "edits": [
+   {
+    "file": "pipeline/crowd_cast.py",
+    "old": "HANDS = 1.6 ",
+    "new": "HANDS = 1.02 "
+   }
+  ]
+ },
+ {
   "name": "static.crowd_cast",
   "check": "static/crowd_cast",
   "why": "a walker cast for the street with no far copy built: drawn as a doll across the street",
   "edits": [
    {
     "file": "cities/shibuya/city.json",
-    "old": "\"f\": [\"R_Female_Adult_01_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_11\"",
-    "new": "\"f\": [\"R_Female_Adult_01_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_02\""
+    "old": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_11\"",
+    "new": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_02\""
    }
   ]
  },
@@ -952,7 +965,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/game.json",
-    "old": "\"wear\":{\"cast\":\"R_Male_Adult_01\",\"dress\":3}",
+    "old": "\"wear\":{\"cast\":\"R_Male_Adult_01_black\",\"dress\":3}",
     "new": "\"wear\":{\"cast\":\"R_Male_Adult_20_m008\",\"dress\":3}"
    }
   ]

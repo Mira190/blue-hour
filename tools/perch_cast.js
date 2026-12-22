@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { startPlay } = require('./start_play');
 const [,, out = 'perch-cast', size = '1440x900', time = '17:39',
-  list = 'R_Female_Adult_05_f011:4,R_Male_Adult_02_m017:2,R_Male_Adult_05_m008:6,R_Male_Adult_20_m008:4'] = process.argv;
+  list = 'R_Female_Adult_05_f020:4,R_Male_Adult_02:2,R_Male_Adult_05_m008:6,R_Male_Adult_20_m008:4'] = process.argv;
 (async () => {
   const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const b = await chromium.launch(process.env.DISPLAY

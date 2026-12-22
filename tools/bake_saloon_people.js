@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 
 // the cast: three women and three men of the walkers, business and casual
-const CAST = ['R_Female_Adult_08_f016', 'R_Business_Male_06_m017', 'R_Business_Female_01_f011', 'R_Male_Adult_06', 'R_Female_Adult_13_f016', 'R_Male_Adult_02_m017'];
+const CAST = ['R_Female_Adult_08_f016', 'R_Business_Male_06_m008', 'R_Business_Female_01_f005', 'R_Male_Adult_06', 'R_Female_Adult_13_f012', 'R_Male_Adult_02'];
 const VIEWS = [0, Math.PI / 4, Math.PI]; // (the front, three-quarters, the back: the figure turned before a fixed camera)
 const CELL = { w: 0.5, h: 1.4, px: 2 * 72, py: 2 * 200 };
 const SEAT = 0.43; // (the benches' cushion over the floor, m: trains.js saloon) // (metres a cell covers, from the floor; texels drawn, twice the atlas's)

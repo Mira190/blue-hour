@@ -524,3 +524,23 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** practice, no check can see it: a new drawn part takes what it needs as arguments (`create({ scene, ... })`), reads no
   global of the game, and has a blank page that measures it in seconds before its first still in the game. Pattern:
   `tools/grounding_check.js`.
+
+### L80 A rule about people that reads a name nobody is drawn by
+- **Cause:** a walker carries two names: the doll they were cast from (`look.character`) and, since the scanned cast replaced
+  the dolls, the body drawn (`p.far`). The rule that keeps two of one body apart (actors.js `slotFree`) and its check
+  (`tools/kerb_twins.js`) both read the first. The rule parted strangers and stood twins together; the check counted the
+  same wrong name and passed. Beside it, the build's `match_skin` read the donor's body, left in the material slots after a
+  head swap with no face on it, so no swapped head's hands were ever matched, and nothing said so.
+- **Bit:** issues 321 and 322; on a phone four of eight walkers had salmon arms under a tan face, and in a group of
+  five at the kerb four wore one suit, one face and one yellow hair band (22 December 2026).
+- **Enforced by:** `tools/cast_check.js` (before the push, and target `mem`; counterexamples `mem.cast_deal`,
+  `mem.cast_heads`), `tools/kerb_twins.js` on the body drawn (`hold.kerb_twins`), and static `crowd_cast`
+  (`pipeline/crowd_cast.py --check`: each body's bare skin in its face's tone; counterexample `static.cast_hands`).
+
+### L81 A colour rule read texel by texel amplifies the picture's compression
+- **Cause:** the crowd's change of clothes draws each colour to the nearest of the street's hues. In a grey denim or a khaki
+  the hue of one texel is the compression's, not the cloth's, so neighbours were drawn to different hues: purple and
+  green patches on one pair of jeans.
+- **Bit:** jeans and blouses on both tiers, worst on a phone's half-size pictures (22 December 2026).
+- **Enforced by:** practice, seen on `tools/cast_check.js`'s stills: a rule that chooses by hue takes the hue from a smaller
+  mip of the picture (people.js DRESS_GLSL `cs`), and only the lightness from the texel.

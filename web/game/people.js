@@ -949,7 +949,8 @@ vHairT = normalMatrix * hairT0; vHairRoot = hairTR.w; vHairS = hairSK.x;
 #ifdef HAIR_HEAD
 vHairK = hairSK.y;
 #endif`];
-  const HAIR_FS = `uniform float uHairMS; varying vec3 vHairT; varying float vHairRoot, vHairS;
+  let noTint = null; // (hair as its picture has it)
+  const HAIR_FS = `uniform float uHairMS; uniform vec3 uHairTint; varying vec3 vHairT; varying float vHairRoot, vHairS;
 #ifdef HAIR_HEAD
 varying float vHairK;
 #else
@@ -1008,6 +1009,7 @@ vec3 hairLobes(vec3 n, vec3 v, vec3 l, vec3 c2, float env) {
       const street = /vec3 streetLight\(/.test(sh.fragmentShader), H = head ? '#define HAIR_HEAD\n' : '';
       const cast = /float oeCastHair/.test(sh.fragmentShader) ? (head ? 'oeCastHair = vHairK; oeCastSkin = 1.0;' : 'oeCastHair = 1.0;') : ''; // (castPatch: hair is not skin or cloth; the rest of a head is skin)
       sh.uniforms.uHairMS = hairMS;
+      sh.uniforms.uHairTint = m.userData.hairTint || (noTint || (noTint = { value: new THREE.Vector3(1, 1, 1) })); // (a crowd walker's own shade of hair: rig.wear)
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${H}${HAIR_VS[0]}`)
         .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>${HAIR_VS[1]}`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${H}${HAIR_FS}`)
@@ -1026,7 +1028,7 @@ vec3 hairLobes(vec3 n, vec3 v, vec3 l, vec3 c2, float env) {
 // (where a card's strands thin out they lie deeper among the others, under the hair over them: a shade darker, as a
 // depth map shades a card's fringe in a film's hair, not paler; issue 170)
 float hDeep = smoothstep(0.2, 0.9, hairA);
-diffuseColor.rgb *= mix(1.0, mix(1.0, 0.55, vHairRoot) * mix(0.72, 1.0, hDeep) * (1.0 + 0.12 * hairJ), vHairK);
+diffuseColor.rgb *= mix(1.0, mix(1.0, 0.55, vHairRoot) * mix(0.72, 1.0, hDeep) * (1.0 + 0.12 * hairJ), vHairK) * mix(vec3(1.0), uHairTint, vHairK);
 // (how much of the light round the head reaches a strand: a card near the scalp lies under the others, half of it; the
 // head's painted hair shows only where it is the outside, slicked back or tied, and takes nearly all)
 #ifdef HAIR_HEAD
@@ -1131,7 +1133,7 @@ ${street ? `  // (the street's light where the head is goes from a lamp's pool t
   reflectedLight.indirectDiffuse += hE * hC2 * (0.2 * hThin + 0.3 * hRim) * (1.0 - 0.8 * vHairRoot) * vHairK;
   reflectedLight.indirectSpecular += hE * 0.03 * hRim * hRim * hairOcc * vHairK; }`);
     };
-    m.customProgramCacheKey = () => `strand-hair8${head ? '-head' : ''}|${key ? key.call(m) : ''}|${own ? own.toString() : ''}`;
+    m.customProgramCacheKey = () => `strand-hair9${head ? '-head' : ''}|${key ? key.call(m) : ''}|${own ? own.toString() : ''}`;
     m.needsUpdate = true;
   }
   // The strand's way at each vertex, how near the scalp it is (hairTR: xyz, w) and on the head's mesh whether it is hair
@@ -1664,7 +1666,7 @@ ${PAT_GLSL}`)
         mesh.material.userData.pat.value = PAT[look.pattern] || 0;
         if (look.pattern2) { const c = lin(look.pattern2); mesh.material.userData.pat2.value.set(c.r, c.g, c.b); } else mesh.material.userData.pat2.value.set(-1, -1, -1);
       }
-      model.scale.setScalar(look.scale || 1);
+      { const s = look.scale || 1, g = look.girth || 1; model.scale.set(s * g, s, s * g); }
       setAccessories();
     };
     // the clothes of DRESS[k] on a scanned person (the crowd's): the body's materials become this person's own
@@ -1685,6 +1687,35 @@ ${PAT_GLSL}`)
         if (lib.dressNew) lib.dressNew(model);
       }
       for (const m of dressMats) dressVec(k, m.userData.dress.value, m.userData.dye.value);
+    };
+    // (true when what is drawn has materials new to this rig: the caller warms them off the frame, as a new person's)
+    const mine = T.textured ? headParts(T) : null, worn = Object.create(null);
+    let onHead = null;
+    rig.headOf = look.character;
+    rig.wear = w => {
+      if (!mine) return false;
+      if (head) head.scale.set(...(w.shape || [1, 1, 1]));
+      const from = w.head !== look.character && lib.tpl[w.head] ? headParts(lib.tpl[w.head]) : null, name = from && from.bones === mine.bones ? w.head : look.character, H = name === look.character ? mine : from;
+      if (!onHead) { onHead = {}; model.traverse(o => { if (!o.isSkinnedMesh) return; const n = o.material.name || ''; if (/_head$/.test(n)) onHead.head = o; else if (/_opacity$/.test(n) && !/glasses/.test(n)) onHead.hair = o; }); }
+      let made = false;
+      if (!worn[name]) { worn[name] = { head: headCopy(H.head.material, true), hair: headCopy(H.hair.material, false) }; made = true; }
+      for (const k of ['head', 'hair']) {
+        const o = onHead[k], m = worn[name][k], c = H[k].material.color, t = w.tone;
+        o.geometry = H[k].geometry; o.material = m;
+        // (this body's joint takes what its own file's inverse gave it: the other file's corners through both)
+        const j = mine.head.skeleton.bones.findIndex(b => /Head$/.test(b.name));
+        o.bindMatrix.copy(o.skeleton.boneInverses[j]).invert().multiply(H[k].skeleton.boneInverses[j]).multiply(H[k].bindMatrix);
+        m.color.setRGB(c.r * t[0], c.g * t[1], c.b * t[2]);
+        m.userData.hairTint.value.set(...w.hair);
+      }
+      if (dressMats) for (const m of dressMats) m.userData.skinK.value.set(...(name === w.head ? w.skin : w.tone));
+      if (name !== rig.headOf && lib.rigsOf) { // (lib.shown: a member's pictures stay while anyone in the picture wears its head)
+        const L = rig.headOf !== look.character && lib.rigsOf[rig.headOf], at = L ? L.indexOf(rig) : -1; if (at >= 0) L.splice(at, 1);
+        if (name !== look.character) (lib.rigsOf[name] || (lib.rigsOf[name] = [])).push(rig);
+      }
+      rig.headOf = name;
+      if (made && lib.dressNew) lib.dressNew(model); // (the weather's patch, as rig.dress gives the clothes)
+      return made;
     };
     rig.setLook({});
     // sitting has no clip: bend the legs over the idle pose, thighs forward and shins down (an aim
@@ -2395,7 +2426,15 @@ transformed = crowdPose(transformed, false);`);
     #else
     float skin = step(c.g, c.r) * step(c.b, c.g) * smoothstep(0.3, 0.38, gr) * (1.0 - smoothstep(0.78, 0.86, gr)) * smoothstep(0.3, 0.4, bg) * smoothstep(0.26, 0.36, mx);
     #endif
-    float Y = dot(c, vec3(0.299, 0.587, 0.114)), I = dot(c, vec3(0.596, -0.274, -0.322)), Q = dot(c, vec3(0.211, -0.523, 0.312));
+    // (the cloth's hue is the cloth's, read from the picture some texels round (cs), its folds and weave from the texel's own
+    // lightness. Read texel by texel, the small wanderings of colour a compressed picture has in grey denim and khaki were
+    // each drawn to whichever of the street's hues lay nearest, and jeans came out in purple and green patches, L81)
+    #ifdef OE_SKIN_MASK
+    cs.rgb = mix(cs.rgb, c, clamp((1.0 - cs.a) * 5.0, 0.0, 1.0)); // (beside skin, the texel's own: no arm's colour in a cuff)
+    #endif
+    float Yt = dot(c, vec3(0.299, 0.587, 0.114)), Ys = max(dot(cs.rgb, vec3(0.299, 0.587, 0.114)), 1e-4);
+    vec3 ct = cs.rgb * (Yt / Ys); mx = max(ct.r, max(ct.g, ct.b)); mn = min(ct.r, min(ct.g, ct.b)); sat = (mx - mn) / max(mx, 1e-4);
+    float Y = Yt, I = dot(ct, vec3(0.596, -0.274, -0.322)), Q = dot(ct, vec3(0.211, -0.523, 0.312));
     float ch = length(vec2(I, Q)), keep = length(dress.xy);
     vec2 t = dress.xy / max(keep, 1e-4), h = vec2(I * t.x - Q * t.y, I * t.y + Q * t.x) / max(ch, 1e-5);
     // (drawn to the street's hues: each pulls as it is near, the nearest most)
@@ -2414,15 +2453,33 @@ transformed = crowdPose(transformed, false);`);
     Y = min(Y * mix(1.0, dress.z, mix(0.7, 1.0, neutral) * (1.0 - smoothstep(0.42, 0.7, Y))), max(Y, 0.8));
     iq += dye * neutral * (0.5 + Y * 3.0);
     vec3 d = max(vec3(0.0), vec3(Y + 0.956 * iq.x + 0.621 * iq.y, Y - 0.272 * iq.x - 0.647 * iq.y, Y - 1.106 * iq.x + 1.703 * iq.y));
-    diffuseColor.rgb = mix(d, c, skin);
+    diffuseColor.rgb = mix(d, c * skinK, skin); // (skinK: the skin taken to the face worn over it, rig.wear)
   }`;
   // a near person's clothes (their body's material, a copy of its own): rig.dress, below
   // what of a scanned person the crowd's change of clothes dresses (rig.dress), and its copy of a material for it
   const dressable = o => o.isSkinnedMesh && !Array.isArray(o.material) && !!o.material.map && !/_opacity$|_head$/.test(o.material.name || '');
   function dressedCopy(m0, T) {
     const m = m0.clone();
-    m.userData = { dress: { value: new THREE.Vector3(1, 0, 1) }, dye: { value: new THREE.Vector2() } };
+    m.userData = { dress: { value: new THREE.Vector3(1, 0, 1) }, dye: { value: new THREE.Vector2() }, skinK: { value: new THREE.Vector3(1, 1, 1) } };
     dressMaterial(m, !!T.mask && /_body$/.test(m.name || '')); litMaterial(m);
+    return m;
+  }
+  // Heads worn in turn (issue 322). Every avatar of a sex has the one skeleton, so a body of the cast wears another
+  // member's head: its face and its hair cards, already on the GPU for the member they came with, drawn in place of its own.
+  // No download, no picture, no draw and no triangle more; a few numbers a person. The head's corners are in its own file's
+  // frame (each file is quantized to its own box), so its bind matrix carries them into this body's (headParts).
+  // rig.wear(w): w.head whose head; w.tone the skin's own shade over it (face and hands alike); w.skin what the body's skin is
+  // taken to, to belong to that face; w.hair the hair's shade; w.shape the skull a little longer or broader than the scan
+  const headParts = T => {
+    if (T.headParts !== undefined) return T.headParts;
+    const q = { head: null, hair: null };
+    T.scene.traverse(o => { if (!o.isSkinnedMesh || Array.isArray(o.material)) return; const n = o.material.name || ''; if (/_head$/.test(n)) q.head = o; else if (/_opacity$/.test(n) && !/glasses/.test(n)) q.hair = o; });
+    return (T.headParts = q.head && q.hair && !q.head.geometry.morphAttributes.position ? Object.assign(q, { bones: q.head.skeleton.bones.map(b => b.name).join() }) : null);
+  };
+  function headCopy(m0, head) {
+    const m = m0.clone();
+    m.userData = { hairTint: { value: new THREE.Vector3(1, 1, 1) } };
+    litMaterial(m); hairMaterial(m, head); // (as load's ready gives the template's: the same program)
     return m;
   }
   // The dressed variant's program, compiled once a library (one for a body whose picture marks its skin, one for one that
@@ -2447,12 +2504,12 @@ transformed = crowdPose(transformed, false);`);
     const own = m.onBeforeCompile, key = m.customProgramCacheKey;
     m.onBeforeCompile = (sh, r) => {
       if (own) own.call(m, sh, r);
-      sh.uniforms.uDress = m.userData.dress; sh.uniforms.uDye = m.userData.dye;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uDress;\nuniform vec2 uDye;')
-        .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 dress = uDress; vec2 dye = uDye;\n${DRESS_GLSL} }`);
+      sh.uniforms.uDress = m.userData.dress; sh.uniforms.uDye = m.userData.dye; sh.uniforms.uSkinK = m.userData.skinK;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uDress;\nuniform vec2 uDye;\nuniform vec3 uSkinK;')
+        .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 dress = uDress, skinK = uSkinK; vec2 dye = uDye; vec4 cs = texture2D(map, vMapUv, 4.0);\n${DRESS_GLSL} }`);
     };
     if (masked) m.defines = Object.assign({}, m.defines, { OE_SKIN_MASK: '' });
-    m.customProgramCacheKey = () => `dress7${masked ? 'm' : ''}|${key ? key.call(m) : ''}`;
+    m.customProgramCacheKey = () => `dress8${masked ? 'm' : ''}|${key ? key.call(m) : ''}`;
   }
 
   // A scanned cast member's far copy (lib.far, pipeline/crowd_cast.py): its own picture, swung as the dolls are. Lit as
@@ -2473,11 +2530,11 @@ transformed = crowdPose(transformed, false);
 vDress = iDress; vDye = iDye;`)
         .replace('#include <common>', '#include <common>\nattribute vec3 iDress;\nattribute vec2 iDye;\nvarying vec3 vDress;\nvarying vec2 vDye;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDress;\nvarying vec2 vDye;')
-        .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 dress = vDress; vec2 dye = vDye;\n${DRESS_GLSL} }`); // (the clothes this walker wears: DRESS)
+        .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 dress = vDress, skinK = vec3(1.0); vec2 dye = vDye; vec4 cs = texture2D(map, vMapUv, 1.0);\n${DRESS_GLSL} }`); // (the clothes this walker wears: DRESS)
     };
     const pwOn = !!L.geometry.getAttribute('pw'); // (each corner's share of its limb: crowdPose, OE_PARTW)
     mat.defines = Object.assign(ex.mask ? { OE_SKIN_MASK: '' } : {}, pwOn ? { OE_PARTW: '' } : {});
-    mat.customProgramCacheKey = () => `crowd-cast-dress7${ex.mask ? 'm' : ''}${pwOn ? 'w' : ''}`;
+    mat.customProgramCacheKey = () => `crowd-cast-dress8${ex.mask ? 'm' : ''}${pwOn ? 'w' : ''}`;
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: L.map, alphaTest: 0.4 });
     depth.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, uni, { uTime: U.uTime });
@@ -2533,7 +2590,7 @@ transformed = crowdPose(transformed, false);`);
     // 1.58 m, men 1.71 m; a city may say otherwise in game.crowd.height) with the far figure's own spread
     const realScale = (rn, look) => {
       const w = lib.npcs[rn].sex === 'f', mean = realHeight ? realHeight[w ? 0 : 1] : w ? 1.58 : 1.71;
-      return mean / (lib.npcs[rn].height_m || 1.75) * look.scale / (w ? 0.915 : 0.97);
+      return mean / (lib.npcs[rn].height_m || 1.75) * look.scale / (w ? 0.915 : 0.97) * (look.tall || 1);
     };
     // (whether the player is in play: the characters the pick waits on are sent ahead (lib.urge, issue 261) only then. Behind
     // the title or the loader nobody walks among them, and sent sooner there they only filled the title's memory, a beat
@@ -2557,18 +2614,51 @@ transformed = crowdPose(transformed, false);`);
     // load a few of the cast up front so the first near people are real, nearest the camera first as they stream
     // (and then the rest of it, a dozen at most: a walker whose character has not come is someone else's double until it does)
     if (cast.length) { bySex.f.slice(0, 2).concat(bySex.m.slice(0, 2)).forEach(n => lib.require(n)); cast.forEach(n => lib.require(n)); }
-    const realOf = (() => {
-      if (!cast.length) return () => null;
-      return (i, look) => {
-        const w = lib.info.characters[look.character] && lib.info.characters[look.character].pack === 'W';
-        const list = bySex[w ? 'f' : 'm'].length ? bySex[w ? 'f' : 'm'] : cast;
-        // (mixed down to its low bits: the multiplier alone leaves h % 6 the walker's own number % 6, and a group that
-        // set out together, every sixth of the line, was eight of the one man in the one waistcoat)
-        let h = Math.imul(i + 1, 2654435761) >>> 0;
-        h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
-        return list[(h >>> 0) % list.length];
-      };
-    })();
+    // (mixed down to its low bits: the multiplier alone leaves h % 6 the walker's own number % 6, and a group that
+    // set out together, every sixth of the line, was eight of the one man in the one waistcoat)
+    const mixed = (i, salt = 0) => { let h = Math.imul(i + 1 + salt * 7919, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return h >>> 0; };
+    // The bodies are dealt as cards are, a sex's whole cast shuffled and gone through before anyone comes again, not drawn
+    // each by its own number: numbers near each other are people who walk together (actors.js, a group's), and drawn so
+    // four of one group of five wore the one black suit under the one face (issue 321). And never the last of one shuffle
+    // the first of the next
+    const dealt = new Map(), hands = { f: { n: 0, order: [] }, m: { n: 0, order: [] } };
+    const realOf = (i, look) => {
+      if (!cast.length) return null;
+      let rn = dealt.get(i);
+      if (rn) return rn;
+      const sex = lib.info.characters[look.character] && lib.info.characters[look.character].pack === 'W' ? 'f' : 'm', list = bySex[sex].length ? bySex[sex] : cast, H = hands[sex];
+      if (!H.order.length) {
+        const o = list.slice();
+        for (let k = o.length - 1; k > 0; k--) { const j = mixed(H.n + k, 1) % (k + 1), t = o[k]; o[k] = o[j]; o[j] = t; }
+        if (o.length > 1 && o[o.length - 1] === H.last) o.unshift(o.pop());
+        H.order = o; H.n += o.length;
+      }
+      dealt.set(i, rn = H.last = H.order.pop());
+      return rn;
+    };
+    // Whose heads a body of the cast may wear (rig.wear): of its own sex, and only where nobody sees the change as a walker
+    // goes from their far copy, which has the body's own head, to a whole person: hair as long, as deep and as wide to a few
+    // centimetres, as light or dark, and a face near its own in tone (measured in pipeline/crowd_cast.py hair_shape, tones).
+    // At the step a head is some fourteen points tall on a phone and its face is not made out; a bun turned to a bob is
+    const CI = (lib.info.crowd_cast || {}).characters || {}, lumOf = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const near2 = (a, b, k) => { const q = lumOf(a) / Math.max(1e-4, lumOf(b)); return q < k && q > 1 / k; };
+    const headsFor = {};
+    const headsOf = rn => headsFor[rn] || (headsFor[rn] = [rn].concat(cast.filter(h => {
+      const a = CI[rn], b = CI[h];
+      return h !== rn && lib.npcs[h].sex === lib.npcs[rn].sex && a && b && a.hair && b.hair && a.tone && b.tone && a.tone.face && b.tone.face && a.tone.hair && b.tone.hair
+        && Math.abs(a.hair[0] - b.hair[0]) < 0.08 && Math.abs(a.hair[1] - b.hair[1]) < 0.045 && Math.abs(a.hair[2] - b.hair[2]) < 0.04 && near2(a.tone.hair, b.tone.hair, 3.5) && near2(a.tone.face, b.tone.face, 1.7);
+    })));
+    // (a walker's own person over their body and clothes: whose head, the shade of their skin and of their hair, the skull a
+    // few hundredths longer or broader, how tall and how broad they are; each by their number, the same every time)
+    // (hair: Tokyo's is black and dark brown, some of it tinted a shade up; as gains over the scan's own)
+    const HAIRS = [[1, 1, 1], [0.8, 0.8, 0.84], [1.35, 1.12, 0.98], [0.9, 0.88, 0.88], [1.7, 1.3, 1.05], [1, 0.97, 0.95]];
+    const u01 = (i, salt) => mixed(i, salt) / 4294967296, bell = (i, salt) => u01(i, salt) + u01(i, salt + 1) - 1; // (bell: -1 to 1, most of them near 0)
+    const wearOf = (i, rn, n) => {
+      const L = headsOf(rn), head = L[(n + Math.floor(n / DRESS.length)) % L.length], t = 1 + 0.1 * bell(i, 11), warm = 0.03 * bell(i, 13);
+      const tone = [t * (1 + warm), t, t * (1 - warm)], A = CI[rn], B = CI[head];
+      const k = A && B && A.tone && B.tone && A.tone.face && B.tone.face ? [0, 1, 2].map(c => B.tone.face[c] / Math.max(1e-3, A.tone.face[c])) : [1, 1, 1];
+      return { head, tone, skin: tone.map((v, c) => v * k[c]), hair: HAIRS[mixed(i, 15) % HAIRS.length], shape: [1 + 0.035 * bell(i, 17), 1 + 0.03 * bell(i, 19), 1 + 0.03 * bell(i, 21)] };
+    };
     // the far copy a walker is drawn as (lib.far): the same cast member it becomes when near, so the step from one to
     // the other changes the detail, not the person (issue 475); none (no cast, or no copy built): the far crowd's doll
     const farOf = (i, look) => { const rn = realOf(i, look); return rn && lib.far && lib.far[rn] ? rn : null; };
@@ -2613,7 +2703,7 @@ transformed = crowdPose(transformed, false);`);
     // into the drawn range, or out of it
     function show(p) { const m = p.mesh; if (p.slot >= m.count) { if (p.slot !== m.count) swap(m, p.slot, m.count); m.count++; } }
     function unshow(p) { const m = p.mesh; if (p.slot < m.count) { if (p.slot !== m.count - 1) swap(m, p.slot, m.count - 1); m.count--; } }
-    const worn = {}; // (the last of DRESS each cast member was dealt)
+    const countOf = {}, worn = {}; // (countOf: how many walkers each has; worn: the last of DRESS each cast member was dealt)
     P.forEach((p, i) => {
       p.look = randomLook(lib, pickCharacter(lib, style), style);
       // (three in ten wait otherwise when they stand: half look about them, half shift their weight. A kerb's crowd all in Idle
@@ -2628,8 +2718,10 @@ transformed = crowdPose(transformed, false);`);
       // (the clothes they wear, far and near: DRESS. Dealt round each cast member's walkers in turn, from a start of
       // its own, so that two of one person in the one change of clothes are as rare as the cast allows: drawn at
       // random, a kerb of forty had the same man in the same clothes three times over, issue 64)
+      // (and as tall and as broad as people differ: 5.5 cm either way for most, MHLW's spread, and a build of their own)
+      p.look.tall = 1 + 0.045 * bell(i, 23); p.look.girth = 1 + 0.05 * bell(i, 25);
       const rn = realOf(i, p.look);
-      if (rn) { worn[rn] = (worn[rn] === undefined ? dressOf(rn.length * 31 + rn.charCodeAt(rn.length - 1)) : worn[rn] + 1) % DRESS.length; p.dress = worn[rn]; } else p.dress = dressOf(i);
+      if (rn) { p.wear = wearOf(i, rn, countOf[rn] = (countOf[rn] === undefined ? -1 : countOf[rn]) + 1); worn[rn] = (worn[rn] === undefined ? dressOf(rn.length * 31 + rn.charCodeAt(rn.length - 1)) : worn[rn] + 1) % DRESS.length; p.dress = worn[rn]; } else p.dress = dressOf(i);
       p.far = farOf(i, p.look);
       p.fscale = p.far ? realScale(p.far, p.look) : p.look.scale; // (the near walker's own height)
       const ex = p.far ? lib.far[p.far].extras : lib.lod[p.look.character].extras, key = p.far ? '@' + p.far : p.look.character;
@@ -2929,11 +3021,18 @@ transformed = crowdPose(transformed, false);`);
         // copy to the stand-in and from the stand-in to their own: the owner's report of 27 November 2026, tools/crowd_colour.js)
         if (rn && !lib.tpl[name] && !p.far) { lib.require(name); if (urgeNow && pickD[i] < nearR) lib.urge(name); const si = realStandIn(rn, i); if (si) { look = Object.assign({}, p.look, { character: si, pattern: null, scale: realScale(si, p.look) }); name = si; } }
         if (!lib.tpl[name]) { lib.require(name); if (urgeNow && pickD[i] < nearR) lib.urge(name); lastPick.unloaded++; p.pickWait = frameNo; continue; } // (pickWait: picked, and drawn as their far copy until their character has come; for the checks, tools/crowd_whole.js)
+        // (and the head they wear, a member's of the cast that may still be on its way: waited for as their own body is, so that
+        // nobody's face changes while they are looked at)
+        const W = rn === name ? p.wear : rn ? { head: name, tone: [1, 1, 1], skin: [1, 1, 1], hair: [1, 1, 1] } : null; // (a stand-in wears their own)
+        if (W && W.head !== name && !lib.tpl[W.head]) { lib.require(W.head); if (urgeNow && pickD[i] < nearR) lib.urge(W.head); lastPick.unloaded++; p.pickWait = frameNo; continue; }
         if (stillMade >= 4 && !(free[name] && free[name].length)) { lastPick.capped++; p.pickWait = frameNo; continue; } // (a still frame makes four at most: the rest come in the frames after)
         if (stillMade >= 0 && !(free[name] && free[name].length)) stillMade++;
-        const pooled = free[name] && free[name].pop(), r = pooled || person(lib, Object.assign({}, look));
+        // (one from the pool who wears the same head already, if there is one)
+        const F = free[name], fk = F && F.length ? (W ? Math.max(0, F.findIndex(x => x.headOf === W.head)) : F.length - 1) : -1;
+        const pooled = fk >= 0 ? F.splice(fk, 1)[0] : null, r = pooled || person(lib, Object.assign({}, look));
         r.setLook(Object.assign({ pattern: null, pattern2: null, acc: null, clip: null }, look)); // (clip: a person taken from the pool keeps none of the last one's phone)
         if (rn) r.dress(p.dress);
+        const reheaded = !!(W && r.wear && r.wear(W));
         r.standFor = rn && name !== rn ? rn : null;
         r.umbOn = false;
         // A person made new has materials of their own (the clothes' copy, rig.dress) with no program yet, and the draw gate
@@ -2942,7 +3041,7 @@ transformed = crowdPose(transformed, false);`);
         // drawn whole. So they are warmed off the frame first (lib.warm: the programs are the template's, a lookup each, and
         // its pictures are on the GPU already) and stay their far copy, the same person in the same clothes, until it is done
         // (cold: place() draws the copy). A person from the pool has been drawn already
-        if (!pooled && lib.warm && !NO_WARM) {
+        if ((!pooled || reheaded) && lib.warm && !NO_WARM) {
           // (not shown while cold, to anyone who asks of the near people, a harness's lens check too: the model under it warmed)
           r.cold = true; r.root.visible = false;
           const warm = () => { r.cold = false; r.sync = true; r.root.visible = true; for (const x of active.values()) if (x === r) { world.add(r.root); break; } };
@@ -3011,7 +3110,7 @@ transformed = crowdPose(transformed, false);`);
       }
       show(p);
       q.setFromAxisAngle(UP, Math.PI - p.h);
-      sc.setScalar(p.fscale);
+      { const g = p.far ? p.fscale * p.look.girth : p.fscale; sc.set(g, p.fscale, g); }
       m4.compose(at, q, sc);
       p.mesh.setMatrixAt(p.slot, m4);
       const held = umbOn && ut > 0, share = held ? (ut < 1 ? umbOpening(ut).arm : 1) : 0;
