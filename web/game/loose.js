@@ -598,7 +598,7 @@ window.OELoose = (function () {
         // solver threw it clear at once, metres off)
         for (const t of items) if (t.body) {
           if (t.fallen && t.k !== 'can' && t.k !== 'umbrella') t.over = true;
-          else if (t.over && (t.tilt < 30 || t.body.sleepState === C.Body.SLEEPING) && Math.hypot(t.x - player.x, t.y - player.y) > t.K.r + 0.4) t.over = false;
+          else if (t.over && ((t.tilt < 30 && clockS - t.touch > 1) || t.body.sleepState === C.Body.SLEEPING) && Math.hypot(t.x - player.x, t.y - player.y) > t.K.r + 0.4) t.over = false;
           t.body.collisionFilterMask = player.mode === 'car' || !(t.K.heavy || t.over) ? 7 : 5;
         }
         // wet paving: a little less grip (a fifth, at its wettest)
@@ -629,14 +629,23 @@ window.OELoose = (function () {
           let fast = 0;
           for (const k of ks) {
             const reach = (k.dims ? Math.hypot(k.dims[0], k.dims[1]) : 0.3) + (t.K.r || 0.5) + 1;
+            // (a dog at a run has the pace and not the weight: a shop's board he runs into falls and slides a metre. Given his
+            // seven metres a second it went twenty metres, into the road)
             // (a walker, ten times a thing's weight and more, gives it at most its own pace and the thing's bounce on it: (1 + e)
             // times the pace. At twice the pace and the wind besides, a 7 kg board the walker pushed went at 9 m/s on wet
             // paving, the cap the solver's push out of the overlap reached, and slid 5 m: main's walk2, night and rain)
-            if (Math.hypot(k.position.x - b.position.x, k.position.z - b.position.z) < reach) fast = Math.max(fast, Math.hypot(k.velocity.x, k.velocity.z) * (k.who === 'me' ? 1 + (t.K.bounce || 0) : 1.5));
+            if (Math.hypot(k.position.x - b.position.x, k.position.z - b.position.z) < reach) fast = Math.max(fast, k === movers.dog ? Math.min(2, Math.hypot(k.velocity.x, k.velocity.z)) : Math.hypot(k.velocity.x, k.velocity.z) * (k.who === 'me' ? 1 + (t.K.bounce || 0) : 1.5));
           }
           t.capHold = Math.max(Math.max(3, fast + 1.5), (t.capHold || 0) - 25 * dt); // (what a blow allowed it, let go over half a second: a thing a car struck flies on out of its reach)
           const cap = t.capHold + (t.K.light || t.K.drag / t.K.mass > 0.1 ? wind : 0), v = Math.hypot(b.velocity.x, b.velocity.z); // (the wind's speed only for what it can carry: an umbrella, a can, a card)
           if (v > cap) { b.velocity.x *= cap / v; b.velocity.z *= cap / v; st.capped = (st.capped || 0) + 1; }
+        }
+        // a shop's board met by a dog at a run goes over, the way he was going, and he is over it: he hits it below its middle,
+        // which only slides a thing, and he shoved one standing ten metres down the street before him
+        if (player.mode === 'dog') for (const t of items) if (t.body && t.K.right && !t.over && t.by === 'me' && clockS - t.touch < 0.12 && t.tilt < 30) {
+          const v = movers.dog.velocity, s = Math.hypot(v.x, v.z); if (s < 1.5) continue;
+          const dx = v.x / s, dz = v.z / s;
+          t.over = true; t.body.wakeUp(); t.body.velocity.set(dx * 1.1, 0.2, dz * 1.1); t.body.angularVelocity.set(dz * 3.4, 0, -dx * 3.4);
         }
         const ms = performance.now() - t0; st.stepMs = lerp(st.stepMs, ms, 0.1); st.stepMax = Math.max(st.stepMax * 0.995, ms);
         // the bars let go of a cone that tips

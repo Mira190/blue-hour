@@ -30,7 +30,8 @@ window.OEDogStage = (function () {
     let t = 0, look = 0, turnK = 0, bubbleT = 0, by = null, shown = '';
     if (ctx.stray()) ctx.stray().keep(true);
     const lent = new Map(), made = new Map(), props = new Map(), did = [], missed = [], later = [];
-    const layer = document.createElement('div'); layer.className = 'g-dogday'; layer.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6'; /* (the walk's own layer is hidden where nobody walks) */ layer.setAttribute('aria-live', 'polite'); ctx.el.appendChild(layer);
+    const layer = document.createElement('div'); layer.className = 'g-dogday'; layer.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6'; layer.style.setProperty('display', 'block', 'important'); // (the dog's page hides whatever of the game's it does not name, dog.js)
+    layer.setAttribute('aria-live', 'polite'); ctx.el.appendChild(layer);
     const bubble = document.createElement('div'); bubble.className = 'g-walk-bark'; bubble.style.opacity = '0'; layer.appendChild(bubble);
     const dist = q => Math.hypot(q.x - dog.x, q.y - dog.y);
     const towards = (a, b) => Math.atan2(b.x - a.x, b.y - a.y);
@@ -125,7 +126,7 @@ window.OEDogStage = (function () {
       'tissue.drop': b => { if (b) { const [x, y] = beside(b, 0.7); setDown('tissue', x, y); } },
       'stranger.takes_tissue': (b, e) => { let s = body('hayfever'); if (!s && lend('hayfever', dog.x, dog.y, 1, 9)) s = body('hayfever'); if (s) { s.face(); s.act('Nod'); say(s, e.line); } bus.withdraw('tissue'); return true; },
       'board.creak': (b, e) => sound('steel', 0.35, { x: e.at[0], y: e.at[1] }), 'board.sway': (b, e) => sound('steel', 0.25, { x: e.at[0], y: e.at[1] }),
-      'board.fall': () => { const q = board(), L = ctx.loose(); if (q && !q.fallen && q.body) { const a = towards(dog, q); L.push('board1', Math.sin(a) * 26, Math.cos(a) * 26); } },
+      'board.fall': () => { const q = board(), L = ctx.loose(); if (q && !q.fallen && !q.over && q.body) { const a = towards(dog, q); L.push('board1', Math.sin(a) * 9, Math.cos(a) * 9); } },
       'pass.fall': (b, e) => { const x = b ? b.q.x : e.at[0], y = b ? b.q.y : e.at[1]; setDown('pass', x + Math.sin(dog.h) * 0.4, y + Math.cos(dog.h) * 0.4); sound('card', 0.6, { x, y }); if (b) { const l = lent.get('passer'); const a = towards(dog, b.q); l.reg.goal.x += Math.sin(a) * 2.6; l.reg.goal.y += Math.cos(a) * 2.6; l.reg.goal.face = a; } },
       'passer.pats': b => b && b.act('LookAround'), 'passer.turns': b => b && b.face(),
       'passer.takes': b => { if (b) { b.face(); b.act('Nod'); } bus.withdraw('pass'); }, 'passer.cord': b => { if (b) { b.face(); b.act('Wave'); } },
