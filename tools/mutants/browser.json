@@ -2824,6 +2824,18 @@
   ]
  },
  {
+  "name": "night.signs",
+  "check": "night",
+  "why": "the signs over the shops lighting nothing: the plaza 58 of 255 at 21:00 where a photograph has 112, most of the crossing's light missing from its ground",
+  "edits": [
+   {
+    "file": "web/night.js",
+    "old": "const HIGH_SIGN = 30,",
+    "new": "const HIGH_SIGN = 0,"
+   }
+  ]
+ },
+ {
   "name": "mem.grounding",
   "check": "mem",
   "why": "a body that hides nothing of the ground's light: everyone afloat on evenly lit paving after sunset, as the street was until 22 December 2026 (L54)",

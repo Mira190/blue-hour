@@ -20,7 +20,10 @@
    11,
    14
   ],
-  "weather": "overcast"
+  "weather": "overcast",
+  "bounds": {
+   "lit": 0.53
+  }
  },
  {
   "at": [
@@ -42,7 +45,10 @@
   "date": [
    11,
    14
-  ]
+  ],
+  "bounds": {
+   "lit": 0.53
+  }
  },
  {
   "at": [
@@ -64,7 +70,10 @@
   "date": [
    11,
    14
-  ]
+  ],
+  "bounds": {
+   "lit": 0.53
+  }
  },
  {
   "at": [
@@ -195,7 +204,8 @@
   ],
   "weather": "overcast",
   "bounds": {
-   "between": 0.55
+   "between": 0.55,
+   "lit": 0.135
   }
  },
  {
@@ -216,7 +226,8 @@
    14
   ],
   "bounds": {
-   "between": 0.55
+   "between": 0.55,
+   "lit": 0.135
   }
  },
  {
@@ -237,7 +248,8 @@
    14
   ],
   "bounds": {
-   "between": 0.55
+   "between": 0.55,
+   "lit": 0.135
   }
  },
  {
