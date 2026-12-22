@@ -441,6 +441,9 @@ window.OEDog = (function () {
       end.more = []; for (let i = 0; i < (slim ? 4 : 10); i++) { const reg = newReg(), p = g.crowd.enlist(q => Math.hypot(q.x - player.x, q.y - player.y) < 6 && Math.abs(q.z - player.z) < 0.5, player.x, player.y, player.z, 0, reg, true); if (!p) break; reg.goal.x = p.x; reg.goal.y = p.y; end.more.push({ p, reg, off: 0 }); }
       const all = [...band, ...herd, ...end.more];
       const her = [slim ? 0.42 : 0.95, slim ? 1.0 : 1.5]; end.her = [player.x + sy * her[0] + sx * her[1], player.y - sx * her[0] + sy * her[1]];
+      // (outrun, she is still down the street, and there is no picture without her: unseen, she comes in from beside it)
+      if (Math.hypot(owner.x - end.her[0], owner.y - end.her[1]) > 6) { inV.copy(W(owner.x, owner.y, owner.z + 1)).project(camera); const out = Math.abs(inV.x) > 1.1 || inV.z > 1 || Math.hypot(owner.x - player.x, owner.y - player.y) > 25;
+        if (out) for (const [a, b] of [[4.5, 1.2], [-4.5, 1.2], [3.2, 0.4], [-3.2, 0.4]]) { const x = player.x + sy * a + sx * b, y = player.y - sx * a + sy * b, w = nav.walk(x, y, player.z, true); if (w.ok) { owner.x = x; owner.y = y; owner.z = w.z; owner.to = null; break; } } }
       for (let r = 0; S.length < all.length && r < 9; r++) { const z = 0.5 + r * 0.68, w = half * (SHOT.back + z) * 0.93, gap = r ? 0.6 : 0.8, c = Math.max(1, Math.floor(w / gap)); // (from the middle out, each row between the heads of the one before it)
         for (let i = 0; i <= c; i++) for (const s of i || !(r % 2) ? [-1, 1] : [1]) { const x = s * (i + (r % 2 ? 0 : 0.5)) * gap; if (Math.abs(x) > w || !r && Math.abs(x) < 0.38 || Math.hypot(x - her[0], z - her[1]) < 0.5 || r && Math.abs(x / (SHOT.back + z) - her[0] / (SHOT.back + her[1])) < 0.16) continue; if (S.length < all.length) S.push([x, z, r]); } }
       end.at = new Map(); const left = all.slice(), worn = new Map(), faceOf = q => { const u = rigOf(q.p); return u ? u.character : ''; }; // (nobody twice at the front)
@@ -476,12 +479,13 @@ window.OEDog = (function () {
         return;
       }
       end.t += dt; end.n = Math.max(end.n, many());
-      if (end.t > 1.5 && st.mouth) { bus.drop(); st.mouth = ''; st.owner = 'wait'; reach = 0; puffT = 0; say(pick(words().got), headOf(owner), 2); nag = 99; petCool = 99; }
+      const byHer = end.her ? Math.hypot(end.her[0] - owner.x, end.her[1] - owner.y) : 9;
+      if (end.her && st.mouth && (end.t > 1.3 && byHer < 0.5 || end.t > 5)) { end.has = end.t; bus.drop(); st.mouth = ''; st.owner = 'wait'; reach = 0; puffT = 0; say(pick(words().got), headOf(owner), 2); nag = 99; petCool = 99; }
       if (!end.at) { if (!(st.v > 0.02) || end.t > 2.5) { stage(); end.t = 0; } return; } // (where he has come to a stand)
-      gather(dt); if (st.owner === 'wait') { hot = 9; const s = Math.sin(owner.yaw || 0), c = Math.cos(owner.yaw || 0), z = clamp((end.t - 1.7) / 0.5, 0, 1); owner.rig.hold = (end.up = end.up || new THREE.Vector3()).copy(W(owner.x + c * 0.34 + s * 0.12, owner.y - s * 0.34 + c * 0.12, owner.z + 1.95)); owner.rig.holdW = z * z * (3 - 2 * z); } // (she has it, and holds it up)
+      gather(dt); if (st.owner === 'wait') { hot = 9; const s = Math.sin(owner.yaw || 0), c = Math.cos(owner.yaw || 0), z = clamp((end.t - end.has - 0.2) / 0.5, 0, 1); owner.rig.hold = (end.up = end.up || new THREE.Vector3()).copy(W(owner.x + c * 0.34 + s * 0.12, owner.y - s * 0.34 + c * 0.12, owner.z + 1.95)); owner.rig.holdW = z * z * (3 - 2 * z); } // (she has it, and holds it up)
       st.h = ang(st.h + ang(end.yaw + Math.PI - 0.4 - st.h) * ease(3, dt));
-      if (!end.go && end.t > 2.4 && (end.share > 0.85 || end.t > 5)) end.go = end.t; // (the last one sets off for it, and is in it half way there)
-      if (end.go && end.t > end.go + 0.55 && !end.shot) { end.shot = true; end.take = true; st.group = { n: end.n, share: end.share, t: +end.t.toFixed(1), who: [...end.at].map(([q, s]) => { const u = rigOf(q.p), v = W(q.p.x, q.p.y, q.p.z + 1.4).project(camera); return [s.r, s.does, +s.there.toFixed(1), u ? u.character : '-', u ? u.headOf : '-', +v.x.toFixed(2), +v.y.toFixed(2)].join(' '); }) }; }
+      if (!end.go && end.t > 2.4 && (end.share > 0.85 || end.t > 5) && end.has && end.t > end.has + 0.6) end.go = end.t; // (the last one sets off for it, and is in it half way there)
+      if (end.go && end.t > end.go + 0.55 && !end.shot) { end.shot = true; end.take = true; st.group = { n: end.n, share: end.share, t: +end.t.toFixed(1), her: +byHer.toFixed(2), who: [...end.at].map(([q, s]) => { const u = rigOf(q.p), v = W(q.p.x, q.p.y, q.p.z + 1.4).project(camera); return [s.r, s.does, +s.there.toFixed(1), u ? u.character : '-', u ? u.headOf : '-', +v.x.toFixed(2), +v.y.toFixed(2)].join(' '); }) }; }
     }
     function card(canvas) {
       const c = document.createElement('div'), n = end.n; c.className = 'shot';
