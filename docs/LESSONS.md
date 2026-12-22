@@ -536,6 +536,14 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   blank page carries one of each kind of thing the part meets in the game (opaque, see-through, both depths, a slope), and one
   still in the game follows it, looked at where the material changes.
 
+### L58 A count of what the machine did, asked to be exact
+- **Cause:** a check made one break in the sound and asked that exactly one was excused. The machine makes breaks of its own when
+  other work runs beside the check, and the rule rightly excuses those too.
+- **Bit:** the street's guard, 14 excused for 1, the street kept as it should be, and a push refused before the runners, 22 December
+  2026; alone it passed three times of three.
+- **Enforced by:** the check asks for one or more, and that the street was kept (`tools/snd_guard_check.js`); it had no counterexample,
+  and has `audio.guard_excuse`. The rule: ask exactly only of what the check itself does, and at least of what the machine adds to.
+
 ### L70 A sign that the answer may have changed, taken for the answer
 - **Cause:** static `bake` could not run the page, so it failed on what it could see: a function the set-up ran had changed since
   the bake. The set-up runs in `game()`, which nearly every change touches, so the sign was nearly always there and the answer (what
