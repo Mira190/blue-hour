@@ -1690,6 +1690,27 @@
   ]
  },
  {
+  "name": "guide.head_wall",
+  "check": "guide",
+  "why": "the guide kept off you by a hand round each bone alone, his flesh past it and his head's turn not asked: held by a wall, he looked round into your chest (guide2 once on a runner, December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "ONLY=wall xvfb-run -a node tools/guide_body.js /tmp/guide-wall 800x500",
+  "expect": "FAIL sitting against a wall",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "if (Math.hypot(s.x - px, s.y - py) < body.reach + PLAYER_R + 0.3) for (const [b, q] of tips) {",
+    "new": "if (false) for (const [b, q] of tips) {"
+   },
+   {
+    "file": "web/game/companion.js",
+    "old": "        if (B) {\n          const hy1",
+    "new": "        if (false) {\n          const hy1"
+   }
+  ]
+ },
+ {
   "name": "roads.reach_width",
   "check": "roads",
   "why": "a car stood across a driver's way read by its width, not its length across the way: the autopilot drove into its nose and stood against it with its way read as clear, held by the body's guard (junction 938's way out, issue 286)",

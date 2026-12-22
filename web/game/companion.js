@@ -311,7 +311,7 @@ window.OECompanion = (function () {
       // (still in it after half a second, held there by the player, a corner or his own turn: the nearest place and
       // heading round him where both ends stand clear of every wall and he is off the player, and he steps there)
       if (s.wallT > 0.5) {
-        const x0 = s.x, y0 = s.y, h0 = s.h, clear = () => body.spine.every(a => !wall(s.x + Math.cos(s.h) * a, s.y + Math.sin(s.h) * a, s.z, body.flank)) && offPlayer() >= -TOUCH;
+        const x0 = s.x, y0 = s.y, h0 = s.h, clear = () => body.spine.every(a => !wall(s.x + Math.cos(s.h) * a, s.y + Math.sin(s.h) * a, s.z, body.flank)) && offPlayer() >= 0.1; // (a place he steps to has a hand's width to spare: set down touching them, turned about in one step, his tail was in their legs)
         // (first where he can face what he was facing, s.want, so that his next turn does not take him back in; then
         // any way round)
         const any = [h0, h0 + Math.PI / 2, h0 - Math.PI / 2, h0 + Math.PI];
@@ -349,11 +349,11 @@ window.OECompanion = (function () {
         const dx = s.x + ox - px, dy = s.y + oy - py, d = Math.hypot(dx, dy) || 1e-3;
         if (need - d > worst) { worst = need - d; wx = dx / d; wy = dy / d; }
       }
-      // (and the flesh furthest from each, to your chest's own round: a hand's width inside the circle you walk with)
-      for (const [b, q] of tips) {
+      // (and the flesh furthest from each, to the circle you walk with)
+      if (Math.hypot(s.x - px, s.y - py) < body.reach + PLAYER_R + 0.3) for (const [b, q] of tips) {
         v3.copy(q).applyMatrix4(b.matrixWorld); if (v3.y - re[13] > 1.7) continue;
         const dx = s.x + v3.x - re[12] - px, dy = s.y - (v3.z - re[14]) - py, d = Math.hypot(dx, dy) || 1e-3;
-        if (PLAYER_R - 0.05 - d > worst) { worst = PLAYER_R - 0.05 - d; wx = dx / d; wy = dy / d; }
+        if (PLAYER_R - d > worst) { worst = PLAYER_R - d; wx = dx / d; wy = dy / d; }
       }
       return worst > 0 ? [worst, wx, wy] : null;
     }
@@ -604,6 +604,7 @@ window.OECompanion = (function () {
     // the flesh of each bone where it stands furthest from it, each way along the bone's own axes: [bone, the point in its frame].
     // Kept off you by a hand's flesh round each bone alone, his muzzle, 0.2 m ahead of the head's, and a shoulder met your
     // chest by a centimetre or two where he looked round at you (tools/guide_body.js, WALL_TURN)
+    const WAYS = []; for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) { const l = Math.hypot(x, y, z); WAYS.push([x / l, y / l, z / l]); } // (along its axes and between them)
     function tipsOf(m) {
       const by = new Map(), p = new THREE.Vector3();
       m.traverse(o => {
@@ -613,11 +614,12 @@ window.OECompanion = (function () {
           let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bi = si.getComponent(i, k); } }
           const b = K.bones[bi]; if (!b || !K.boneInverses[bi]) continue;
           p.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix).applyMatrix4(K.boneInverses[bi]);
-          let l = by.get(b); if (!l) by.set(b, l = Array.from({ length: 6 }, () => [0, null]));
-          ['x', 'y', 'z'].forEach((a, k) => { for (const g of [0, 1]) { const v = g ? -p[a] : p[a], q = l[2 * k + g]; if (v > q[0]) { q[0] = v; q[1] = p.clone(); } } });
+          let l = by.get(b); if (!l) by.set(b, l = WAYS.map(() => [0, 0, 0, 0]));
+          for (let k = 0; k < WAYS.length; k++) { const a = WAYS[k], v = p.x * a[0] + p.y * a[1] + p.z * a[2]; if (v > l[k][0]) l[k] = [v, p.x, p.y, p.z]; }
         }
       });
-      const out = []; for (const [b, l] of by) for (const [, q] of l) if (q) out.push([b, q]);
+      const out = [];
+      for (const [b, l] of by) { const had = new Set(); for (const [v, x, y, z] of l) { const k = `${x},${y},${z}`; if (v > 0 && !had.has(k)) { had.add(k); out.push([b, new THREE.Vector3(x, y, z)]); } } }
       return out;
     }
     const PAW_SHARE = 0.4; // (of each paw bone's points, the lowest as bound: its underside)
@@ -859,15 +861,29 @@ window.OECompanion = (function () {
       onSoles();
       for (const b of [neck, head]) if (b) b.userData.raw = (b.userData.raw || new THREE.Quaternion()).copy(b.quaternion);
       // the head turns to what it is watching, over the clip's own pose
+      const hy0 = s.hy || 0, hp0 = s.hp || 0;
       if (head && lookAt) {
         let yaw = Math.atan2(lookAt[1] - s.y, lookAt[0] - s.x) - s.h; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
         const up = Math.atan2((lookAt[2] ?? s.z + 0.8) - (s.z + 0.8), Math.max(1, dist(lookAt[0], lookAt[1])));
         s.hy = (s.hy || 0) + (Math.max(-1.25, Math.min(1.25, yaw)) - (s.hy || 0)) * Math.min(1, dt * 5);
         s.hp = (s.hp || 0) + (Math.max(-0.3, Math.min(0.21, up)) - (s.hp || 0)) * Math.min(1, dt * 4);
       } else { s.hy = (s.hy || 0) * Math.max(0, 1 - dt * 4); s.hp = (s.hp || 0) * Math.max(0, 1 - dt * 4); }
-      if (head && (Math.abs(s.hy) > 0.01 || Math.abs(s.hp) > 0.01)) {
+      const over = () => {
+        if (!head || !(Math.abs(s.hy) > 0.01 || Math.abs(s.hp) > 0.01)) return;
         const yAxis = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(Math.sin(s.h), 0, Math.cos(s.h)); // (the axis a raised nose turns about)
         for (const [b, k] of [[neck, 0.4], [head, 0.6]]) { if (!b) continue; rotateWorld(b, yAxis, s.hy * k); rotateWorld(b, side, s.hp * k); }
+      };
+      over();
+      // (and it stops short of you: turned on into you in one frame, 6 cm at its pace, it was in your chest until the next moved
+      // you or him off. Asked only within his reach of you)
+      if (head && (s.hy !== hy0 || s.hp !== hp0) && !(player.mode && player.mode !== 'foot') && Math.hypot(s.x - player.x, s.y - player.y) < body.reach + PLAYER_R + 0.3) {
+        root.updateMatrixWorld(true);
+        const B = boneIn(player.x, player.y);
+        if (B) {
+          const hy1 = s.hy, hp1 = s.hp, back = (y, q) => { for (const b of [neck, head]) if (b) b.quaternion.copy(b.userData.raw); s.hy = y; s.hp = q; over(); root.updateMatrixWorld(true); };
+          back(hy0, hp0); const A = boneIn(player.x, player.y);
+          if (A && A[0] >= B[0]) back(hy1, hp1); // (turning away, or not the head's doing)
+        }
       }
       for (const b of [neck, head]) if (b) b.userData.over = (b.userData.over || new THREE.Quaternion()).copy(b.quaternion);
     }
@@ -905,7 +921,7 @@ window.OECompanion = (function () {
       met() { s.greeted = true; if (s.state === 'greet') { s.state = 'lead'; s.t = 0; } return api; },
       get speed() { return s.speed; }, get h() { return s.h; }, get detour() { return s.det ? s.det.pts : null; }, get way() { return s.path ? s.path.map(q => [q[0], q[1]]) : null; }, get wayAt() { return s.pi; }, // (the way he follows, and the point of it he makes for: tools/guide_way.js)
       // (makeWay: game.js, at once after the player has moved: off them, or jammed, in the same frame)
-      get jammed() { return !!s.jam; }, boneIn: (x, y) => (root.visible ? boneIn(x, y) : null), plant() { if (s.ready && root.visible && mixer) onSoles(); return api; }, posed(clip, k) { if (!mixer || !acts[clip]) return false; play(clip, 0); acts[clip].time = k * acts[clip].getClip().duration; root.position.copy(W(s.x, s.y, s.z)); mixer.update(0); onSoles(); return true; }, // (a harness's: a clip at a share of its length, posed and planted, tools/paw_floor.js)
+      get jammed() { return !!s.jam; }, boneIn: (x, y) => (root.visible ? boneIn(x, y) : null), get tips() { return tips; }, plant() { if (s.ready && root.visible && mixer) onSoles(); return api; }, posed(clip, k) { if (!mixer || !acts[clip]) return false; play(clip, 0); acts[clip].time = k * acts[clip].getClip().duration; root.position.copy(W(s.x, s.y, s.z)); mixer.update(0); onSoles(); return true; }, // (a harness's: a clip at a share of its length, posed and planted, tools/paw_floor.js)
        // (his paws on the floor once more before a frame is measured and drawn: game.js, as your own soles)
        makeWay() { if (s.ready && s.state !== 'away') keepOff(0); return api; }, get clearance() { return PLAYER_R + body.flank; }, get reach() { return body.reach; }, get body() { return { spine: body.spine.slice(), flank: body.flank, reach: body.reach }; }, get yielded() { return s.yielded || 0; }, spineNear, // (game.js: the player stops at his flank where a wall holds him; tools/guide_body.js)
       get waits() { return { v: +(s.v || 0).toFixed(2), held: +(s.held || 0).toFixed(1), blk: s.blkT == null ? null : +(s.clock - s.blkT).toFixed(1), pass: !!s.pass, side: s.wideSd || 0, stand: s.standT || 0, lead: +lead().toFixed(2) }; }, // (why he stands: tools/guide_way.js)

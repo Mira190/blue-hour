@@ -206,6 +206,8 @@ window.OENonbei = (function () {
         for (const side of (lane.sides || [-1, 1])) {
           const pts = []; for (let i = 0; i <= 24; i++) { const s = (i / 24) * L, x = a[0] + ld[0] * s + ln[0] * side * (half - 0.22), y = a[1] + ld[1] * s + ln[1] * side * (half - 0.22); const v = W(x, y, z + 2.3 - Math.abs(Math.sin(s * 2.03)) * 0.06); pts.push(v); }
           mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.005, 4), dark, 0, 0, 0, alley);
+          const at_ = (s, u) => [a[0] + ld[0] * s + ln[0] * side * u, a[1] + ld[1] * s + ln[1] * side * u], u = half - 0.22;
+          cams.push({ ring: [...at_(0, u - 0.12), ...at_(L, u - 0.12), ...at_(L, u + 0.12), ...at_(0, u + 0.12)], z0: z + 2.1, z1: z + 2.42 }); // (and the cable, past the row's end)
         }
         // the lane's name over its north end: a lit board, the lanterns of the gate under it (docs/BAR.md: its colours
         // are taken from photographs of the gate, cream with black letters; not confirmed against a second source)
