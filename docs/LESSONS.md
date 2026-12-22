@@ -855,3 +855,11 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   subject. The writes stayed for a month and cost 15 times what the style needs.
 - **Enforced by:** `web/quiet.js`, one guard for all of them, and `tools/idle_writes.js`, which counts over every play of the
   story what was written again unchanged (`quiet.hidden_again`, `quiet.change_lost`).
+
+### L174 What a rule sets aside is still there
+- **Cause:** a car the driver decided to go round was taken out of its look ahead at once, not when it was past: nothing said how
+  near it was, and the body's guard stopped the bonnet in its tail with the way read as clear.
+- **Bit:** `pilot_knot` failed on two runners and passed 24 repeats, four sizes of car and four seeds here. The staged car was
+  looked at each time; what held yours was a third one. The first fix (issue 286) had looked at the staged car too.
+- **Enforced by:** `st.swing` in `web/game/cars.js`, and the `tail` case (`roads.swing_blind`, `roads.beside_queue`). And
+  practice: a check that fails only on a runner prints what it stood against, by name and place, before anybody guesses.

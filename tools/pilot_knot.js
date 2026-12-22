@@ -5,6 +5,9 @@
 //            more than 0.15 m into it nor stands against it with its way read as clear. The drive's car stood so at 938's
 //            way out, its nose in the line the autopilot swung out on round two stood cars, which its look ahead took by
 //            their widths: 40 to 114 s against it, in 5 of 40 plays, held by the body's guard with nothing to wait on.
+//   tail     the same car across, and a second of the traffic stood waiting on it in your lane, its back 1.5 and 5 m from
+//            your bonnet (TAILS=0.3,3: other distances). The autopilot goes by both. It took a car it goes round for no
+//            car at all, drove its bonnet into that tail before it was out from behind it, and stood there: 4 of 4.
 //   queue    two cars of the traffic stand in your lane 15 and 22 m short of where the autopilot drives to, on the drive to
 //            109's stretch furthest from any junction's line: the one in front held by a car in its way, the one
 //            behind it stood over 10 s behind it in a queue, neither parked. The autopilot waits in the queue, and when the
@@ -12,11 +15,11 @@
 //            of 109 behind such a queue in 5 of 48 plays, the car stood 10 s taken for parked.
 // Fails on any other outcome.
 //   JOB_LIGHT=1 tools/job.sh run serve -- python3 -m http.server 8800 --directory web
-//   GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js [across|queue]
+//   GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js [across|tail|queue]
 const { chromium, devices } = require('playwright');
 const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock');
-const city = 'shibuya', ONLY = process.argv[2] || '', TO = [268, -998.6];
+const city = 'shibuya', ONLY = process.argv[2] || '', TO = [268, -998.6], TAILS = (process.env.TAILS || '1.5,5').split(',').map(Number);
 
 // (in the page) into the driver's seat of your car where it stands
 function seat() {
@@ -76,8 +79,8 @@ function take(at, line, s, dir, pose, park) {
   if (process.env.TRACE) await p.evaluate(() => { window.__trace = []; });
   if (process.env.LOSE) await p.evaluate(n => { window.__lose = n; }, +process.env.LOSE);
 
-  for (const side of [1, -1]) if (!ONLY || ONLY === 'across') {
-    const stage = () => p.evaluate(({ TO, side, put: putS, take: takeS }) => {
+  for (const [side, tail] of [[1, 0], [-1, 0], ...TAILS.map(m => [1, m])]) if (!ONLY || ONLY === (tail ? 'tail' : 'across')) {
+    const stage = () => p.evaluate(({ TO, side, tail, put: putS, take: takeS }) => {
       const put = eval(`(${putS})`), take = eval(`(${takeS})`), g = window.__game, A = g.cars;
       const P = [382.92, -1228.87, -0.56];
       const e = put([...P, 60]); if (e) return { no: e };
@@ -94,31 +97,47 @@ function take(at, line, s, dir, pose, park) {
       // to its place by pin alone, it was a body your car stood against and nothing its look ahead could see: a runner, 22
       // December 2026. One taken off all the same is no case: staged again)
       const line0 = c.line, park0 = c.park; let lost = '';
-      const pin = () => { if (c.line !== line0 || c.park !== park0) lost = lost || `the car stood across was taken off its line, ${line0} to ${c.line}`; park0.blockT = 0; c.x = x; c.y = y; c.h = h; c.v = 0; };
+      // (tail: and a car of the traffic stood waiting on it, in the lane between it and yours, its back `tail` metres from your bonnet)
+      let b = null, bp = null;
+      if (tail) {
+        const r = {}; D.path.at(D.st.s + g.myCar().C.half + tail + 2.2, r);
+        const kb = D.st.lat * (g.keepSign || 1), n = g.roadNet.nearest(r.x - r.hy * kb, r.y + r.hx * kb, 12);
+        bp = [r.x - r.hy * kb, r.y + r.hx * kb, Math.atan2(r.hx, r.hy)];
+        b = n && take([bp[0], bp[1]], n.line, n.s, 1, bp, false);
+        if (!b) return { no: 'no second car of the traffic to take' };
+      }
+      const lineB = b && b.line, sB = b && b.s;
+      const pin = () => { if (c.line !== line0 || c.park !== park0) lost = lost || `the car stood across was taken off its line, ${line0} to ${c.line}`; park0.blockT = 0; c.x = x; c.y = y; c.h = h; c.v = 0;
+        if (b) { if (b.line !== lineB) lost = lost || `the car behind it was taken off its line, ${lineB} to ${b.line}`; b.rev = null; b.revBan = 3; b.s = sB; b.x = bp[0]; b.y = bp[1]; b.h = bp[2]; b.v = 0; b.why = 'held'; b.stuck = 20; b.q = false; } };
+      // (after each step of the traffic's, before the autopilot looks: pinned only between steps, the one it met stood where the traffic had taken it)
+      window.__pinT = pin;
+      if (!A.__pinT) { const u = A.update; A.update = function () { const r = u.apply(this, arguments); if (window.__pinT) window.__pinT(); return r; }; A.__pinT = true; }
       pin(); g.advance(0.02); pin();
       if (window.__lose) { const l = A.C.find(o => o !== c && o.line >= 0 && Math.hypot(o.x - x, o.y - y) > 200); A.putOn(c, l.line, l.s, l.dir); pin(); window.__lose--; } // (LOSE=n: taken off by hand n times, to see it noticed)
       const st = g.myCar().D.st, half = g.myCar().C.half, hw = g.myCar().C.hw;
       let most = 0, t = 0, wedgedBlind = 0, past = false, held = '', stop = 'time';
-      for (; t < 40; t += 0.1) {
+      for (; t < (tail ? 75 : 40); t += 0.1) {
         if (!g.pilot()) { stop = 'ended'; break; }
         g.advance(0.1); pin(); if (lost) break;
-        most = Math.max(most, A.footprint(st.x, st.y, st.z, st.h, half, hw, 0) * (A.footBy === c ? 1 : 0));
+        if (window.__trace && Math.round(t * 10) % 3 === 0) { const e = g.pilot() && g.pilot().drv.st, dp = A.footprint(st.x, st.y, st.z, st.h, half, hw, 0), f = A.footBy; if (e) window.__trace.push(`${tail} t ${t.toFixed(1)} s ${e.s.toFixed(2)} v ${e.v.toFixed(2)} out ${e.shift.toFixed(2)}/${e.pass.toFixed(2)} lat ${e.lat.toFixed(2)} gap ${(+e.gap).toFixed(2)} wedged ${e.wedged.toFixed(1)} deep ${dp.toFixed(2)} ${dp ? f === c ? 'across' : f === b ? 'tail' : 'other' : ''} at ${st.x.toFixed(2)},${st.y.toFixed(2)},${st.h.toFixed(2)} b ${b ? [b.x, b.y, b.h, b.still, b.stuck].map(v => v == null ? '-' : (+v).toFixed(2)) : ''} ${e.why} ${e.block ? (e.block.of || e.block) === c ? 'c' : (e.block.of || e.block) === b ? 'b' : '?' : ''} no ${e.passNo || ''}`); }
+        most = Math.max(most, A.footprint(st.x, st.y, st.z, st.h, half, hw, 0) * (A.footBy === c || A.footBy && A.footBy === b ? 1 : 0));
         const d = g.pilot() && g.pilot().drv.st;
         if (!d) { stop = 'no driver'; break; }
         // (stood wedged against it while its way reads clear: what the drive at 938 did)
         wedgedBlind = d.v < 0.3 && d.wedged > 0.5 && / ahead$/.test(d.why || '') ? wedgedBlind + 0.1 : 0;
         if (wedgedBlind > 3) { // (against what, and how the two stand: the runner's log is all there is of it)
           stop = 'wedged'; const n2 = v => +(+v).toFixed(2), deep = A.footprint(st.x + Math.sin(st.h) * 0.3, st.y + Math.cos(st.h) * 0.3, st.z, st.h, half, hw, 0), f = A.footBy;
-          held = `${f === c ? 'the staged car' : f ? `another, ${[f.x, f.y, f.z, f.h, f.half, f.hw].map(n2)} ${f.why} on ${f.line}${f.park ? ' parked' : ''}` : 'no car'} ${n2(deep)} m in; it ${[c.z, c.h, c.half, c.hw].map(n2)} on ${c.line}; yours ${[st.x, st.y, st.z, st.h, half, hw].map(n2)}, ${n2(d.s)} of the way, lat ${n2(d.lat)}, gap ${n2(d.gap)}, pass ${n2(d.pass)}, sees ${d.block ? (d.block === c || d.block.of === c ? 'it' : 'another') : 'none'}`;
+          held = `${f === c ? 'the staged car' : f ? `another, ${[f.x, f.y, f.z, f.h, f.half, f.hw].map(n2)} ${f.why} on ${f.line}${f.park ? ' parked' : ''}` : 'no car'} ${n2(deep)} m in; it ${[c.z, c.h, c.half, c.hw].map(n2)} on ${c.line}; yours ${[st.x, st.y, st.z, st.h, half, hw].map(n2)}, ${n2(d.s)} of the way, lat ${n2(d.lat)}, gap ${n2(d.gap)}, pass ${n2(d.pass)}, out ${n2(d.shift)}, sees ${d.block ? (d.block === c || d.block.of === c ? 'it' : 'another') : 'none'}`;
           break; }
         if ((st.x - q.x) * q.hx + (st.y - q.y) * q.hy > 10) { past = true; stop = 'past'; break; }
         if (t > 30 && d.v < 0.3) held = d.why || '';
       }
+      window.__pinT = null;
       if (lost) return { lost };
       return { most: +most.toFixed(2), t: +t.toFixed(1), past, wedgedBlind: +wedgedBlind.toFixed(1), held, why: g.pilot() ? g.pilot().drv.st.why : 'off', stuck: [+x.toFixed(1), +y.toFixed(1)], s: g.pilot() ? +g.pilot().drv.st.s.toFixed(1) : null, AT: +AT.toFixed(1), at: [+st.x.toFixed(1), +st.y.toFixed(1)], end: g.pilotEnd ? g.pilotEnd() : '', stop };
-    }, { TO, side, put: put.toString(), take: take.toString() });
+    }, { TO, side, tail, put: put.toString(), take: take.toString() });
     let r = null; for (let k = 0; k < 3 && (!r || r.lost); k++) { r = await stage(); if (r.lost) console.log(`  staged again: ${r.lost}`); }
-    const name = `across (${side > 0 ? 'one side' : 'the other side'})`;
+    const name = tail ? `tail (${tail} m off)` : `across (${side > 0 ? 'one side' : 'the other side'})`;
     if (r.no || r.lost) bad.push(`${name}: set-up: ${r.no || r.lost + ', three times'}`);
     else if (r.stop === 'wedged') bad.push(`${name}: your car on the autopilot stood ${r.wedgedBlind} s against a car stood across its way at ${r.stuck} (its nose 0.5 m into the lane), held by its body while its way read clear (why: ${r.why}): ${r.held}`);
     else if (r.most > 0.15) bad.push(`${name}: your car on the autopilot went ${r.most} m into a car stood across its way at ${r.stuck}`);

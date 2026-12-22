@@ -1743,6 +1743,38 @@
   ]
  },
  {
+  "name": "roads.swing_blind",
+  "check": "roads",
+  "why": "a car being gone round setting no limit on the driver's speed: its bonnet was in that car's tail before it was out from behind it, and it stood there, its way read as clear (a third car stood behind the one across, 22 December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js tail",
+  "expect": "held by its body while its way read clear",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "        if (miss > 0.3 * run) st.swing",
+    "new": "        if (false) st.swing"
+   }
+  ]
+ },
+ {
+  "name": "roads.beside_queue",
+  "check": "roads",
+  "why": "a car gone round, beside the driver and so waiting on it, read as one queueing: the line came back in through its flank, out again and in (22 December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js tail",
+  "expect": "FAIL pilot_knot: tail",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "      const beside = (o, a) => rounding.has(o.of || o)",
+    "new": "      const beside = (o, a) => false && rounding.has(o.of || o)"
+   }
+  ]
+ },
+ {
   "name": "roads.pilot_fare",
   "check": "roads",
   "why": "your car on the autopilot stopping 4 s into a queue within 30 m of its end, as a driver picking someone up does: the drive ends 30 m short in a queue that goes on (issue 286)",
