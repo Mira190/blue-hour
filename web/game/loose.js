@@ -645,7 +645,7 @@ window.OELoose = (function () {
         if (player.mode === 'dog') for (const t of items) if (t.body && t.K.right && !t.over && t.by === 'me' && clockS - t.touch < 0.12 && t.tilt < 30) {
           const v = movers.dog.velocity, s = Math.hypot(v.x, v.z); if (s < 1.5) continue;
           const dx = v.x / s, dz = v.z / s;
-          t.over = true; t.body.wakeUp(); t.body.velocity.set(dx * 1.1, 0.2, dz * 1.1); t.body.angularVelocity.set(dz * 3.4, 0, -dx * 3.4);
+          t.over = true; t.body.wakeUp(); t.body.velocity.set(dx * 1.1, 0.2, dz * 1.1); t.body.angularVelocity.set(dz * 5.5, 0, -dx * 5.5); // (at 3.4 it rocked and stood, met at a corner)
         }
         const ms = performance.now() - t0; st.stepMs = lerp(st.stepMs, ms, 0.1); st.stepMax = Math.max(st.stepMax * 0.995, ms);
         // the bars let go of a cone that tips
