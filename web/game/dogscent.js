@@ -11,7 +11,7 @@
 //   create({ THREE, world, bus, ground(x, y, z) -> z, lens() -> the lens or null, lean }) -> { tick(dt), state(), end() }
 'use strict';
 window.OEDogScent = (function () {
-  const SEE = 24, STEP = 0.55, SAT = 0.32, EV = 0.82; // m: trails seen within this; one thread every so much of a trail; the street's colour and light while he sniffs
+  const SEE = 24, STEP = 0.55, SAT = 0.45, EV = 0.72, GLOW = 2.4, MOST = 5; // m: trails seen within this; one thread every so much of a trail; the street's colour and light while he sniffs; how bright a thread is; and how many trails at once, the nearest: more are a tangle nobody can follow
   const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
   function create(ctx) {
@@ -38,14 +38,14 @@ window.OEDogScent = (function () {
           vec3 side = normalize( cross( ( viewMatrix * vec4( tan, 0.0 ) ).xyz, normalize( mv.xyz ) ) );
           float d = distance( p.xz, uMe.xz );
           // (thin in the middle distance too: never under a pixel and a half or so, and never a rope near)
-          mv.xyz += side * position.y * clamp( -mv.z * 0.0045, 0.012, 0.05 ) * ( 0.35 + 0.65 * sin( 3.14159 * u ) );
+          mv.xyz += side * position.y * clamp( -mv.z * 0.0055, 0.016, 0.07 ) * ( 0.35 + 0.65 * sin( 3.14159 * u ) );
           gl_Position = projectionMatrix * mv;
           vUv = vec2( u, position.y + 0.5 );
-          vC = vec4( aHue.rgb, aHue.a * uK * sin( 3.14159 * life ) * smoothstep( uSee, uSee * 0.55, d ) * smoothstep( 0.35, 1.1, -mv.z ) );
+          vC = vec4( aHue.rgb, aHue.a * uK * sin( 3.14159 * life ) * ( 1.0 - smoothstep( uSee * 0.55, uSee, d ) ) * smoothstep( 0.35, 1.1, -mv.z ) );
         }`,
       fragmentShader: `
         varying vec4 vC; varying vec2 vUv;
-        void main() { float a = vC.a * smoothstep( 0.0, 0.3, vUv.x ) * smoothstep( 1.0, 0.55, vUv.x ) * ( 1.0 - pow( abs( vUv.y * 2.0 - 1.0 ), 2.0 ) ); if ( a < 0.004 ) discard; gl_FragColor = vec4( vC.rgb, a ); }`,
+        void main() { float a = vC.a * smoothstep( 0.0, 0.3, vUv.x ) * ( 1.0 - smoothstep( 0.55, 1.0, vUv.x ) ) * ( 1.0 - pow( abs( vUv.y * 2.0 - 1.0 ), 2.0 ) ); a = min( 1.0, a * 1.7 ); if ( a < 0.004 ) discard; gl_FragColor = vec4( vC.rgb, a ); }`,
     });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.name = 'dogday_scent'; mesh.castShadow = mesh.receiveShadow = false; ctx.world.add(mesh); // (there from the start with nothing in it, so that its program is made with the page's and not at the first sniff)
     // a trail's colour, given what the drawn-back grade takes: pushed out from its own grey by as much
@@ -53,13 +53,18 @@ window.OEDogScent = (function () {
     function hue(h) {
       if (hues.has(h)) return hues.get(h);
       col.set(h); if (col.convertSRGBToLinear && THREE.ColorManagement === undefined) col.convertSRGBToLinear();
-      const l = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b, f = 1 / SAT, out = [col.r, col.g, col.b].map(v => Math.max(0, l + (v - l) * f) * 2.4);
+      const l = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b, f = 1 / SAT, out = [col.r, col.g, col.b].map(v => Math.max(0, l + (v - l) * f) * GLOW);
       hues.set(h, out); return out;
     }
     function lay() {
       at = [dog.x, dog.y]; n = 0; seen = [];
-      const L = bus.scents.filter(s => s.trail && s.trail.length > 1), all = [];
+      // (the nearest few, by who or what they are: two trails of one person are one smell)
+      const seg = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], q = Math.max(0, Math.min(1, ((dog.x - a[0]) * dx + (dog.y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a[0] + dx * q - dog.x, a[1] + dy * q - dog.y); };
+      const L = bus.scents.filter(s => s.trail && s.trail.length > 1), all = [], far = new Map();
+      for (const s of L) { let d = Infinity; for (let i = 0; i + 1 < s.trail.length; i++) d = Math.min(d, seg(s.trail[i], s.trail[i + 1])); const w = s.who || s.dish; far.set(w, Math.min(far.get(w) ?? Infinity, d)); }
+      const most = new Set([...far].sort((a, b) => a[1] - b[1]).slice(0, MOST).map(q => q[0]));
       L.forEach((s, si) => {
+        if (!most.has(s.who || s.dish)) return;
         let acc = 0, c = 0, near = 0;
         for (let i = 0; i + 1 < s.trail.length; i++) {
           const a = s.trail[i], b = s.trail[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (a[0] - b[0]) / len, uy = (a[1] - b[1]) / len; // (towards its beginning, where they are)
