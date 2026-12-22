@@ -305,7 +305,7 @@ const LEADS = [
       };
       const arrows = await signs();
       dog.lead([to[0], to[1]], 2.2);
-      const bad = [], side = []; let surfMs = 0, surfN = 0, frames = 0, wall0 = performance.now(), t = 0, run = 0, lastX = dog.x, lastY = dog.y, trail = [[dog.x, dog.y]], maxGap = 0, minGap = 0, was = performance.now();
+      const bad = [], side = [], still = []; let stuck = null, surfMs = 0, surfN = 0, frames = 0, wall0 = performance.now(), t = 0, run = 0, lastX = dog.x, lastY = dog.y, trail = [[dog.x, dog.y]], maxGap = 0, minGap = 0, was = performance.now();
       // a game frame at a time (the page's own: on a software renderer a frame is slow, and the dog moves a frame's step)
       const step = now => {
         const dt = Math.min(0.05, Math.max(0, (now - was) / 1000)); was = now; t += dt;
@@ -338,8 +338,11 @@ const LEADS = [
         if (heldAt && heldAt.went < 4) { const d0 = Math.hypot(dog.x - heldAt.lx, dog.y - heldAt.ly); heldAt.went += d0; heldAt.lx = dog.x; heldAt.ly = dog.y; const off = Math.abs(((dog.h - heldAt.h0) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * 180 / Math.PI; if (off > heldAt.off) heldAt.off = +off.toFixed(0);  if (heldAt.went >= 4 && heldAt.gain == null) heldAt.gain = +(heldAt.d0 - Math.hypot(to[0] - dog.x, to[1] - dog.y)).toFixed(1); }
         if (L.live && HOLD && !heldAt && Math.hypot(dog.x - HOLD[0], dog.y - HOLD[1]) < 5 && dog.heldUp) { heldAt = [+dog.x.toFixed(2), +dog.y.toFixed(2), +(dog.h * 180 / Math.PI).toFixed(0)]; Object.assign(heldAt, { h0: dog.h, lx: dog.x, ly: dog.y, went: 0, off: 0, gain: null }); heldAt.d0 = Math.hypot(to[0] - dog.x, to[1] - dog.y); dog.heldUp(); const W = dog.way || []; heldAt.push(W.slice(0, 6).map(q => q.map(v => +v.toFixed(1))), +W.reduce((L, q, i) => L + (i ? Math.hypot(q[0] - W[i - 1][0], q[1] - W[i - 1][1]) : Math.hypot(q[0] - dog.x, q[1] - dog.y)), 0).toFixed(1)); }
         frames++;
+        // (where the two stand and why he waits, said every five seconds he has gone nowhere: a lead that ends at 240 s says where, not why)
+        if (!stuck || Math.hypot(dog.x - stuck.x, dog.y - stuck.y) > 1) stuck = { x: dog.x, y: dog.y, t };
+        else if (t - stuck.t > 5) { stuck.t = t; if (still.length < 6) still.push({ t: +t.toFixed(1), dog: [+dog.x.toFixed(2), +dog.y.toFixed(2)], player: [+pl.x.toFixed(2), +pl.y.toFixed(2)], state: dog.state, behind: dog.behind, jammed: dog.jammed, waits: dog.waits, near: ((g.crowd && g.crowd.P) || []).filter(q => (q.line >= 0 || q.pz) && Math.hypot(q.x - dog.x, q.y - dog.y) < 1.5).length }); }
         if (dog.state === 'sit' || t > 240) return done({ mustered: L.mustered, heldAt, heldOff: heldAt ? heldAt.off : null, heldGain: heldAt ? heldAt.gain : null, surf_ms: Math.round(surfMs), surfN, frames, wall_s: Math.round((performance.now() - wall0) / 1000), t: +t.toFixed(1), state: dog.state, at: [+dog.x.toFixed(2), +dog.y.toFixed(2), +dog.z.toFixed(2)], player: [+pl.x.toFixed(2), +pl.y.toFixed(2), +pl.z.toFixed(2)], gapToPlayer: +Math.hypot(dog.x - pl.x, dog.y - pl.y).toFixed(2), speed: +(dog.speed || 0).toFixed(2), hasWay: !!dog.way, wayAt: dog.wayAt, // (where the player stood: a guide that leads waits, turned to them, for a player held back; the runner's f3 stood 240 s at its start, unrecorded, train-5)
-           left: +Math.hypot(dog.x - to[0], dog.y - to[1]).toFixed(2), wayLen: way ? +way.len.toFixed(1) : null, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), float: bad.slice(0, 8), nfloat: bad.length, edge: side, wayEdge: wayBad, arrows });
+           left: +Math.hypot(dog.x - to[0], dog.y - to[1]).toFixed(2), wayLen: way ? +way.len.toFixed(1) : null, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), float: bad.slice(0, 8), nfloat: bad.length, edge: side, wayEdge: wayBad, arrows, still });
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);

@@ -143,9 +143,9 @@ const ok = m => console.log('ok  ', m);
     const r = await G(label => {
       // (the drawn world: every mesh drawn and opaque, not a person; the lens's line from the head through any of them is
       // the lens through a wall, an eave, a sign: the drawn meshes decide, never the walking grid's raster)
-      const g = window.__game, T = window.THREE, rc = new T.Raycaster(), me = g.player, drawn = [];
-      g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array || q.material.transparent || q.material.alphaTest > 0 || /_rail$/.test(q.name) || q.material.colorWrite === false) return; for (let o = q; o; o = o.parent) if (!o.visible) return; drawn.push(q); }); // (a railing's bars, or a see-through panel, are seen through: not a wall)
-      const bad = [];
+      const g = window.__game, T = window.THREE, F = window.__front, rc = new T.Raycaster(), me = g.player, drawn = [], moves = window.__moves = window.__moves || {};
+      g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array || q.material.transparent || q.material.alphaTest > 0 || /_rail$/.test(q.name) || q.material.colorWrite === false) return; for (let o = q; o; o = o.parent) if (!o.visible) return; if (!F.stands(q)) { moves[F.chain(q)] = 1; return; } drawn.push(q); }); // (what stands only, tools/drawn_front.js: a walker's bag is a mesh of its own on a body, and one passing the lens in the west lane read as the city. A railing's bars, or a see-through panel, are seen through: not a wall)
+      const bad = drawn.length > 10 ? [] : [{ at: label, why: `only ${drawn.length} meshes stand here to ask: nothing measured` }];
       for (let a = 0; a < 16; a++) for (const pitch of [-0.35, 0.05, 0.6]) {
         // (where the lens comes to rest for that view: snapped there as a cut puts it, then settled; on its way between two
         // views it eases, which is the view turning, not where it stands)
@@ -153,7 +153,7 @@ const ok = m => console.log('ok  ', m);
         for (let i = 0; i < 16; i++) g.frame(0.05);
         const c = g.camera.position, head = new T.Vector3(me.x, me.z + 1.6, -me.y);
         const dir = c.clone().sub(head), L = dir.length();
-        if (L > 0.2) { rc.set(head, dir.normalize()); rc.far = L; const h = rc.intersectObjects(drawn, false)[0]; if (h) bad.push({ at: label, yaw: a * 22.5, pitch, why: `through ${h.object.name || 'the city'}`, d: +h.distance.toFixed(2), lens: +L.toFixed(2), hit: [+h.point.x.toFixed(2), +(-h.point.z).toFixed(2), +(h.point.y - me.z).toFixed(2)], me: [+me.x.toFixed(2), +me.y.toFixed(2)] }); }
+        if (L > 0.2) { rc.set(head, dir.normalize()); rc.far = L; const h = rc.intersectObjects(drawn, false)[0]; if (h) bad.push({ at: label, yaw: a * 22.5, pitch, why: `through ${F.chain(h.object)}`, d: +h.distance.toFixed(2), lens: +L.toFixed(2), hit: [+h.point.x.toFixed(2), +(-h.point.z).toFixed(2), +(h.point.y - me.z).toFixed(2)], me: [+me.x.toFixed(2), +me.y.toFixed(2)] }); }
       }
       g.cam.pitch = 0.05;
       return bad;
@@ -291,6 +291,7 @@ const ok = m => console.log('ok  ', m);
   // walked away from both: let go
   const gone = await G(async () => { const g = window.__game; g.spawn([376.9, -1013.1]); for (let i = 0; i < 40; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 30)); } return g.secrets.live(); });
   if (gone.length) fail(`back at the Scramble, still built: ${gone}`); else ok('back at the Scramble, both let go');
+  { const m = await G(() => Object.keys(window.__moves || {})); if (m.length) console.log(`      (left out of the lens's walls, as they do not stand: ${m.length}; ${m.slice(0, 12).join('; ').slice(0, 900)})`); }
   if (camBad.length) fail(`the lens through what is drawn or in a building, ${camBad.length} times: ${JSON.stringify(camBad.slice(0, 6))}`); else ok('the lens clear of the eaves, the signs, the wires and the walls at every step');
   await b.close();
   console.log(errors.length ? `${errors.length} failure(s)` : 'secrets: all passed');
