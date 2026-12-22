@@ -942,12 +942,17 @@
  {
   "name": "roads.stray_tail",
   "check": "roads",
-  "why": "the way-finder gives a stray a way the step's own room will not walk: off arm 1's first car's rear corner, one was sent across behind its bumper 0.27 m off and stood against the car 40 s (stray_clear, December 2026)",
+  "why": "the way-finder gives a stray a way the step's own room will not walk: off arm 1's first car's rear corner, one was sent across behind its bumper 0.27 m off and stood against the car 40 s, and a step that leans into a car refused whole: either alone is made good by the other (stray_clear, December 2026)",
   "edits": [
    {
     "file": "web/game/actors.js",
     "old": "if (g > g0 + 1e-3) return true;",
     "new": "if (false) return true;"
+   },
+   {
+    "file": "web/game/actors.js",
+    "old": "if (was <= 0.02 && nearCars.length && carDepth(nx, ny, M) > was + 1e-4) {",
+    "new": "if (false) {"
    }
   ],
   "serve": true,
