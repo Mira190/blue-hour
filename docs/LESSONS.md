@@ -814,6 +814,15 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   `tools/check.sh`): a day of replays of one fault were of another street, and a fix was credited with it (22 December 2026).
 - **Enforced by:** practice: before a cause is claimed, the replay shows the runner's own car and place, to the digit.
 
+### L93 A rule asked once, of something that goes on moving
+- **Cause:** where one stands was judged as the place was given, and the place then followed the walker as the crowd shoved by. The
+  check that held it looked at the same people three and four times over, and its figure for one crowd ran from 0.42 to 0.86,
+  so it could not tell the rule from no rule and failed now and then with nothing changed.
+- **Bit:** `hold` on run 51001636795: 0.92 of chance, held to 0.92; no rule at all measures 0.91 to 0.98 (22 December 2026).
+- **Enforced by:** the rule asked again each half metre one is shoved (`twinBy`, actors.js), and `tools/kerb_twins.js` on the
+  still page, one look a cycle, held to 0.7 (`hold.kerb_twins`: both parts taken out). The asking again alone taken out reads
+  0.59 to 0.72, too near to be told: that half is held by nothing.
+
 ### L172 A check that passes here because this machine has more than the runner
 - **Cause:** a session's machine finds the browser's library from any folder; the runner of the static checks has none. A check that
   loads it, even for a part that opens no page, passes here and fails there.
