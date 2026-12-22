@@ -23,6 +23,8 @@ export function rng(seed) { // mulberry32
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 export const walkOpen = t => t >= WALK_ON && t < WALK_FLASH;
+// whether to step out: on the green, and with time to be over before the red
+const mayCross = (t, p, w) => walkOpen(t) && (WALK_OFF - t) * p.v >= w.cross;
 
 function crossesSeg(ax, ay, bx, by, cx, cy, dx, dy) {
   const o1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax), o2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
@@ -63,21 +65,21 @@ function stepTo(p, tx, ty, v, things, all) {
 }
 function face(p, x, y) { const dx = x - p.x, dy = y - p.y, d = Math.sqrt(dx * dx + dy * dy); if (d > 1e-6) { p.gx = dx / d; p.gy = dy / d; } }
 
-// A way walked: its points are { x, y } with, on one, cross: the next stretch is a crossing (wait for the green), or
+// A way walked: its points are { x, y } with, on one, cross: the next stretch is a crossing of so many metres (wait for the green), or
 // until: stand here till that second (down: with the eyes on a telephone; fx, fy: which way they face)
 function walkOn(p, t, things, all) {
   const w = p.way[p.k];
   if (!w) { p.st = S.GONE; return; }
   if (p.at) { // stood at a point already
     if (w.until != null && t < w.until) { p.st = S.STAND; p.down = !!w.down; if (w.fx != null) { p.gx = w.fx; p.gy = w.fy; } return; }
-    if (w.cross && !walkOpen(t)) { p.st = S.LIGHT; const n = p.way[p.k + 1]; face(p, n.x, n.y); return; }
+    if (w.cross && !mayCross(t, p, w)) { p.st = S.LIGHT; const n = p.way[p.k + 1]; face(p, n.x, n.y); return; }
     p.at = false; p.k++; p.down = false; p.st = S.WALK;
     if (p.k >= p.way.length) { p.st = S.GONE; return; }
   }
   p.st = S.WALK;
   const n = p.way[p.k];
   if (stepTo(p, n.x, n.y, p.v, things, all)) {
-    if ((n.until != null && t < n.until) || (n.cross && !walkOpen(t))) p.at = true;
+    if ((n.until != null && t < n.until) || (n.cross && !mayCross(t, p, n))) p.at = true;
     else { p.k++; if (p.k >= p.way.length) p.st = S.GONE; }
   }
 }

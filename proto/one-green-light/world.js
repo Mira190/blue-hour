@@ -51,7 +51,7 @@ function wayOf(names, side, back, wob) {
     if (!out && !inn) { w.push({ x: p[0] + wob[0], y: p[1] + wob[1] }); return; }
     const q = NODES[out ? next : prev], dx = (q[0] - p[0]) * (out ? 1 : -1), dy = (q[1] - p[1]) * (out ? 1 : -1), d = Math.sqrt(dx * dx + dy * dy);
     const s = side * (out || inn) / 2, k = out ? back : 0;
-    w.push({ x: p[0] + dy / d * s - dx / d * k, y: p[1] - dx / d * s - dy / d * k, cross: !!out });
+    w.push({ x: p[0] + dy / d * s - dx / d * k, y: p[1] - dx / d * s - dy / d * k, cross: out ? d : 0 });
   });
   return w;
 }
@@ -105,8 +105,8 @@ export function makeWorld(seed = 20261010) {
 
 // ---- the pairs
 export const PUZZLES = [
-  { id: 'one', pair: [0, 1], things: ['glove'], line: 'Best friends at nine. Each heard that the other had moved away.', who: 'Haru and Nao' },
-  { id: 'two', pair: [2, 3], things: ['glove', 'board', 'phone', 'umbrella', 'sign'], line: 'She said seven o’clock, by the statue. He has the hour wrong, and no battery.', who: 'Mio and Sota' },
-  { id: 'three', pair: [5, 6], things: ['glove', 'board', 'phone', 'umbrella', 'sign'], line: 'They shared one umbrella all June. Neither asked the other’s name.', who: 'Aki and Ren' },
+  { id: 'one', pair: [0, 1], things: ['glove'], who: 'Haru and Nao' },
+  { id: 'two', pair: [2, 3], things: ['glove', 'board', 'phone', 'umbrella', 'sign'], who: 'Mio and Sota' },
+  { id: 'three', pair: [5, 6], things: ['glove', 'board', 'phone', 'umbrella', 'sign'], who: 'Aki and Ren' },
 ];
 export { S };
