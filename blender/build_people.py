@@ -675,14 +675,17 @@ def fix_hair_cards(mesh):
 
 def uv_mask(mesh, polys, w, h, grow=4):
     """Where the given faces lie on a w x h texture, grown a few texels (rows from the bottom)."""
-    from PIL import Image, ImageDraw, ImageFilter
+    from PIL import Image, ImageDraw
     im = Image.new("L", (w, h), 0)
     d = ImageDraw.Draw(im)
     uv = mesh.data.uv_layers.active.data
     for p in polys:
         d.polygon([(uv[i].uv[0] * w, uv[i].uv[1] * h) for i in p.loop_indices], fill=255)
     if grow:
-        im = im.filter(ImageFilter.MaxFilter(2 * grow + 1))
+        # (a square grown a side at a time: the picture library's own filter reads the whole square a texel, minutes for a
+        # head's hair at 2048 px)
+        from scipy import ndimage
+        return ndimage.maximum_filter(np.asarray(im), size=2 * grow + 1, mode="nearest").astype(np.float32) / 255
     return np.asarray(im, dtype=np.float32) / 255
 
 

@@ -341,6 +341,16 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
   // things held in a hand, placed in its grip (see person): nothing where the rig has no fingers
   const B3 = (x, y, z) => new THREE.BoxGeometry(x, y, z);
   Object.assign(ACC, {
+    // someone reading their phone as they stand or walk (the crowd's: crowdRenderer READS): in the hand the umbrella's hold
+    // raises in front of the shoulder (umbLay), its lit screen to the face; one box, its screen in its corners' colours, a draw
+    phone_read: { bone: 'WristR', hand: 'WristR', build: (M, a, g, look, real, ref) => {
+      const at = ref.Head.pos.clone().add(V3(...UMB_GRIP)), eye = ref.Head.pos.clone().add(V3(0, 0.09, 0.09));
+      const m = M(geo('phone_read', () => { const q = new THREE.BoxGeometry(0.071, 0.146, 0.008), n = q.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set(i >= 16 && i < 20 ? [0.62, 0.7, 0.82] : [0.012, 0.012, 0.014], 3 * i); q.setAttribute('color', new THREE.BufferAttribute(c, 3)); return q; }), '#16181c', at.add(V3(0.01, 0.045, 0.01)));
+      m.material = MAT.phoneLit || (MAT.phoneLit = new THREE.MeshBasicMaterial({ vertexColors: true }));
+      m.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(eye, m.position, V3(0, 1, 0))); // (its +z, the screen, to the eyes)
+      m.castShadow = false;
+      return [m];
+    } },
     phone: { bone: 'WristR', build: (M, h, g) => (g ? [M(geo('phone', () => B3(0.14, 0.07, 0.009)), '#16181c', g.at(0.07, 0.0, 0.022 * g.palm), null, g.q)] : []) },
     camera: { bone: 'WristR', build: (M, h, g) => (g ? [   // gripped by its right end, the lens away from the face
       M(geo('cam', () => B3(0.07, 0.075, 0.13)), '#1d1f22', g.at(0.045, -0.01, 0.075 * g.palm), null, g.q),
@@ -1556,7 +1566,8 @@ ${PAT_GLSL}`)
         accObjs.push(grp);
       }
       // an open umbrella in the right hand: the arm that holds it up is laid over the clip (umbLay)
-      umbUp = ids.includes('umbrella_open') && !!umbHold;
+      reads = ids.includes('phone_read') && !!umbHold;
+      umbUp = (reads || ids.includes('umbrella_open')) && !!umbHold;
       canopy = null; umbW = 1;
       for (const g of accObjs) for (const m of g.children) if (m.userData.canopy) canopy = m;
       // the camera of 1964 round the neck on its own strap, in place of Kagami's own, which is put away with its strap
@@ -1569,6 +1580,7 @@ ${PAT_GLSL}`)
     // frame, and the rest of the clip (the legs, the other arm, the spine) is as it was. The clip's own turns are kept
     // (umbHold.clip) and put back before the mixer runs again (armBack): the mixer writes a bone only when its value
     // changes, so a turn left on would be the next frame's start, under a still clip or a held world
+    let reads = false; // (reading a phone: the head bowed to it, animate)
     let umbHold = null, umbUp = false, umbLaid = false, armHeld = null, canopy = null, umbW = 1, umbRaise = 0;
     // (the umbrella leant away from a neighbour's, a little, at the wrist: rig.umbLean, in the body's own space)
     const umbLeanQ = new THREE.Quaternion(); let umbLeant = false;
@@ -2091,7 +2103,7 @@ ${PAT_GLSL}`)
         inv: new THREE.Matrix4().copy(mw).invert().multiply(a.wr.matrixWorld).invert(), laQ: mq.clone().invert().multiply(wq(a.la)) };
       refPose.forEach(([b], k) => { b.quaternion.copy(now[k][0]); b.position.copy(now[k][1]); });
       model.updateMatrixWorld(true);
-      if ((look.acc || []).includes('umbrella_open')) { accKey = ''; setAccessories(); } // (made with an umbrella already up: hung again, from the hand)
+      if ((look.acc || []).some(k => k === 'umbrella_open' || k === 'phone_read')) { accKey = ''; setAccessories(); } // (made with an umbrella already up: hung again, from the hand)
     };
     if (reaches && ref.Head) {
       // (the hold, and the same hold with the grip UMB_RAISE higher: umbLay blends towards it by rig.umbRaise)
@@ -2252,6 +2264,16 @@ ${PAT_GLSL}`)
         yaw = Math.max(-1.1, Math.min(1.1, yaw)) * lookW;
         head.getWorldQuaternion(tq);
         tq.premultiply(tq2.setFromAxisAngle(up, yaw));
+        head.parent.getWorldQuaternion(tq2).invert();
+        head.quaternion.copy(tq2.multiply(tq));
+      }
+      // (reading: the head bowed to the phone, unless something is worth looking up at; off again with headBack)
+      if (head && reads && lookW < 0.99 && mode !== 'sit') {
+        if (!headLaid) { headQ.copy(head.quaternion); headLaid = true; }
+        root.updateMatrixWorld(true);
+        const w = 1 - lookW;
+        head.getWorldQuaternion(tq);
+        tq.premultiply(tq2.setFromAxisAngle(sa.set(1, 0, 0).applyQuaternion(root.getWorldQuaternion(rq)), 0.42 * w)).premultiply(tq2.setFromAxisAngle(up, -0.16 * w));
         head.parent.getWorldQuaternion(tq2).invert();
         head.quaternion.copy(tq2.multiply(tq));
       }
@@ -2711,16 +2733,19 @@ transformed = crowdPose(transformed, false);`);
     // into the drawn range, or out of it
     function show(p) { const m = p.mesh; if (p.slot >= m.count) { if (p.slot !== m.count) swap(m, p.slot, m.count); m.count++; } }
     function unshow(p) { const m = p.mesh; if (p.slot < m.count) { if (p.slot !== m.count - 1) swap(m, p.slot, m.count - 1); m.count--; } }
+    const READS = 0.14;
     const countOf = {}, worn = {}; // (countOf: how many walkers each has; worn: the last of DRESS each cast member was dealt)
     P.forEach((p, i) => {
       p.look = randomLook(lib, pickCharacter(lib, style), style);
-      // (three in ten wait otherwise when they stand: half look about them, half shift their weight. A kerb's crowd all in Idle
+      // (half wait otherwise when they stand: some look about them, some shift their weight. A kerb's crowd all in Idle
       // and square to the road read as a parade, issue 75. Not the cast's Phone clip, as it was until November 2026: a pose
       // with a prop, made on one body, read as an odd gesture on the others, the forearm in a jacket and a box at the chest;
       // a crowd waits in what holds on every body. Chosen by its place, not by rnd: the looks dealt after it as they were)
       let ph = Math.imul(i + 1, 2654435761) >>> 0; ph = Math.imul(ph ^ (ph >>> 15), 2246822519) >>> 0;
       const pw = ((ph ^ (ph >>> 13)) >>> 0) % 100;
-      if (pw < 30) p.look.clip = pw < 15 ? 'LookAround' : 'Idle_Neutral';
+      if (pw < 50) p.look.clip = pw < 22 ? 'LookAround' : 'Idle_Neutral';
+      // (one in seven reads a phone, standing or walking, till the rain gives the hand an umbrella: READS)
+      p.reads = u01(i, 27) < READS; if (p.reads) p.look.acc = (p.look.acc || []).concat('phone_read');
       const gs = lib.info.ground_speed[lib.info.characters[p.look.character].pack].Walk;
       p.speed = gs * p.look.scale * (0.95 + rnd() * 0.25);
       // (the clothes they wear, far and near: DRESS. Dealt round each cast member's walkers in turn, from a start of
@@ -3081,7 +3106,7 @@ transformed = crowdPose(transformed, false);`);
       p.inPic = true;
       if (r) {
         const u = ut > 0;
-        if (u !== !!r.umbOn) { r.umbOn = u; r.setLook({ acc: u ? [...(p.look.acc || []), 'umbrella_open'] : p.look.acc || null, clip: u ? null : p.look.clip || null }); } // (the phone put away while the umbrella's hand holds it up)
+        if (u !== !!r.umbOn) { r.umbOn = u; r.setLook({ acc: u ? [...(p.look.acc || []).filter(a => a !== 'phone_read'), 'umbrella_open'] : p.look.acc || null, clip: u ? null : p.look.clip || null }); } // (the phone put away while the umbrella's hand holds it up)
         if (u && r.umbOpen) r.umbOpen(ut);
         if (u && r.umbLean) { const c = Math.cos(Math.PI - p.h), s = Math.sin(Math.PI - p.h); r.umbLean(p.umbLx * c + p.umbLy * s, p.umbLx * s - p.umbLy * c); } // (the lean, from the world's plan into the body's own space)
         // (held higher while its canopy's rim comes within a head's width of the player's head, where the crowd is centred
@@ -3121,7 +3146,7 @@ transformed = crowdPose(transformed, false);`);
       { const g = p.far ? p.fscale * p.look.girth : p.fscale; sc.set(g, p.fscale, g); }
       m4.compose(at, q, sc);
       p.mesh.setMatrixAt(p.slot, m4);
-      const held = umbOn && ut > 0, share = held ? (ut < 1 ? umbOpening(ut).arm : 1) : 0;
+      const held = umbOn && ut > 0, share = held ? (ut < 1 ? umbOpening(ut).arm : 1) : p.reads && !sit ? 1 : 0; // (a reader's arm is raised as an umbrella's is)
       if (held) {
         const clear = p.look.umbrella === 'clear', c = umbMesh(clear), k = umbN[clear]++;
         p.umbStand = !sit && !moving;

@@ -1918,6 +1918,21 @@
     ],
     "mask": 0.0552
    },
+   "R_Business_Male_04_m002_black": {
+    "file": "R_Business_Male_04_m002_black.glb",
+    "sex": "m",
+    "avatar": "Professions/Business_Male_04",
+    "head": "Adults/Male_Adult_01",
+    "tags": [
+     "black"
+    ],
+    "height_m": 1.823,
+    "triangles": 7751,
+    "cities": [
+     "shibuya"
+    ],
+    "mask": 0.0521
+   },
    "R_Business_Male_05_m017": {
     "file": "R_Business_Male_05_m017.glb",
     "sex": "m",
@@ -2170,6 +2185,19 @@
      "shibuya"
     ],
     "mask": 0.0467
+   },
+   "R_Female_Adult_07_f016": {
+    "file": "R_Female_Adult_07_f016.glb",
+    "sex": "f",
+    "avatar": "Adults/Female_Adult_07",
+    "head": "Professions/Business_Female_03",
+    "tags": [],
+    "height_m": 1.743,
+    "triangles": 7718,
+    "cities": [
+     "shibuya"
+    ],
+    "mask": 0.0752
    },
    "R_Female_Adult_08": {
     "file": "R_Female_Adult_08.glb",
@@ -2498,21 +2526,6 @@
     "cities": [
      "paris"
     ]
-   },
-   "R_Male_Adult_01_black": {
-    "file": "R_Male_Adult_01_black.glb",
-    "sex": "m",
-    "avatar": "Adults/Male_Adult_01",
-    "head": null,
-    "tags": [
-     "black"
-    ],
-    "height_m": 1.823,
-    "triangles": 7440,
-    "cities": [
-     "shibuya"
-    ],
-    "mask": 0.262
    },
    "R_Male_Adult_02_shoulderbag": {
     "file": "R_Male_Adult_02_shoulderbag.glb",
@@ -3222,7 +3235,7 @@
   "characters": {
    "R_Business_Female_01_f005": {
     "triangles": 1724,
-    "coarse_triangles": 374,
+    "coarse_triangles": 352,
     "height_m": 1.731,
     "wound_against": 0.0,
     "shape_error": 0.0199,
@@ -3252,7 +3265,7 @@
    },
    "R_Business_Male_03": {
     "triangles": 1496,
-    "coarse_triangles": 328,
+    "coarse_triangles": 298,
     "height_m": 1.812,
     "wound_against": 0.0,
     "shape_error": 0.02,
@@ -3280,9 +3293,39 @@
      ]
     }
    },
+   "R_Business_Male_04_m002_black": {
+    "triangles": 1413,
+    "coarse_triangles": 313,
+    "height_m": 1.814,
+    "wound_against": 0.0,
+    "shape_error": 0.0199,
+    "hair": [
+     0.218,
+     0.108,
+     0.1,
+     0.0
+    ],
+    "tone": {
+     "skin": [
+      0.4452,
+      0.2307,
+      0.1441
+     ],
+     "hair": [
+      0.0091,
+      0.007,
+      0.0065
+     ],
+     "face": [
+      0.491,
+      0.2542,
+      0.1529
+     ]
+    }
+   },
    "R_Business_Male_06": {
     "triangles": 1180,
-    "coarse_triangles": 299,
+    "coarse_triangles": 269,
     "height_m": 1.807,
     "wound_against": 0.0,
     "shape_error": 0.0199,
@@ -3312,7 +3355,7 @@
    },
    "R_Female_Adult_01_f013_khaki": {
     "triangles": 1410,
-    "coarse_triangles": 343,
+    "coarse_triangles": 313,
     "height_m": 1.732,
     "wound_against": 0.0,
     "shape_error": 0.0199,
@@ -3342,7 +3385,7 @@
    },
    "R_Female_Adult_04": {
     "triangles": 1624,
-    "coarse_triangles": 394,
+    "coarse_triangles": 364,
     "height_m": 1.768,
     "wound_against": 0.0,
     "shape_error": 0.0197,
@@ -3372,7 +3415,7 @@
    },
    "R_Female_Adult_05_f020_shoulderbag": {
     "triangles": 1610,
-    "coarse_triangles": 333,
+    "coarse_triangles": 303,
     "height_m": 1.727,
     "wound_against": 0.0,
     "shape_error": 0.0199,
@@ -3400,9 +3443,9 @@
      ]
     }
    },
-   "R_Female_Adult_08_f016": {
-    "triangles": 1214,
-    "coarse_triangles": 356,
+   "R_Female_Adult_07_f016": {
+    "triangles": 1398,
+    "coarse_triangles": 329,
     "height_m": 1.735,
     "wound_against": 0.0,
     "shape_error": 0.02,
@@ -3414,8 +3457,8 @@
     ],
     "tone": {
      "skin": [
-      0.4342,
-      0.1981,
+      0.4397,
+      0.1946,
       0.1095
      ],
      "hair": [
@@ -3432,7 +3475,7 @@
    },
    "R_Female_Adult_11": {
     "triangles": 1996,
-    "coarse_triangles": 338,
+    "coarse_triangles": 318,
     "height_m": 1.735,
     "wound_against": 0.0,
     "shape_error": 0.0199,
@@ -3462,7 +3505,7 @@
    },
    "R_Female_Adult_13_f012": {
     "triangles": 1434,
-    "coarse_triangles": 355,
+    "coarse_triangles": 339,
     "height_m": 1.724,
     "wound_against": 0.0,
     "shape_error": 0.02,
@@ -3492,7 +3535,7 @@
    },
    "R_Female_Adult_15_f008_shoulderbag": {
     "triangles": 1728,
-    "coarse_triangles": 378,
+    "coarse_triangles": 360,
     "height_m": 1.734,
     "wound_against": 0.0,
     "shape_error": 0.02,
@@ -3520,39 +3563,9 @@
      ]
     }
    },
-   "R_Male_Adult_01_black": {
-    "triangles": 1330,
-    "coarse_triangles": 339,
-    "height_m": 1.814,
-    "wound_against": 0.0,
-    "shape_error": 0.02,
-    "hair": [
-     0.218,
-     0.108,
-     0.1,
-     0.0
-    ],
-    "tone": {
-     "skin": [
-      0.4452,
-      0.2307,
-      0.1413
-     ],
-     "hair": [
-      0.0091,
-      0.007,
-      0.0065
-     ],
-     "face": [
-      0.491,
-      0.2542,
-      0.1529
-     ]
-    }
-   },
    "R_Male_Adult_02_shoulderbag": {
     "triangles": 1458,
-    "coarse_triangles": 385,
+    "coarse_triangles": 355,
     "height_m": 1.809,
     "wound_against": 0.0,
     "shape_error": 0.0199,
@@ -3582,7 +3595,7 @@
    },
    "R_Male_Adult_04_m017": {
     "triangles": 1536,
-    "coarse_triangles": 320,
+    "coarse_triangles": 294,
     "height_m": 1.814,
     "wound_against": 0.0,
     "shape_error": 0.0199,
@@ -3612,7 +3625,7 @@
    },
    "R_Male_Adult_06": {
     "triangles": 1376,
-    "coarse_triangles": 351,
+    "coarse_triangles": 323,
     "height_m": 1.829,
     "wound_against": 0.0,
     "shape_error": 0.0199,
@@ -3642,7 +3655,7 @@
    },
    "R_Male_Adult_11_m008_daypack": {
     "triangles": 1299,
-    "coarse_triangles": 339,
+    "coarse_triangles": 309,
     "height_m": 1.818,
     "wound_against": 0.0,
     "shape_error": 0.0199,
@@ -3672,7 +3685,7 @@
    },
    "R_Male_Adult_12_daypack": {
     "triangles": 1330,
-    "coarse_triangles": 299,
+    "coarse_triangles": 269,
     "height_m": 1.804,
     "wound_against": 0.0,
     "shape_error": 0.0199,
@@ -3702,7 +3715,7 @@
    },
    "R_Male_Adult_18_m027_daypack": {
     "triangles": 1320,
-    "coarse_triangles": 300,
+    "coarse_triangles": 274,
     "height_m": 1.81,
     "wound_against": 0.0,
     "shape_error": 0.0198,

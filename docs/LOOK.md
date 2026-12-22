@@ -732,10 +732,20 @@ one suit under one face. The cast is the same seventeen bodies (eight on a phone
   taken to the face it wears.
 - *a person over that*: a shade of skin and of hair, the skull a few hundredths longer or broader, a height and a build.
 
-Measured: a phone's cast 2.67 MB to 2.43 and 63,600 triangles to 62,900, a desktop's 5.69 to 5.53 MB and 136,200 to
-136,900; the far copies' triangles 12,300 to 10,900 and 27,100 to 25,100 over the cast; the people a load asks for before
-the title 31 to 247 KB less, by tier. On a phone two women with a ponytail, two with a bob and four men with short hair
-make 24 people of eight.
+Measured: a phone's cast 2.67 MB to 2.38 and 63,600 triangles to 63,400, a desktop's 5.69 to 5.48 MB and 136,200 to
+137,400; the far copies of the cast 12,300 triangles to 11,200 (phone) and 27,100 to 25,300, the coarse ones 2,700 to 2,500
+and 5,700 to 5,400. On a phone two women with a ponytail, two with a bob and four men with short hair make 24 people of
+eight.
+
+**An evening in October** (22 December 2026). About 20 degrees after sunset: the man in shorts and the woman in a T-shirt
+gave way to a waistcoat over a shirt (`R_Business_Male_04_m002_black`) and a belted jacket, jeans and boots
+(`R_Female_Adult_07_f016`). Short sleeves are left on a few.
+
+**What a crowd does** (22 December 2026). One in seven reads a phone, standing or walking (people.js `READS`): the arm an
+umbrella's hold raises, the head bowed, a lit screen, one draw near the lens; the far copy raises the same arm by the
+share it already has. In the rain the hand takes the umbrella. Half, not three in ten, wait in another clip than the first.
+What the lighter far copies saved goes to more people at the crossing: 690 for 640 on a phone, 1,700 for 1,600 at a
+desktop's peak, for the triangles there were. Still owed: prams, the old and the very young, someone running late.
 
 **Hands of the face** (22 December 2026). `match_skin` had never matched a swapped head's body (docs/LESSONS.md L80); it
 moves all the bare skin the mask finds by one gain, in linear light, and every person in use is built again with it.

@@ -127,8 +127,8 @@
   "edits": [
    {
     "file": "cities/shibuya/city.json",
-    "old": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_13_f012\"",
-    "new": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_02\""
+    "old": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_07_f016\", \"R_Female_Adult_13_f012\"",
+    "new": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_07_f016\", \"R_Female_Adult_02\""
    }
   ]
  },
@@ -965,7 +965,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/game.json",
-    "old": "\"wear\":{\"cast\":\"R_Male_Adult_01_black\",\"dress\":3}",
+    "old": "\"wear\":{\"cast\":\"R_Business_Male_04_m002_black\",\"dress\":3}",
     "new": "\"wear\":{\"cast\":\"R_Male_Adult_20_m008\",\"dress\":3}"
    }
   ]

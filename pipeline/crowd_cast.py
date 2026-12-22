@@ -57,7 +57,7 @@ SHAPE = 0.02
 # the coarser copy past COARSE_M (people.js crowdRenderer): a walker 60 m off is about 35 px tall on a phone, and its 1,000 to
 # 1,400 triangles were one for every three pixels (issue 61). The simplifier's error is let up to half the figure's size, and
 # the hair cards, loose quads it cannot merge, are cut to the largest of them (crowd_cast.mjs largestCards)
-COARSE = (300, 0.5, 0.06)          # target triangles, error, the hair cards' least share
+COARSE = (270, 0.5, 0.06)          # target triangles, error, the hair cards' least share
 BODY, HEAD = 128, 64
 PICTURE = "linear, gutter filled"   # (how the pictures are made: far_copy, shrink and fill_gutter; --check holds a build made before)
 CELL = (BODY, BODY + HEAD)          # w, h: the body over the head and the hair cards side by side
