@@ -3288,6 +3288,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       still: undefined, ax: undefined, ay: undefined, idle: undefined, narrowT: undefined, narrowCarT: undefined,
       narrowTries: undefined, narrowRevS: undefined, revT: undefined, inHeld: undefined, behindT: undefined,
       squeezing: undefined, postHeld: undefined, boSpent: undefined, lnHeld: undefined, zebraT: undefined, youKnotAt: undefined,
+      dwell: undefined, lastStop: undefined, stopAhead: undefined, deliver: undefined, berth: undefined, berthStood: undefined, anyLane: undefined, passBy: undefined,
+      passFace: undefined, faceSq: undefined, backoff: undefined, postPass: undefined, exN: undefined,
       why: undefined, youBy: undefined, front: undefined, who: undefined, heldBy: undefined, pw: undefined,
       sg: undefined, vWas: undefined, hWas: undefined, youT: undefined, toLine: undefined, lineEx: undefined,
       wallChk: undefined, wbT: undefined, wbCar: undefined, boxT: undefined, mvT: undefined, nearT: undefined,
@@ -3685,15 +3687,24 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     // how long a car stands at the kerb (s): parked for the day in the morning, on its way out in the evening
     const dwell = () => { const h = hourNow(); return h >= 16 && h < 19.5 ? 15 + rnd() * 150 : h >= 6.5 && h < 9.5 ? 240 + rnd() * 900 : 60 + rnd() * 500; };
+    // car c is about to be put somewhere: nothing of where it was goes with it (its way on, its waits, what it was stopped
+    // for). One list for every way a car is put: on a street or in a berth (respawn), at the kerb (parkNow), by a check (putOn). (L66)
+    function anew(c) {
+      JN.forget(c);
+      c.mv = null; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.rev = null; c.halt = false; c.q = false; c.off = 0;
+      c.qArm = c.qA2 = c.qLA = null; c.dodgeT = 0; c.dodgeBrake = false; c.vBend = Infinity; c.lcT = 0; c.lnWait = 0; c.anyLane = null;
+      c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity; // (a wall seen where it was is not one here: looked for at once)
+      c.park = c.parking = null; c.wantPark = 0; c.deliver = false;
+      c.berth = c.berthStood = null; c.dwell = 0; c.lastStop = null; c.stopAhead = false;
+      c.passBy = null; c.passFace = false; c.faceSq = 0; c.faceT = 0; c.waitOn = 0; c.backoff = 0; c.boSpent = 0;
+      c.stuck = c.still = c.idle = 0; c.boxT = c.boxHold = c.roomT = 0; c.postT = c.postHeld = c.postPass = 0;
+    }
     // car c stands at the kerb of line at s from now (kerbFree said so: its pose is in tmp)
     function parkNow(c, line, s, dir, t) {
-      JN.forget(c);
-      c.line = line; c.s = s; c.dir = dir; c.ln = 0; c.lo = side * kerbLo(line); c.off = 0; c.v = 0;
-      c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.rev = null; c.halt = false; c.q = false; c.mv = null;
-      c.dodgeT = 0; c.dodgeBrake = false; c.vBend = Infinity; c.lcT = 0; c.lnWait = 0; c.qArm = c.qA2 = c.qLA = null; // (as a car come fresh into the traffic: respawn)
-      c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity;
+      anew(c);
+      c.line = line; c.s = s; c.dir = dir; c.ln = 0; c.lo = side * kerbLo(line); c.v = 0;
       c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy);
-      c.park = { t }; c.parking = null; c.wantPark = 0; c.trip = -1; c.why = 'parked'; c.youBy = null; c.front = null; c.heldBy = '';
+      c.park = { t }; c.trip = -1; c.why = 'parked'; c.youBy = null; c.front = null; c.heldBy = '';
       c.still = c.stuck = 60; // (stopped for good, to a ride's driver and to whoever reads how long it has stood)
     }
     // is the lane beside a parked car clear for it to pull out into? (nothing coming up behind within 28 m or 3 s,
@@ -3729,10 +3740,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     const endKey = (line, end) => { const p = net.L[line].pts, k = end ? p.length - 3 : 0; return net.key(p[k], p[k + 1]); };
     function respawn(c, cx, cy, rMin) {
       const cand = net.near(cx, cy, rMin, radius), T = JN.trips && JN.trips();
-      JN.forget(c);
-      c.line = -1; c.berth = null; c.berthStood = null; // (a berth it was bound for is let go)
+      anew(c);
+      c.line = -1;
       c.trip = T ? T.pick(cx + (rnd() - 0.5) * radius, cy + (rnd() - 0.5) * radius) : -1; // (bound for a place, or for none)
-      c.park = c.parking = null; c.wantPark = 0;
       // (a bus in a terminal's pool, laying over in a free berth, as a terminal always has some: pipeline/bus_ways.py by.
       // Arrivals alone left it empty most of the time, the few lines that run round to it passing once in minutes. Made
       // where nobody sees it come, as everything else is)
@@ -3748,9 +3758,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           if (!clear(tmp.x, tmp.y, 4, c, tmp.z) || peopleIn(c, tmp.x, tmp.y, tmp.hx, tmp.hy) > 0) continue; // (its own lane: the street's cars pass close by)
           JN.holdBerth(line, c);
           c.berth = line; c.berthStood = line; c.dwell = 60 + rnd() * (BERTH_DWELL[1] - 60); c.bl = -1; // (its layover part stood: a minute at least to come)
-          c.line = line; c.s = s; c.dir = 1; c.v = 0; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.halt = false; c.q = false; c.off = 0;
-          c.ln = 0; c.lo = lo; c.lcT = 0; c.lnWait = 0;
-          c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity;
+          c.line = line; c.s = s; c.dir = 1; c.v = 0; c.ln = 0; c.lo = lo;
           c.z = tmp.z; c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy);
           api.layovers = (api.layovers || 0) + 1;
           return;
@@ -3809,10 +3817,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (rMin > 0 && (OEJunctions.RANK[L1.c] || 2) < OEJunctions.RANK.tertiary && rnd() > 0.25) continue;
         c.z = tmp.z;
         if (!clear(tmp.x, tmp.y, 12, c, tmp.z) || overlaps(c, tmp.x, tmp.y, tmp.hx, tmp.hy, 3, 1) > 0 || peopleIn(c, tmp.x, tmp.y, tmp.hx, tmp.hy) > 0) continue; // (and not on your car or a ride)
-        c.berth = null; c.berthStood = null;
-        c.line = line; c.s = s; c.dir = dir; c.v = L1.v * 0.7; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.halt = false; c.q = false; c.off = 0;
-        c.ln = ln; c.lo = lo; c.lcT = 0; c.lnWait = 0;
-        c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity; // (a wall seen where it was is not one here: looked for at once)
+        c.line = line; c.s = s; c.dir = dir; c.v = L1.v * 0.7; c.ln = ln; c.lo = lo;
         c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy);
         return;
       }
@@ -4177,11 +4182,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // (for a harness: car c put on line at s, going dir, in lane ln, as a car is made there: tools/bus_lane_hold.js)
     api.putOn = (c, line, s, dir, ln = 0, v = 0) => {
       const L1 = net.L[line], lo = side * JN.shiftOf(L1, ln);
-      JN.forget(c);
+      anew(c);
       lanePos(line, s, dir, tmp, lo);
-      c.line = line; c.s = s; c.dir = dir; c.v = v; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.halt = false; c.q = false; c.off = 0; c.mv = null;
-      c.ln = ln; c.lo = lo; c.lcT = 0; c.lnWait = 0; c.park = c.parking = null; c.wantPark = 0;
-      c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity;
+      c.line = line; c.s = s; c.dir = dir; c.v = v; c.ln = ln; c.lo = lo;
       c.z = tmp.z; c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy); c.rx = null;
       return c;
     };
@@ -4987,8 +4990,10 @@ if (first(c, o, d, d2, i, j)) continue;
         // (not a bus on its way to its stand in a berth, or standing its layover there: the west exit's berths end inside the
         // box of the junction at the pool's foot (802), and one standing in its berth held a way across it for all its
         // minutes, so one coming into the next berth waited at that junction's line, 2 m short of its own stand, until the
-        // other left: 58 s in berth_play. It takes its way through once its layover is over)
-        const bayed = c.bus && !c.mv && net.L[c.line].by && (c.berthStood === c.line ? c.dwell > 0 : c.berth === c.line);
+        // other left: 58 s in berth_play. It takes its way through once its layover is over. Nor one at a stop in the street
+        // short of a line: whoever stands for something else than the junction holds none of it, L66. The way it came in by may still be its own: asked whether it
+        // held any, a bus coming into its berth was let out of it again on the way in, and stood 344 s with that way held)
+        const bayed = c.bus && !(c.mv && c.mv.a === jArm) && (c.dwell > 0 || (net.L[c.line].by && c.berth === c.line && c.berthStood !== c.line));
         if (jArm && jEx && !bayed) {
           // the lane its movement needs, at the line: another way across from the lane it is in, if
           // it could not get across in time (also while it still holds its way through the junction
