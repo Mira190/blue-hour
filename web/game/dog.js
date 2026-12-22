@@ -26,9 +26,9 @@ window.OEDog = (function () {
   // picture's height at rest, never under a fifth, with the ground behind him: from 0.9 m up he stood against a crowd's legs, a sixth of it,
   // and the owner could not see him (22 December 2026; held by tools/dog_seen.js)
   // (his is near, low and wide: the grown dog's drawn in to half kept him his size and lost the street, a road and people cut off at the waist)
-  const CAM = { wide: { back: [1.25, 1.25, 1.32], up: [0.85, 0.86, 0.9], fov: [58, 61, 60] }, tall: { back: [1.0, 1.0, 1.05], up: [0.8, 0.82, 0.86], fov: [72, 75, 74] } };
+  const CAM = { wide: { back: [1.25, 1.25, 1.6], up: [0.85, 0.86, 0.95], fov: [58, 61, 56] }, tall: { back: [1.0, 1.0, 1.3], up: [0.8, 0.82, 0.9], fov: [72, 75, 72] } };
   const EYE = 0.42, MID = 0.22, AHEAD = 0.45; // (what the lens looks at, his middle, how far before him)
-  const CHASE = { near: 1.2, far: 16, lost: 30, top: 5.7, jog: 2.6, spent: 3.6, wind: 10, start: 0.55 };
+  const CHASE = { near: 1, far: 16, lost: 30, top: 5.7, jog: 2.6, spent: 3.6, wind: 10, start: 0.55 };
   const OWNER = 'R_Business_Female_04_f003';
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * k;
   const ang = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = (k, dt) => 1 - Math.exp(-k * dt);
@@ -320,28 +320,67 @@ window.OEDog = (function () {
     // The second time he runs off with it the street joins in: one more after him every couple of seconds, each on the way he went, strung out
     // behind her. He stops and they come up round him, on the far side of the lens; he barks and they answer; the glove gone, they go their ways
     const MOST = g.touch ? 3 : 5, EVERY = 2.2; let band = [], joinT = 0;
-    const BESIDE = camera.aspect < 1 ? [[1.3, -0.75], [2.4, 0.9], [2.9, -0.5]] : [[0.9, -1.5], [1.7, 2.1], [2.4, -1.1], [3, 1], [1.4, -2.5]]; // (m ahead of him, and to his right)
+    // (m along his way and out to a side: at his shoulder and behind him, in at the frame's edges. Ahead of him they had their backs to the lens,
+    // and he seemed to be after them)
+    const AFTER = [[-0.4, 1.1], [-0.6, 0.9], [-0.95, 1.4], [-1.1, 0.6], [-1.6, 1.1]];
+    const bodyOf = r => ((/^.*?_\d\d/.exec((r && r.character) || '') || [''])[0]);
+    // (nobody after him, or round him, in a body another of them has)
+    const twin = r => { const b = bodyOf(r); return !b || b === bodyOf(owner.rig) || cut && b === cut.body || band.some(q => q.body === b); };
+    const wayTo = (x, y) => { const dx = x - player.x, dy = y - player.y, sn = Math.sin(st.h), cs = Math.cos(st.h); return [dx * sn + dy * cs, dx * cs - dy * sn]; }; // (how far along his way, and to his right)
+    const sideOf = (o, right) => (o.side = o.side && right * o.side > -0.35 ? o.side : right >= 0 ? 1 : -1);
     // (round him where he stands: his way ahead left open, and her place at his right; each keeps the place he came to: [rad from the lens's way, m])
     const ROUND = [[-0.5, 2.2], [0.42, 2.4], [-1, 2.2], [-0.08, 3.4], [-1.5, 2.3]];
     const back0 = need => { let n = trail.length - 1, L = 0; for (; n > 0 && L < need; n--) L += Math.hypot(trail[n][0] - trail[n - 1][0], trail[n][1] - trail[n - 1][1]); return trail[Math.max(0, n)]; };
+    const newReg = () => ({ goal: { x: 0, y: 0, face: null, pace: 1 }, there: false }); let joinReg = newReg();
+    const rigOf = p => g.rigOf(g.crowd.P.indexOf(p));
+    function join(p, reg) {
+      reg.goal.x = p.x; reg.goal.y = p.y; reg.goal.face = null; let n = 0; while (band.some(b => b.n === n)) n++;
+      band.push({ p, reg, off: 0, n, body: bodyOf(rigOf(p)) }); st.joined = (st.joined || 0) + 1; say(pick(words().join), () => [p.rx ?? p.x, p.ry ?? p.y, player.z + 1.9], 1.8);
+    }
+    // (a hand put out for him; w: how far)
+    function grasp(q, w) { const r = q.p ? rigOf(q.p) : null; if (q.held && q.held !== r) { q.held.hold = null; q.held.holdW = 1; q.held = null; } if (!r) return; if (w <= 0.02) { if (q.held) { r.hold = null; r.holdW = 1; q.held = null; } return; } q.held = r; r.hold = (q.at3 = q.at3 || new THREE.Vector3()).copy(W(player.x, player.y, player.z + 0.35)); r.holdW = w; }
+    // Now and then somebody ahead sees him coming, steps into his way, goes down with a hand out, and he slips by; then they are after him as well
+    let cut = null, cutT = 2;
+    function cutOff(dt, on) {
+      if (!cut) {
+        if (!on || st.thefts < 2 || st.v < 2.5 || (cutT -= dt) > 0) return;
+        const C = g.crowd, reg = newReg(), p = C.enlist(q => { const w = wayTo(q.x, q.y); if (w[0] < 6 || w[0] > 13 || Math.abs(w[1]) > w[0] * 0.35 || Math.abs(q.z - player.z) > 0.5) return false; const r = g.rigOf(C.P.indexOf(q)); return !!r && !twin(r); }, player.x, player.y, player.z, 0, reg, true);
+        cutT = p ? 4 : 0.3; if (!p) return;
+        const r = rigOf(p); cut = { p, reg, t: 0, ph: 'to', body: bodyOf(r), sex: sexOf(r.character), rig: () => rigOf(p) }; reg.goal.x = p.x; reg.goal.y = p.y; st.cuts = (st.cuts || 0) + 1;
+      }
+      const c = cut, p = c.p, G = c.reg.goal, w = wayTo(p.x, p.y); c.t += dt;
+      if (p.state !== 'reg') { cut = null; return; }
+      if (c.ph === 'to') { // (to a stride beside his line, facing him)
+        const s = sideOf(c, w[1]), k = (w[1] - s * 0.55); G.x = p.x - Math.cos(st.h) * k; G.y = p.y + Math.sin(st.h) * k; G.pace = 2.2; G.face = Math.atan2(player.x - p.x, player.y - p.y);
+        if (w[0] < 6.5 || c.t > 3) { c.ph = 'down'; c.t = 0; }
+      } else { G.x = p.x; G.y = p.y; G.face = Math.atan2(player.x - p.x, player.y - p.y); }
+      if (c.ph === 'down') { if (files.f.clips && files.m.clips) wear(c, 'CrouchIn'); grasp(c, clamp((4 - Math.hypot(w[0], w[1])) / 2, 0, 1)); if (w[0] < -0.8 || c.t > 2.6 || !on) { c.ph = 'up'; c.t = 0; } }
+      else if (c.ph === 'up') { grasp(c, 0); wear(c, null); if (c.t > 0.35) { cut = null; cutT = 3; if (on && band.length < MOST && Math.hypot(w[0], w[1]) < 9) join(p, c.reg); else { G.face = null; g.crowd.dismiss(p); } } }
+    }
     function follow(dt) {
       const on = st.owner === 'chase' && !!st.mouth, at = p => [p.rx ?? p.x, p.ry ?? p.y];
       if (on && st.thefts > 1 && st.v > 2.5 && band.length < MOST && (joinT -= dt) < 0) {
-        const C = g.crowd, reg = { goal: { x: 0, y: 0, face: null, pace: 1 }, there: false };
-        const p = C.enlist(q => { const d = Math.hypot(q.x - player.x, q.y - player.y); return d > 1.2 && d < 7 && Math.abs(q.z - player.z) < 0.5 && !!g.rigOf(C.P.indexOf(q)); }, player.x, player.y, player.z, 0, reg, true);
-        joinT = p ? EVERY : 0.5;
-        if (p) { reg.goal.x = p.x; reg.goal.y = p.y; let n = 0; while (band.some(b => b.n === n)) n++; band.push({ p, reg, off: 0, n }); st.joined = (st.joined || 0) + 1; say(pick(words().join), () => { const q = at(p); return [q[0], q[1], player.z + 1.9]; }, 1.8); }
+        // (one he has just gone by)
+        const C = g.crowd, p = C.enlist(q => { const d = Math.hypot(q.x - player.x, q.y - player.y), r = d < 7 && g.rigOf(C.P.indexOf(q)); return d > 0.8 && !!r && Math.abs(q.z - player.z) < 0.5 && wayTo(q.x, q.y)[0] < 0.2 && !twin(r); }, player.x, player.y, player.z, 0, joinReg, true);
+        joinT = p ? EVERY : 0.3; if (p) { join(p, joinReg); joinReg = newReg(); }
+      }
+      cutOff(dt, on);
+      if (on && st.v > 2) { // (how the chase reads, for the check: of those after him how many are further along his way, their backs to him)
+        const say1 = (x, y, h) => { const [a, r] = wayTo(x, y), f = Math.atan2(player.x - x, player.y - y); if (Math.hypot(a, r) > 9) return; st.after = (st.after || 0) + 1; if (a > 0.35 && Math.abs(ang(h - f)) > 1.3) st.ahead = (st.ahead || 0) + 1; };
+        say1(owner.x, owner.y, owner.yaw || 0); for (const b of band) say1(...at(b.p), b.p.h); if (cut) say1(...at(cut.p), cut.p.h);
       }
       band = band.filter((b, k) => {
         const p = b.p, G = b.reg.goal, d = Math.hypot(p.x - player.x, p.y - player.y); if (p.state !== 'reg') return false;
-        if (!on || d > 26) { b.off += dt; G.x = p.x; G.y = p.y; G.face = Math.atan2(player.x - p.x, player.y - p.y); if (b.off > 1.4 + k * 0.6 || d > 26) { G.face = null; g.crowd.dismiss(p); return false; } return true; }
+        if (!on || d > 26) { grasp(b, 0); b.off += dt; G.x = p.x; G.y = p.y; G.face = Math.atan2(player.x - p.x, player.y - p.y); if (b.off > 1.4 + k * 0.6 || d > 26) { G.face = null; g.crowd.dismiss(p); return false; } return true; }
         if (st.v > 0.8 && trail.length > 1) { b.at = null; 
-          const [a, r] = BESIDE[b.n % BESIDE.length], sn = Math.sin(st.h), cs = Math.cos(st.h), x = player.x + sn * a + cs * r, y = player.y + cs * a - sn * r;
+const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), r = out * sideOf(b, w[1]), sn = Math.sin(st.h), cs = Math.cos(st.h), x = player.x + sn * a + cs * r, y = player.y + cs * a - sn * r;
           if ((b.ck = (b.ck || 0) - dt) < 0) { b.ck = 0.3; b.clear = clearWay(player.x, player.y, x, y, player.z); }
-          const q = b.clear ? [x, y] : back0(2.4 + k * 1.1), along = (q[0] - p.x) * sn + (q[1] - p.y) * cs;
-          G.x = q[0] + sn * 0.8; G.y = q[1] + cs * 0.8; G.face = null; G.pace = clamp(st.v + along * 1.6, 0.8, 5.9) / Math.max(0.6, p.speed); return true;
+          const q = b.clear ? [x, y] : back0(1.2 + k * 0.9), along = (q[0] - p.x) * sn + (q[1] - p.y) * cs;
+          if (along < -0.4) { G.x = p.x + sn * 0.5 + cs * 0.3 * b.side; G.y = p.y + cs * 0.5 - sn * 0.3 * b.side; G.face = Math.atan2(player.x - p.x, player.y - p.y); G.pace = 0.5; grasp(b, 0); return true; } // (he has turned, and they are before him: they check, and let him by)
+          G.x = q[0] + sn * 0.8; G.y = q[1] + cs * 0.8; G.face = null; G.pace = clamp(st.v + along * 1.8, 0.8, 6.2) / Math.max(0.6, p.speed);
+          grasp(b, d < 2.2 ? Math.max(0, Math.sin(st.t * 2.3 + b.n * 2.1)) : 0); return true;
         }
-        else { const [o, r] = ROUND[b.n % ROUND.length]; if (b.at == null) b.at = camYaw; const a = b.at + o; G.x = player.x + Math.sin(a) * r; G.y = player.y + Math.cos(a) * r; G.face = Math.atan2(player.x - p.x, player.y - p.y); }
+        else { grasp(b, 0); const [o, r] = ROUND[b.n % ROUND.length]; if (b.at == null) b.at = camYaw; const a = b.at + o; G.x = player.x + Math.sin(a) * r; G.y = player.y + Math.cos(a) * r; G.face = Math.atan2(player.x - p.x, player.y - p.y); }
         const e = Math.hypot(G.x - p.x, G.y - p.y); G.pace = clamp(e * 1.7, 0.7, 4.6) / Math.max(0.6, p.speed); return true;
       });
     }
@@ -355,7 +394,7 @@ window.OEDog = (function () {
       const a0 = Math.atan2(owner.x - player.x, owner.y - player.y); dare = null;
       for (const L of [4.5, 3.5]) for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) { const x = owner.x + Math.sin(a0 + a) * L, y = owner.y + Math.cos(a0 + a) * L; if (!dare && clearWay(owner.x, owner.y, x, y, owner.z)) dare = [x, y]; }
     }
-    let ownV = 0, reach = 0, puffT = 0, farT = 0, waitT = 0, tired = 0; const lane = () => (camera.aspect < 1 ? 0.8 : 1.35);
+    const own = {}; let ownV = 0, reach = 0, puffT = 0, farT = 0, waitT = 0, tired = 0; const lane = () => (camera.aspect < 1 ? 0.8 : 1.35);
     function chase(dt) {
       const f = owner; if (!f) return;
       const d = Math.hypot(player.x - f.x, player.y - f.y); st.gap = d; st.ownT = (st.ownT || 0) + dt;
@@ -367,12 +406,12 @@ window.OEDog = (function () {
         while (trail.length > 1 && Math.hypot(trail[0][0] - f.x, trail[0][1] - f.y) < 0.9) trail.shift();
         let i = 0; for (let n = Math.min(trail.length - 1, 14); n > 0; n--) if (clearWay(f.x, f.y, trail[n][0], trail[n][1], f.z)) { i = n; break; }
         // (close behind they run to one side of him, and where he stands they come up beside him: between him and the lens they would hide him)
-        const L = lane(), u = st.v > 2 ? -1.6 : -0.5, bx = player.x - Math.sin(st.h) * u + Math.cos(camYaw) * L, by = player.y - Math.cos(st.h) * u - Math.sin(camYaw) * L;
+        const L = lane(), run = st.v > 2, s = sideOf(own, wayTo(f.x, f.y)[1]) * 1.05, bx = player.x + (run ? Math.cos(st.h) * s - Math.sin(st.h) * 0.35 : Math.sin(st.h) * 0.5 + Math.cos(camYaw) * L), by = player.y + (run ? -Math.sin(st.h) * s - Math.cos(st.h) * 0.35 : Math.cos(st.h) * 0.5 - Math.sin(camYaw) * L);
         to = d < 5 && clearWay(f.x, f.y, bx, by, f.z) ? [bx, by] : d < 5 && clearWay(f.x, f.y, player.x, player.y, f.z) ? [player.x, player.y] : trail[i];
         const tease = st.v < 1.5 && d < 6;
         v = d > CHASE.lost && st.v > 1 ? 0 : d > CHASE.far ? CHASE.jog : clamp(st.v + (d - 2.4) * 1.3 + (tease ? 1.6 : 0), 1.4, mix(CHASE.top, CHASE.spent, clamp((tired - 5) / 6, 0, 1)));
-        // (the lens is close behind him: whoever ran at his heels ran behind it, and he fled from nobody. So at a run they are beside him, a stride ahead)
-        if (st.v > 2 && d < 7) v = clamp(st.v + ((bx - f.x) * Math.sin(st.h) + (by - f.y) * Math.cos(st.h)) * 1.6, 1.4, mix(CHASE.top, CHASE.spent, clamp((tired - 5) / 6, 0, 1)));
+        // (the lens is close behind him: whoever ran at his heels ran behind it, and he fled from nobody. So at a run they are beside him, and never ahead)
+        if (st.v > 2 && d < 7) v = clamp(st.v + ((bx - f.x) * Math.sin(st.h) + (by - f.y) * Math.cos(st.h)) * 1.8, 1, mix(CHASE.top, CHASE.spent, clamp((tired - 5) / 6, 0, 1)));
         if (d < CHASE.near) v = Math.min(v, Math.max(0, st.v - 0.3)); // (never quite: an arm's length, and he is not there)
         if (d < 1.35 && (st.v > 1 || Math.hypot(bx - f.x, by - f.y) < 0.3)) v = 0; else if (st.v < 1) { const e = Math.hypot(bx - f.x, by - f.y); v = e < 0.4 ? 0 : clamp(e * 1.8, 0.8, 3.5); }
         // (left behind: she stops, hands to her knees, gets her breath, then straightens and looks round for him; come near, and she is off again)
@@ -383,7 +422,8 @@ window.OEDog = (function () {
         // (at his side while he stands there with it: a bend and a reach for it, and up again)
         reach = d < 1.9 && st.v < 0.5 ? reach + dt : 0;
         if (reach > GRAB) grab();
-        if (puffT) bow(puffT < 2.6 ? breath(puffT, 2.6) : 0, 0.1); else bow(reach > 0.4 ? Math.max(0, Math.sin((reach - 0.4) * 2.1)) : 0, 0.75);
+        if (!puffT && st.v > 2 && d < 1.9) bow(Math.max(0, Math.sin(st.t * 2.6)) * 0.7, 0.9); // (a snatch at him, and another)
+        else if (puffT) bow(puffT < 2.6 ? breath(puffT, 2.6) : 0, 0.1); else bow(reach > 0.4 ? Math.max(0, Math.sin((reach - 0.4) * 2.1)) : 0, 0.75);
         if ((chaseSay -= dt) < 0) { chaseSay = 3.2 + Math.random() * 2.5; say(pick(d < 2.4 ? words().tease : d > CHASE.far ? words().puff : words().chase), headOf(f)); }
       } else if (st.owner === 'down') { puffT = 0; clip(null); // to the glove where it lies
         const q = glove.userData, e = Math.hypot(q.x - f.x, q.y - f.y);
@@ -520,7 +560,7 @@ window.OEDog = (function () {
     let keepT = 0; const pv = new THREE.Vector3();
     function peek() {
       camera.updateMatrixWorld(); pv.copy(W(player.x, player.y, player.z + MID)).applyMatrix4(camera.matrixWorldInverse); const d = -pv.z;
-      return d > 0.8 ? [petter ? 1.6 : 1.8, d - MID, pv.x / d, pv.y / d] : [0, 3, 0, 0];
+      return d > 0.8 ? [petter ? 1.6 : 1.8 - 0.1 * after, d - MID, pv.x / d, pv.y / d] : [0, 3, 0, 0];
     }
     function key(c, again) {
       if (!st.on || /^(Escape|Key[WASD]|Arrow\w+)$/.test(c)) return false;

@@ -61,6 +61,7 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
     L.push(q); if (!worst || q.share < worst.share) { worst = q; }
     if ([2, 9, 16, 24, 48, 75, 125, 160, 215, 280].includes(i) || q.share < 0.35 && !low && (low = true)) await still(`${q.t.toFixed(0)}s-${Math.round(q.share * 100)}`);
   }
+  { const s = await p.evaluate(() => { const s = window.__game.dogPlay.state; return { after: s.after || 0, ahead: s.ahead || 0, joined: s.joined || 0, cuts: s.cuts || 0 }; }); if (s.after) { const k = s.ahead / s.after; console.log(`the chase: ${s.joined} joined, ${s.cuts} stepped into his way; ahead of him with their backs to him ${(100 * k).toFixed(0)} % of the time`); if (k > 0.2) fails.push('he seems to chase them'); } }
   if (FILM) { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '15', '-i', path.join(out, 'f%05d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', path.join(out, 'minute.mp4')]); for (const f of fs.readdirSync(out)) if (/^f\d{5}\.jpg$/.test(f)) fs.unlinkSync(path.join(out, f)); say('minute.mp4'); await b.close(); return; }
   const n = L.length, ok = L.filter(q => q.share > 0.7).length / n, mid = a => a.length ? a.map(q => q.tall).sort((x, y) => x - y)[a.length >> 1] : NaN; let run = 0, long = 0; for (const q of L) { run = q.share < 0.4 ? run + 0.2 : 0; long = Math.max(long, run); }
   const P = L.filter(q => q.intro >= 4.6), slow = P.filter(q => q.v < 3 && q.owner === 'wait'), fast = P.filter(q => q.v >= 3), least = fast.reduce((m, q) => Math.min(m, q.tall), 1);
