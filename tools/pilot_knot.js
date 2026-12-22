@@ -148,7 +148,12 @@ function take(at, line, s, dir, pose, park) {
       const st = g.myCar().D.st, A = g.cars, pa = { x: a.x, y: a.y, h: a.h, s: a.s, line: a.line }, pb = { x: bq.x, y: bq.y, h: bq.h, s: bq.s, line: bq.line };
       const set = (c, p) => { c.x = p.x; c.y = p.y; c.h = p.h; c.s = p.s; c.line = p.line; c.v = 0; c.q = false; };
       let stood = 0;
-      window.__pinQ = dt => { set(a, pa); a.why = 'held'; a.heldBy = 'car'; a.front = null; set(bq, pb); bq.why = 'car'; bq.front = a; bq.stuck = stood += dt; };
+      // (and neither backs out while it is held there: stood over 10 s in sight on a one-way street, the one behind began
+      // backing out, held where it stood all the same, and asked the car queued behind it to back out too; let go, it
+      // stood "backing out" between that car and yours, nose to tail with yours, and your car's drive ended 26 m short
+      // behind a queue the case had made stand for good, in a quarter of the plays: a knot of the case's own making)
+      const hold = c => { c.rev = null; c.revBan = Math.max(c.revBan || 0, 3); };
+      window.__pinQ = dt => { hold(a); hold(bq); set(a, pa); a.why = 'held'; a.heldBy = 'car'; a.front = null; set(bq, pb); bq.why = 'car'; bq.front = a; bq.stuck = stood += dt; };
       if (!A.__pinWrapped) { const u = A.update; A.update = function (dt) { const r = u.apply(this, arguments); if (window.__pinQ) window.__pinQ(dt); return r; }; A.__pinWrapped = true; }
       g.pilotOff();
       for (let k = 0; k < 120; k++) g.advance(0.1);
