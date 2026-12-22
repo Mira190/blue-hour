@@ -259,8 +259,8 @@ window.OEDog = (function () {
     function come() {
       const spot = (x, y) => { const a = Math.atan2(x - player.x, y - player.y); return [player.x + Math.sin(a) * 0.62, player.y + Math.cos(a) * 0.62]; };
       if (owner && Math.hypot(owner.x - player.x, owner.y - player.y) < 6) { const at = spot(owner.x, owner.y); return { by: 'glove', ph: 'come', t: 0, sex: 'f', x: () => owner.x, y: () => owner.y, rig: () => owner.rig, step: () => { const e = Math.hypot(at[0] - owner.x, at[1] - owner.y); if (e > 0.25) owner.walkTo(at[0], at[1], 1.2); else owner.to = null; return e <= 0.3; }, done: () => {} }; }
-      const C = g.crowd, reg = { goal: { x: 0, y: 0, face: null, pace: 0.95 }, there: false };
-      const p = C.enlist(q => { const d = Math.hypot(q.x - player.x, q.y - player.y); return d > 1.6 && d < 9 && Math.abs(q.z - player.z) < 0.5 && !!g.rigOf(C.P.indexOf(q)); }, player.x, player.y, player.z, 0, reg, true);
+      const C = g.crowd, reg = { goal: { x: 0, y: 0, face: null, pace: 1.5 }, there: false };
+      const p = C.enlist(q => { const d = Math.hypot(q.x - player.x, q.y - player.y); return d > 1.6 && d < 14 && Math.abs(q.z - player.z) < 0.5 && !!g.rigOf(C.P.indexOf(q)); }, player.x, player.y, player.z, 0, reg, true);
       st.calls = (st.calls || '') + (p ? ` ${Math.hypot(p.x - player.x, p.y - player.y).toFixed(1)}m` : ' none'); // (for the check: whom he waited for)
       if (!p) { petCool = 1; return null; }
       const at = spot(p.x, p.y), i = C.P.indexOf(p); reg.goal.x = at[0]; reg.goal.y = at[1];
@@ -270,7 +270,7 @@ window.OEDog = (function () {
     function wear(q, c) { const r = q.rig(); if (!r || !r.setLook) return; if (q.on !== r) { if (q.on && q.on.setLook) q.on.setLook({ clip: null }); q.on = r; q.clip = null; r.borrow(files[q.sex].clips); } if (q.clip !== c) { q.clip = c; r.setLook({ clip: c }); } }
     function pet(dt) {
       const q = petter; q.t += dt; const next = ph => { q.ph = ph; q.t = 0; };
-      if (q.ph === 'come') { if (q.step()) next('in'); else if (q.t > 8) { st.calls = (st.calls || '') + ` gave up at ${Math.hypot(q.x() - player.x, q.y() - player.y).toFixed(1)}m`; q.done(); petter = null; petCool = 2; } return; }
+      if (q.ph === 'come') { if (q.step()) next('in'); else if (q.t > 11) { st.calls = (st.calls || '') + ` gave up at ${Math.hypot(q.x() - player.x, q.y() - player.y).toFixed(1)}m`; q.done(); petter = null; petCool = 2; } return; }
       if (q.ph === 'in') { wear(q, 'CrouchIn'); if (q.t > IN) { next('pet'); st.petted = (st.petted || 0) + 1; bus.did('petted', { by: q.by }); say(pick(words().pet), () => [q.x(), q.y(), player.z + 1.35], 3); } }
       else if (q.ph === 'pet') { wear(q, 'CrouchPet'); hand(q, Math.min(1, q.t / 0.7)); if (q.t > PET) leave(false); }
       else { hand(q, Math.max(0, 1 - q.t / 0.4)); wear(q, 'CrouchOut'); if (q.t > OUT) { wear(q, null); q.done(); petter = null; petCool = 6; } }
@@ -435,7 +435,8 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
         if (d < 1.35 && (st.v > 1 || Math.hypot(bx - f.x, by - f.y) < 0.3)) v = 0; else if (st.v < 1) { const e = Math.hypot(bx - f.x, by - f.y); v = e < 0.4 ? 0 : clamp(e * 1.8, 0.8, 3.5); }
         // (left behind: she stops, hands to her knees, gets her breath, then straightens and looks round for him; come near, and she is off again)
         // (she is no runner: after some ten seconds of it her pace goes, the gap opens, and she has to stop. Fresh, she kept up with him for good)
-        tired = ownV > 3.5 ? tired + dt : Math.max(0, tired - dt * 0.7); farT = d > 11 && st.v > 1 /* (stood waiting for her, however far off, she comes) */ ? farT + dt : Math.min(0, farT + dt);
+        tired = ownV > 3.5 ? tired + dt * (band.length > 1 ? 0.3 : 1.4) : // (by herself she tires; with half the street beside her she does not)
+           Math.max(0, tired - dt * 0.7); farT = d > 11 && st.v > 1 /* (stood waiting for her, however far off, she comes) */ ? farT + dt : Math.min(0, farT + dt);
         if (!puffT && (farT > 0.8 || tired > CHASE.wind && d > 5 && farT >= 0)) { tired = 0; puffT = 1e-3; chaseSay = 5; say(pick(words().puff), headOf(f), 2.2); st.puffs = (st.puffs || 0) + 1; }
         if (puffT) { puffT += dt; if (d < 6 || puffT > 5.4) { puffT = 0; farT = -3; clip(null); } else { to = null; v = 0; clip(puffT > 2.6 ? 'LookAround' : null); } }
         // (at his side while he stands there with it: a bend and a reach for it, and up again)
