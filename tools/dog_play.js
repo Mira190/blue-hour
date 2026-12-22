@@ -107,8 +107,8 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft').split(','), FILM = !!proce
     console.log(`chase: the gap ${gaps.slice().sort((a, b) => a - b)[gaps.length >> 1].toFixed(1)} m at the median, ${most(C, 'gap').toFixed(1)} at most; standing still, ${T[T.length - 1].gap.toFixed(1)} m after 4 s; never nearer than ${low.toFixed(2)}`);
     if (low < 0.6) fail('caught'); if (T[T.length - 1].gap > 3.5) fail('did not come to him where he stood');
     C.push(...await play(2.5, loop, j)); await p.evaluate(() => window.__game.dogPlay.mouth());
-    await play(1.6, (l, t, g, a, m) => { if (m.h == null) m.h = g.dogPlay.state.h; return { dir: m.h, push: 0.5 }; }); await play(1.6, () => null); await still('let-go');
-    await play(5, () => null); await still('back');
+    await play(1.6, (l, t, g, a, m) => { if (m.h == null) m.h = g.dogPlay.state.h; return { dir: m.h, push: 0.5 }; }); await play(1.2, () => null); await still('let-go');
+    await play(1.6, () => null); await still('picked-up'); await play(3, () => null); await still('back');
     const s = await p.evaluate(() => Object.assign({}, window.__game.dogPlay.state)); console.log(`back: ${s.owner}, ${s.returns} returned, ${s.thefts} taken`);
     if (!s.returns) fail('the glove did not go back to its owner');
   }

@@ -198,7 +198,7 @@ window.OEDog = (function () {
 
     // ---- whoever it is taken from: a breath of not believing it, then after him along the way he went. At his heels they
     // slow to a grab that finds air; left behind they jog, and further still they stop with their hands on their knees
-    let ownV = 0; const lane = () => (camera.aspect < 1 ? 0.95 : 1.35);
+    let ownV = 0, reach = 0; const lane = () => (camera.aspect < 1 ? 0.95 : 1.35);
     function chase(dt) {
       const f = owner; if (!f) return;
       const d = Math.hypot(player.x - f.x, player.y - f.y); st.gap = d; st.ownT = (st.ownT || 0) + dt;
@@ -216,8 +216,10 @@ window.OEDog = (function () {
         v = d > CHASE.lost ? 0 : d > CHASE.far ? CHASE.jog : clamp(st.v + (d - 2.4) * 1.3 + (tease ? 1.6 : 0), 1.4, CHASE.top);
         if (d < CHASE.near) v = Math.min(v, Math.max(0, st.v - 0.3)); // (never quite: an arm's length, and he is not there)
         if (d < 1.35 && (st.v > 1 || Math.hypot(bx - f.x, by - f.y) < 0.3)) v = 0; else if (st.v < 1) { const e = Math.hypot(bx - f.x, by - f.y); v = e < 0.4 ? 0 : clamp(e * 1.8, 0.8, 3.5); }
+        // (at his side while he stands there with it: a bend and a reach for it, and up again)
+        reach = d < 1.9 && st.v < 0.5 ? reach + dt : 0; bow(reach > 0.4 ? 0.7 * Math.max(0, Math.sin((reach - 0.4) * 2.1)) : 0);
         if ((chaseSay -= dt) < 0) { chaseSay = 3.2 + Math.random() * 2.5; say(pick(d < 2.4 ? words().tease : d > CHASE.far ? words().puff : words().chase), headOf(f)); }
-      } else if (st.owner === 'down') { // to the glove where it lies
+      } else if (st.owner === 'down') { bow(0); // to the glove where it lies
         const q = glove.userData, e = Math.hypot(q.x - f.x, q.y - f.y);
         to = clearWay(f.x, f.y, q.x, q.y, f.z) || trail.length < 2 ? [q.x, q.y] : trail[0];
         while (trail.length > 1 && Math.hypot(trail[0][0] - f.x, trail[0][1] - f.y) < 0.9) trail.shift();
@@ -291,6 +293,8 @@ window.OEDog = (function () {
       camYaw = ang(camYaw + hand);
       const idle = g.clockT - (g.cam.lastInput || -9) > 1.2;
       if (idle && st.v > 0.6 && Math.abs(d) < 2.3) camYaw = ang(camYaw + Math.sin(d) * dt * mix(1.1, 2.7, k));
+      // (let go of, and standing there: the lens comes round to whoever is coming for it, so that he sees it picked up)
+      if (idle && st.v < 0.3 && owner && /down|pick/.test(st.owner)) camYaw = ang(camYaw + ang(Math.atan2(owner.x - player.x, owner.y - player.y) - camYaw) * ease(2.2, dt));
       g.cam.yaw = handYaw = camYaw;
       const up = CAM.up + 0.35 * after + clamp(g.cam.pitch - 0.17, -0.5, 1.2) * 1.6, back = CAM.back + 0.55 * k + after * (camera.aspect < 1 ? 1.9 : 1.2), sh = -after * (camera.aspect < 1 ? 0.3 : 0.55);
       after += ((st.owner === 'chase' || st.owner === 'start' ? 1 : 0) - after) * ease(2.2, dt); // (somebody after him: the lens drops back, and has them both)

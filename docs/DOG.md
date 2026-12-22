@@ -19,7 +19,8 @@ Half an hour's looking (December 2026; interviews and players' reviews, a small 
   reviews complain of. Taken: nothing makes him stop, and nothing is failed.
 - **Small games of playing an animal, players' comments.** The complaint that comes back is the camera: too close, or
   turning by itself. A camera behind that turns with the animal is accepted. Taken: it comes round only while he runs
-  on, never when he is asked to come towards it, and a drag always has the last word.
+  on, never when he is asked to come towards it, and a drag always
+  has the last word. The one time it turns by itself is when he has let go of the glove and stands there: to see it picked up.
 
 ## How he goes
 
