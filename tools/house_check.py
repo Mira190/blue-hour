@@ -11,6 +11,7 @@ Each was asked for again and again and held by prose alone (docs/LESSONS.md L52)
 
     python3 tools/house_check.py                  the static check: the files, and the commits this branch adds to main
     python3 tools/house_check.py --message FILE   the hook's: one message and the identity about to commit (tools/hooks/)
+    python3 tools/house_check.py --push           the hook's: the refs about to be pushed, on stdin; main only moves forward
 
 The tools' names are kept encoded: the list would break its own rule.
 """
@@ -87,7 +88,28 @@ def files():
     return bad, n
 
 
+def push(lines):
+    """what is wrong with a push, from the lines git gives its pre-push hook: main deleted, or moved to what does not hold it"""
+    bad = []
+    for ln in lines:
+        if len(ln.split()) != 4:
+            continue
+        _, new, ref, old = ln.split()
+        if ref != 'refs/heads/main' or not old.strip('0'):
+            continue
+        if not new.strip('0'):
+            bad.append('a push that deletes main')
+        elif git('merge-base', '--is-ancestor', old, new) is None:   # (an old tip this clone has not fetched is not known to be held)
+            bad.append('a push that rewrites main: fetch it and merge it first')
+    return bad
+
+
 def main(a):
+    if a[:1] == ['--push']:
+        bad = push(sys.stdin.read().splitlines())
+        for b in bad:
+            print(f'FAIL house    {b}')
+        return 1 if bad else 0
     if a[:1] == ['--message']:
         text = re.sub(r'^#.*\n?', '', open(a[1], encoding='utf-8').read(), flags=re.M)
         who = re.search(r'<([^>]*)>', git('var', 'GIT_AUTHOR_IDENT') or '')
