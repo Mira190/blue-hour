@@ -1697,9 +1697,11 @@ ${PAT_GLSL}`)
       if (head) head.scale.set(...(w.shape || [1, 1, 1]));
       const from = w.head !== look.character && lib.tpl[w.head] ? headParts(lib.tpl[w.head]) : null, name = from && from.bones === mine.bones ? w.head : look.character, H = name === look.character ? mine : from;
       if (!onHead) { onHead = {}; model.traverse(o => { if (!o.isSkinnedMesh) return; const n = o.material.name || ''; if (/_head$/.test(n)) onHead.head = o; else if (/_opacity$/.test(n) && !/glasses/.test(n)) onHead.hair = o; }); }
+      if (H.hair && !onHead.hair) { const a = onHead.head, o = onHead.hair = new THREE.SkinnedMesh(H.hair.geometry, H.hair.material); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.position.copy(a.position); o.quaternion.copy(a.quaternion); o.scale.copy(a.scale); a.parent.add(o); o.updateMatrixWorld(true); o.bind(a.skeleton, new THREE.Matrix4()); }
+      if (onHead.hair) onHead.hair.visible = !!H.hair;
       let made = false;
-      if (!worn[name]) { worn[name] = { head: headCopy(H.head.material, true), hair: headCopy(H.hair.material, false) }; made = true; }
-      for (const k of ['head', 'hair']) {
+      if (!worn[name]) { worn[name] = { head: headCopy(H.head.material, true), hair: H.hair && headCopy(H.hair.material, false) }; made = true; }
+      for (const k of H.hair ? ['head', 'hair'] : ['head']) {
         const o = onHead[k], m = worn[name][k], c = H[k].material.color, t = w.tone;
         o.geometry = H[k].geometry; o.material = m;
         // (this body's joint takes what its own file's inverse gave it: the other file's corners through both)
@@ -2437,11 +2439,11 @@ transformed = crowdPose(transformed, false);`);
     float Y = Yt, I = dot(ct, vec3(0.596, -0.274, -0.322)), Q = dot(ct, vec3(0.211, -0.523, 0.312));
     float ch = length(vec2(I, Q)), keep = length(dress.xy);
     vec2 t = dress.xy / max(keep, 1e-4), h = vec2(I * t.x - Q * t.y, I * t.y + Q * t.x) / max(ch, 1e-5);
-    // (drawn to the street's hues: each pulls as it is near, the nearest most)
+    // (drawn to the street's hues, most to the nearest; the wine to dark cloth alone, a pale one being a mauve)
     vec4 S0 = vec4(-0.860, 0.511, 1.0, 0.0), S1 = vec4(0.995, 0.095, 1.0, 0.0), S2 = vec4(0.718, -0.696, 0.55, 0.0), S3 = vec4(0.920, 0.393, 0.3, 0.0);
-    float w0 = S0.z * exp(7.0 * (dot(h, S0.xy) - 1.0)), w1 = S1.z * exp(7.0 * (dot(h, S1.xy) - 1.0)),
-      w2 = S2.z * exp(7.0 * (dot(h, S2.xy) - 1.0)), w3 = S3.z * exp(7.0 * (dot(h, S3.xy) - 1.0)), ws = w0 + w1 + w2 + w3;
-    vec2 hs = normalize(w0 * S0.xy + w1 * S1.xy + w2 * S2.xy + w3 * S3.xy + 1e-5 * h);
+    vec4 hd = vec4(dot(h, S0.xy), dot(h, S1.xy), dot(h, S2.xy), dot(h, S3.xy)), hw = vec4(S0.z, S1.z, S2.z, S3.z * (1.0 - smoothstep(0.05, 0.16, Y))) * exp(12.0 * (hd - max(max(hd.x, hd.y), max(hd.z, hd.w))));
+    float w0 = hw.x, w1 = hw.y, w2 = hw.z, w3 = hw.w, ws = w0 + w1 + w2 + w3;
+    vec2 hs = (w0 * S0.xy + w1 * S1.xy + w2 * S2.xy + w3 * S3.xy) / max(ws, 1e-4); // (their mean, not made whole again: a hue half way between two is greyer than either, as worn cloth is, and no patch flips from one to the other)
     // (how much colour that hue has on the street at this lightness: navy 0.8 dark to 0.12 light, brown 0.75 to 0.22,
     // olive 0.35 to 0.12, wine 0.6 to 0.12. A blue is a navy only while it is dark: a mid blue at the navy's
     // strength was a royal blue shirt, the brightest thing at the kerb)
@@ -2470,11 +2472,13 @@ transformed = crowdPose(transformed, false);`);
   // frame (each file is quantized to its own box), so its bind matrix carries them into this body's (headParts).
   // rig.wear(w): w.head whose head; w.tone the skin's own shade over it (face and hands alike); w.skin what the body's skin is
   // taken to, to belong to that face; w.hair the hair's shade; w.shape the skull a little longer or broader than the scan
+  // (a short head's hair may be painted alone, with no cards: it is worn without any, and its own body is given a mesh for
+  // another's cards)
   const headParts = T => {
     if (T.headParts !== undefined) return T.headParts;
     const q = { head: null, hair: null };
     T.scene.traverse(o => { if (!o.isSkinnedMesh || Array.isArray(o.material)) return; const n = o.material.name || ''; if (/_head$/.test(n)) q.head = o; else if (/_opacity$/.test(n) && !/glasses/.test(n)) q.hair = o; });
-    return (T.headParts = q.head && q.hair && !q.head.geometry.morphAttributes.position ? Object.assign(q, { bones: q.head.skeleton.bones.map(b => b.name).join() }) : null);
+    return (T.headParts = q.head && !q.head.geometry.morphAttributes.position ? Object.assign(q, { bones: q.head.skeleton.bones.map(b => b.name).join() }) : null);
   };
   function headCopy(m0, head) {
     const m = m0.clone();
@@ -2646,7 +2650,7 @@ transformed = crowdPose(transformed, false);`);
     const headsOf = rn => headsFor[rn] || (headsFor[rn] = [rn].concat(cast.filter(h => {
       const a = CI[rn], b = CI[h];
       return h !== rn && lib.npcs[h].sex === lib.npcs[rn].sex && a && b && a.hair && b.hair && a.tone && b.tone && a.tone.face && b.tone.face && a.tone.hair && b.tone.hair
-        && Math.abs(a.hair[0] - b.hair[0]) < 0.08 && Math.abs(a.hair[1] - b.hair[1]) < 0.045 && Math.abs(a.hair[2] - b.hair[2]) < 0.04 && near2(a.tone.hair, b.tone.hair, 3.5) && near2(a.tone.face, b.tone.face, 1.7);
+        && Math.abs(a.hair[0] - b.hair[0]) < 0.08 && Math.abs(a.hair[1] - b.hair[1]) < 0.045 && Math.abs(a.hair[2] - b.hair[2]) < 0.04 && Math.abs(a.hair[3] - b.hair[3]) < 0.03 && near2(a.tone.hair, b.tone.hair, 3.5) && near2(a.tone.face, b.tone.face, 1.7);
     })));
     // (a walker's own person over their body and clothes: whose head, the shade of their skin and of their hair, the skull a
     // few hundredths longer or broader, how tall and how broad they are; each by their number, the same every time)

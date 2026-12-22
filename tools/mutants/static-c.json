@@ -127,7 +127,7 @@
   "edits": [
    {
     "file": "cities/shibuya/city.json",
-    "old": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_11\"",
+    "old": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_13_f012\"",
     "new": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_02\""
    }
   ]

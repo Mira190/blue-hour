@@ -43,7 +43,10 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PEOPLE = os.path.join(ROOT, "web", "assets", "people")
-TRIANGLES = 1000
+TRIANGLES = 940
+# the least share of its hair cards a copy keeps, the largest of them (crowd_cast.mjs largestCards): under a fifth, where the
+# simplifier alone stops, short spiked hair kept 1,480 triangles of cards on a copy of 2,700, on a head a dozen points tall
+CARDS = 0.17
 # the most the copy's body and head may move from the avatar's as they are simplified, as a share of its size (3.5 cm of
 # a person). The simplifier stops at TRIANGLES or here, whichever comes first. Allowed 0.2 (35 cm), as the hair cards are,
 # a dress over bare legs could not be brought down to its share without the legs and the arms: R_Female_Adult_11's copy
@@ -223,6 +226,9 @@ def tones(ims):
             if sel.any():   # (brown hair passes for a dark skin: the face is the light of what is left)
                 sel &= lum(a) > 0.55 * np.percentile(lum(a)[sel], 90)
             key = "face"
+            dark = ~skin_like(a) & (lum(a) < 0.3) & (lum(a) > 0.01)   # (a head with no cards: the hair painted on it)
+            if dark.sum() > 300:
+                out.setdefault("hair", [round(float(v), 4) for v in np.median(lin[dark], 0)])
         elif m.endswith("_body"):
             sel, key = np.abs(a[..., 3] * 255 - KEEP) < 8, "skin"
         elif m.endswith("_opacity"):
@@ -234,25 +240,25 @@ def tones(ims):
     return out
 
 
-def hair_shape(P, pivot):
+def hair_shape(P):
     """A head of hair's outline as it is seen going away: how far under the crown it hangs behind the neck, how far back it
-    stands and how wide, metres (P: the far copy's head's and hair's corners; pivot: the shoulder's height)."""
+    stands, how wide, and how wide at the neck (loose hair or a bob against hair tied back), metres (P: the hair's own corners in the far copy, its cards' and those of the head whose picture is hair and not skin)."""
     top = P[:, 1].max()
     back = P[P[:, 2] < np.median(P[:, 2])]
     return [round(float(top - np.percentile(back[:, 1], 1)), 3), round(float(-np.percentile(P[:, 2], 1)), 3),
-            round(float(np.percentile(np.abs(P[:, 0]), 99)), 3)]
+            round(float(np.percentile(np.abs(P[:, 0]), 99)), 3), round(float(np.abs(P[P[:, 1] < top - 0.22, 0]).max(initial=0)), 3)]
 
 
 def far_copy(name, sex, coarse=False):
     g = json.loads(subprocess.run(["node", os.path.join(ROOT, "pipeline", "crowd_cast.mjs"), os.path.join(PEOPLE, f"{name}.glb"),
-                                   os.path.join(PEOPLE, f"R_clips_{sex}.glb"), *map(str, COARSE if coarse else (TRIANGLES, 0.2, 0.2, SHAPE))],
+                                   os.path.join(PEOPLE, f"R_clips_{sex}.glb"), *map(str, COARSE if coarse else (TRIANGLES, 0.2, CARDS, SHAPE))],
                                   check=True, capture_output=True, text=True).stdout)
     ims = images(os.path.join(PEOPLE, f"{name}.glb"))
     by = {p["kind"]: p for p in g["parts"]}
     cell = Image.new("RGBA", CELL, (0, 0, 0, 255))
     # (rect: x, y, w, h in the cell's pixels)
     rects = {"body": (0, 0, BODY, BODY), "head": (0, BODY, HEAD, HEAD), "hair": (HEAD, BODY, HEAD, HEAD)}
-    pos, nrm, uv, part, pw, idx, worn, moved, kinds = [], [], [], [], [], [], [], [], []
+    pos, nrm, uv, part, pw, idx, worn, moved, hairy = [], [], [], [], [], [], [], [], []
     # a body whose picture marks its skin in its alpha (build_people.py skin_mask: KEEP, cloth 255) carries the mark into
     # the cell, where the head and the hair are marked too: the crowd's change of clothes leaves all three as they are
     # (people.js DRESS). The cards' cut-out stays under the cut-off (0.4) where it was under half.
@@ -311,10 +317,12 @@ def far_copy(name, sex, coarse=False):
             worn.append(wound_against(P, N, I))
             moved.append(p["error"])
         base = sum(len(q) for q in pos)
-        pos.append(P); kinds.append(kind); nrm.append(N); part.append(np.array(p["part"], np.uint8)); pw.append(np.array(p["pw"], np.float32).reshape(-1, 2)); idx.append(I + base)
+        if kind != "body":
+            hairy.append(P if kind == "hair" else P[lum(sample(src, U)[:, :3]) < 0.2 if lum(sample(src, U)[:, :3]).min() < 0.1 else ~skin_like(sample(src, U)[:, :3])])
+        pos.append(P); nrm.append(N); part.append(np.array(p["part"], np.uint8)); pw.append(np.array(p["pw"], np.float32).reshape(-1, 2)); idx.append(I + base)
         uv.append(np.stack([(x0 + np.clip(U[:, 0], 0, 1) * w) / CELL[0], (y0 + np.clip(U[:, 1], 0, 1) * h) / CELL[1]], 1))
     return {"pos": np.concatenate(pos), "nrm": np.concatenate(nrm), "uv": np.concatenate(uv), "part": np.concatenate(part), "pw": np.concatenate(pw),
-            "head": hair_shape(np.concatenate([q for q, k in zip(pos, kinds) if k != "body"]), g["pivots"]["shoulder"]), "tone": tones(ims),
+            "head": hair_shape(np.concatenate(hairy)), "tone": tones(ims),
             "idx": np.concatenate(idx), "pivots": {**g["pivots"], **({"mask": 1} if masked else {})}, "cell": cell,
             "against": max(worn or [0]), "moved": max(moved or [0])}
 
