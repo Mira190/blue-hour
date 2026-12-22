@@ -50,7 +50,11 @@ held his ground; in a turn he slid 5 to 15 cm, and those after him 5 to 32. The 
   (`companion.js` `holdPaws`). One left too far behind is lifted and put down again. The leg is one solver's for both, `legTo`.
 
 Median now: the puppy under 1 cm at every gait, straight and turning, nine steps in ten under 1.3; those who run after him 0.4, turning 0.9, walking and turning
-1.4. Of theirs one step in ten is still over 9 to 32: between two clips, and one who stands and turns.
+1.4.
+
+**Not traced.** Of the people's steps within 8 m of the lens 117 of 401 (29 %) still slid over 3 cm in a run of 20 s of the chase, 53 of them between two clips;
+one in ten is over 9 to 32 cm, and somebody who stands and turns slides 8 to 44 (few steps). The puppy: 24 of 546 over 2 cm. `tools/foot_slip.js` is run by hand,
+in no target of `tools/check.sh` yet; `holdFeet` and `holdPaws` share the leg's solver and not yet the holding of the sole.
 
 ## Held by
 
