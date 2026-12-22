@@ -55,13 +55,13 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft').split(','), FILM = !!proce
   if (process.env.KEEP) { say('kept open'); await new Promise(() => {}); }
   let film = 0, shots = 0;
   const still = async name => { await p.evaluate(() => { for (let i = 0; i < 4; i++) window.__step(window.__hand || null, true); }); /* (four: what comes into view is compiled as it is first drawn, and drawn whole the frame after) */ await p.waitForTimeout(1500); await p.evaluate(() => { for (let i = 0; i < 2; i++) window.__step(window.__hand || null, true); }); await p.screenshot({ path: path.join(out, `${String(++shots).padStart(2, '0')}-${name}.png`), timeout: 300000 }); say(`still ${name}`); };
-  // play the hand for so many seconds; way(last, t) -> the hand; steps in one trip to the page unless a film is kept
+  // play the hand for so many seconds at most; way(last, t) -> the hand, or false: there; steps in one trip to the page unless a film is kept
   const play = async (secs, way, arg = null) => {
     const n = Math.round(secs * 30);
-    if (!FILM) return p.evaluate(([src, n, arg]) => { const way = (0, eval)(`(${src})`), L = []; let last = null; window.__mem = {}; for (let i = 0; i < n; i++) { window.__hand = way(last, i / 30, window.__game, arg, window.__mem); last = window.__step(window.__hand, false); L.push(last); } return L; }, [way.toString(), n, arg]);
+    if (!FILM) return p.evaluate(([src, n, arg]) => { const way = (0, eval)(`(${src})`), L = []; let last = null; window.__mem = {}; for (let i = 0; i < n; i++) { const q = way(last, i / 30, window.__game, arg, window.__mem); if (q === false) break; window.__hand = q; last = window.__step(window.__hand, false); L.push(last); } return L; }, [way.toString(), n, arg]);
     const L = [];
     await p.evaluate(([src]) => { window.__way = (0, eval)(`(${src})`); window.__mem = {}; window.__last = null; }, [way.toString()]);
-    for (let i = 0; i < n; i++) { L.push(await p.evaluate(([i, arg]) => { window.__hand = window.__way(window.__last, i / 30, window.__game, arg, window.__mem); return (window.__last = window.__step(window.__hand, i % 2 === 0)); }, [i, arg])); if (i % 2 === 0) await p.screenshot({ path: path.join(out, `f${String(film++).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 82, timeout: 300000 }); }
+    for (let i = 0; i < n; i++) { const e = await p.evaluate(([i, arg]) => { const q = window.__way(window.__last, i / 30, window.__game, arg, window.__mem); if (q === false) return null; window.__hand = q; return (window.__last = window.__step(window.__hand, i % 2 === 0)); }, [i, arg]); if (!e) break; L.push(e); if (i % 2 === 0) await p.screenshot({ path: path.join(out, `f${String(film++).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 82, timeout: 300000 }); }
     return L;
   };
   await play(1.2, () => null); await still('start');
@@ -95,8 +95,8 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft').split(','), FILM = !!proce
     if (L.filter(q => q.near < 1).length / L.length < 0.1) fail('there was no crowd to run through');
   }
   if (ONLY.includes('theft')) {
-    const toOwner = (l, t, g) => { const o = g.dogPlay.owner, d = Math.hypot(o.x - g.player.x, o.y - g.player.y); return d < 1.3 ? null : { to: [o.x, o.y], push: d < 3 ? 0.5 : 1 }; };
-    await play(FILM ? 3 : 9, toOwner); await still('before');
+    const toOwner = (l, t, g) => { const o = g.dogPlay.owner, d = Math.hypot(o.x - g.player.x, o.y - g.player.y); return d < 1.3 ? false : { to: [o.x, o.y], push: d < 3 ? 0.5 : 1 }; };
+    await play(12, toOwner); await p.evaluate(() => { window.__hand = null; window.__said = []; window.__game.dogPlay.bus.on('*', e => window.__said.push(e.act)); }); await still('before');
     await p.evaluate(() => window.__game.dogPlay.mouth()); if (await p.evaluate(() => window.__game.dogPlay.state.mouth) !== 'glove') fail('the glove was not taken');
     await play(0.7, () => null); await still('taken');
     const j = await p.evaluate(() => { const j = window.__game.junctions.J.find(q => q.scramble && Math.hypot(q.x - window.__game.player.x, q.y - window.__game.player.y) < 80); return [j.x, j.y]; });
@@ -110,6 +110,7 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft').split(','), FILM = !!proce
     await play(1.6, (l, t, g, a, m) => { if (m.h == null) m.h = g.dogPlay.state.h; return { dir: m.h, push: 0.5 }; }); await play(1.2, () => null); await still('let-go');
     await play(1.6, () => null); await still('picked-up'); await play(3, () => null); await still('back');
     const s = await p.evaluate(() => Object.assign({}, window.__game.dogPlay.state)); console.log(`back: ${s.owner}, ${s.returns} returned, ${s.thefts} taken`);
+    const said = await p.evaluate(() => { window.__game.dogPlay.bark(); return window.__said.join(' '); }); console.log(`said on the bus: ${said}`); if (!/take.*dash.*drop.*bark/.test(said)) fail('the bus did not hear what he did');
     if (!s.returns) fail('the glove did not go back to its owner');
   }
   if (process.env.COST) { const c = await p.evaluate(() => { window.__n = { calls: 0, tris: 0 }; window.__step(null, true); return window.__n; }); console.log(`cost: ${c.calls} draws, ${(c.tris / 1e6).toFixed(2)} M triangles a frame, ${await p.evaluate(() => window.__game.quality ? window.__game.quality.name : '')}`); }
