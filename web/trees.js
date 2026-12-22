@@ -157,6 +157,7 @@ if (uNightOn > 0.0) {
   vec3 oeTW = transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz);
   oeTW.y -= max(vUpH - 2.0, 0.0);
   float oeTF = 1.0 / (1.0 + pow2(max(vUpH - 3.5, 0.0) / 4.5)) * (0.4 + 0.6 * clamp(0.5 - 0.5 * vNy, 0.0, 1.0));
+  oeStreetN = vec3(0.0); // (its facing is oeTF: a crown among the lamps' heads is lit from beside and beneath)
   totalEmissiveRadiance += diffuseColor.rgb * ${leaves ? 'vec3(0.72, 0.62, 0.42) * ' : ''}streetLight(oeTW) * oeTF * mix(0.35, 1.0, vAO);
 }`);
       }

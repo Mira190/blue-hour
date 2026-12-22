@@ -6,8 +6,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/game.json",
-    "old": "\"scale\":0.1",
-    "new": "\"scale\":0.1003"
+    "data": "d['terrain']['scale'] = 0.1003"
    }
   ]
  },
@@ -18,13 +17,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/buildings.json",
-    "old": "[39216,147,60,2271,",
-    "new": "[39216,147,60,1200,"
-   },
-   {
-    "file": "web/data/shibuya/buildings.json",
-    "old": "[39216,149,60,2269,",
-    "new": "[39216,149,60,1200,"
+    "data": "rows = [s for s in d['s'] if s[0] == 39216 and s[3] > 2200]; assert rows\nfor s in rows: s[3] = 1200"
    }
   ]
  },
@@ -35,8 +28,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/landmarks.json",
-    "old": "\"uv\":[0.29492,0.55892,0.3418,0.55892,0.3418,0.66309,0.29492,0.66309]",
-    "new": "\"uv\":[0.3418,0.55892,0.29492,0.55892,0.29492,0.66309,0.3418,0.66309]"
+    "data": "m = one(d['meshes'], lambda m: m['name'] == 'p5_atlas'); u = m['uv']; m['uv'] = [u[2], u[1], u[0], u[3], u[0], u[5], u[2], u[7]]"
    }
   ]
  },
@@ -212,8 +204,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/first.json",
-    "old": "\"full-high\": [\n   \"assets/story/late/cue.mp3\",",
-    "new": "\"full-high\": [\n   \"assets/story/late/cue.ogg\","
+    "data": "s = d['sets']['full-high']; i = s.index('assets/story/late/cue.mp3'); s[i] = 'assets/story/late/cue.ogg'"
    }
   ]
  },
@@ -556,8 +547,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/buildings.json",
-    "old": "\"33570\":[3261,-10752,3592,-10752]",
-    "new": "\"33570\":[3261,-10752,3426,-10847,3426,-10752,3592,-10752]"
+    "data": "d['piers']['33570'][2:2] = [3426, -10847, 3426, -10752]"
    }
   ]
  },
@@ -940,8 +930,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/game.json",
-    "old": "\"at\":[370.5,-1035.0]",
-    "new": "\"at\":[362.0,-1035.0]"
+    "data": "one(d['npcs'], lambda n: n['id'] == 'chloe')['at'][0] = 362.0"
    }
   ]
  },
@@ -952,8 +941,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/game.json",
-    "old": "\"wear\":{\"cast\":\"R_Male_Adult_01\",\"dress\":3}",
-    "new": "\"wear\":{\"cast\":\"R_Male_Adult_20_m008\",\"dress\":3}"
+    "data": "one(d['regulars']['people'], lambda p: p['id'] == 'busker')['wear']['cast'] = 'R_Male_Adult_20_m008'"
    }
   ]
  },
@@ -1132,6 +1120,151 @@
     "file": "tools/minify_site.js",
     "old": "mangle: false, format: {",
     "new": "mangle: true, format: {"
+   }
+  ]
+ },
+ {
+  "name": "static.mutants_later",
+  "check": "static/mutants",
+  "expect": "LATER in tools/check.sh names first_drive_gone",
+  "why": "a check renamed and its old name left in LATER: the renamed one is played at the commit or not by nobody's decision",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "LATER=\"passes firstdrive",
+    "new": "LATER=\"passes first_drive_gone firstdrive"
+   }
+  ]
+ },
+ {
+  "name": "static.mutants_bytes",
+  "check": "static/mutants",
+  "expect": "anchored on the bytes of web/data/shibuya/game.json",
+  "why": "a counterexample anchored on the bytes of a file a build writes: stale at the next build, on another branch (docs/LESSONS.md L72)",
+  "edits": [
+   {
+    "file": "tools/mutants/static-c.json",
+    "old": "\"data\": \"d['terrain']",
+    "new": "\"x\": \"d['terrain']"
+   }
+  ]
+ },
+ {
+  "name": "static.walk_story",
+  "check": "static/walk_story",
+  "why": "what a story asked is done and the corner goes on asking for it, not naming who has the next part: the player is left where they are (its unit was written and played by nothing, issue 325)",
+  "edits": [
+   {
+    "file": "web/game/walktalk.js",
+    "old": "if (k.met && who) return toward(me, who, { text: then.next ||",
+    "new": "if (false) return toward(me, who, { text: then.next ||"
+   }
+  ]
+ },
+ {
+  "name": "static.world_clock_breath",
+  "check": "static/world_clock",
+  "expect": "the prompt read in the same breath",
+  "why": "the room's button read in the task that steps the world: the page's own frame had not written it, and it was \"not offered\" on a slow runner alone (flat on a phone, issue 330)",
+  "edits": [
+   {
+    "file": "tools/furnish_play.js",
+    "old": "for (let i = 0; i < 4; i++) g.frame(0.05); });",
+    "new": "for (let i = 0; i < 4; i++) g.frame(0.05); return !document.querySelector('#gp-alt').hidden; });"
+   }
+  ]
+ },
+ {
+  "name": "static.plain_push_stops",
+  "check": "static/defer",
+  "expect": "FAIL defer checks.yml's concurrency group lets a push stop",
+  "why": "a push that only keeps the branch and plays nothing cancels the run that was asked for, half its shards passed (run 50925078436, 22 December 2026)",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "  group: checks-${{ github.ref == 'refs/heads/main' && github.ref || github.run_id }}\n  cancel-in-progress: false",
+    "new": "  group: checks-${{ github.ref }}\n  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}"
+   }
+  ]
+ },
+ {
+  "name": "static.asked_stops",
+  "check": "static/defer",
+  "expect": "FAIL defer stopping:",
+  "why": "a run asked for that stops newer runs of its branch as well, or itself: the newest commit's checks never end",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "select(.id < $GITHUB_RUN_ID and .status != \\\"completed\\\")] | .[].id",
+    "new": "select(.status != \\\"completed\\\")] | .[].id"
+   }
+  ]
+ },
+ {
+  "name": "static.score_cues",
+  "check": "static/score_cues",
+  "why": "every frame given the whole of the tune: the score has nothing left to earn, and no frame of the roll changes it",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "const n = line === HER ? clamp(2 + P.theme, 2, 5) : 5;",
+    "new": "const n = 5;"
+   }
+  ]
+ },
+ {
+  "name": "static.score_voice",
+  "check": "static/score_cues",
+  "why": "the tune begun while someone speaks: the line and the theme mask each other",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "if (!talk) for (const [d, line, voice, oct] of P.tune)",
+    "new": "for (const [d, line, voice, oct] of P.tune)"
+   }
+  ]
+ },
+ {
+  "name": "static.score_after_stop",
+  "check": "static/score_cues",
+  "why": "the cue after a Stop begun on what is left of a bar nobody heard, up to four seconds after its frame",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "if (was && !T.held) nextBar = now + 0.4;",
+    "new": "if (false) nextBar = now + 0.4;"
+   }
+  ]
+ },
+ {
+  "name": "static.house_push",
+  "check": "static/house",
+  "why": "a push that puts main on a commit without main's own last one, as git tells its pre-push hook",
+  "run": "sh -c 'echo \"refs/heads/x $(git rev-parse HEAD~1) refs/heads/main $(git rev-parse HEAD)\" | python3 tools/house_check.py --push'",
+  "expect": "a push that rewrites main",
+  "edits": []
+ },
+ {
+  "name": "static.rules_grown",
+  "check": "static/lessons",
+  "why": "AGENTS.md grown again past what a session should have to read first",
+  "edits": [
+   {
+    "file": "AGENTS.md",
+    "old": "# The bar\n",
+    "new": "# The bar\n\nAn incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. \n"
+   }
+  ]
+ },
+ {
+  "name": "static.rules_named",
+  "check": "static/lessons",
+  "why": "a passage of AGENTS.md renamed under the places that send their reader to it",
+  "edits": [
+   {
+    "file": "AGENTS.md",
+    "old": "The walking grid is not the picture",
+    "new": "The grid and the picture differ"
    }
   ]
  },

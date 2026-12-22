@@ -28,12 +28,13 @@ permissions:
   actions: read
   issues: write
 
-# one run at a time on a branch; on main, while it goes, only the newest of the pushes behind it waits; on any other
-# branch a newer push stops the run of the older one, whose result nobody waits for any more (its session asks for
-# the newest commit's)
+# on main one run at a time, and while it goes only the newest of the pushes behind it waits. On any other branch each run is
+# a group of its own, and what stops an older one is a newer run whose checks were asked for, in its plan below. The group was
+# the branch's, from when every push played: a push that only kept the branch, and played nothing, stopped the run that
+# had been asked for, 44 minutes in (run 50925078436 by 50931472552, 22 December 2026; docs/LESSONS.md L74)
 concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: checks-${{ github.ref == 'refs/heads/main' && github.ref || github.run_id }}
+  cancel-in-progress: false
 
 env:
   PLAYWRIGHT: 1.63.0
@@ -41,6 +42,9 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write   # (to stop the branch's older run, once this one's checks are known to be asked for)
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
       base: ${{ steps.plan.outputs.base }}
@@ -85,6 +89,14 @@ jobs:
               echo "defer=$did" >>"$GITHUB_OUTPUT"; echo "shards=[]" >>"$GITHUB_OUTPUT"; exit 0
             fi
           fi
+          # (asked for, and nobody else's to check: the branch's older runs still going are stopped, nobody waits for their
+          # results any more. The shards of theirs that passed keep their passes: passruns, below)
+          if [ "$GITHUB_REF" != refs/heads/main ] && [ "$GITHUB_EVENT_NAME" = push ]; then
+            for rid in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?branch=$GITHUB_REF_NAME&event=push&per_page=100" \
+                --jq "[.workflow_runs[] | select(.id < $GITHUB_RUN_ID and .status != \"completed\")] | .[].id" 2>/dev/null || true); do
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$rid/cancel" >/dev/null 2>&1 && echo "run $rid of $GITHUB_REF_NAME, older, is stopped: this one was asked for after it" || echo "::warning::run $rid, older, could not be stopped"
+            done
+          fi
           # (the story in three parts, each its own runner: a runner played the whole of it in 75 minutes, #51)
           export CHECK_SPLIT=1
           base=
@@ -103,7 +115,7 @@ jobs:
             # and 49221690727, December 2026; tools/defer_check.py)
             last= lastrun=
             for rid in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow checks.yml --branch "$GITHUB_REF_NAME" \
-                --event push --status success --limit 20 --json headSha,databaseId --jq '.[] | "\(.databaseId):\(.headSha)"' 2>/dev/null || true); do
+                --event push --status success --limit 100 --json headSha,databaseId --jq '.[] | "\(.databaseId):\(.headSha)"' 2>/dev/null || true); do
               played=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${rid%%:*}/jobs?per_page=100&filter=all" --jq '[.jobs[] | select(.name == "result" and .conclusion == "success")] | length' 2>/dev/null || echo 0)
               if [ "$played" != 0 ]; then last=${rid#*:}; lastrun=${rid%%:*}; break; fi
             done
@@ -124,13 +136,16 @@ jobs:
             # judging it by the last run that passed whole, or by none. Over 158 runs of 9 to 13 December, 7,700 of the
             # runners' minutes were shards that passed in a run cancelled after, and 12,300 in a run another shard failed;
             # tools/defer_check.py)
-            passruns='{}'
-            for rid in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?branch=$GITHUB_REF_NAME&event=push&per_page=20" \
+            # (the last twenty that played: a push that asked for nothing leaves a run too, and twenty of those hid every pass behind them)
+            passruns='{}' played=0
+            for rid in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?branch=$GITHUB_REF_NAME&event=push&per_page=100" \
                 --jq ".workflow_runs[] | select(.id < $GITHUB_RUN_ID) | \"\(.id):\(.head_sha)\"" 2>/dev/null || true); do
               git merge-base --is-ancestor "${rid#*:}" HEAD 2>/dev/null || continue
               got=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${rid%%:*}/jobs?per_page=100&filter=all" \
                 --jq '[.jobs[] | select(.conclusion == "success" and (.name | IN("plan", "result", "prune", "passes", "metrics", "report") | not)) | .name] | join(" ")' 2>/dev/null || true) # (a shard's pass, never a run's own jobs: a run that played nothing has no pass to give)
+              [ -n "$got" ] && played=$((played + 1))
               passruns=$(jq -c --arg r "${rid%%:*}" --arg n "$got" '. as $m | reduce ($n | split(" ")[] | select(length > 0)) as $t ($m; if has($t) then . else . + {($t): $r} end)' <<<"$passruns")
+              [ "$played" -ge 20 ] && break
             done
             echo "passruns=$passruns" >>"$GITHUB_OUTPUT"
             echo "each target's pass from the newest run of the branch it passed in: $passruns"
@@ -313,7 +328,9 @@ jobs:
         if: success() && matrix.target != 'static' && github.event_name == 'push'
         with:
           name: passes-${{ strategy.job-index }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/passes/*.json
+          path: |
+            ${{ runner.temp }}/passes/*.json
+            ${{ runner.temp }}/passes/screens-*.json.br
           if-no-files-found: ignore
           retention-days: 1
       # (how long the play took and how many frames it ran: the same story played in 22 minutes on a session's
@@ -381,6 +398,7 @@ jobs:
           mkdir shared
           if git fetch -q --depth 1 origin check-passes 2>/dev/null; then git archive FETCH_HEAD | tar -x -C shared; fi
           cp passes-in/*.json.gz shared/
+          cp passes-in/screens-*.json.br shared/ 2>/dev/null || true   # (the screens the plays wrote down: tools/screens_kept.js)
           # (a branch Vercel sees pushed, with no vercel.json of its own: deployed, and failed, every run. Its own says
           # it is not a site: no deployment is made of it, docs/CHECKS.md "One deploy a pass")
           echo '{ "git": { "deploymentEnabled": false } }' > shared/vercel.json
