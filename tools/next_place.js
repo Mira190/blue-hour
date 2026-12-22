@@ -39,24 +39,30 @@ const CLAIM = 15; // (s at its line before its claim holds the others back, acto
       // (from the end of a green: the first counted is a whole one)
       for (let t = 0; t < 130 && JN.light(a1, e1) === 'g'; t += 0.25) g.advance(0.25);
       T = put(spare().sort((u, w) => w.half - u.half)[play], a, 0.6); // (a long one: a short one goes on to 803's own line)
-      let greens = 0, was = false, went = null, others = 0, jumped = 0, roomT = 0, t = 0; const seen = new Set(), why = {}, came = new Map();
+      let greens = 0, was = false, went = null, others = 0, jumped = 0, roomT = 0, t = 0; let off = null, stood = 0, wasL = a.line, revd = false; const re0 = T.reroutes || 0, seen = new Set(), why = {}, came = new Map();
       for (; t < 300 && went == null && greens <= GREENS; t += 0.25) {
-        const q = cars.live.filter(o => o.line === a2.line && o.dir === (a2.end ? 1 : -1) && !o.mv).sort((u, w) => (a2.end ? w.s - u.s : u.s - w.s));
+        const on2 = cars.live.filter(o => o.line === a2.line && o.dir === (a2.end ? 1 : -1)).sort((u, w) => (a2.end ? w.s - u.s : u.s - w.s)), q = on2.filter(o => !o.mv), last = on2[on2.length - 1]; // (one let in is on the piece yet: none is put ahead of it)
         // (arm 2 kept with three waiting: one more behind the last as one goes)
-        if (q.length < 3) { const l = L[a2.line], back = q.length ? (a2.end ? l.len - q[q.length - 1].s : q[q.length - 1].s) - a2.back + q[q.length - 1].half + 1.2 : 0.6, c = spare()[0]; if (c && back + 2 * c.half < l.len - a2.back - 1) put(c, a2, back); }
+        if (q.length < 3) { const l = L[a2.line], back = last ? Math.max(0.6, (a2.end ? l.len - last.s : last.s) - a2.back + last.half + 1.2) : 0.6, c = spare()[0]; if (c && back + 2 * c.half < l.len - a2.back - 1) put(c, a2, back); }
         if (q[0] && (q[0].v || 0) < 0.6 && q[0].toLine - q[0].half < 2.5) { if (!came.has(q[0])) came.set(q[0], t); } // (since when the head of arm 2 has stood at its line)
         // (for room beyond the fork: with a short car stood between the two junctions it waits for that one, and the others go lawfully)
         roomT = T.why === 'room' && (T.v || 0) < 0.6 && !cars.live.some(o => o.line === e.m.line && o !== T) ? roomT + 0.25 : 0;
+        T.idle = 0; T.still = Math.min(T.still || 0, 40); // (a car long still, far from the camera, is taken off the street and put elsewhere, actors.js: this one is watched)
         g.advance(0.25);
         const on = JN.light(a1, e1) === 'g';
         if (on && !was) greens++;
         was = on;
-        if (on) { why[T.why || 'goes'] = (why[T.why || 'goes'] || 0) + 0.25; for (const o of fork.active) if (o.k === a2.i && !seen.has(o.c)) { seen.add(o.c); others++; if (t > CLAIM + 1 && roomT > 1.5 && !(came.get(o.c) < 1)) jumped++; } }
+        if (on) { why[T.why || 'goes'] = (why[T.why || 'goes'] || 0) + 0.25; for (const o of fork.active) if (o.k === a2.i && !seen.has(o.c)) { seen.add(o.c); others++; if (t - stood > CLAIM + 1 && roomT > 1.5 && !(came.get(o.c) < stood + 1)) jumped++; } }
         if (T.mv && T.mv.j === fork) went = greens;
-        else if (T.line !== a.line && T.line !== e.m.line) return out.concat([{ skip: `its car left the line another way, onto ${T.line}` }]);
+        else if (T.line !== a.line && T.line !== e.m.line) { off = `it went another way, onto ${T.line} from ${wasL}${T.reroutes > re0 ? ', sent there after 5 s with no room' : ''}${revd ? ', having backed out' : ''}, after ${t} s`; break; }
+        if (T.line !== wasL) stood = t; // (gone on to the fork's own line: its wait there is a new one, as the rule counts it)
+        wasL = T.line; if (T.rev) revd = true;
         if (TRACE && on && (t * 4) % 8 === 0) out.push({ note: `${t} s green ${greens}: ${T.why} v ${T.v.toFixed(1)} toLine ${(T.toLine - T.half).toFixed(1)}; on the way out ${cars.live.filter(o => o.line === e1.m.line).length}; claim ${e1.m.rwC ? cars.C.indexOf(e1.m.rwC) + (e1.m.rwC === T ? ' (its)' : '') : '-'}` });
       }
-      out.push({ went, t, others, jumped, why });
+      // (the game may end a play another way, as a driver gives up on a way out: such a play says nothing of whose turn it was,
+      // but what was out of turn before it left still is)
+      if (off && !jumped) { out.push({ away: off }); continue; }
+      out.push({ went, t, others, jumped, why, off });
     }
     JN.choose = C0;
     return out;
@@ -64,12 +70,14 @@ const CLAIM = 15; // (s at its line before its claim holds the others back, acto
   let judged = 0;
   for (const o of r) {
     if (o.note) { console.log('  ' + o.note); continue; }
+    if (o.away) { console.log(`  not judged: ${o.away}`); continue; }
     if (o.skip) { bad++; console.log(`FAIL next_place: not staged: ${o.skip}`); continue; }
     judged++;
-    const ok = o.went != null && !o.jumped, held = Object.entries(o.why).map(([k, v]) => `${k} ${v} s`).join(', ');
+    const ok = (o.went != null || o.off) && !o.jumped, held = Object.entries(o.why).map(([k, v]) => `${k} ${v} s`).join(', ');
     if (!ok) bad++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} the car at 804's line ${o.went != null ? `went in green ${o.went}, ${o.t} s from its coming` : `stood through ${GREENS} greens, ${o.t} s`}, ${o.others} from the fork's other arm before it, ${o.jumped} of them out of turn (its greens: ${held})`);
   }
+  if (judged < +PLAYS / 2) { bad++; console.log(`FAIL next_place: ${judged} of ${PLAYS} plays judged, half at least`); }
   console.log(bad ? 'FAIL next_place' : `ok   next_place: the longest waiting has the next place on a way out, across two close junctions too (${judged} plays)`);
   await b.close();
   process.exit(bad ? 1 : 0);

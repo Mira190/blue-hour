@@ -4076,13 +4076,14 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (!ok) c.roomBy = by || byIn; // (the car the room waits on: the traffic's graph of who waits on whom, knots)
       return ok;
     }
-    // is the next place on way out m another's, who has stood longer at its line than c, come by arm a? Those at their lines
+    // is the next place on way out m another's, who has stood longer at its line than c, at another arm's than a, c's own? Those at their lines
     // for room there (no), or for a movement across theirs bound the same way, are each a claimant, and the claim (m.rwC) is
     // the one's that came to its line first (atSince): through its reds, and whatever else it waited for there. Counted for
     // the one reason, it began again at each change of it, and from when the claim came free, each new head of one arm had
     // it before the car that had stood there all along. A car that crosses two close junctions together claims beyond the
     // second as one at that one's own line does: 804's head had none on 803's way out to 800, 803's arm 2 took each place,
-    // up to 7 before it (L68)
+    // up to 7 before it (L68). (a is the arm it stands at, not the one it comes to the second by: two from 803's two arms come
+    // to 800 by one, and neither held for the other)
     function theirs(c, m, a, no, go, atLine, t) {
       const o = m.rwC, live = o && o !== c && o.line >= 0 && o.outOf === m && t - o.outAt < 1;
       if (atLine && (no || (go && c.why === 'cross' && c.xBy && c.xBy.mv && c.xBy.mv.e && c.xBy.mv.e.m === m))) {
@@ -5101,7 +5102,7 @@ if (first(c, o, d, d2, i, j)) continue;
                 const lt2 = JN.light(a2, c.ex2.e); let no2 = false;
                 if (!c.ex2.e || !(lt2 == null || lt2 === 'g') || a2.sign === 'stop') go = false;
                 else if (!room(c, c.ex2.e)) { go = false; no2 = true; } // (no room beyond the second: another way out after 5 s, as for the first's, below; Shinjuku's 1103 arm 0 stood 198 s for room past 1105, #331)
-                if (c.ex2.e && theirs(c, c.ex2.e.m, a2, no2, go, atL, t)) { go = false; no2 = true; } // (and its place beyond the second is the longest waiting's too)
+                if (c.ex2.e && theirs(c, c.ex2.e.m, jArm, no2, go, atL, t)) { go = false; no2 = true; } // (and its place beyond the second is the longest waiting's too)
                 if (no2) noRoom = true;
                 if (c.ex2.e && lt2 && lt2 !== 'g') light2 = true;
                 // (held at this line by the next one's light: a call for its phase, as if at its line, and the time

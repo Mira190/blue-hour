@@ -3353,8 +3353,8 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "if (c.ex2.e && theirs(c, c.ex2.e.m, a2, no2,",
-    "new": "if (false && theirs(c, c.ex2.e.m, a2, no2,"
+    "old": "if (c.ex2.e && theirs(c, c.ex2.e.m, jArm, no2,",
+    "new": "if (false && theirs(c, c.ex2.e.m, jArm, no2,"
    }
   ]
  },
