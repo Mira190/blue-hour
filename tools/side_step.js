@@ -54,7 +54,7 @@ function stage({ who, trace, ROOM }) {
   }
   const m = g.myCar().D.st;
   if (trace) out.push(`car hw ${c.hw.toFixed(3)} half ${c.half.toFixed(2)}, beside hw ${hw.toFixed(3)}; your car ${Math.hypot(m.x - at.x, m.y - at.y).toFixed(1)} m off it, hw ${g.myCar().C.hw}`);
-  return { gone: +gone.toFixed(1), t: +t.toFixed(1), deep: +deep.toFixed(2), why: `${c.why} ${c.heldBy}`.trim(), line: n.line, out };
+  return { went: gone > 12, gone: +gone.toFixed(1), t: +t.toFixed(1), deep: +deep.toFixed(2), why: `${c.why} ${c.heldBy}`.trim(), line: n.line, out };
 }
 
 (async () => {
@@ -77,7 +77,8 @@ function stage({ who, trace, ROOM }) {
     const r = await p.evaluate(stage, { who, trace: !!process.env.TRACE, ROOM }), name = who === 'yours' ? 'your car stood beside it' : `the ${who === 'wide' ? 'widest' : 'narrowest'} car of the traffic stood ${ROOM} m beside it`;
     for (const l of r.out || []) console.log(`   ${l}`);
     if (r.no) { bad++; console.log(`FAIL side_step: ${name}: set-up: ${r.no}`); }
-    else if (r.gone <= 12) { bad++; console.log(`FAIL side_step: part way across to its lane, ${name}, its way ahead clear: gone ${r.gone} m in ${r.t} s (${r.why})`); }
+    else if (!r.went) { // (as measured, not as rounded for the line: 12.04 m was read as 12.0, and failed)
+      bad++; console.log(`FAIL side_step: part way across to its lane, ${name}, its way ahead clear: gone ${r.gone} m in ${r.t} s (${r.why})`); }
     else if (r.deep > 0.05) { bad++; console.log(`FAIL side_step: part way across to its lane, ${name}: ${r.deep} m into it`); }
     else console.log(`ok   side_step: part way across to its lane, ${name}: went on in ${r.t} s, never more than ${r.deep} m into it`);
   }
