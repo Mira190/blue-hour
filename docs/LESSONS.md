@@ -558,6 +558,16 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** the check asks for one or more, and that the street was kept (`tools/snd_guard_check.js`); it had no counterexample,
   and has `audio.guard_excuse`. The rule: ask exactly only of what the check itself does, and at least of what the machine adds to.
 
+### L59 A rule file that grows by a paragraph an incident goes wrong where nobody rereads it
+- **Cause:** each incident added its whole story to AGENTS.md, though the story was in this ledger too. At 34,746 bytes
+  it was read by every session and checked by none: it said that the repository had no remote and that publishing waited for the
+  owner's word, while a merge into `main` had published the site for weeks. The audio, the seams and the cube's camera
+  were each told twice, in different words. Some of its hard rules (never rewrite `main`) were held by nothing.
+- **Bit:** found by reading it through on 22 December 2026; which mistakes it caused was not measured.
+- **Enforced by:** static `lessons`: AGENTS.md stays under a size, and a passage named elsewhere exists in it
+  (`static.rules_grown`, `static.rules_named`); `tools/hooks/pre-push` for `main` (`static.house_push`). That a sentence in
+  it is still true is practice: read it through when a landing changes how work is done.
+
 ### L70 A sign that the answer may have changed, taken for the answer
 - **Cause:** static `bake` could not run the page, so it failed on what it could see: a function the set-up ran had changed since
   the bake. The set-up runs in `game()`, which nearly every change touches, so the sign was nearly always there and the answer (what
