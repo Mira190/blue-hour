@@ -2902,5 +2902,21 @@
   "timeout": 300,
   "run": "d=$(mktemp -d); export CHECK_STORE=$d CHECK_OUT=$d CHECK_PASSES_REF=none; node tools/screens_kept.js keep walk2 tools/lane_fixture >/dev/null && node tools/screens_kept.js check walk2; s=$?; rm -rf $d; exit $s",
   "expect": "^FAIL screens  walk2"
+ },
+ {
+  "name": "i18n.talk_back",
+  "check": "i18n",
+  "why": "a step back in a talk's box shows nothing said before: the line missed is gone (the harness was written for it and played by nothing, issue 325)",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "      if (!cur || view + 1 >= said.length) return false;",
+    "new": "      if (!cur || view + 1 >= 0) return false;"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/dialogue_check.js $(mktemp -d) 1440x900",
+  "expect": "FAIL a step back did not show the line before"
  }
 ]

@@ -560,7 +560,7 @@ else
       # (three.js as vendored, glcare.js's fitting, and gl's own probes)
       web/vendor/three/*|web/glcare.js|tools/gl_error_probe.js|tools/sampler_probe.js|tools/obc_compose_check.py) static=1; [ "${f#web}" != "$f" ] && page; add gl ;;
       # (the words in three languages: the locale files, the layer, the overlays and the play that reads them in Chinese and Japanese)
-      web/i18n.js|web/i18n/*|web/game/cjk.css|tools/cjk_floor.py|tools/i18n_play.js|tools/i18n_node.js|tools/i18n_lint.py|tools/i18n_title.js|tools/i18n_check.py|cities/$MAP/i18n/*|web/data/$MAP/i18n/*|pipeline/i18n_text.py) static=1; add i18n ;;
+      web/i18n.js|web/i18n/*|web/game/cjk.css|tools/cjk_floor.py|tools/i18n_play.js|tools/dialogue_check.js|tools/i18n_node.js|tools/i18n_lint.py|tools/i18n_title.js|tools/i18n_check.py|cities/$MAP/i18n/*|web/data/$MAP/i18n/*|pipeline/i18n_text.py) static=1; add i18n ;;
       web/astc.js|web/astc-worker.js|tools/astc_check.js|web/bc7.js|tools/bc_check.py|tools/bc_encode.js) static=1; add astc launch mem ;;
       # (what hangs in the stopped air, never filling a camera's frame however near it comes: tools/stop_near.js)
       web/game/stopfx.js|tools/stop_near.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
@@ -1478,6 +1478,11 @@ run_gl() {   # the governor's extras shed from the first frame, the scene multis
 run_i18n() {   # the page in Chinese and Japanese, on a desktop and a phone: title, options, the first talk, the pause menu, the walk's first talk
   if timeout 2400 $X node tools/i18n_play.js "$OUT/i18n" >"$OUT/i18n.log" 2>&1; then echo "ok   i18n   $(tail -1 "$OUT/i18n.log" | cut -c1-170)"
   else echo "FAIL i18n   $(grep '^FAIL' "$OUT/i18n.log" | head -2 | cut -c6-150 | paste -sd ';' -)   (see $OUT/i18n.log)"; fi
+  # (and the talk's box in English, by the keys: a line whole at the first press and passed at the second, a step back and on
+  # again, the answers by the arrows, the log, the words' size kept over a reload; a minute or two. By touch it is not played:
+  # a phone gives a long line in pages, which the harness does not know, issue 325)
+  if timeout 1200 $X node tools/dialogue_check.js "$OUT/dialogue" 1440x900 >"$OUT/dialogue.log" 2>&1; then echo "ok   i18n   the talk's box by the keys: a line whole, passed, stepped back to and on again, answered, logged, its words' size kept"
+  else echo "FAIL i18n   the talk's box by the keys: $(grep '^FAIL\|Error' "$OUT/dialogue.log" | head -2 | cut -c1-170 | paste -sd ';' -)   (see $OUT/dialogue.log)"; fi
 }
 run_gates() {   # what the gates leave out on foot and at the wheel: nothing in view missing from the picture, no walker left out in plain sight (issue 358, 280)
   # (played by name only, tools/check.sh gates, not in all nor routed from visibility.js: one stop of twelve, driving at -750, -1128 turned,
