@@ -1280,6 +1280,14 @@ strength over its distance squared where the camera looks, and only if the camer
 second. No texture, pass or program is added, and by day the loop is one test. Dry paving is drawn with 2.5 times both
 (`DRY`), a figure set by eye on stills, not measured.
 
+A reflection is never brighter than its light as it is drawn (`AS_DRAWN`): taken at the strength a front throws, a window's
+gleam on dry paving seen low was a white burst many times the window. On a wet street it is an image: at `WET` of that strength,
+and broken by the stone's grain except in a puddle, which is smooth.
+
+**The rain on a level's own paving.** The Scramble's paving was wetted as a wall is, two fifths of the gloss and no puddles, and
+its zebra paint not at all: `weather.js` asked for the mark of paving over the landmarks' materials only. The mirror hid it on the
+high tier; a phone's wet night was a dry one a little darker. One rule says it now for every material (`dressOf`).
+
 Not done: a wall and a person take no gleam from it (the people's shaders are their own); the ground outside the level has the
 lamps alone, since only the Scramble lists its lit faces.
 
