@@ -14,12 +14,18 @@ const [m, run, idle] = await Promise.all([load(`assets/people/${who}.glb`), load
 const root = new T.Group(); root.rotation.order = 'YXZ'; root.add(m.scene); S.add(root); m.scene.traverse(o => { o.frustumCulled = false; });
 const mix = new T.AnimationMixer(m.scene), act = {}; for (const c of [...run.animations, ...idle.animations]) act[c.name] = mix.clipAction(c); act.Run.play();
 const dog = new T.Mesh(new T.BoxGeometry(0.16, 0.3, 0.5), new T.MeshLambertMaterial({ color: '#c84' })); dog.position.set(0, 0.17, 0); S.add(dog);
-const p = { x: 0, y: 0, z: 0, h: +(Q.get('h') || 0.4), v: +(Q.get('v') || 4.2) }, rig = { root, character: who };
-const body = OEBody.create({ THREE: window.THREE, floor: () => 0, max: 2 }); await body.load();
-const man = { rig, at: () => p, put: (x, y, h) => { p.x = x; p.y = y; p.h = h; } };
-window.S = { T, S, cam, R, p, rig, body, man, mix, act, t: 0, F: null,
-  step(dt) { body.unlay(); this.t += dt; if (!this.F || this.F.ph === 'done') { p.x += Math.sin(p.h) * p.v * dt; p.y += Math.cos(p.h) * p.v * dt; } body.step(dt); root.position.set(p.x, 0, -p.y); root.rotation.y = Math.PI - p.h; mix.update(dt); body.lay(); },
-  go() { const a = p.h + 0.25; this.at = [p.x + Math.sin(a) * 3, p.y + Math.cos(a) * 3]; this.F = body.fall(man, { v: [Math.sin(p.h) * p.v, Math.cos(p.h) * p.v], look: () => [this.at[0] + 1.5 * this.t, this.at[1], 0.3] }); return !!this.F; },
+const p = { x: 0, y: 0, z: 0, h: +(Q.get('h') || 0.4), v: +(Q.get('v') || 4.2) }, rig = { root, character: who }, W0 = p.v;
+// what stands there (set by the harness): a kerb across the way, and things to run into { kind: 'round' | 'box', x, y, r, top, m, vx, vy, h, hl, hw }
+const stuff = [], kerb = { at: 1e9, up: 0.15 }, hits = [], floor = (x, y) => (x * Math.sin(+(Q.get('h') || 0.4)) + y * Math.cos(+(Q.get('h') || 0.4)) > kerb.at ? kerb.up : 0);
+const body = OEBody.create({ THREE: window.THREE, max: 2, floor, hit: (ref, x, y) => { ref.vx += x; ref.vy += y; hits.push([ref, x, y]); },
+  near: (x, y, r, put) => { for (const q of stuff) { if (Math.hypot(q.x - x, q.y - y) > r + (q.hl || q.r)) continue; if (q.kind === 'box') put.box(q, q.x, q.y, 0, q.h || 0, q.hl, q.hw, q.top, q.vx || 0, q.vy || 0); else put.round(q, q.x, q.y, 0, q.r, q.top, q.vx || 0, q.vy || 0, q.m || 0); } } }); await body.load();
+const man = { rig, at: () => p, put: (x, y, h) => { p.x = x; p.y = y; p.h = h; p.z = floor(x, y); } }; act.Idle.play(); act.Idle.setEffectiveWeight(0); let still = 0;
+window.S = { T, S, cam, R, p, rig, body, man, mix, act, stuff, kerb, hits, floor, t: 0, F: null,
+  step(dt) { body.unlay(); this.t += dt; const down = !!body.of(man); if (down) p.v = 0; else { if (this.F && p.v < W0) p.v = Math.min(W0, p.v + 6 * dt); p.x += Math.sin(p.h) * p.v * dt; p.y += Math.cos(p.h) * p.v * dt; p.z = floor(p.x, p.y); }
+    for (const q of stuff) { if (q.m) { const n = Math.hypot(q.vx, q.vy), k = n > 0 ? Math.max(0, 1 - 6 * dt / n) : 0; q.vx *= k; q.vy *= k; } q.x += (q.vx || 0) * dt; q.y += (q.vy || 0) * dt; }
+    still += ((p.v < 0.15 ? 1 : 0) - still) * Math.min(1, dt * 8); act.Idle.setEffectiveWeight(still); act.Run.setEffectiveWeight(1 - still).setEffectiveTimeScale(Math.max(0.6, p.v / 3.4));
+    root.position.set(p.x, p.z, -p.y); root.rotation.y = Math.PI - p.h; mix.update(dt); body.step(dt); body.lay(); },
+  go(look) { const a = p.h + 0.25; this.at = look || [p.x + Math.sin(a) * 3, p.y + Math.cos(a) * 3, 0.3]; this.F = body.fall(man, { v: [Math.sin(p.h) * p.v, Math.cos(p.h) * p.v], look: () => this.at }); return !!this.F; },
   draw(side) { dog.position.set(this.at ? this.at[0] : 0, 0.17, this.at ? -this.at[1] : 0); const a = p.h + side, d = 3.4; cam.position.set(p.x + Math.sin(a) * d, 0.9, -(p.y + Math.cos(a) * d)); cam.lookAt(p.x, 0.55, -p.y); R.render(S, cam); } };
 window.ready = true;
 </script>

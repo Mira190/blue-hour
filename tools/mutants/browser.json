@@ -292,6 +292,102 @@
   "expect": "FAIL edges_unit"
  },
  {
+  "name": "look.body_friction",
+  "check": "look",
+  "why": "a friction limit given to cannon-es as the force it is, where its solver takes an impulse: a slide from 4 m/s ends in 7 cm",
+  "edits": [
+   {
+    "file": "web/game/body.js",
+    "old": "lim = e.mu * D.B[i1].mass * G * dt",
+    "new": "lim = e.mu * D.B[i1].mass * G"
+   }
+  ],
+  "serve": true,
+  "timeout": 180,
+  "run": "node tools/body_play.js stage",
+  "expect": "FAIL body_play"
+ },
+ {
+  "name": "look.body_shoulders",
+  "check": "look",
+  "why": "the shoulders and hips taken from the bind pose and not from this stride: the arms are drawn 5 cm into the ground, the knees 3 cm over it",
+  "edits": [
+   {
+    "file": "web/game/body.js",
+    "old": "for (let i = 3; i < 10; i += 2) { const u",
+    "new": "for (let i = 3; i < 0; i += 2) { const u"
+   }
+  ],
+  "serve": true,
+  "timeout": 180,
+  "run": "node tools/body_play.js stage",
+  "expect": "FAIL body_play"
+ },
+ {
+  "name": "look.body_limits",
+  "check": "look",
+  "why": "the joints without limits: a knee bends both ways",
+  "edits": [
+   {
+    "file": "web/game/body.js",
+    "old": "v1).multiplyScalar(LIMK)",
+    "new": "v1).multiplyScalar(0)"
+   }
+  ],
+  "serve": true,
+  "timeout": 180,
+  "run": "node tools/body_play.js stage",
+  "expect": "FAIL body_play"
+ },
+ {
+  "name": "look.body_planted",
+  "check": "look",
+  "why": "the shins left as the key has them and not laid on the ground: toes in the air as they kneel (the trial's film, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/body.js",
+    "old": "if (F.k < 2) shin(F, P, 8, 1); shin(F, P, 10, 1);",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 180,
+  "run": "node tools/body_play.js stage",
+  "expect": "FAIL body_play"
+ },
+ {
+  "name": "look.body_solid",
+  "check": "look",
+  "why": "a faller met by nothing that stands there: through a post, a car and people",
+  "edits": [
+   {
+    "file": "web/game/body.js",
+    "old": "if (!o.near) return; asked = D;",
+    "new": "if (o.near) return; asked = D;"
+   }
+  ],
+  "serve": true,
+  "timeout": 180,
+  "run": "node tools/body_play.js stage",
+  "expect": "FAIL body_play"
+ },
+ {
+  "name": "look.body_shared",
+  "check": "look",
+  "why": "a push the other does not take: what the two had together is not kept",
+  "edits": [
+   {
+    "file": "web/game/body.js",
+    "old": "b.vx += j * ib * x; b.vy += j * ib * y; return j;",
+    "new": "return j;"
+   }
+  ],
+  "serve": true,
+  "timeout": 180,
+  "run": "node tools/body_play.js stage",
+  "expect": "FAIL body_play"
+ },
+ {
   "name": "look.stop_near",
   "check": "look",
   "why": "what hangs in the stopped air drawn whatever its size on the screen (stopfx.js oeNear): a handbill half a metre off a film's camera fills a phone's frame, grey and blocky (the first-minute session's stills, December 2026)",

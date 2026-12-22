@@ -415,9 +415,5 @@
  "dog_play.js": {
   "kind": "manual",
   "why": "plays the toy behind ?dog=1 (web/game/dog.js, docs/DOG.md), which no player is given: run by hand on a change to it, until the owner keeps the toy or not"
- },
- "body_play.js": {
-  "kind": "manual",
-  "why": "the fall of one body in numbers and on film while it is a trial (docs/briefs/body.md); its stage is wired into a target, with its counterexamples, once the page asks for body.js"
  }
 }
