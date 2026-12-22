@@ -444,6 +444,9 @@ and stuck flat on the glass, so that nothing behind it moved as you walked by, a
 - **The street** (`hero.py` `front`): a shop takes two bays, and each next shop, round the corners too, is three on in the
   eight, so no two neighbours are alike. Over its glass each has its board in its own colours (`FASCIA`), except where a
   landmark's sign hangs. QFRONT's are the coffee shop and the bookshop its canopy names.
+- **How bright**: each finished picture at its figure in `pipeline/light_levels.json` (docs/NIGHT.md, "One table of light"), its
+  board as painted, under the table's ceiling. A board takes the street's light on its own colours too, so by day it is a
+  painted face.
 - **Held by** `tools/shop_rooms_check.js`: a blank page, a room whose every point is known, five places to look from.
 
 What was looked at, and what was taken (ideas; no code or picture):
@@ -454,6 +457,14 @@ What was looked at, and what was taken (ideas; no code or picture):
 | Room atlases in place of cube maps (a Godot 4 port in its asset library, godotengine.org/asset-library/asset/1564) | rooms as tiles of one picture, each with its depth | one frame a room, drawn from a known eye; the depths go with the material |
 | Karma Room Map (Houdini's documentation, sidefx.com) | an offline render of the room as the map | path-traced in Blender |
 | Green, "Improved Alpha-Tested Magnification" (SIGGRAPH 2007) | a mask kept as the distance to its edge | the display's cut-out, at half its size |
+
+19:30, before on the left (`tools/views/street-faces.json`, on the high tier and as a phone draws it):
+
+![The shops, desktop](images/hero/shops-desktop.jpg)
+![The shops, phone](images/hero/shops-phone.jpg)
+
+Not done: the fronts have not been put beside photographs of these streets (Wikimedia Commons refused the session's requests on
+22 December 2026); the trades are plausible ones. The drugstore's back shelves are pale at its level.
 
 The people in the shops are Microsoft Rocketbox avatars (MIT, as the rest of the cast). Everything else is modelled in the
 script, and every name, price and poster is invented.
