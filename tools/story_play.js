@@ -403,7 +403,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   if (+process.env.FROM === 4) await p.addInitScript(() => { const W = window.__flightWait = { wait: 0, empty: 0 }; setInterval(() => { const g = window.__game, s = g && g.story && g.story.state; if (!s || s.phase !== 'go' || s.beat !== 'flight') return; const ov = g.overture && g.overture(); if (ov && ov.active) return; W.wait++; const e = document.getElementById('g-story-goal'); if (!(e && e.classList.contains('on') && (e.textContent || '').trim())) W.empty++; }, 100); });
   if (+process.env.FROM === 4 && process.env.HELI_SLOW !== '0') await p.route('**/vehicles/helicopter.glb*', r => setTimeout(() => r.continue().catch(() => {}), +(process.env.HELI_SLOW || 5000)));
   // (the office's picture of frame 1 with it, which the last card looks at again: JOBPIC=file, a picture a play has saved, or a plain one)
-  const jobPic = process.env.JOBPIC ? `data:image/jpeg;base64,${fs.readFileSync(process.env.JOBPIC).toString('base64')}` : 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="720" height="480"%3E%3Crect width="720" height="480" fill="%23303a5a"/%3E%3C/svg%3E';
+  const jobPic = process.env.JOBPIC ? `data:image/jpeg;base64,${fs.readFileSync(process.env.JOBPIC).toString('base64')}` : 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22720%22 height=%22480%22%3E%3Crect width=%22720%22 height=%22480%22 fill=%22%23303a5a%22/%3E%3C/svg%3E';
   if (process.env.FROM) await p.addInitScript(([n, src]) => { try { localStorage.setItem('bh-story-late', JSON.stringify({ fi: n, left: 7 - n, job: { src, stamp: '17:14', cap: '', her: [0.35, 0.52] }, prints: Array.from({ length: n }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } }, [+process.env.FROM, jobPic]);
   // BACK=n: the menu's Title screen in the middle of frame n (menus.js #gm-title): a case kept at frame n, seeded once (not
   // again when the page opens on the title), taken up; Title screen; the title on its menu, Continue there at frame n; and
@@ -1748,8 +1748,13 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   { const fm = await p.evaluate(() => window.__findMarked || 0); if (fm) { errors.push(`frame ${fm}: its place is to be found, and a ring stands on it`); console.log(errors[errors.length - 1]); } }
   if (done) { await p.waitForTimeout(3000); await snap('end'); console.log('end', JSON.stringify(await state())); }
   if (done && !upto) { // (the first photograph, looked at again on the last card: whole, then in to the old woman in it; docs/STORY.md, "The first photograph")
+    if (Math.min(w, h) < 500) await p.waitForTimeout(12000); // (a phone's is under the ticket: come to after a reading, with the coda on its way)
     const q = await p.evaluate(() => { const J = window.__game.story.state.jobShot, e = document.querySelector('#g-story-end .first'), im = e && e.querySelector('img'); if (e) e.scrollIntoView({ block: 'center' }); return { taken: !!(J && J.src && J.her), up: !!im && im.complete && im.naturalWidth > 0, says: e ? e.textContent.trim().slice(0, 60) : '' }; });
     q.look = !q.taken || await p.waitForFunction(() => !!document.querySelector('#g-story-end .first .look'), null, { timeout: 10000, polling: 200 }).then(() => true, () => false);
+    // (and its lens comes to rest with the piece that plays: on a bar of it, or on its first phrase where the look began it)
+    q.rest = await p.evaluate(() => { const L = window.__game.story.state.look; return L ? { x: L.x, wait: L.wait, at: +((L.x || 0) + L.wait + 7).toFixed(2) } : null; });
+    { const C = /const CODA = \{ ends: \[[^\]]*\], bars: \[([^\]]*)\]/.exec(require('fs').readFileSync(require('path').join(__dirname, '../web/game/story.js'), 'utf8')), bars = C ? C[1].split(',').map(Number) : [];
+      if (q.rest && q.look && q.rest.at < bars[bars.length - 1] && !bars.some(b => Math.abs(b - q.rest.at) < 0.15)) { errors.push(`the last card's look rests ${q.rest.at} s into the coda, on no bar of it`); console.log(errors[errors.length - 1]); } }
     console.log(`the last card, the office's picture: ${JSON.stringify(q)}`);
     if (q.taken && !(q.up && q.says && q.look)) { errors.push(`the last card does not look at the first photograph again: ${JSON.stringify(q)}`); console.log(errors[errors.length - 1]); }
     await p.waitForTimeout(9500); await snap('end-first');

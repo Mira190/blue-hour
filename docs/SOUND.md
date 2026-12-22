@@ -901,7 +901,7 @@ The key is C♯ minor throughout.
 | Time runs on | The street comes back alone, and the score stays out over what is said: after frames 4 and 5 `turn` under the first line, after frame 3 `doubt`, after frame 1 `title` |
 | Frame 5's flight | Its own score with its own bed, and nothing under it; the frame's cue begins as you land |
 | They meet | `meet`: both lines in the tune's rhythm to one note, then the major chord, 5.9 s in; the Stop holds until it has sounded |
-| The last card | `end`, then the coda, with the look into the first photograph: it begins as the picture is on the screen, and the lens comes to rest on her, 8.6 s in, on the last note of the first phrase (static `score_coda` holds the piece to the sheet's seconds). With no such picture, as the ticket comes up; a picture never scrolled to is waited for 12 s |
+| The last card | `end`, then the coda, with the look into the first photograph: it begins as the picture is on the screen, and the lens comes to rest on her, 8.6 s in, on the last note of the first phrase (static `score_coda` holds the piece to the sheet's seconds). With no such picture, as the ticket comes up; where the picture is not on the screen (on a phone it is under the ticket) the piece begins 4 s in, and the look, when the player comes to it, waits so that it rests on the end of a phrase within 5 s, or else on the next bar line (`story.js` `CODA`, `ctx.codaAt`). The page to judge both from is `docs/score/beats.html` |
 
 **The coda** (`tools/coda_render.js`, `web/assets/story/late/coda.mp3`; `game.js` `coda`): 1 min 52 s, 58 bpm, -28.4 LUFS,
 true peak -12.2 dBTP, 1.3 MB, fetched as the last frame resolves. The tune said whole for the first time, on a felt piano, strings, a cello

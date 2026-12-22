@@ -399,5 +399,9 @@
  "street_listen.js": {
   "kind": "manual",
   "why": "a render: a kerb's red and green in the street's own time, for tools/street_page.js; it holds no rule"
+ },
+ "beats_page.js": {
+  "kind": "manual",
+  "why": "makes the page two beats of the score are judged from (docs/score/beats.html); it holds no rule"
  }
 }

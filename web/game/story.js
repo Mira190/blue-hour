@@ -1645,7 +1645,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       { const f = endEl.querySelector('.first figure'), look = () => {
           const x = ctx.codaAt ? ctx.codaAt() : null, LOOK = 7;
           if (x != null) { const from = x + LOOK + 0.6, end = CODA.ends.find(t => t >= from), bar = CODA.bars.find(t => t >= from), P = end != null && end - from < 5 ? end : bar; if (P != null) f.querySelector('img').style.animationDelay = `${(P - x - LOOK).toFixed(2)}s`; }
-          f.classList.add('look'); play();
+          f.classList.add('look'); play(); st.look = { x, wait: parseFloat(f.querySelector('img').style.animationDelay) || 1.6 }; // (x: seconds into the piece, null where the look began it; for tools/story_play.js)
         }; if (f) { if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(q => q.isIntersecting)) { io.disconnect(); look(); } }, { threshold: 0.7 }); io.observe(f); } else look(); } }
       const go = endEl.querySelector('button.go');
       if (go) go.focus({ preventScroll: true });
