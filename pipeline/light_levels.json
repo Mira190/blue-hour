@@ -1,0 +1,7 @@
+{
+ "_": "How bright each kind of light over the Scramble's street is, in one place (docs/NIGHT.md, 'One table of light'). drawn: the mean linear light its picture is drawn at, at full night, before the level's glow. throws: how many times that it lights the street with. A generator of a picture scales it to `drawn`; web/night.js SHOP_LIGHT and web/sheen.js take `throws` (held by pipeline/street_emitters.py --check).",
+ "cd_m2_per_unit": 8,
+ "unit_note": "An estimate, not a measurement: a lamp's head of 230 over a square metre, 8.6 m up, taken to put 25 lux under it.",
+ "shop": {"throws": 22, "drawn": {"conveni": 0.55, "drug": 0.6, "phones": 0.5, "fashion": 0.42, "games": 0.4, "books": 0.38, "cafe": 0.24, "ramen": 0.22}},
+ "sign": {"throws": 10, "drawn": {"fascia": 0.45}}
+}

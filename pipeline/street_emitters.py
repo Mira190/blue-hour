@@ -176,6 +176,11 @@ def main():
     street = min(q[:, 2].min() for q, _, shop in faces if shop)
     L = lights(faces, street) + heads(lamps, street)
     if a.check:
+        table = json.loads((ROOT / "pipeline/light_levels.json").read_text())
+        want = f"const SHOP_LIGHT = [{table['sign']['throws']}, {table['shop']['throws']}];"
+        if want not in (ROOT / "web/night.js").read_text():
+            print(f"FAIL street_emitters: web/night.js has not the table's light (pipeline/light_levels.json): {want}")
+            sys.exit(1)
         if L != level.get("lights") or text.count('"lights": [[') != sum("lights" in h for h in city["game"]["hero"]):
             print(f"FAIL street_emitters: {a.level}'s lights are not its shop fronts' and signs' now: python pipeline/street_emitters.py --city {a.city}, then game_text.py and pack.py")
             sys.exit(1)

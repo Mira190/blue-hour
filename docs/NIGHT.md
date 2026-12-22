@@ -251,6 +251,13 @@ faces within 6 m of the lowest are laid down. With the signs high on the walls a
 20:00, over half by 21:00 and a few minutes, an eighth all night. It is the street's share, not each shop's own: a front that is shut
 still lights its pavement by as much as its neighbours.
 
+### One table of light
+
+`pipeline/light_levels.json` says how bright each kind of light over the street is: the mean its picture is drawn at, by trade
+for a shop front, and how many times that it throws on the street. Whoever draws a front scales its picture to the first; the
+page lights with the second, and `street_emitters.py --check` fails where `night.js` has another figure. The means by trade
+keep the mean of the first four fronts (0.42) with a bar or a noodle shop at half a chemist's; they are chosen, not measured.
+
 ## LED screens
 
 Real-time cities usually draw a big screen as a texture that never changes, or as a video
