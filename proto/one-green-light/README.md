@@ -9,13 +9,14 @@ and photograph them together.
 
 **Verdict: go, for one more prototype and not yet for the game.** The machine works, and it surprised its maker. But the
 idea as first written, with every trail bending live to its end, is no puzzle: rubbing a thing over the ground solves all
-three in under a minute. Showing only the next twenty seconds mends most of that. Whether it is *fun* that way is the one
-thing only people playing can say, and five of them who have never heard of it should, before anything more is built.
+three in under a minute. Showing the end only from where no hand can reach mends most of that. And the parts go far:
+**eleven causes and thirty people give twenty-three pairs that pass for puzzles by a script's measure, at most three of them laid out
+by hand** ("What a fixed set of parts is worth"). Whether it is *fun* that way is the one thing only people playing can say, and five of them who have never heard of it should, before anything more is built.
 
 ## Play it
 
 From the repository's root: `python3 -m http.server 8822`, then <http://localhost:8822/proto/one-green-light/> (on a phone,
-the machine's address on the same network). `?p=2`, `?p=3`: start at that pair. `?far=100`: a hold shows the whole time to
+the machine's address on the same network). `?p=2`, `3`, `4`: start at that pair. `?far=100`: a hold shows the whole time to
 come (`?far=20`: twenty seconds; the first pair has all of it, the other two have twenty). `?lang=zh`, `ja`, `en`. `?perf`: what a recompute costs.
 
 | | Desktop | Phone |
@@ -25,6 +26,7 @@ come (`?far=20`: twenty seconds; the first pair has all of it, the other two hav
 | Move a thing | drag it (a ring marks what can be moved) | the same |
 | Walk | click the ground, or W A S D | tap the ground |
 | Look about | drag the ground, wheel, right button turns | drag, pinch, twist |
+| Height (from the second pair) | the button at the top right: kerb, deck, roof | the same |
 | Photograph | the camera, then the shutter (F opens it) | the same |
 
 A thing moved is moved from the second you moved it (the dot on the line of time). Moving another puts the first one back.
@@ -33,6 +35,8 @@ A thing moved is moved from the second you moved it (the dot on the line of time
 ![The same on a phone, and the photograph](stills/one-phone.jpg)
 ![The second pair: the café's board turns a passer-by into the pigeons, and she looks up](stills/two-desktop.jpg)
 ![The third pair and the second on a phone](stills/three-two-phone.jpg)
+![The same second of the fourth pair from the kerb, the deck and the roof](stills/heights-desktop.jpg)
+![The fourth pair on a phone: the kerb, the deck before and after the capsule is carried, the roof](stills/four-phone.jpg)
 
 ## What exists already
 
@@ -61,27 +65,33 @@ difference, and a narrow one. It is worth something only while the simulation go
 
 - `make_plan.py` cuts `plan.js` from the repository's survey: kerbs, buildings, and the five crossings kerb to kerb.
 - `sim.js` is the hundred seconds: a tenth of a second a step, no browser, no randomness, and only arithmetic that every
-  engine computes alike. `world.js` is the evening: the ways, thirty people, three hundred more, the things, the pairs.
+  engine computes alike. `world.js` is the evening: the ways, thirty people, three hundred more, where things lie, the pairs.
+- `causes.js` is what can act on people, a row each: what it sends out (a sound, a blocked way, a thing dropped, a wave of
+  people), how far, and for how long it holds whoever answers. The rules do not know a busker from a telephone. Another
+  cause of a sort that is there is a row; a new sort (the capsule's roll) took a few lines of `sim.js`.
+- **How high you stand is what you can read.** At the kerb: how far each person about you can see, and eight seconds to come. On the deck:
+  twenty seconds. From the roof: everything to its end, *and nothing within reach*. So the end is never in sight while a thing is in the hand.
 - **The rules, the same for all thirty:** you see somebody you know within 7 m as you walk (13 m stood still, 2.5 m with your
   eyes on a telephone), sixty degrees to either side, with nothing in between; you go to them. You turn to a noise
   within 9 m. You stop for your own thing within 5 m, and for a stranger's if you all but tread on it, and give it back if
-  its owner is in hail. You go round what stands in the way. You cross on the green.
+  its owner is in hail. Under an umbrella you are known only from 2.5 m. You go round what stands in the way. You cross on the green.
 - **What is simplified.** The three hundred only walk and step round things: they are never a cause, which is what lets a
   drag be worked out live. The thirty walk through one another. Pigeons cannot be carried, only put up by a passer-by. A
   crossing's button is left out: the Scramble has none. The traffic is painted on. A photograph does not mind who stands in front.
 - **In a hold** the pair's two trails carry a bead every five seconds; where they come nearest, two rings show them at that
   same moment, a fan how far each can see, a dashed line the gap. That is the whole explanation the page gives.
 
-**What it costs.** Working out the thirty again, in Chromium on this session's machine (no phone was at hand): median 3.2 ms; with the
-processor slowed four times 15 ms, six times 21 ms (95th in a hundred 24 ms). The aim was 50 ms on a phone; a real phone has not been
+**What it costs.** Working out the thirty again, in Chromium on this session's machine (no phone was at hand): median 5.5 ms; with the
+processor slowed four times 16 ms, six times 24 ms (95th in a hundred 38 ms). The aim was 50 ms on a phone; a real phone has not been
 measured (`?perf` shows it). The three hundred are walked again only near the thing, when it is let go.
 
 ## Proved by script
 
 | | What it does | Takes |
 |---|---|---|
-| `node check.mjs` | the same evening twice; nothing changes before the second a thing is moved; nobody's pair meets by itself; each can be brought together; blind tries stay under 6%; the second only through a third person; the third in three kinds of way. `--no-birds` is its counterexample, and must fail | about 20 s |
-| `node solve.mjs [metres] [seconds] [--all]` | every thing, place and time on a grid, and each way told as a chain of causes | 16 s for 10,400 evenings |
+| `node check.mjs` | the same evening twice; nothing changes before the second a thing is moved; nobody's pair meets by itself; each can be brought together; blind tries stay under 6%; the second only through a third person; the third and the fourth in three kinds of way or more; what the search below finds is played and holds. `--no-birds` is its counterexample, and must fail | about 40 s |
+| `node solve.mjs [metres] [seconds] [--all]` | every thing, place and time on a grid, and each way told as a chain of causes | 30 to 45 s for 14,480 evenings |
+| `node find.mjs [metres] [seconds] [--brief] [--without=phone]` | all 435 pairs of the thirty at once against every move: which make puzzles, and what each cause and person is in them | 16 s for 4,880 evenings, 43 s for 14,480 |
 | `node sweep.mjs` | how long rubbing a thing over the ground takes to find the answer | about 40 s |
 | `node shots.mjs <folder> desktop\|phone 1\|2\|3` | plays the page with a mouse or a finger, to the photograph | 10 s |
 | `node measure.mjs` | the cost above, and that the page's evening is node's to the last bit | 10 s |
@@ -91,6 +101,31 @@ measured (`?perf` shows it). The three hundred are walked again only near the th
 | Haru and Nao | 103 of 2,420 (4.3%) | Nao picks up his glove and calls him; Haru turns to it and Nao sees him; Haru picks it up and Nao sees him; **Sota finds it, runs after Haru, and while he is thanked Nao sees Haru** |
 | Mio and Sota | 29 of 10,400 (0.3%) | the board turns Daichi aside, he walks into the pigeons, Mio looks up, and sees Sota |
 | Aki and Ren | 140 of 10,400 (1.3%) | Aki finds his telephone early enough to call after him; Ren finds her umbrella and calls her; **a stranger (Goro, or Emi) gives it back, and the few seconds of thanks are the ones that were missing** |
+| Goro and Jun | 247 of 14,480 (1.7%) | found by the search, not laid out: a capsule rolls into Goro's way, or the glove lies in it, or the telephone turns him; he stops, and Jun is there. He is the stranger who gives the umbrella back in the third |
+
+## What a fixed set of parts is worth
+
+The question put to the prototype on its second day: Blue Hour has a dozen systems used once each; can they be parts that go
+together instead? Counted by `find.mjs 1.6 5`:
+
+| Parts | | Out of them | |
+|---|---|---|---|
+| Causes (7 a hand can shift, 4 that only act) | 11, in ten rows | Pairs of the 435 that some move brings together | 56 |
+| People with somewhere to be | 30 | Pairs that pass for puzzles | **23** |
+| Pairs laid out by hand | 3 (at most 3 of the 23) | People who are of the pair in one and the key of another | 10 |
+
+"Passes" is arithmetic, not taste: under 3% of blind moves work, two ways or more differ in kind, and one of them goes through somebody
+else. Fourteen were read through, one was made playable (the fourth). Whether a person would call the other twenty-odd good is not known.
+
+**About two puzzles a cause, then, but the causes are far from equal.** In how many of the 23 each takes part: the telephone 20, the
+glove 10, the umbrella 6, the capsule 4, the road sign 2, the board 1, the busker's speaker 1, the pigeons 1 (a second flock 0), **the train 0, the taxi 0**.
+- *What stops a person for a reason of their own is worth ten that stand in the way.* Lost things and sounds do; walls and crowds hardly.
+- *The train's wave and the taxi that hides a street earn nothing here.* Two places and hours were tried for each, and the search
+  run without them finds as many puzzles. Thirty people are too few for a view cut off to matter often. They stay as rows, unproved.
+- *It leans on one part.* Without the telephone 7 puzzles are left where there were 18 (on the coarser grid), without the glove 11. So a new
+  cause is worth its place only if it gives people a new reason to stop. Those of ours that might: a lost ticket at the gate, a song that
+  only one person knows, a dish called out ready, the dog. Those that would be scenery: the screens, the helicopter.
+- *A person is worth more than a cause.* Ten of the thirty already play two parts with nothing written for it. That is the reuse to build on.
 
 ## Judged hard
 
@@ -107,13 +142,14 @@ of these are one trick, *a delay by kindness*. Three pairs in, it is a surprise;
 
 **Does moving a thing at random solve it?** Placed blindly, no (the table). **Rubbed over the ground with every trail live to the end, yes:**
 
-| Seconds of rubbing until the meeting lights up | All the time to come shown | Twenty seconds shown |
+| Seconds of rubbing until the meeting lights up | All the time to come shown | Twenty seconds shown (the deck) |
 |---|---|---|
 | Haru and Nao, held at 20 | 1 | 1 (meant: it is the lesson) |
 | Mio and Sota, held at 20 / at 40 | 20 / 20 | never / 20 |
 | Aki and Ren, held at 20 / at 40 | 50 / 50 | never / never |
 
-So the live trail, the idea's great pleasure, is also what empties it. The page shows twenty seconds from the second pair on. What is left:
+So the live trail, the idea's great pleasure, is also what empties it. From the second pair on the deck shows twenty seconds, and the roof, where the
+end is seen, has nothing in reach: try, climb, look, come down. What is left:
 someone who holds at exactly the right time can still rub the second one out. A price on moves, or a thing that may be set
 down only a few times, would close that, and would cost some of the play.
 
@@ -126,8 +162,10 @@ screen together (the umbrella is moved at 38, they meet at 71). It may feel like
 2. *Crowding.* At 40 seconds there are a hundred trails on a phone's screen, and the picture is close to its limit with thirty causes.
 3. *A god's eye.* It plays best from above. The game's asset is a street seen at eye level, and the walk among the
    stopped people is at present a journey between the puzzle and the photograph. If the street adds nothing to the
-   solving, this is a fine small game that does not need Shibuya.
-4. *Making them.* Each pair took hand work on ways and seconds, then the solver. Three are not evidence that thirty can be made.
+   solving, this is a fine small game that does not need Shibuya. The kerb now tells something the deck does not (who has eyes
+   for what), but no pair *needs* it yet: all four can be solved from the deck and the roof alone.
+4. *Making them.* Less than it was: the search offers pairs by the dozen. But they are of a kind (somebody is held a few seconds), and a pair
+   found by arithmetic still needs a reason to care, written by hand.
 5. *Not caring.* One line a pair is a caption, not a reason. Nothing here tests whether anyone minds if they meet.
 
 **What only a person can tell**
