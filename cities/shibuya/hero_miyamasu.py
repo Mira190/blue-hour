@@ -244,7 +244,9 @@ class Level(H.Level):
     def build(self):
         A = self.A
         self.atlas_cells(A)
-        for key, (w, h, draw) in sorted(east_cells().items(), key=lambda q: ("board_plan", "board_works", "board_safety", "board_entry", "sign0", "sign1", "sign2", "name_tower").index(q[0]) if q[0][-5:] not in ("ermit", "rosai") else 9):   # (the order in which they fit)   # (the hung signs, the tower's name and the works' boards)
+        cells = east_cells()
+        for key in ("board_entry", "sign2", "board_works", "sign1", "sign0", "board_safety", "board_plan", "board_permit", "board_rosai", "name_tower"):   # (an order in which they fit)
+            w, h, draw = cells[key]
             A.free(key, w, h, draw)
         # (no carriageway where this level and SKY's hall lay floors of their own: the survey's carriageway here is the
         # east exit's bus apron as it was mapped, and runs on under the forecourt's planks and the hall's stone, which
