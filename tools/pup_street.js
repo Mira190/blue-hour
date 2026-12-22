@@ -27,6 +27,7 @@ async function open(b, o = {}) {
       const d = window.__game.dogPlay.dog, g = await new Promise((ok, no) => new THREE.GLTFLoader().load(`${url}?${Math.random()}`, ok, null, no)), m = g.scene;
       m.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = !/Guard/.test(o.name); o.material.userData.noPeek = true;
         o.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.3;' + (window.__rim ? RIM : '')); };
+        if (!/whisker/i.test(o.material.name)) Object.assign(o.material, { transparent: true, forceSinglePass: true, blending: THREE.NoBlending }); // (drawn after the ground's shade, or it greys his paws; not blended: the coat's alpha is how high each hair stands)
         if (/whisker/i.test(o.material.name)) OECompanion.thin(o); });
       for (const c of d.root.children) if (c.type === 'Group') c.visible = false;
       if (window.__pup) d.root.remove(window.__pup);
