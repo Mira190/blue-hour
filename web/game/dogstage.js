@@ -21,6 +21,7 @@ window.OEDogStage = (function () {
   };
   const FIND = 24;                     // m round a place its person is looked for in the crowd; they walk up to it
   const HOLD = 13, NEAR = [3.5, 15];   // s one of the crowd is kept after their last beat; m from him they are taken at
+  const HEARD = 26;                    // m a word carries to him
   const TOP = 64;                      // px kept clear at the top of the picture
   const SAY = 4.2;                     // s a word stands
   const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
@@ -74,7 +75,7 @@ window.OEDogStage = (function () {
     }
 
     // ---- a word over a head
-    function say(b, line) { if (!line) return; bubble.textContent = OEI18n.t(line); bubbleT = SAY; by = b; shown = line; }
+    function say(b, line) { if (!line || dist(b.q) > HEARD) return; bubble.textContent = OEI18n.t(line); bubbleT = SAY; by = b; shown = line; }
     // ---- things for a mouth, in metres, their foot at 0
     const M = (c, r = 0.8) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
     const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y + h / 2, z); q.castShadow = true; return q; };
@@ -126,7 +127,7 @@ window.OEDogStage = (function () {
       'tissue.drop': b => { if (b) { const [x, y] = beside(b, 0.7); setDown('tissue', x, y); } },
       'stranger.takes_tissue': (b, e) => { let s = body('hayfever'); if (!s && lend('hayfever', dog.x, dog.y, 1, 9)) s = body('hayfever'); if (s) { s.face(); s.act('Nod'); say(s, e.line); } bus.withdraw('tissue'); return true; },
       'board.creak': (b, e) => sound('steel', 0.35, { x: e.at[0], y: e.at[1] }), 'board.sway': (b, e) => sound('steel', 0.25, { x: e.at[0], y: e.at[1] }),
-      'board.fall': () => { const q = board(), L = ctx.loose(); if (q && !q.fallen && !q.over && q.body) { const a = towards(dog, q); L.push('board1', Math.sin(a) * 9, Math.cos(a) * 9); } },
+      'board.fall': () => { const q = board(), L = ctx.loose(); if (q && !q.fallen && !(q.over && q.tilt > 5)) L.topple('board1', towards(dog, q)); },
       'pass.fall': (b, e) => { const x = b ? b.q.x : e.at[0], y = b ? b.q.y : e.at[1]; setDown('pass', x + Math.sin(dog.h) * 0.4, y + Math.cos(dog.h) * 0.4); sound('card', 0.6, { x, y }); if (b) { const l = lent.get('passer'); const a = towards(dog, b.q); l.reg.goal.x += Math.sin(a) * 2.6; l.reg.goal.y += Math.cos(a) * 2.6; l.reg.goal.face = a; } },
       'passer.pats': b => b && b.act('LookAround'), 'passer.turns': b => b && b.face(),
       'passer.takes': b => { if (b) { b.face(); b.act('Nod'); } bus.withdraw('pass'); }, 'passer.cord': b => { if (b) { b.face(); b.act('Wave'); } },

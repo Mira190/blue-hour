@@ -645,7 +645,7 @@ window.OELoose = (function () {
         if (player.mode === 'dog') for (const t of items) if (t.body && t.K.right && !t.over && t.by === 'me' && clockS - t.touch < 0.12 && t.tilt < 30) {
           const v = movers.dog.velocity, s = Math.hypot(v.x, v.z); if (s < 1.5) continue;
           const dx = v.x / s, dz = v.z / s;
-          t.over = true; t.body.wakeUp(); t.body.velocity.set(dx * 1.1, 0.2, dz * 1.1); t.body.angularVelocity.set(dz * 5.5, 0, -dx * 5.5); // (at 3.4 it rocked and stood, met at a corner)
+          tip(t, dx, dz);
         }
         const ms = performance.now() - t0; st.stepMs = lerp(st.stepMs, ms, 0.1); st.stepMax = Math.max(st.stepMax * 0.995, ms);
         // the bars let go of a cone that tips
@@ -714,8 +714,11 @@ window.OELoose = (function () {
       t.moved = true;
       return t;
     }
+    // over it goes, the way (dx, dz) in three.js's frame, and whoever hit it is let over it
+    function tip(t, dx, dz) { t.over = true; t.body.wakeUp(); t.body.velocity.set(dx * 1.1, 0.2, dz * 1.1); t.body.angularVelocity.set(dz * 5.5, 0, -dx * 5.5); } // (at 3.4 it rocked and stood, met at a corner)
+    function topple(id, h) { const t = items.find(q => q.id === id); if (!t || !t.body || t.fallen) return false; tip(t, Math.sin(h), -Math.cos(h)); t.touch = clockS; t.by = 'me'; return true; }
     function home() { for (const t of items) { if (t.body) dropBody(t); if (!t.spawn) putHome(t, t.z); } }
-    return { tick, hide, push, toss, home, add, state: st, get crew() { return crew.map(c => ({ id: c.t.id, phase: c.phase, x: +c.x.toFixed(1), y: +c.y.toFixed(1), to: [+c.t.x.toFixed(1), +c.t.y.toFixed(1)], age: +(c.age || 0).toFixed(1) })); }, get physics() { return C ? { W, C } : null; }, root, items };
+    return { tick, hide, push, toss, topple, home, add, state: st, get crew() { return crew.map(c => ({ id: c.t.id, phase: c.phase, x: +c.x.toFixed(1), y: +c.y.toFixed(1), to: [+c.t.x.toFixed(1), +c.t.y.toFixed(1)], age: +(c.age || 0).toFixed(1) })); }, get physics() { return C ? { W, C } : null; }, root, items };
   }
   return { create, KINDS };
 })();
