@@ -37,7 +37,8 @@ layers and a lighter skin over the same vertices (`akita_pup.lod.json`, read by 
 
 The first one was a line drawn on a white ball, and a plug of a chin that dropped out of it: a toy's. This one is cut into the head's one
 skin, hollow behind. What lies under the slit goes down with the `jaw`, about a hinge at the back of the cheek; behind
-the corner the skin shares the turn. The slit is cut a little open, to be a slit at all, and he is bound with it shut. The tongue bends at
+the corner the skin shares the turn. The slit is cut a little open, to be a slit at all, and he is bound with it shut: each
+lip is brought half of what the jaw leaves open. `animal.py pup face` counts what is seen of the tongue and teeth then, from nine sides: none. The tongue bends at
 `tongue` and `tongue_tip`; `pant` lays it over the lip.
 
 ## Figures
@@ -47,8 +48,8 @@ the corner the skin shares the turn. The slit is cut a little open, to be a slit
 | | the adult | the puppy | at most |
 |---|---|---|---|
 | the file | 2.79 MB | 1.48 MB | 1.8 MB |
-| triangles, a desktop | 126,000 | 47,869 | 60,000 |
-| triangles, a phone | | 22,113 | 25,000 |
+| triangles, a desktop | 126,000 | 47,695 | 60,000 |
+| triangles, a phone | | 22,062 | 25,000 |
 | draws | 5 | 10 | |
 | a phone's pixels filled, today's lens, screens | 0.21 | 0.09 | |
 | the same, a lens brought down to him, screens | 1.05 | 0.39 | |
