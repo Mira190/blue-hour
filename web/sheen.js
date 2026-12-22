@@ -29,7 +29,7 @@ window.OESheen = (function () {
   // A mirror's image is never brighter than what it mirrors. The faces throw a lit front's light and are drawn far under it,
   // so seen low, where a rough street mirrors most, a window's gleam came out many times the window: a white burst on the
   // pavement before it. Each light's reflection comes up to a share of the light as it is drawn, softly: these, by kind
-  const AS_DRAWN = [0.8, 0.6], LAMP_MOST = 0.7;
+  const AS_DRAWN = [0.8, 0.4], LAMP_MOST = 0.6;
   // A wet street's reflection is an image, near the strength its light is drawn at, not the light it throws: at that a
   // front's streak was one white slab to the frame's foot, all of it at the most above
   const WET = 0.45;
@@ -57,7 +57,7 @@ if (uSheenOn > 0.0) {
   if (oeSFlat > 0.0 && oeSF > 0.0) {
     vec3 oeSW0 = transpose(oeSV) * (-vViewPosition - viewMatrix[3].xyz);
     float oeSZ = length(vViewPosition);
-    float oeSM = oeSheenN(oeSW0.xz / 0.06) * 0.6 + oeSheenN(oeSW0.xz / 0.17 + 7.3) * 0.4;
+    float oeSM = oeSheenN(mat2(0.8, 0.6, -0.6, 0.8) * oeSW0.xz / 0.06) * 0.6 + oeSheenN(mat2(0.39, 0.92, -0.92, 0.39) * oeSW0.xz / 0.17 + 7.3) * 0.4;
     oeSB = mix(1.0, 0.35 + 2.6 * oeSM * oeSM, oeSF * smoothstep(0.08, 0.16, material.roughness) * (1.0 - smoothstep(16.0, 50.0, oeSZ))); // (a puddle is smooth)
   }
   float oeSI = mix(${WET.toFixed(2)}, 1.0, smoothstep(0.2, 0.6, material.roughness)), oeSX = 2.5 * pow2(material.roughness) + 0.12;
@@ -135,7 +135,7 @@ ${NOISE}`)
       for (const c of (cars && cars()) || []) {
         const dx = x - c.x, dy = y - c.y;
         if (c.line < 0 || c.park || dx * dx + dy * dy > NEAR * NEAR) continue;
-        let E = endsOf.get(c); if (!E) endsOf.set(c, E = [entry(0.7, 0.06, 0.6), entry(0.7, 0.05, 0.45)]);
+        let E = endsOf.get(c); if (!E) endsOf.set(c, E = [entry(0.7, 0.06, 0.35), entry(0.7, 0.05, 0.45)]);
         const fx = Math.sin(c.h), fy = Math.cos(c.h), front = dx * fx + dy * fy > 0, e = E[front ? 0 : 1], s = front ? 1 : -1, half = (c.half || 2.2) + 0.05;
         e.x = c.x + fx * half * s; e.y = c.y + fy * half * s; e.z = (c.z || 0) + 0.7; e.n[0] = fx * s; e.n[2] = -fy * s;
         if (front) level(e, HEAD, HEAD * 0.95, HEAD * 0.85); else { const k = c.brk > 0 ? TAIL : TAIL * 0.35; level(e, k, k * 0.05, k * 0.03); }

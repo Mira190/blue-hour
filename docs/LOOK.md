@@ -1289,6 +1289,9 @@ and broken by the stone's grain except in a puddle, which is smooth.
 its zebra paint not at all: `weather.js` asked for the mark of paving over the landmarks' materials only. The mirror hid it on the
 high tier; a phone's wet night was a dry one a little darker. One rule says it now for every material (`dressOf`).
 
+Stills from Hachiko Square: `docs/images/night-light-phone.jpg` (dusk, 21:00 and 21:00 in rain, before and after) and
+`docs/images/night-light-desk.jpg` (21:00 before and after; dusk and rain after). From an earlier build of the same day than the last.
+
 Not done: a wall and a person take no gleam from it (the people's shaders are their own); the ground outside the level has the
 lamps alone, since only the Scramble lists its lit faces.
 
