@@ -520,7 +520,7 @@ ${t}}`);
 		float oeW = oePeek.x * oeSide * ( 1.0 - smoothstep( 0.35, 0.8, abs( oeOff.x ) ) ) * ( 1.0 - smoothstep( 3.0, 4.0, oeOff.y ) ) * ( 1.0 - smoothstep( 0.8, 1.2, - oeOff.y ) ) * ( 1.0 - smoothstep( oePeek.y - 0.8, oePeek.y, oeD ) ) * step( 0.05, oeD );
 		if ( oePeek.x > 1.5 ) oeW = max( oeW, 1.4 * ( 1.0 - smoothstep( 0.97, 0.99, dot( oeN, oeUp ) ) ) * ( 1.0 - smoothstep( 1.0, 1.7, length( vViewPosition ) ) ) ); // (over 1.5: a lens that goes among people, dog.js: whoever comes within a metre and a half of it goes, softly; never the ground)
 ${fig ? `		if ( oeFig.w > 0.5 && oePeek.x > 1.5 ) { // whole: by how near they stand to the line from the lens to him, up to a stride short of him, or to the lens
-			vec3 oeP = vec3( oePeek.zw, - 1.0 ) * ( oePeek.y + 0.45 ), oeDh = oeP - oeUp * dot( oeP, oeUp ), oeFh = oeFig.xyz - oeUp * dot( oeFig.xyz, oeUp );
+			vec3 oeP = vec3( oePeek.zw, - 1.0 ) * ( oePeek.y + 0.3 ), oeDh = oeP - oeUp * dot( oeP, oeUp ), oeFh = oeFig.xyz - oeUp * dot( oeFig.xyz, oeUp );
 			float oeL = max( length( oeDh ), 0.1 ), oeT = dot( oeFh, oeDh ) / ( oeL * oeL );
 			float oeB = ( 1.0 - smoothstep( 0.5, 0.8, length( oeFh - oeDh * clamp( oeT, 0.0, 1.0 ) ) ) ) * ( 1.0 - smoothstep( 1.0 - 0.6 / oeL, 1.0 - 0.35 / oeL, oeT ) );
 			oeW = 1.34 * max( oeB, 1.0 - smoothstep( 1.4, 1.9, length( oeFh ) ) );

@@ -32,7 +32,7 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft,pet').split(','), FILM = !!p
   }, process.env.TIER || (phone ? 'low' : 'medium'));
   if (!at) await skip(p, 1e9); // (not a frame drawn but those kept, __step)
   const t0 = Date.now(), say = m => console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s ${m}`);
-  if (!at) await p.goto(`http://localhost:${process.env.PORT || 8800}/?dog=1&lang=${process.env.LANG_ || 'en'}#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  if (!at) await p.goto(`http://localhost:${process.env.PORT || 8800}/?dog=1&lang=${process.env.LANG_ || 'en'}${process.env.Q || ''}#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   const src = fs.readFileSync(path.join(__dirname, '..', 'web', 'game', 'dog.js'), 'utf8');
   if (at) await p.evaluate(src => { const g = window.__game, D = g.dogPlay; (0, eval)(src); D.swap(window.OEDog); }, src);
   await p.waitForFunction("window.__game || /could not/.test((document.getElementById('g-load-msg') || {}).textContent)", null, { timeout: 600000, polling: 500 });

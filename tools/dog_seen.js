@@ -4,7 +4,7 @@
 // pictures, never under 40 % for longer than half a second, and his height in the picture at rest and at a trot 25 to 35 %
 // (the middle of the pictures) and never under 18 % at a run. The owner's first words of the toy were that the dog could not be seen.
 //   xvfb-run -a node tools/dog_seen.js out_dir [WxH]       SECS=60; BREAK=peek: the counterexample, nobody before him seen past;
-//   FILM=1: the same minute as out_dir/minute.mp4, 15 pictures a second, and nothing counted
+//   SCENE=second: the second theft instead, when the street joins in; Q='&pup=1' more of the address; FILM=1: the same minute as out_dir/minute.mp4, 15 pictures a second, and nothing counted
 'use strict';
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { skip } = require('./draw_skip');
@@ -19,9 +19,10 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
     const raf = window.requestAnimationFrame.bind(window), F = window.__fr = { cbs: [], t: 0 }; window.requestAnimationFrame = f => { const d = window.__game && window.__game.dogPlay; if (!(d && d.state.upMs)) return raf(f); F.t = F.t || performance.now(); F.cbs.push(f); return F.cbs.length; }; }, process.env.TIER || (phone ? 'low' : 'medium'));
   await skip(p, 6);
   const t0 = Date.now(), say = m => console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s ${m}`);
-  await p.goto(`http://localhost:${process.env.PORT || 8800}/?dog=1&lang=en#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.goto(`http://localhost:${process.env.PORT || 8800}/?dog=1&lang=en${process.env.Q || ''}#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game && window.__game.dogPlay.state.upMs', null, { timeout: 600000, polling: 200 });
   say(`ready after ${await p.evaluate(() => window.__game.dogPlay.state.upMs)} ms behind the loader`);
+  await p.evaluate(s => { window.__scene = s; }, process.env.SCENE || '');
   await p.evaluate(brk => {
     const F = window.__fr;
     const g = window.__game, d = g.dogPlay, R = g.renderer, H = 240, Wd = Math.round(H * innerWidth / innerHeight), rt = new THREE.WebGLRenderTarget(Wd, H), px = new Uint8Array(Wd * H * 4), flat = new THREE.MeshBasicMaterial({ color: 0xff00ff, toneMapped: false, fog: false });
@@ -49,6 +50,11 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
       if (t > 5 && t < 8) hand = [...at(), 1]; else if (t >= 11 && t < 18) hand = [...at(), 0.55]; else if (t >= 18 && t < 28) hand = [...at(), 1];
       else if (t >= 28 && !M.took) { hand = [o.x, o.y, Math.hypot(o.x - X, o.y - Y) < 3 ? 0.5 : 1]; if (Math.hypot(o.x - X, o.y - Y) < 1.5) { d.mouth(); M.took = d.state.mouth ? t : 0; } } else if (M.took && t < M.took + 10) hand = [...at(), 0.9];
       else if (d.state.grabs && !d.state.mouth) { hand = [o.x, o.y, 1]; if (d.state.said && Math.hypot(o.x - X, o.y - Y) < 1.5 && !o.to) d.mouth(); } else if (d.state.grabs) hand = [...at(), 0.9]; // (she has had it back off him: after her for it, and away)
+      if (window.__scene === 'second') { // (the second theft: the street joins in; he runs them about, stops in the middle of them, barks, is off, and stands till she has it)
+        d.state.thefts = Math.max(1, d.state.thefts); const W = [[0, 0], [11, 5], [2, 11], [-11, 5], [-9, -7], [4, -9]]; M.i = M.i || 0; const w = [J.x + W[M.i][0], J.y + W[M.i][1]]; if (Math.hypot(w[0] - X, w[1] - Y) < 2) M.i = (M.i + 1) % W.length;
+        if (t < 5) hand = null; else if (!d.state.mouth && !(d.state.grabs && t > 52)) { hand = [o.x, o.y, Math.hypot(o.x - X, o.y - Y) < 3 ? 0.6 : 1]; if (Math.hypot(o.x - X, o.y - Y) < 1.5) { d.mouth(); if (d.state.mouth && !M.took) M.took = t; } }
+        else { const u = t - M.took; hand = u < 16 || u > 22 && u < 34 ? [...w, 0.9] : null; if (u > 19 && !M.b1) { M.b1 = 1; d.bark(); } if (u > 20.5 && !M.b2) { M.b2 = 1; d.bark(); } }
+      }
       window.__hand = hand; if (film) return null; for (let k = 0; k < 6; k++) window.__step(hand, false); return Object.assign(window.__seen(), { t });
     }, [i, FILM]);
     if (FILM) { for (let k = 0; k < 3; k++) { await p.evaluate(() => { window.__step(window.__hand, false); window.__step(window.__hand, true); }); await p.screenshot({ path: path.join(out, `f${String(fn++).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 300000 }); } if (i % 25 === 0) say(`${i / 5} s filmed`); continue; }

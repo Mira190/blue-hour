@@ -1,0 +1,4 @@
+**Player:** somebody on a laptop or a phone who opens `?dog=1` knowing nothing, and in the first five seconds is a small Akita at the Shibuya Scramble with somebody's glove in reach.
+**Done when:** he is 25 to 35 % of the picture's height at rest and never under 18 % at a run, over 70 % of him seen in 95 % of a minute (`tools/dog_seen.js`, both screens); no frame over 50 ms after the loader and 1.2 M triangles at the most (`tools/dog_cost.js`; a real laptop still to be tried); something new to answer within every 15 s of a five-minute play, and never the same twice running.
+**Least sure:** that it is still fun after the first minute, once the glove has been taken, chased for and given back.
+**Tried:** nothing yet past the theft. Next: the second theft, when passers-by join the chase, played and filmed for one minute; and the same lens on the puppy, half his size.
