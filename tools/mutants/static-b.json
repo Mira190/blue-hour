@@ -86,12 +86,12 @@
  {
   "name": "static.dogday_noses",
   "check": "static/dogday",
-  "why": "The north-east of the crossing has nothing to smell: the trails that pass there are gone.",
+  "why": "A trail is smelt only on its first stretch, by whoever left it: out on the crossing there is next to nothing for a nose.",
   "edits": [
    {
-    "file": "web/data/shibuya/dogday.json",
-    "old": "\"trail\": [\n    [\n     338.7,\n     -982.9\n    ],",
-    "new": "\"trail\": [\n    [\n     38.7,\n     -982.9\n    ],"
+    "file": "web/game/dogday.js",
+    "old": "for (let i = 0; i + 1 < s.trail.length; i++) if (seg(",
+    "new": "for (let i = 0; i < 1; i++) if (seg("
    }
   ]
  },
