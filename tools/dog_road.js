@@ -23,6 +23,8 @@ const E = process.env, NEAR = 2.5, HARD = 4.5, MET = 6;
     await skip(p, 1e9);
     await p.goto(`http://localhost:${E.PORT || 8800}/?dog=1&lang=en#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await p.waitForFunction('window.__game && window.__game.dogPlay && window.__game.dogPlay.on && window.__game.dogPlay.dog.ready && window.__game.dogDay.day', null, { timeout: 900000, polling: 500 });
+    // (the crossing's own ground in, whose carriageway this is read by)
+    await p.waitForFunction(() => { const g = window.__game; return g.nav.carriageway && g.junctions.scrambles.some(j => g.nav.carriageway(j.x, j.y) !== null); }, null, { timeout: 600000, polling: 500 });
     await p.evaluate(() => { window.__frames = { cbs: [], t: performance.now() }; window.requestAnimationFrame = cb => { window.__frames.cbs.push(cb); return window.__frames.cbs.length; }; });
     await p.waitForFunction(() => window.__frames.cbs.length, null, { timeout: 60000, polling: 100 });
   }
