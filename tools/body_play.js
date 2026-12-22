@@ -48,6 +48,7 @@ async function film(b) {
     // (laid on after the crowd is posed, taken off before it is posed again: the two calls the game would make itself)
     window.__probe = window.__probe || { frame: o => { window.__cd = o.crowdDraw; } }; // (the crowd's rigs, as game.js hands them to a probe)
     const step = d.step, lens = d.lens, X = window.__x = { t: 0, ms: [] }; let D = 0;
+    Object.defineProperty(d, 'peek', { value: () => [0, 3, 0, 0], configurable: true }); // (this lens is not his: who is before him is not seen past)
     Object.defineProperty(d, 'step', { value: (dt, a, b2) => { body.unlay(); D = dt; step(dt, a, b2); if (X.each) X.each(dt); }, configurable: true });
     Object.defineProperty(d, 'lens', { value: dt => { lens(dt); X.ms.push(body.step(D)); body.lay(); if (X.cam) X.cam(dt); }, configurable: true });
     window.__step = (hand, draw, ms) => { let x = 0, y = 0; if (hand) { const a = Math.atan2(hand[0] - g.player.x, hand[1] - g.player.y) - g.cam.yaw; x = Math.sin(a) * hand[2]; y = Math.cos(a) * hand[2]; } g.stick(x, y); window.__draw.all = !!draw; window.__draw.frames = 1; F.t += ms; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); };
