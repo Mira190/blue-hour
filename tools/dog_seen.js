@@ -57,7 +57,7 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
       }
       window.__hand = hand; if (film) return null; for (let k = 0; k < 6; k++) window.__step(hand, false); return Object.assign(window.__seen(), { t });
     }, [i, FILM]);
-    if (FILM) { for (let k = 0; k < 3; k++) { await p.evaluate(() => { window.__step(window.__hand, false); window.__step(window.__hand, true); }); await p.screenshot({ path: path.join(out, `f${String(fn++).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 300000 }); } if (i % 25 === 0) say(`${i / 5} s filmed`); continue; }
+    if (FILM) { for (let k = 0; k < 3; k++) { await p.evaluate(() => { window.__step(window.__hand, false); window.__step(window.__hand, true); }); await p.screenshot({ path: path.join(out, `f${String(fn++).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 300000 }); } if (i % 50 === 0) say(`${i / 5} s filmed`); continue; }
     L.push(q); if (!worst || q.share < worst.share) { worst = q; }
     if ([2, 9, 16, 24, 48, 75, 125, 160, 215, 280].includes(i) || q.share < 0.35 && !low && (low = true)) await still(`${q.t.toFixed(0)}s-${Math.round(q.share * 100)}`);
   }
