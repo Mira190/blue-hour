@@ -1,5 +1,22 @@
 [
  {
+  "name": "budget.flash_words",
+  "check": "budget",
+  "part": "budget2",
+  "why": "the words measured under the shutter's flash, 0.7 s of white over the whole screen: which run failed was the still's timing (frame 5's print on a phone, 22 December 2026)",
+  "serve": true,
+  "timeout": 300,
+  "run": "xvfb-run -a node tools/legible.js /tmp/legible-flash tools/legible_fixture/desk",
+  "expect": "FAIL 1.8",
+  "edits": [
+   {
+    "file": "tools/legible.js",
+    "old": "if (fl) fl.classList.remove('on');",
+    "new": ""
+   }
+  ]
+ },
+ {
   "name": "ride.umbrella_wind",
   "check": "ride",
   "part": "ride6",

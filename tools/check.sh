@@ -940,8 +940,9 @@ BUDGETS="$(git rev-parse --git-dir)/oe-budget"
 # goal's hint on a phone fell to 2.9:1 on white with nothing failing (December 2026)
 legible_of() {   # <target> <the screens it wrote down>
   [ -d "$2" ] || { printf 'FAIL %-6s no screens written down to measure (%s)\n' "$1" "$2"; return 0; }
-  # (and two screens kept as they were, tools/legible_fixture: frame 4's print with the chip come and gone, which a still
-  # measures only by its timing (train-4, 44d5b174), and frame 1's chip mid-fade, measured at its fullest)
+  # (and three screens kept as they were, tools/legible_fixture: frame 4's print with the chip come and gone, which a still
+  # measures only by its timing (train-4, 44d5b174), frame 1's chip mid-fade, measured at its fullest, and frame 5's
+  # notice under the first frame of the shutter's flash)
   keep_screens "$1" "$2"
   if timeout 900 $X node tools/legible.js "$OUT/$1-legible" "$2" tools/legible_fixture/desk >"$OUT/$1-legible.log" 2>&1; then printf 'ok   %-6s %s\n' "$1" "$(grep -o '[0-9]* lines measured on [0-9]* screens.*' "$OUT/$1-legible.log" | tail -1), each readable over paving and white"
   else printf 'FAIL %-6s %s   (see %s)\n' "$1" "$(grep '^FAIL' "$OUT/$1-legible.log" | head -2 | cut -c6-200 | paste -sd ';' -)" "$OUT/$1-legible.log"; fi

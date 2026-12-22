@@ -107,6 +107,8 @@ const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
           const gl = document.getElementById('game-gl'), s = document.getElementById('game-stage');
           gl.style.cssText = `position:absolute;inset:0;width:100%;height:100%;background:${g.img ? `url(data:image/png;base64,${g.img}) 0 0/100% 100%` : g.css}`;
           s.classList.remove('words-1', 'words-2'); if (n) s.classList.add(`words-${n}`);
+          // (nor is the shutter's flash, 0.7 s of white over every word: a still taken on its first frame read 1.9:1)
+          const fl = document.getElementById('g-story-flash'); if (fl) fl.classList.remove('on');
           let st = document.getElementById('legible-off'); if (st) st.remove();
         }, [G, words]);
         // (a fade in or out is not how the words rest: a still taken in the chip's 2.6 s laid it in at 0.85 of itself, 4.2:1
