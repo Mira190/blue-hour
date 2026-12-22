@@ -26,7 +26,7 @@ window.OEDog = (function () {
   // picture's height at rest, never under a fifth, with the ground behind him: from 0.9 m up he stood against a crowd's legs, a sixth of it,
   // and the owner could not see him (22 December 2026; held by tools/dog_seen.js)
   // (his is near, low and wide: the grown dog's drawn in to half kept him his size and lost the street, a road and people cut off at the waist)
-  const CAM = { wide: { back: [1.25, 1.25, 1.6], up: [0.85, 0.86, 0.95], fov: [58, 61, 56] }, tall: { back: [1.0, 1.0, 1.3], up: [0.8, 0.82, 0.9], fov: [72, 75, 72] } };
+  const CAM = { wide: { back: [1.25, 1.25, 1.35], up: [0.8, 0.68, 0.6], fov: [58, 61, 60] }, tall: { back: [1.0, 1.0, 1.1], up: [0.76, 0.66, 0.58], fov: [72, 75, 72] } };
   const EYE = 0.42, MID = 0.22, AHEAD = 0.45; // (what the lens looks at, his middle, how far before him)
   const CHASE = { near: 1, far: 16, lost: 30, top: 5.7, jog: 2.6, spent: 3.6, wind: 10, start: 0.55 };
   const OWNER = 'R_Business_Female_04_f003';
@@ -108,9 +108,10 @@ window.OEDog = (function () {
       Object.assign(player, { mode: 'dog', speed: 0, auto: null }); player.rig.root.visible = false;
       st.on = true; st.h = player.h; camYaw = g.cam.yaw = player.h;
       dog = g.guide(); dog.drive(pose());
-      const j = g.scramble(); if (j) { g.walkIn(j, 1.2); g.clearBox(j); g.muster(); }
+      const j = g.scramble(); if (j) { g.walkIn(j, 4); g.clearBox(j); g.muster(); }
       // (a few steps on and to the side, off the line he starts to run along, looking the other way)
-      const at = place(5.5, 1.5) || place(4.5, -1.5) || place(3, 0) || [player.x, player.y];
+      // (at the kerb beside him, waiting with everybody for the walk)
+      const kerb = q => q && !(nav.carriageway && nav.carriageway(q[0], q[1])) ? q : null, at = kerb(place(0.6, 2.6)) || kerb(place(0.2, -2.6)) || kerb(place(-0.8, 2.8)) || kerb(place(-1.5, -2.6)) || place(-2.6, 0) || [player.x, player.y];
       owner = g.figure({ character: OWNER, name: 'glove' }, at);
       owner.home = [owner.x, owner.y]; owner.face(owner.x + Math.sin(st.h + 0.5) * 5, owner.y + Math.cos(st.h + 0.5) * 5);
       glove = makeGlove(); g.world.add(glove);
@@ -211,7 +212,7 @@ window.OEDog = (function () {
       const last = trail[trail.length - 1]; if (!last || Math.hypot(last[0] - player.x, last[1] - player.y) > 0.6) { trail.push([player.x, player.y]); if (trail.length > 220) trail.shift(); }
       tell(); if (st.v > 5 && !dashed) { dashed = true; bus.did('dash'); } else if (st.v < TROT) dashed = false;
       if (item && !st.mouth) item.at = st.owner === 'down' ? [glove.userData.x, glove.userData.y, player.z] : [owner.x, owner.y, player.z];
-      green(); chase(dt); street(dt); marks(dt);
+      green(dt); chase(dt); street(dt); marks(dt);
     }
     // everyone within r of him, where they are drawn: the crowd, and the owner
     function around(r, fn) {
@@ -220,10 +221,16 @@ window.OEDog = (function () {
       if (owner && Math.abs(owner.x - player.x) < r && Math.abs(owner.y - player.y) < r) fn(owner.x, owner.y, owner, -1);
     }
     // the walk stays green while he, or whoever is after him, is on the road: no car is let go at them
-    function green() {
-      const j = g.scramble(); if (!j || !(j.ph === 3 && j.st === 'g')) return;
+    // (and it is his play's: everybody stands at the kerbs till he has the glove, HOLD seconds at the most, and the walk goes green as he takes it:
+    // he is off into the whole crossing on its feet at once. Played on a red man it was bare asphalt)
+    const HOLD = 25; let let0 = false, heldT = 0;
+    function green(dt) {
+      const j = g.scramble(); if (!j) return;
+      if (!let0) { heldT += dt; if (st.mouth || heldT > HOLD) { let0 = true; g.walkIn(j, 0.35); g.muster(); } else if (heldT > 1) g.walkIn(j, 4); return; }
+      if (st.owner === 'start' && !(j.ph === 3 && j.st === 'g') && !(j.nxt === 3 && j.st === 'r')) { g.walkIn(j, 1.2); g.clearBox(j); g.muster(); return; } // (taken again on a red man: the walk's turn next)
+      if (!(j.ph === 3 && j.st === 'g')) return;
       const on = p => p && nav.carriageway && nav.carriageway(p.x, p.y);
-      if (j.t > 20 && (on(player) || (st.owner === 'chase' && on(owner)) || st.t < 90)) g.walkIn(j, -12);
+      if (j.t > 18 && (on(player) || st.owner === 'chase')) g.walkIn(j, -10);
     }
 
     // ---- still a while, he sits; and sat, somebody comes over, goes down on their heels and pets him. It is worth nothing: it is
@@ -382,7 +389,8 @@ window.OEDog = (function () {
         const p = b.p, G = b.reg.goal, d = Math.hypot(p.x - player.x, p.y - player.y); if (p.state !== 'reg') return false;
         if (!on || d > 26) { grasp(b, 0); idleOf(b); b.off += dt; G.x = p.x; G.y = p.y; G.face = Math.atan2(player.x - p.x, player.y - p.y); if (b.off > 1.4 + k * 0.6 || d > 26) { G.face = null; g.crowd.dismiss(p); return false; } return true; }
         if (st.v > 0.8 && trail.length > 1) { b.at = null; idleOf(b); 
-const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), r = out * sideOf(b, w[1]), sn = Math.sin(st.h), cs = Math.cos(st.h), x = player.x + sn * a + cs * r, y = player.y + cs * a - sn * r;
+const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, w[1]), r = sd * (out + 0.75 * ((own.side === sd ? 1 : 0) + band.filter(q => q !== b && q.side === sd && q.n < b.n).length)), // (each a body's width outside the last on that side)
+            sn = Math.sin(st.h), cs = Math.cos(st.h), x = player.x + sn * a + cs * r, y = player.y + cs * a - sn * r;
           if ((b.ck = (b.ck || 0) - dt) < 0) { b.ck = 0.3; b.clear = clearWay(player.x, player.y, x, y, player.z); }
           const q = b.clear ? [x, y] : back0(1.2 + k * 0.9), along = (q[0] - p.x) * sn + (q[1] - p.y) * cs;
           if (along < -0.4) { G.x = p.x + sn * 0.5 + cs * 0.3 * b.side; G.y = p.y + cs * 0.5 - sn * 0.3 * b.side; G.face = Math.atan2(player.x - p.x, player.y - p.y); G.pace = 0.5; grasp(b, 0); return true; } // (he has turned, and they are before him: they check, and let him by)
@@ -562,7 +570,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), r = out * sideO
       g.cam.yaw = handYaw = camYaw;
       after += ((st.owner === 'chase' || st.owner === 'start' ? 1 : 0) - after) * ease(2.2, dt); // (somebody after him: the lens drops back, and has them both)
       const C = camera.aspect < 1 ? CAM.tall : CAM.wide, of = q => mix(mix(q[0], q[1], k), q[2], after), sh = -after * (camera.aspect < 1 ? 0.3 : 0.55);
-      let back = of(C.back), up = Math.max(0.5, of(C.up) + clamp(g.cam.pitch - 0.17, -0.5, 1.2) * 1.6), want = of(C.fov), ahead = AHEAD, eye = EYE;
+      let back = of(C.back), up = Math.max(0.5, of(C.up) + clamp(g.cam.pitch - 0.17, -0.5, 1.2) * 1.6), want = of(C.fov), ahead = AHEAD, eye = mix(EYE, 0.74, Math.max(k, after)); // (at a run it looks up, into legs and lights and not at the road)
       // (the opening: before him, close and low, and then round behind him. Behind the loader: the whole way round)
       if (spin != null || intro >= 0 && intro < INTRO) {
         const u = spin != null ? 0 : clamp((intro - SWING) / (INTRO - SWING), 0, 1), e = u * u * (3 - 2 * u);
