@@ -11,7 +11,7 @@
 // A new frame's cue begins at once out of silence (time let run after a Stop) and on the next bar line out of another cue.
 'use strict';
 window.OEMusic = (function () {
-  const STING_KINDS = ['note', 'turn', 'doubt', 'meet', 'title', 'found'];
+  const STING_KINDS = ['release', 'note', 'turn', 'doubt', 'meet', 'title', 'found'];
   const KEY = 'bh-music', AHEAD = 0.3, TRIM = 0.58;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -80,7 +80,11 @@ window.OEMusic = (function () {
   // lines in contrary motion to one note, and the major chord on that note after it, the only one in the score before the
   // last card's (story.js counts on the chord 5.9 s in); `title`, the story's name, once, as the first frame resolves: the
   // low tonic and the theme's first two notes, slow; `found`, the last note alone and the fifth over it
+  // `release`, the first picture the player takes, which stops the world: the bar line frame 1's two notes stop before, struck
+  // at last, by the player's hand. An open fifth, low, and no note of the tune; damped, so that it is gone as time is (the
+  // Stop's own glass comes in where it was)
   const STINGS = {
+    release: () => [[0, -24, 'damp', 1.1, 0.2], [0.012, -12, 'damp', 1, 0.17], [0.024, -5, 'damp', 0.9, 0.12]],
     note: T => { const j = clamp(1 + T.theme, 0, 4); return [[0, 12 + SCALE[HER[j]], 'glow', 3.5, 0.17], [0.02, SCALE[HER[j]], 'felt', 2.5, 0.08]]; },
     turn: () => [[0, -24, 'felt', 3.4, 0.15], [0.03, -12, 'felt', 3.4, 0.13], [0.5, -4, 'felt', 3, 0.15], [0.5, 8, 'glow', 3.5, 0.1]],
     doubt: () => [[0, 19, 'glow', 3, 0.13], [0.9, 14, 'glow', 3, 0.13], [1.8, 13, 'glow', 3.8, 0.13], [1.8, -11, 'felt', 3, 0.08]],
@@ -207,6 +211,8 @@ window.OEMusic = (function () {
         const f = mtof(m), d = clamp(2.8 * Math.sqrt(262 / f), 1.4, 3.4), g = gain(), o = osc(N.feltWave, f, t, t + 0.022 + d + 0.06, g);
         struck(g, t, 0.022, vel * Math.min(1, Math.sqrt(520 / f)), d); g.connect(b.in); done(o, g);
       },
+      // the felt piano with its damper let down on the strings: gone in `dur`
+      damp(b, t, m, dur, vel) { const g = gain(), o = osc(N.feltWave, mtof(m), t, t + dur + 0.08, g); struck(g, t, 0.012, vel, dur); g.connect(b.in); done(o, g); },
       // a sub bass, and the pulse on wheels
       sub(b, t, m, dur, vel) {
         const g = gain(), o = osc('sine', mtof(m), t, t + dur + 0.45, g);
@@ -555,18 +561,19 @@ window.OEMusic = (function () {
   // `lead` in is one turn whatever a decoder pads its start with. It is decoded once the context runs (a page that is
   // never touched keeps no samples), and let go when it is stopped.
   //   const cue = OEMusic.loop(ctx, bus, 'assets/story/late/cue.mp3', 35.556);   cue.stop(5);   // fades, then lets go
-  // `seconds` 0: played once, from its start, at `level` (the coda, game.js)
-  function loop(c, dest, url, seconds, lead = 0.25, level = 1) {
+  // `seconds` 0: played once, from its start, at `level` (the coda, game.js); `wait`: decoded and kept until go()
+  function loop(c, dest, url, seconds, lead = 0.25, level = 1, wait = false) {
+    let go = null; const begun = wait ? new Promise(r => { go = r; }) : null;
     const vol = loadVolume(), out = c.createGain();
-    let src = null, dead = !vol;
+    let src = null, dead = !vol, from = null;
     out.gain.value = 0; out.connect(dest);
     const running = () => new Promise(r => { const go = () => { if (c.state !== 'suspended') { c.removeEventListener('statechange', go); r(); } }; c.addEventListener('statechange', go); go(); });
     const made = dead ? Promise.resolve(false) : Promise.all([fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.arrayBuffer(); }), running()])
-      .then(([bytes]) => (dead ? null : c.decodeAudioData(bytes))).then(buf => {
+      .then(([bytes]) => (dead ? null : c.decodeAudioData(bytes))).then(buf => (begun ? begun.then(() => buf) : buf)).then(buf => {
         if (dead || !buf) return false;
         src = c.createBufferSource(); src.buffer = buf; src.connect(out);
         if (seconds) { src.loop = true; src.loopStart = lead; src.loopEnd = lead + seconds; }
-        src.start(c.currentTime + 0.012, lead);
+        from = c.currentTime + 0.012; src.start(from, lead);
         out.gain.setTargetAtTime(vol * level, c.currentTime, seconds ? 0.9 : 0.01);
         return true;
       }).catch(e => { console.warn('music: no loading cue', e); return false; });
@@ -578,7 +585,7 @@ window.OEMusic = (function () {
       setTimeout(() => { try { if (src) src.stop(); out.disconnect(); } catch (e) { /* the context closed */ } src = null; }, ms); // (eight of its time constants: 70 dB down, where a stop is not heard)
       return ms; // (how long until it is gone: a film's score waits on it, game.js cueOut)
     }
-    return { stop, made };
+    return { stop, made, go: () => { if (go) go(); }, at: () => (from == null ? null : c.currentTime - from) }; // (at: how many seconds of it have played)
   }
   // A song's beat on its clock (seconds from the render's start): SONG_LEAD of silence first, and a shuffle's off-beat
   // eighths late, at two thirds of the beat. The karaoke box's lyrics and marks are read from the same clock (karaoke.js)

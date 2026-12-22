@@ -2684,12 +2684,14 @@ to a question it raised; a choice early on has no right answer, is small, and co
 
 1. **The first picture is the player's, and it stops the world.** The kerb framed, the shutter is ready and the street
    runs on until it is pressed (`story.js` `jobTick`, `shoot`, `stop`). A shutter not pressed in five seconds is said once.
+   The release strikes the bar line the score has been stopping before (`release`, SOUND.md "The score").
    The raise, the frame and the release are learnt here, on a job with nothing at stake, so the card of four steps is gone.
 2. **The picture holds the answer.** The old woman of the cast has always stood at that kerb, named only *A voice*. The
    office's picture is a real one, read back as the street is held (`jobPrint`; the held crowd steps out from between), and
    she is in it. Nobody points at her: the office mentions *an old lady… with a handbag* and sends the player home. It is in
    the album, and the last card looks at it again, whole and then in to her: *You had her from the first minute* (`end.first`).
-   The first image is the last one's proof. If she is not in the picture (a player who stood behind something), neither
+   The last
+   card's piece begins with that look, and the lens rests on her on the end of a phrase. The first image is the last one's proof. If she is not in the picture (a player who stood behind something), neither
    the office nor the last card says she is.
 3. **A choice that is the player's own.** After the first print: *The office sent you for an empty kerb. What will you
    tell them was on it?* A woman, or nothing. The case is about people who kept quiet (section 7), and the player begins it

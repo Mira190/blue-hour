@@ -3247,7 +3247,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     score: state => { if (!window.OEMusic || !A.ctx) return; if (!storyMusic) { cueOut(); storyMusic = OEMusic.create({ speech: () => (dlg.open ? (dlg.hasChoices ? 2 : 1) : 0) }); storyMusic.start(A.ctx, A.musicBus()); } storyMusic.set(Object.assign({ palette: G.story.palette || 'tokyo' }, state)); },
     // the piece the evening ends on (tools/coda_render.js; docs/SOUND.md "The coda"), once, over the last card: a file, so
     // that on a phone it is a media element's and nothing of it is the audio thread's
-    coda: () => { if (coda) return true; if (A.tunes) coda = A.tune(CODA); else if (window.OEMusic && A.ctx) coda = OEMusic.loop(A.ctx, A.musicBus(), CODA, 0, 0, 3); return !!coda; },
+    // (ready: fetched, and with a mouse decoded, as the last frame resolves, so that it begins the moment it is asked for: the
+    // last card's look into the first photograph is laid to it)
+    coda: ready => {
+      if (!coda && A.tunes) { if (ready) { fetch(CODA).then(r => r.arrayBuffer()).catch(() => {}); return true; } coda = A.tune(CODA); }
+      else if (!coda && window.OEMusic && A.ctx) coda = OEMusic.loop(A.ctx, A.musicBus(), CODA, 0, 0, 3, true);
+      if (coda && coda.go && !ready) coda.go();
+      return !!coda;
+    },
+    codaAt: () => (!coda ? null : coda.at ? coda.at() : coda.el && !coda.el.paused ? coda.el.currentTime : null), // (seconds into it, once it sounds)
     sting: kind => { if (storyMusic) storyMusic.sting(kind); }, // (a phrase of the score at a beat of the story: music.js's stings)
     // the story's own sound (audio.js): a cue by name, and the still chord of time held
     sfx: name => { if (name === 'wrong' || (name === 'right' && talkPrint)) talkPrint = true; else if (name === 'right') talkPrint = false; if (A.sfx) A.sfx(name); if (gamepad && (name === 'stop' || name === 'shutter')) gamepad.rumble(name); }, // (an answer judged: the line after it is a closer single; and the pad's rumble, where it has one)
