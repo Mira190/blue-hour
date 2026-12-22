@@ -29,7 +29,7 @@ async function one(b, kind) {
     await p.evaluate(() => { const g = window.__game; if (g.advance) g.advance(0.3); g.enterCar(); });
     await p.waitForFunction(() => { const g = window.__game, q = g.peekState(); return g.player.mode === 'car' && q.on && q.k > 0.9; }, null, { timeout: 120000, polling: 500 });
     await p.keyboard.down('w'); await p.waitForTimeout(2500); await p.keyboard.up('w'); await p.keyboard.down('s'); await p.waitForTimeout(1500); await p.keyboard.up('s');
-    await p.waitForFunction(() => { const g = window.__game, q = g.peekState(), t = new window.THREE.Vector3(...q.target).applyMatrix4(g.camera.matrixWorldInverse); return -t.z > 3 && Math.abs(t.x / -t.z) < 0.5; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
+    await p.waitForFunction(() => { const g = window.__game, q = g.peekState(), t = new window.THREE.Vector3(...q.target).applyMatrix4(g.camera.matrixWorldInverse); return -t.z > 3 && -t.z < 20 && Math.abs(t.x / -t.z) < 0.5; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
   }
   const r = await p.evaluate(async () => {
     const g = window.__game, THREE = window.THREE, cam = g.camera, R = g.renderer, gl = R.getContext(), W = g.world;
@@ -41,7 +41,9 @@ async function one(b, kind) {
     for (let i = 0; i < 4; i++) await frame();
     const head = () => new THREE.Vector3(g.player.x, g.player.z + 1.5, -g.player.y);
     const h = head(), dir = h.clone().sub(cam.position), dAll = dir.length(); dir.normalize();
-    if (dAll < 3) return { none: true, why: `the lens ${dAll.toFixed(2)} m from your head` };
+    // (nor from far off: on a slow runner the view was 52 m behind, still on its way to the car, and a post by the lens was not on the
+    // line the fade is made along; the wait above is for its coming, and one that never comes is told as that)
+    if (dAll < 3 || dAll > 25) return { none: true, why: `the lens ${dAll.toFixed(2)} m from your head: the chase view has not come up behind you` };
     const col = (m, at) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 3, 16), m); o.position.copy(at); W.add(o); o.updateMatrixWorld(); return o; };
     // (on the line the fade is made along: from the lens to what the chase view looks at, game.js camTarget, read from the
     // page; nearer than the band's far end. A ray from the lens is one point of the picture: the target's own)
