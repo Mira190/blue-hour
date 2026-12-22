@@ -311,6 +311,22 @@ noticing him is brought on.
 | glove | sumiko, [359.4, -983] | 17:10 to 17:26 | smell, 4 m | take → took; sit/stay → sat; bark → told | took: 0.6 s sumiko.steps_off, 6 s sumiko.hand, 13 s sumiko.back (echo from 50 s after); sat: 2 s sumiko.looks, 9 s sumiko.lets_smell (echo from 50 s after); told: 0.8 s sumiko.looks, 8 s sumiko.east (echo from 50 s after); other: 0 s sumiko.east (echo from 60 s after) |
 | sentence | waits, [384, -1033] | 17:30 to 17:40 | sound, 4 m | sit/stay/come → heard; bark → barked | heard: 1 s waits.stops, 5 s waits.says, 12 s waits.breath (echo from 600 s after); barked: 0.4 s waits.stops, 7 s waits.says (echo from 600 s after); other: 0 s waits.says (echo from 600 s after) |
 
+### What the dog's branch asks of the day now
+
+Told by that branch at 9174020d, and not merged, read or tried here. The stage was written for the lens and the town before it.
+
+- **Begin later.** Nothing of the day before `dogPlay.intro` reaches 4.6 s (the loader stands until `dogPlay.ready()`, then an opening
+  of 4.6 s). `dogwire.js` `tick` opens the day as soon as its data is in: that is to wait.
+- **Have it in before.** What the first minute needs is to be fetched and warmed inside `ready()`: the old woman
+  (`R_Female_Adult_09_f011_grey_handbag`), the man (`R_Male_Adult_03_m008_grey`), `web/assets/animals/calico.glb`, Haru, Rie, Mr Kuze
+  (with his pigeons) and Saki, Haru's kit (`locals.js`), and the things for a mouth (`dogstage.js` `MAKE`, not seen until a few
+  frames after they are made).
+- **Stage beyond him or beside him.** Whoever is between the lens and him, or within 1.5 m of the lens, dissolves, and the crowd keeps
+  off that line and out of a patch round him. `near` and `lend` in `dogstage.js` take anybody from 3.5 to 15 m on any side.
+- **Almost no room to draw in.** 1.09 M triangles a frame at the mean and 1.19 M at the most, of 1.2 M, on a 1440x900 page
+  (`TIER=medium tools/dog_cost.js`; `tools/dog_seen.js` for whether he is seen). 280 people within 110 m: what `lend` finds near him
+  is to be counted again.
+
 ### State of each thing
 
 | Thing | State | Where |
