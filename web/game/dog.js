@@ -430,6 +430,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
         v = d > CHASE.lost && st.v > 1 ? 0 : d > CHASE.far ? CHASE.jog : clamp(st.v + (d - 2.4) * 1.3 + (tease ? 1.6 : 0), 1.4, mix(CHASE.top, CHASE.spent, clamp((tired - 5) / 6, 0, 1)));
         // (the lens is close behind him: whoever ran at his heels ran behind it, and he fled from nobody. So at a run they are beside him, and never ahead)
         if (st.v > 2 && d < 7) v = clamp(st.v + ((bx - f.x) * Math.sin(st.h) + (by - f.y) * Math.cos(st.h)) * 1.8, 1, mix(CHASE.top, CHASE.spent, clamp((tired - 5) / 6, 0, 1)));
+        if (run && d < 5 && wayTo(f.x, f.y)[0] > 0.45) { to = null; v = 0; turnTo(player.x, player.y, dt, 9); } // (he has turned towards them: they check and let him by, never back through him)
         if (d < CHASE.near) v = Math.min(v, Math.max(0, st.v - 0.3)); // (never quite: an arm's length, and he is not there)
         if (d < 1.35 && (st.v > 1 || Math.hypot(bx - f.x, by - f.y) < 0.3)) v = 0; else if (st.v < 1) { const e = Math.hypot(bx - f.x, by - f.y); v = e < 0.4 ? 0 : clamp(e * 1.8, 0.8, 3.5); }
         // (left behind: she stops, hands to her knees, gets her breath, then straightens and looks round for him; come near, and she is off again)
