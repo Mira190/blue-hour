@@ -202,6 +202,7 @@ blank_screens() {   # the screens the last plays wrote down, laid out as the she
   timeout 400 node tools/screens_kept.js check >"$OUT/pre-screens.log" 2>&1 || { grep '^FAIL' "$OUT/pre-screens.log" || echo "FAIL screens  $(tail -1 "$OUT/pre-screens.log" | cut -c1-200)"; return 0; }
   grep '^note' "$OUT/pre-screens.log" >&2; grep '^ok' "$OUT/pre-screens.log"
 }
+DRAW_FILES='^tools/draw_skip'   # (a picture on a page that skips its draws: three seconds)
 CAST_FILES='^web/game/people\.js$|^web/assets/people/|^tools/cast_check\.js$'   # (whom the crowd is dealt as: ten seconds)
 STREET_FILES='^web/game/(actors|cars|junctions|nav|pilot|autopilot|rides|trips|people|collision|route)\.js$|^cities/[a-z]+/(road|bus)_|^tools/(still_|side_step|box_lanes|bus_lane_hold|lane_strand|lanes_on|pole_lanes)'   # (the street on its own, three at a time: tools/still_page.js)
 STREET_JS="still_check side_step box_lanes bus_lane_hold lane_strand lanes_on pole_lanes"
@@ -222,6 +223,7 @@ preflight() {
   grep -qE "$SOUND_FILES" "$OUT/preflight-files.txt" && js="$SOUND_JS"
   grep -qE "$GROUND_FILES" "$OUT/preflight-files.txt" && js="$js grounding_check"
   grep -qE "$CAST_FILES" "$OUT/preflight-files.txt" && js="$js cast_check"
+  grep -qE "$DRAW_FILES" "$OUT/preflight-files.txt" && js="$js draw_skip_check"
   grep -qE "$SCREEN_FILES" "$OUT/preflight-files.txt" && screens=1
   grep -qE "$STREET_FILES" "$OUT/preflight-files.txt" && street="$STREET_JS"
   if [ -n "$js$screens$street" ]; then
@@ -1335,6 +1337,7 @@ run_mem() {
     echo "ok   mem    $(grep -o 'GPU peak [0-9]* MB ([0-9.]* MB under its [0-9]*' "$OUT/mem.log" | head -1)), $(grep -o '[0-9]* at the end after a collection' "$OUT/mem.log" | head -1) heap"
   else echo "FAIL mem    $(grep -o 'over [0-9]*' "$OUT/mem.log" | paste -sd ';' - | head -c120)   (see $OUT/mem.log)"; fi
   # (everyone and every car on the ground they stand on, off a page with no map: two seconds; before the push too)
+  timeout 120 $X node tools/draw_skip_check.js >"$OUT/draw-skip.log" 2>&1 || echo "FAIL mem    $(grep '^FAIL' "$OUT/draw-skip.log" | cut -c1-200)   (see $OUT/draw-skip.log)"   # (what the plays' pictures are of)
   if timeout 300 $X node tools/grounding_check.js >"$OUT/grounding.log" 2>&1; then echo "ok   mem    bodies darken the ground they stand on, on both depths and off the walk's floor"
   else echo "FAIL mem    bodies on the ground: $(grep '^FAIL' "$OUT/grounding.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/grounding.log)"; fi
   # (whom the crowd is dealt as, on a blank page: no two who walk together of one body, and the cast's heads worn in turn; L80)

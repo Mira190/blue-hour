@@ -3252,5 +3252,20 @@
     "new": "(0 ? loop.push(f) : raf("
    }
   ]
+ },
+ {
+  "name": "mem.still_stale",
+  "check": "mem",
+  "why": "a picture asked for plainly on a page that draws one frame in twenty is of an old frame: SKY GATE's hall judged before it had come, on a phone's walk now and then",
+  "run": "node tools/draw_skip_check.js",
+  "timeout": 120,
+  "expect": "FAIL draw_skip_check",
+  "edits": [
+   {
+    "file": "tools/draw_skip.js",
+    "old": "  p.screenshot = (...a) => whole(p, () => shot(...a));\n",
+    "new": "  void shot;\n"
+   }
+  ]
  }
 ]

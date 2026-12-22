@@ -368,6 +368,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   stepping it, for the walk's arrival or a shot to end: furnish_play read the room's button under the arrival (flat on a phone),
   and fourteen more (story_play's lift shot, home_play, the stills' harnesses). The other way about on 22 December 2026:
   secrets_play stepped the world (`g.frame`) and read at once what only a drawn frame does, the notebook's page for the river.
+  And a picture asked for plainly on a page that draws one frame in twenty (`tools/draw_skip.js`): SKY GATE's hall judged from the
+  frame before it came, walk2 on a phone now and then; every `page.screenshot()` there is whole by itself now (`mem.still_stale`).
 - **Enforced by:** static `world_clock` (`tools/world_clock_check.py`): a waitForFunction or a loop bounded by the wall that
   steps the world, or watches it (`.arriving()`, `cine.active`), must be bounded in the world's seconds too (`tools/world_wait.js`: `worldWait`, `worldFor`, the game's
   clock and what the harness stepped), the wall only a guard against a world that stopped. A wait for loading is the wall's,
