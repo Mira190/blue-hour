@@ -940,27 +940,6 @@
   "expect": "FAIL arm 0 1.7 m out, held"
  },
  {
-  "name": "roads.stray_tail",
-  "check": "roads",
-  "why": "the way-finder gives a stray a way the step's own room will not walk: off arm 1's first car's rear corner, one was sent across behind its bumper 0.27 m off and stood against the car 40 s, and a step that leans into a car refused whole: either alone is made good by the other (stray_clear, December 2026)",
-  "edits": [
-   {
-    "file": "web/game/actors.js",
-    "old": "if (g > g0 + 1e-3) return true;",
-    "new": "if (false) return true;"
-   },
-   {
-    "file": "web/game/actors.js",
-    "old": "if (was <= 0.02 && nearCars.length && carDepth(nx, ny, M) > was + 1e-4) {",
-    "new": "if (false) {"
-   }
-  ],
-  "serve": true,
-  "timeout": 900,
-  "run": "AT=344.7,-1024.4 ONLY='1 car' RING=3 REPEAT=3 xvfb-run -a node tools/stray_clear.js",
-  "expect": "FAIL arm 1 by its first car"
- },
- {
   "name": "roads.stray_pair",
   "check": "roads",
   "why": "a walker with no straight way off takes no step round the cars: between two cars standing side by side at a scramble's line, the kerb's rail beside them, it stood in arm 4's lane 40 s, train-4's roads on a runner (stray_clear, December 2026)",

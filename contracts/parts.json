@@ -656,8 +656,9 @@
      "stepOn"
     ],
     "OERight": [
-     "faceOf",
-     "parts"
+     "along",
+     "parts",
+     "wayClear"
     ],
     "OETrains": [
      "create"

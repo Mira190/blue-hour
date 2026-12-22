@@ -1552,7 +1552,8 @@ and 331); the place fields that cost most bound cars nothing (issue 254).
 - **Along and across are asked apart.** Across gives way to whoever is beside (`BESIDE`), and along never waits for it. A
   walker leaning into a car keeps what of its step runs along the car's side (`faceOf`).
 - **One room for a way and for the walking of it.** `EASY_ROOM` (0.7 m) where there is room, `STEP_ROOM` (0.3 m) where
-  there is not; a way is walked with the one it was found with, and judged by the function the step is (`depthIn`).
+  there is not; a way is walked with the one it was found with, and every way called clear (`wayClear`) is one the step
+  walks.
 - **Every stand is a wait on somebody.** `forYours` says so of a car held by your car's body as of one that brakes for it.
 
 Still outside it, to be moved over in later steps: the narrow street's order, the junctions' reservations, and the clocks
@@ -1568,7 +1569,11 @@ that part a knot (`faceT`, `bonnetT`, `xWaitT`, `waitOn`, `mutT`, `mutJ`), each 
 ### The checks
 
 - Static `right_of_way` (`tools/right_of_way_unit.js`): a million pairs asked both ways round, a second, no browser.
-  Counterexample `static.right_of_way`.
+  And 6,000 ways off the road called clear among cars laid at random, each walked by the walker's own step.
+  Counterexamples `static.right_of_way`, `static.stray_way`, `static.stray_lean`. This took the place of a play in
+  `roads` of one spot behind a bumper (`roads.stray_tail`): its counterexample passed on the train as it stood too, so
+  it held nothing. The way-finder's own gate at the step's room, put in for that spot, is gone with it: the step along
+  the car's side makes it good.
 - `roads`: `tools/side_step.js`, a car part way across with your car, then a car of the traffic, stood beside it. Before:
   2.7 m in 12 s beside the traffic's. Now it goes on in 2.8 s, never into them. Counterexample `roads.side_step`.
 - `roads`: `tools/stray_clear.js` lays a bus beside a car at each two-lane arm. Before: 40 s, 28 s and 40 s at arm 0. Now

@@ -68,5 +68,25 @@ window.OERight = (function () {
     const end = Math.abs(a0) >= hl !== Math.abs(b0) >= hw ? Math.abs(a0) >= hl : ea < eb;
     return end ? [fx * Math.sign(a0 || a || 1), fy * Math.sign(a0 || a || 1)] : [-fy * Math.sign(b0 || b || 1), fx * Math.sign(b0 || b || 1)];
   }
-  return { first, parts, forYours, faceOf, STEP_ROOM, EASY_ROOM, depthIn };
+  // q's velocity (vx, vy), less what of its next step goes into the body of a car (each grown by m): on along its side
+  function along(cars, q, dt, m) {
+    for (const o of cars) {
+      const n = faceOf(o, q.x, q.y, q.x + q.vx * dt, q.y + q.vy * dt, m), k = n ? q.vx * n[0] + q.vy * n[1] : 0;
+      if (k < 0) { q.vx -= k * n[0]; q.vy -= k * n[1]; }
+    }
+  }
+  // is the straight way from (x0, y0) to (x1, y1) clear of the cars, m kept from each (ahead: and from where one moving will
+  // be in two seconds)? One already within that room may graze it 0.08 m deeper, which the step makes good along the car's
+  // side: every way called clear is one the step walks (tools/right_of_way_unit.js)
+  function wayClear(cars, x0, y0, x1, y1, m, ahead) {
+    const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(len / 0.2));
+    const deep = (o, px, py) => { const fx = Math.sin(o.h), fy = Math.cos(o.h), dx = px - o.x, dy = py - o.y, a = dx * fx + dy * fy, ea = Math.min(a + o.half + m, o.half + m + (ahead ? (o.v || 0) * 2 : 0) - a), eb = (o.hw || 0.9) + m - Math.abs(-dx * fy + dy * fx); return ea > 0 && eb > 0 ? Math.min(ea, eb) : 0; };
+    const d0 = cars.map(o => deep(o, x0, y0));
+    for (let k = 1; k <= n && cars.length; k++) {
+      const px = x0 + (x1 - x0) * k / n, py = y0 + (y1 - y0) * k / n;
+      for (let i = 0; i < cars.length; i++) { const e = deep(cars[i], px, py); if (e > d0[i] + (d0[i] > 0 ? 0.08 : 1e-3) || (e > d0[i] + 1e-3 && e > m - 0.1)) return false; }
+    }
+    return true;
+  }
+  return { first, parts, forYours, faceOf, along, wayClear, STEP_ROOM, EASY_ROOM, depthIn };
 })();
