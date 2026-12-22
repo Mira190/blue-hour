@@ -2726,6 +2726,7 @@ two images into one, and this camera is one.
   grain. One image is where it stood, among tonight's street. The other is the old picture itself, moved by how far the lens
   is from where it was seen: so walking slides one against the other by the true parallax, and nearer or farther makes
   one the larger. They close as the place comes near, come up a little out of the grain, and in line are one and settle into the solid.
+- **No words over it** while the player moves: the two images say it. *Seen twice, far apart* comes to one who has stood ten seconds.
 - **Shown inside the lines.** Through this frame's 20 degree lens the true second image leaves the finder at ten degrees of turn: tried
   so, one image was seen and the rule was not. So its side and its size are true, and how far it stands off is held in the lines.
 - **What counts** is the picture and not the point: within 8 degrees of turn and a fifth of size, taken together, and a third

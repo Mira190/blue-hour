@@ -51,6 +51,12 @@ const [,, out = '/tmp/finder-line', size = '1440x900'] = process.argv;
     await frames(40); await p.waitForTimeout(700);
     const r = await p.evaluate(() => window.__read()); await whole(p, () => p.screenshot({ path: `${out}/${name}.png` })); console.log(name, JSON.stringify(r)); return r; };
   const far = await at('1-far', L * 0.8, L * 0.75), near = await at('2-near', L * 0.22, L * 0.28), on = await at('3-in-line', 0.3, 0.2);
+  // (the words come for a player who has stood ten seconds, not before)
+  { const says = () => p.evaluate(() => +getComputedStyle(document.querySelector('#g-story-finder .rf small')).opacity);
+    await p.evaluate(([x, y]) => window.__put(x, y), [T.stand[0] - fx * L * 0.8 + fy * L * 0.75, T.stand[1] - fy * L * 0.8 - fx * L * 0.75]); await frames(5); await p.waitForTimeout(900);
+    const at0 = await says(); await p.evaluate(() => { window.__game.story.state.lineStill = 9.9; }); await frames(12); await p.waitForTimeout(900); const at10 = await says();
+    console.log(`the words: ${at0} as the player comes to a stop, ${at10} after ten seconds still`);
+    if (at0 > 0.1 || at10 < 0.5) fail(`the finder's words are ${at0} at once and ${at10} after ten seconds still: they are for whoever stands`); }
   if (!(far.trace > 0.15)) fail(`far off, no trace in the finder (${far.trace})`);
   if (!(Math.abs(near.turn) < Math.abs(far.turn) && near.trace > far.trace)) fail(`nearer, the two do not close or come up: ${JSON.stringify([far, near])}`);
   if (!(Math.abs(far.sep) > 1.5 && Math.abs(near.sep) < Math.abs(far.sep) && Math.abs(on.sep) < 0.01)) fail(`what is shown between the two does not close: ${far.sep}, ${near.sep}, ${on.sep} degrees`);

@@ -1368,7 +1368,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     // another; e is how far apart the two are, 1 at the edge of what counts as one: LINE_DEG of turn, or LINE_SIZE of size (a
     // fifth larger or smaller), more by touch. So any place the two lie on each other from is the place, not one point of the
     // ground. q: 1 in line, 0 where nothing of it helps; by: from there to here, what the second image is moved by (past.js trace)
-    const LINE_DEG = 8, LINE_SIZE = 0.2, LINE_TOUCH = 1.3;
+    const LINE_DEG = 8, LINE_SIZE = 0.2, LINE_TOUCH = 1.3, LINE_STILL_S = 10;
     function lineUp(T, from = null) {
       const R = T.relic.at, S = T.stand, p = from ? { x: from[0], y: from[1] } : ctx.player, ax = R[0] - p.x, ay = R[1] - p.y, bx = R[0] - S[0], by = R[1] - S[1], a = Math.hypot(ax, ay) || 1e-3, b = Math.hypot(bx, by) || 1e-3;
       const turn = Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / (a * b)))) * 180 / Math.PI, wide = ctx.touch ? LINE_TOUCH : 1;
@@ -1819,6 +1819,8 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
             const split = f.placed ? 0 : L1 ? 30 * (1 - L1.q) + 3 : 30 * (1 - Math.exp(-Math.max(0, d - w) / 14));
             finder.style.setProperty('--split', split.toFixed(1));
             finder.classList.toggle('line', !!L1);
+            // (the two images say it by themselves: the words are for whoever has stood LINE_STILL_S without a step, the camera up)
+            if (L1) { const at = st.lineAt, moved = !st.cam || !at || Math.hypot(at[0] - ctx.player.x, at[1] - ctx.player.y) > 0.4; if (moved) { st.lineAt = [ctx.player.x, ctx.player.y]; st.lineStill = 0; } else st.lineStill += dt; finder.classList.toggle('still', st.lineStill > LINE_STILL_S); }
             if (L1 && st.cam && fix !== finder.dataset.fix && fix === 'near') sfx('word'); // (the two begin to close: heard)
             if (finder.dataset.fix !== fix) { finder.dataset.fix = fix; finder.querySelector('.rf small').textContent = tr(fix === 'on' ? 'story.finder.here' : L1 ? (fix === 'near' ? 'story.finder.two_near' : 'story.finder.two_far') : fix === 'near' ? 'story.finder.nearer' : 'story.finder.far'); }
             if (f.placed && !st.placedOnce) { st.placedOnce = true; if (!st.lit) { sfx('found'); say(tr('story.say.place')); } }

@@ -271,6 +271,7 @@
 #g-story-finder.line .rf b, #g-story-finder.line:not(.ready)::after { display: none; } /* (a thing seen twice says it by itself: no second gauge over it) */
 #g-story-finder.line .rf { left: 0; top: 0; width: 100%; height: 100%; margin: 0; }
 #g-story-finder.line .rf small { top: auto; bottom: 10px; } /* (its words at the lines' foot, off the two images) */
+#g-story-finder.line:not(.still) .rf small { opacity: 0; transition-delay: 0s; } /* (and only for whoever stands still: story.js) */
 #g-story-finder .rf b { position: absolute; left: 50%; width: 3px; height: 21px; margin-left: -1.5px; border-radius: 1px; background: var(--paper); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 6px rgba(0, 0, 0, 0.6); transition: transform 0.3s linear, background 0.4s ease; }
 #g-story-finder .rf b:first-child { top: 4px; transform: translateX(calc(var(--split, 30) * -1px)); }
 #g-story-finder .rf b + b { bottom: 4px; transform: translateX(calc(var(--split, 30) * 1px)); }
