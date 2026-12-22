@@ -259,6 +259,13 @@ page lights with the second, and `street_emitters.py --check` fails where `night
 are chosen by eye, a noodle shop at a quarter of a chemist's (brighter, its red cloth and lanterns turn orange). A sign keeps its
 board as it is painted, up to `most`; its figures are the measured mean of each kind.
 
+### The trees over a lit street
+
+A tree at the crossing after dark was a black cut-out: its shader took the sky's light and the screens' area lights and nothing of
+the street's. It reads the same map as the walls and the people now (`trees.js`), where it stands: from beneath, most on the
+lowest boughs and on what faces down, half of it gone some eight metres up, and through a leaf a yellower green. One texture more in
+the near trees' shader. The far trees' cards take none.
+
 ## LED screens
 
 Real-time cities usually draw a big screen as a texture that never changes, or as a video

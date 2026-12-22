@@ -146,6 +146,20 @@ if (vLit > 0.0) {
   float fall = smoothstep(-0.4, 1.0, vUpH) * exp(-max(vUpH - 2.5, 0.0) * 0.17);
   totalEmissiveRadiance += diffuseColor.rgb * uYozCol * vLit * under * fall;
 }`);
+      // the street's light on the crown over it (docs/NIGHT.md, "The trees over a lit street"): the lamps', the shop fronts'
+      // and the signs' where the tree stands (night.js streetLight, the map every wall and person reads), from beneath:
+      // most on the lowest boughs and what faces down, less up the crown, and a leaf lit from behind sends on a yellower green
+      if (U.street) {
+        Object.assign(sh.uniforms, U.street.uniforms);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${U.street.glsl}`)
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+if (uNightOn > 0.0) {
+  vec3 oeTW = transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz);
+  oeTW.y -= max(vUpH - 2.0, 0.0);
+  float oeTF = 1.0 / (1.0 + pow2(max(vUpH - 3.5, 0.0) / 4.5)) * (0.4 + 0.6 * clamp(0.5 - 0.5 * vNy, 0.0, 1.0));
+  totalEmissiveRadiance += diffuseColor.rgb * ${leaves ? 'vec3(1.15, 1.2, 0.6) * ' : ''}streetLight(oeTW) * oeTF * mix(0.35, 1.0, vAO);
+}`);
+      }
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\n#define OE_AREA_OCC (vAO * vAO)\nuniform float uBarkBands; varying float vAO; varying float vCell; varying float vTurn; varying vec3 vLocal; uniform float uAutumn; uniform vec3 uFall[ATLAS_CELLS];')
         .replace('#include <map_fragment>', `#include <map_fragment>
@@ -214,7 +228,7 @@ if (uAutumn > 0.0) { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); int
   // lit cherries stand (the Meguro River's festival lanterns, #241);
   // night: the uniform world.js sets after dark (0..1); small: the light tier (fewer lanterns, no glows);
   // farKeep: the share of a wood's far crowns (past 200 m, where half stand for all) the tier draws
-  function create(world, lib, list, { mix = null, woods = null, south = true, lat = null, cherry = null, measured = Infinity, keep = 1, areas = [], fixed = Infinity, own = null, night = null, foot = null, small = false, farKeep = 1, send = null } = {}) {
+  function create(world, lib, list, { mix = null, woods = null, south = true, lat = null, cherry = null, measured = Infinity, keep = 1, areas = [], fixed = Infinity, own = null, night = null, foot = null, small = false, farKeep = 1, send = null, street = null } = {}) {
     const I = lib.info, n = list.length / 4;
     const AT = I.atlas || {}, cells = AT.cells || {};
     const A = { cols: AT.columns || 4, rows: AT.rows || 2, bloom: cells.bloom ?? 5, sakura: cells.sakura ?? -10, maple: cells.maple ?? 7, plume: cells.plume ?? -10 };
@@ -271,6 +285,7 @@ if (uAutumn > 0.0) { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); int
     // materials: one leaf atlas for all, bark and far crowns per species
     let atlas = null;
     lib.gltf.scene.traverse(o => { if (o.isMesh && o.material.name === 'Leaves') atlas = o.material.map; });
+    U.street = street; // (the street's light and its GLSL, world.js: null on a map without night lights)
     const leafMat = new THREE.MeshStandardMaterial({ map: atlas, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.82 });
     leafMat.userData.noPeek = true; // (leaves are never seen past near the lens: lens.js peek; the lens does not stand behind them, game.js)
     leafMat.onBeforeCompile = shader(U, true, false, A);
