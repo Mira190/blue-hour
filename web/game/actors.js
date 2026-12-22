@@ -821,7 +821,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       umbI: undefined, umbS: undefined, umbStand: undefined, look0: undefined, ghost: undefined, give: undefined,
       yield: undefined, bt: undefined, back: undefined, carT: undefined, turnWhy: undefined, goneWhy: undefined,
       off: undefined, pBack: undefined, reg0: undefined,
-      ghostT: undefined, leftPz: undefined, reslot: undefined, hand: undefined, handL: undefined, handS: undefined, sideT: undefined, why: undefined, whyBad: undefined, whole: undefined, turnAt: undefined, turnAt0: undefined, umbUpT: undefined });
+      ghostT: undefined, leftPz: undefined, reslot: undefined, shoved: undefined, parted: undefined, hand: undefined, handL: undefined, handS: undefined, sideT: undefined, why: undefined, whyBad: undefined, whole: undefined, turnAt: undefined, turnAt0: undefined, umbUpT: undefined });
     const R = makeRenderer ? makeRenderer(P) : boxRenderer(world, U, P);
     function release(p) { if (p.seat) { p.seat.by = -1; p.seat = null; } }
     // can the camera see someone standing at (x, y, z)? Near it, or ahead of it and within sight with no
@@ -1419,7 +1419,21 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // not the few metres the issue asked: on a desktop the crowd has twelve bodies and some three hundred wait round the
     // crossing at dusk, a person a square metre, so any three metres hold two of one body; of the five or six beside
     // each, twelve bodies leave room for none to be one's own
-    const TWIN_R = 1.5;
+    // (and the half metre within which a walker counts as at its place: given two 1.5 m apart, they stood nearer)
+    const TWIN_R = 1.5, TWIN_GIVEN = TWIN_R + 0.5;
+    // does someone of q's own body stand within TWIN_R of where it stands? Asked again each half metre it has been pushed (L93): a
+    // place follows whoever waits there as the crowd shoves by, and in a full kerb that brought two of one body together as
+    // often as no rule at all (tools/kerb_twins.js)
+    function twinBy(q) {
+      const body = q.far || (q.look && q.look.character);
+      if (body) for (let k = 0; k < api.active; k++) {
+        const o = P[k];
+        if (o === q || !o.pz || (o.ph !== 'wait' && o.ph !== 'linger') || (o.far || (o.look && o.look.character)) !== body) continue;
+        const ex = o.x - q.x, ey = o.y - q.y;
+        if (ex * ex + ey * ey < TWIN_R * TWIN_R) return true;
+      }
+      return false;
+    }
     const SLOT = 0.9;
     function slotFree(q, x, y, r = SLOT) {
       if (keepRoom(x, y, r) < r) return false; // (nor on one of those not of the crowd: a pace past the room each needs)
@@ -1432,7 +1446,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (o === q || !o.pz || !o.T || (o.ph !== 'wait' && o.ph !== 'stroll' && o.ph !== 'linger')) continue;
         const ex = o.T.x - x, ey = o.T.y - y;
         let rr = (o.lead >= 0 ? o.lead : o.id) === gq ? MATE_NEAR : own ? (q.room + o.room) / 2 : r;
-        if (body && (o.far || (o.look && o.look.character)) === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)
+        if (body && (o.far || (o.look && o.look.character)) === body) rr = Math.max(rr, TWIN_GIVEN); // (one of one's own body: not beside them, TWIN_R)
         // (in the rain, two who will both put an umbrella up are given an umbrella's room: the two canopies' radii and a
         // little more, p.umbW, which the crowd's renderer writes. A crowd under umbrellas stands looser at a kerb, as it
         // does in the rain, and canopies meet at most at their rims; issue 165)
@@ -1553,7 +1567,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return spotAt(g, q.spread, 0.7 + rnd() * 1.6, out, road); // (no room left behind that kerb: in among them)
     }
     function toGate(q, g) { // to wait at gate g
-      q.g = g; count(q, g); q.ph = 'stroll'; q.lst = false; q.react = 0.2 + rnd() * 2.2;
+      q.g = g; count(q, g); q.ph = 'stroll'; q.lst = false; q.react = 0.2 + rnd() * 2.2; q.shoved = q.parted = 0;
       const T = q.T || (q.T = {}), road = q.pz && q.pz.road;
       if (slotAt(g, q, T, road, false)) return true;
       // (no room left behind that kerb, a narrow corner's pavement between a wall and the road: a kerb of that corner
@@ -2411,7 +2425,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         }
       }
       // (waiting, pushed aside a step: the body keeps facing the road, as it does, rather than turning to every shove)
-      if ((q.ph === 'wait' || (q.umbPush && (q.ph === 'linger' || q.lst))) && q.v > 0 && Math.hypot(q.T.x - q.x, q.T.y - q.y) < 1.5 && !(pz.road && pz.road(q.x, q.y))) { q.T.x = q.x; q.T.y = q.y; } // (one standing about whom an umbrella pushed off stays off too: walking back, the canopies met again, issue 165) // (and stays where it was pushed, up to a pace and a half, not back into the one who pushed it: walking back it turned about and back, Tokyo's kerb check, #283)
+      if ((q.ph === 'wait' || (q.umbPush && (q.ph === 'linger' || q.lst))) && q.v > 0 && Math.hypot(q.T.x - q.x, q.T.y - q.y) < 1.5 && !(pz.road && pz.road(q.x, q.y))) {
+        q.shoved = (q.shoved || 0) + Math.hypot(q.T.x - q.x, q.T.y - q.y); q.T.x = q.x; q.T.y = q.y;
+        // (and beside one of its own body for it: another place near by, twice a wait at most, as people shift when jostled)
+        if (q.shoved > 0.5) { q.shoved = 0; if (q.ph === 'wait' && q.g && !(q.lead >= 0) && (q.parted || 0) < 2 && twinBy(q)) { q.parted = (q.parted || 0) + 1; slotAt(q.g, q, q.T, pz.road, false); } }
+      } // (one standing about whom an umbrella pushed off stays off too: walking back, the canopies met again, issue 165) // (and stays where it was pushed, up to a pace and a half, not back into the one who pushed it: walking back it turned about and back, Tokyo's kerb check, #283)
       if (!(q.ph === 'linger' && q.lst)) q.lh = null; // (its way to look round from, set afresh at each stand)
       const fw = heading(q, q.vx, q.vy, dt);
       if (q.face != null) q.h = q.face;

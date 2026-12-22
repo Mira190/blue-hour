@@ -2007,13 +2007,18 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "        if (body && (o.far || (o.look && o.look.character)) === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)",
-    "new": "        "
+    "old": "if (body && (o.far || (o.look && o.look.character)) === body) rr = Math.max(rr, TWIN_GIVEN);",
+    "new": ""
+   },
+   {
+    "file": "web/game/actors.js",
+    "old": "(q.parted || 0) < 2 && twinBy(q)",
+    "new": "false"
    }
   ],
   "serve": true,
   "timeout": 1500,
-  "run": "xvfb-run -a node tools/kerb_twins.js 1440x900",
+  "run": "STILL_SEED=2 node -r ./tools/still_page.js tools/kerb_twins.js 1440x900",
   "expect": "FAIL two of one body"
  },
  {
