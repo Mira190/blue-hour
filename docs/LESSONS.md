@@ -768,3 +768,11 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   by the frames, decides who may come out where. So no fault could be made again, and a rerun that passed looked like a fix.
 - **Bit:** `roads` failed 201 of 516 shards and `pursuit` 118 of 314 (docs/FAILURES.md); `pilot_knot`'s was called one in four plays.
 - **Enforced by:** `tools/still_page.js`, held by `tools/still_check.js` before the push (`street.still_frames`).
+
+### L65 A sweep of seeds counts once if the runs come out alike
+- **Cause:** a seed was dealt to one source of chance, and what the sweep was about drew from another.
+- **Bit:** twelve seeds of `tools/pilot_knot.js` on the still page (22 December 2026) all passed, their logs the same to
+  the byte: `Math.random` was dealt from the seed, and the traffic and the crowd have a deal of their own. No car of
+  seed 2 stood a metre from its place in seed 1 for the first half minute. Six plain plays before them were one street too.
+- **Enforced by:** `tools/still_check.js` in roads: another seed has most of its cars and its crowd elsewhere from the
+  first second (`roads.still_one_seed`). Of a sweep by hand no check can tell: compare the logs before counting the passes.

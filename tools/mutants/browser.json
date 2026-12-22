@@ -3252,5 +3252,24 @@
     "new": "(0 ? loop.push(f) : raf("
    }
   ]
+ },
+ {
+  "name": "roads.still_one_seed",
+  "check": "roads",
+  "why": "the still page's seed dealt to Math.random alone: the traffic and the crowd draw from a deal of their own, so every seed's street was the same for its first half minute, and twelve seeds of pilot_knot gave one log to the byte (December 2026)",
+  "serve": true,
+  "timeout": 600,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "node -r ./tools/still_page.js tools/still_check.js 4",
+  "expect": "of another seed begin where",
+  "edits": [
+   {
+    "file": "tools/still_page.js",
+    "old": "if (SEED !== 1) a.reseed(SEED * 104729 + 1);",
+    "new": ""
+   }
+  ]
  }
 ]

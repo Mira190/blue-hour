@@ -60,6 +60,10 @@ function stillTime(SEED) {
   const deal = s0 => { let s = s0 >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const page = deal(SEED), world = deal(SEED * 7919 + 1); let step = 0;
   Math.random = () => (step ? world() : page());
+  // (the traffic and the crowd do not draw from Math.random but from a deal of their own, actors.js reseed: without this
+  // no car and nobody of seed 2 stood a metre from where seed 1 had them for the first half minute, and a case staged then
+  // was one case whatever the seed. Seed 1 is that deal as the page has it)
+  let actors; Object.defineProperty(window, 'OEActors', { configurable: true, get: () => actors, set: a => { actors = a; if (SEED !== 1) a.reseed(SEED * 104729 + 1); } });
   // (the game's own steps, once it has them: a step inside a step is one)
   let game; Object.defineProperty(window, '__game', { configurable: true, get: () => game, set: g => {
     game = g;
@@ -74,7 +78,7 @@ function stillTime(SEED) {
 const { chromium } = require('playwright'), launch = chromium.launch.bind(chromium);
 chromium.launch = async (o = {}) => {
   const b = await launch(Object.assign({}, o, { headless: true, args: ['--disable-gpu'] })), ctx = b.newContext.bind(b);
-  const still = async c => { await c.addInitScript(noGL); await c.addInitScript(stillTime, SEED); return c; };
+  const still = async c => { await c.addInitScript(noGL); await c.addInitScript(stillTime, module.exports.SEED); return c; };
   b.newContext = async (...a) => still(await ctx(...a));
   b.newPage = async (...a) => { const c = await b.newContext(...a), p = await c.newPage(), close = p.close.bind(p);
     p.screenshot = async () => { throw new Error('tools/still_page.js draws nothing: a check that looks at a picture is played without it'); };
