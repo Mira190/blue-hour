@@ -443,10 +443,10 @@ void main() {
         const edge = 1 - THREE.MathUtils.smoothstep(Math.hypot(x - lit.at[0], y - lit.at[1]), lit.r - 20, lit.r); // (none past the level: what brings them up is told by its circle)
         if (!edge) continue;
         // (the lamps' own pools here go with the shops' in the alpha, at the share the level takes of them, so that they are there
-        // at dusk, when the colours are held down with the signs in them; what is left of them in the colours makes them whole
-        // at 21:00, when the shops' share is under half)
+        // at dusk, when the colours are held down with the signs in them; what is left of them in the colours makes them
+        // about whole at 21:00, as the shops' share falls from 0.85 to 0.45)
         const share = lit.street ?? 1;
-        { lamps[(j - j0) * (i1 - i0 + 1) + i - i0] = share * edge * (lumOf(o) + glowAt(i, j)); for (let c = 0; c < 3; c++) acc[o + c] *= 1 - 0.45 * edge; }
+        { lamps[(j - j0) * (i1 - i0 + 1) + i - i0] = share * edge * (lumOf(o) + glowAt(i, j)); for (let c = 0; c < 3; c++) acc[o + c] *= 1 - 0.7 * edge; }
         for (const l of high) {
           const dx = x - l[0], dy = y - l[1], d2 = (dx * dx + dy * dy) / (HIGH_REACH * HIGH_REACH);
           if (d2 >= 1) continue;
