@@ -539,3 +539,10 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   hears it. R raised the camera and also ran the street's *unstick*, and a still showed *Back on your feet.* over the finder.
 - **Bit:** 22 December 2026, taken for a fault of the opening, on both builds.
 - **Enforced by:** practice: a harness presses with `page.keyboard`, or dispatches on `document.body`, as a person's key arrives.
+
+### L102 A name read off the frame's data is the frame's, not the beat's
+- **Cause:** the finder's one-line goal on a short screen named the thing of the frame's task whenever a camera was raised. The first
+  frame has two cameras and two pictures; at the job's, it named the second, which nobody has heard of yet.
+- **Bit:** a phone held on its side, the first camera of the story: *the planetarium's board* over the office's kerb, a clue given
+  away. Unseen for a month, as the world stopped 0.8 s after the raise; the picture the player now takes left it there to read.
+- **Enforced by:** `tools/opening_play.js` holds the finder's subject to the job's while the job is framed. Counterexample: `launch.job_subject`.

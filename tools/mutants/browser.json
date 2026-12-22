@@ -2736,6 +2736,25 @@
   }
  },
  {
+  "name": "launch.job_subject",
+  "check": "launch",
+  "why": "the finder names the frame's next picture while the office's is framed: the planetarium's board given away to a phone on its side (L102)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "st.phase === 'go' && st.beat === 'job' ? st.fr.job : st.fr && st.fr.task",
+    "new": "st.fr && st.fr.task"
+   }
+  ],
+  "env": {
+   "DRAW": "20"
+  },
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 844x390",
+  "expect": "the finder's subject reads"
+ },
+ {
   "name": "game.cam_going",
   "check": "game",
   "why": "the chase camera's look ahead on the street holds you still in it: a wall a run brings between your head and the lens is met only when it is there, and the snap pulls the lens in 6 m in a frame (issue 328, items 1-2)",

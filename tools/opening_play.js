@@ -100,6 +100,8 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
   await p.waitForFunction(() => { const st = window.__game.story.state; return st.phase !== 'go' || st.jobT > 1; }, null, { timeout: 120000, polling: 100 }).catch(() => {});
   q = await S(); if (q.phase !== 'go') fail('the world stopped with the kerb framed and no picture taken');
   await snap('4b-framed');
+  // (a phone on its side says what to frame in one word of the goal: the job's, not the next picture's, which it gave away)
+  { const n = await p.evaluate(() => ({ says: document.querySelector('#g-story-goal small').dataset.subject || '', job: window.__game.story.state.fr.job.name || '' })); if (!n.job || n.says !== n.job) fail(`the kerb framed, and the finder's subject reads "${n.says}"`); }
   const all = on => p.evaluate(on => { if (window.__draw) window.__draw.all = on; }, on); // (DRAW=n: the frames a picture is read from are drawn, or it is black)
   await all(true);
   if (phone) { const at = await p.evaluate(() => { const r = document.getElementById('g-story-shutter').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width]; }); if (!(at[2] > 43)) fail('no shutter for a thumb with the kerb framed'); await require('./press').pressAt(p, at[0], at[1], '#g-story-shutter', { touch: true, timeout: 5000 }).catch(e => fail(`the shutter not pressed on a phone: ${e.message}`)); }
