@@ -3479,6 +3479,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const dogPlay = window.OEDog ? OEDog.create({ THREE, world, stage, touch, player, camera, W, nav, posts, reduced, lang: OEI18n, get A() { return A; }, get crowd() { return crowd; }, get gamepad() { return gamepad; }, get clockT() { return clockT; }, get cam() { return cam; },
     boxes: (x, y) => carBoxes(x, y, 5), pushCars: (x, y, z, r, b) => OECars.pushOut(x, y, z, r, b), clearLens: at => lensClear({ look: at }, true),
     hurry: c => { if (lib) { if (lib.hurry) lib.hurry(c); Promise.resolve(lib.require(c)).catch(() => {}); } },
+    rigOf: i => { const r = crowdDraw && crowdDraw.active ? crowdDraw.active.get(i) : null; return r && !r.cold ? r : null; }, // (one of the crowd near enough to be drawn whole: whoever crouches to him)
+    warm: o => warmFor(o, { first: true }),
     figure: (a, at) => storyFigure(Object.assign({ alive: true }, a), at), guide: () => makeGuide((G.story.episodes.find(e => e.guide) || {}).guide),
     scramble: () => junctions.J.find(j => j.scramble && Math.hypot(j.x - player.x, j.y - player.y) < 80), walkIn: (j, s) => junctions.walkIn(j, s), muster: () => musterScramble(), clearBox: j => cars.clearBox(j.x, j.y, 45),
     dress: () => { const e = G.story.episodes[0], [m, d] = e.date || [clock.m, clock.d]; setClock(clock.y, m, d, S.presetTime('blue', clock.y, m, d)); if (weather) weather.set('clear', { now: true }); } }) : null;

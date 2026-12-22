@@ -1647,7 +1647,7 @@ ${PAT_GLSL}`)
       a.reset();
       // (what one waits doing begins at a moment of its own: a kerb's crowd that stopped together at the red light moved
       // together, every head turning at once)
-      if (!once && name === idleClip()) a.time = idleAt * a.getClip().duration;
+      if (!once && name === idleClip() && !/(In|Out)$/.test(name)) a.time = idleAt * a.getClip().duration;
       a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
       a.clampWhenFinished = once;
       a.setEffectiveTimeScale(1).setEffectiveWeight(1).play();

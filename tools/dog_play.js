@@ -7,7 +7,7 @@
 //   xvfb-run -a node tools/dog_play.js out_dir [WxH]        FILM=1: every frame of it kept, and made into out_dir/dog.mp4
 //   ATTACH=9222: on the page a browser with that debugging port has open already (KEEP=9222 opens one and leaves it), with
 //   dog.js as it is now put in the place of the one it runs: a change to it is played in seconds, not after a load.
-//   ONLY=turn,crowd,theft: those parts. LANG_=zh: the words. COST=1: what a frame at his height draws
+//   ONLY=turn,crowd,theft,pet: those parts. LANG_=zh: the words. COST=1: what a frame at his height draws
 'use strict';
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -15,7 +15,7 @@ const { skip } = require('./draw_skip');
 const { execFileSync } = require('child_process');
 const least = (L, k) => L.reduce((m, q) => Math.min(m, q[k]), Infinity), most = (L, k) => L.reduce((m, q) => Math.max(m, q[k]), 0);
 const [,, out = '/tmp/dog', size = '1440x900'] = process.argv;
-const ONLY = (process.env.ONLY || 'turn,crowd,theft').split(','), FILM = !!process.env.FILM;
+const ONLY = (process.env.ONLY || 'turn,crowd,theft,pet').split(','), FILM = !!process.env.FILM;
 (async () => {
   const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   fs.mkdirSync(out, { recursive: true });
@@ -39,7 +39,7 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft').split(','), FILM = !!proce
   if (!await p.evaluate(() => !!window.__game)) { console.log('FAIL the page did not start'); process.exit(1); }
   await p.waitForFunction('window.__game && window.__game.dogPlay && window.__game.dogPlay.on && window.__game.dogPlay.dog.ready', null, { timeout: 900000, polling: 500 });
   await p.waitForFunction(() => window.__game.peopleLib.tpl.R_Business_Female_04_f003, null, { timeout: 300000, polling: 500 }).catch(() => fail('her model did not come'));
-  say('on the street');
+  await p.waitForFunction(() => window.__game.dogPlay.state.upMs, null, { timeout: 60000, polling: 100 }); say(`on the street, the dark lifted after ${await p.evaluate(() => window.__game.dogPlay.state.upMs)} ms`);
   await p.evaluate(() => {
     if (!window.__frames) { window.__frames = { cbs: [], t: performance.now() }; window.requestAnimationFrame = cb => { window.__frames.cbs.push(cb); return window.__frames.cbs.length; }; }
     // one frame of the page, 1/30 s; hand: { to: [x, y], push } or { dir (from the way he faces), push }
@@ -54,7 +54,7 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft').split(','), FILM = !!proce
   await p.waitForFunction(() => window.__frames.cbs.length, null, { timeout: 60000, polling: 100 });
   if (process.env.KEEP) { say('kept open'); await new Promise(() => {}); }
   let film = 0, shots = 0;
-  const still = async name => { await p.evaluate(() => { for (let i = 0; i < 4; i++) window.__step(window.__hand || null, true); }); /* (four: what comes into view is compiled as it is first drawn, and drawn whole the frame after) */ await p.waitForTimeout(1500); await p.evaluate(() => { for (let i = 0; i < 2; i++) window.__step(window.__hand || null, true); }); await p.screenshot({ path: path.join(out, `${String(++shots).padStart(2, '0')}-${name}.png`), timeout: 300000 }); say(`still ${name}`); };
+  const still = async name => { for (let k = 0; k < 6; k++) { await p.evaluate(() => window.__step(window.__hand || null, true)); await p.waitForTimeout(200); } /* (four: what comes into view is compiled as it is first drawn, and drawn whole the frame after) */ await p.waitForTimeout(300); await p.evaluate(() => { for (let i = 0; i < 2; i++) window.__step(window.__hand || null, true); }); await p.screenshot({ path: path.join(out, `${String(++shots).padStart(2, '0')}-${name}.png`), timeout: 300000 }); say(`still ${name}`); };
   // play the hand for so many seconds at most; way(last, t) -> the hand, or false: there; steps in one trip to the page unless a film is kept
   const play = async (secs, way, arg = null) => {
     const n = Math.round(secs * 30);
@@ -93,6 +93,20 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft').split(','), FILM = !!proce
     if (most(L, 'shoved') > 3.2) fail('somebody was thrown out of his way'); // (15 m/s before actors.js soft)
     if (s.brushed - s0.brushed > 1) fail('he runs through legs'); // (1.4 s of 30 with his steering taken out)
     if (L.filter(q => q.near < 1).length / L.length < 0.1) fail('there was no crowd to run through');
+  }
+  if (ONLY.includes('pet')) {
+    // (stood still where people walk: he sits, somebody comes, crouches and pets him, as long as he stays; and he runs off)
+    const J = await p.evaluate(() => { const j = window.__game.junctions.J.find(q => q.scramble && Math.hypot(q.x - window.__game.player.x, q.y - window.__game.player.y) < 80); window.__acts = []; window.__game.dogPlay.bus.on('*', e => window.__acts.push(e.act + (e.by ? `:${String(e.by).split(':')[0]}` : ''))); return [j.x, j.y]; });
+    await play(8, (l, t, g, j) => { const P = g.crowd.P.slice(0, g.crowd.active).filter(q => (q.line >= 0 || q.pz) && Math.hypot(q.x - g.player.x, q.y - g.player.y) < 6).length; const o = g.dogPlay.owner; return t > 2 && P > 6 && Math.hypot(o.x - g.player.x, o.y - g.player.y) > 7 ? false : { to: [j[0] - 9, j[1] + 6], push: 1 }; }, J);
+    const T = await play(24, (l, t, g) => (g.dogPlay.state.petted ? false : null)), n = await p.evaluate(() => window.__game.dogPlay.state.petted || 0);
+    console.log(`petted: ${n ? `after ${(T.length / 30).toFixed(1)} s of standing still` : 'nobody came'}`); if (!n) fail('he sat and nobody came to pet him');
+    else {
+      await play(1, () => null); await still('petted'); await play(3, () => null); await still('petted-2');
+      const low = await p.evaluate(() => { const g = window.__game, V = new THREE.Vector3(); let y = 9; for (const r of [...g.dogPlay.petter ? [g.dogPlay.petter.rig()] : []]) if (r) { r.root.updateMatrixWorld(true); r.root.traverse(b => { if (b.isBone && /_Head$/.test(b.name)) { b.getWorldPosition(V); y = V.y - g.player.z; } }); } return y; });
+      console.log(`their head is ${low.toFixed(2)} m over the ground`); if (!(low < 1.25)) fail('whoever pets him has not crouched');
+      await play(0.5, (l, t, g) => ({ dir: g.dogPlay.state.h, push: 0.4 })); await still('off-again'); await play(3, () => null);
+    }
+    const acts = await p.evaluate(() => window.__acts.join(' ')); console.log(`said on the bus: ${acts}`); if (n && !/sit.*petted.*up.*shake/.test(acts)) fail('the bus did not hear him sit and be petted');
   }
   if (ONLY.includes('theft')) {
     const toOwner = (l, t, g) => { const o = g.dogPlay.owner, d = Math.hypot(o.x - g.player.x, o.y - g.player.y); return d < 1.3 ? false : { to: [o.x, o.y], push: d < 3 ? 0.5 : 1 }; };
