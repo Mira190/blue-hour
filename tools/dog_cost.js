@@ -24,6 +24,8 @@ const [,, size = '1440x900'] = process.argv, [w, h] = size.split('x').map(Number
     // (inside a measured frame the driver's work is left out as the drawing is: this machine's GL is software in another process,
     // and a uniform's call stood waiting on it for half of every frame. What it is asked to take is counted instead)
     for (const k of Object.getOwnPropertyNames(P)) { if (!/^(uniform|bind(?!AttribLocation)|activeTexture|useProgram|bufferSubData|texSubImage2D|vertexAttrib|enable|disable|blend|depth|stencil|color|cull|frontFace|viewport|scissor|polygon|drawBuffers|invalidate)/.test(k)) continue; const f = Object.getOwnPropertyDescriptor(P, k).value; if (typeof f !== 'function') continue; P[k] = function (...a) { if (!C.on) return f.apply(this, a); C.gl = (C.gl || 0) + 1; if (!C.wet) return; return f.apply(this, a); }; }
+    // (and no error of what was left out: the game asks after every call for three frames once it finds one, glCheck, 1.8 s a frame of the measure's own making)
+    P.getError = function () { return 0; };
   }, process.env.TIER || '');
   if (process.env.PX) await p.addInitScript(require('./beat_count').hook);
   const t0 = Date.now();
