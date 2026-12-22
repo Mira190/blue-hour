@@ -644,6 +644,14 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `street_emitters.py` `same`: within a step of the last digit written. Its counterexample
   (`static.street_emitters`) still fails.
 
+### L115 A check that could not start, and said only that it failed
+- **Cause:** a target's Python tool imports a package that no step of the workflow installs for that target. Here every package is
+  there, so it is found only when a change first reaches the target on a runner; and the script printed a traceback and no FAIL line.
+- **Bit:** `night`, 22 December 2026: 17 minutes of stills taken and nothing measured. The stills were sound: measured by hand from
+  the run's artifact, all ten views passed.
+- **Enforced by:** static `runner_imports` (`tools/runner_imports.py`; counterexample `static.runner_imports`), and
+  `tools/night_ground.sh` says when nothing was measured.
+
 ### L130 Black used for "nothing here" in a picture that is filtered
 - **Cause:** a cut-out keyed on black. A filtered, shrunk or compressed edge is part black, so it is neither clear nor its own
   colour, and it is drawn as a black rim; and a cell that ends at its neighbour takes in the neighbour once the pixel is wider

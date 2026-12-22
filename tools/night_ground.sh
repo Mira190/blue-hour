@@ -18,6 +18,7 @@ for dev in desktop phone; do
   fi
   if grep -q 'pageerror' "$OUT/$dev.log"; then echo "FAIL night_ground $dev: $(grep pageerror "$OUT/$dev.log" | head -1 | cut -c1-200)"; bad=1; fi
   python3 tools/night_ground.py "$OUT/$dev" --json "$OUT/$dev.json" | sed "s/night_ground /night_ground $dev /" || bad=1
+  [ -s "$OUT/$dev.json" ] || { echo "FAIL night_ground $dev: nothing measured (tools/night_ground.py did not run: see above)"; continue; }
   python3 - "$OUT/$dev.json" $dev <<'EOF' || true
 import json, sys
 for k, v in json.load(open(sys.argv[1])).items():

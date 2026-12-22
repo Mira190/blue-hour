@@ -1280,5 +1280,17 @@
     "new": "\"lights\": [[1.0,1.0,17.0,1.0,0.0,2.0,2.0,0.4,0.4,0.4,1],["
    }
   ]
+ },
+ {
+  "name": "static.runner_imports",
+  "check": "static/runner_imports",
+  "why": "the ground at night measured with numpy on a runner that has none: 17 minutes and no verdict (22 December 2026, L115)",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "        if: matrix.target == 'night'\n",
+    "new": "        if: matrix.target == 'nights'\n"
+   }
+  ]
  }
 ]
