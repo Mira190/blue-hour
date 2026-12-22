@@ -1,0 +1,1666 @@
+{
+ "note": "The dog's day, the stretch at 17:00 (docs/DOG_DAY.md; web/game/dogday.js). clock: the street's minutes over the play's seconds. events: at, metres east and north, or near (staged by him); sense and r: what it is noticed by and how near he has to be to do something about it; does: what he does and how it goes; out: its beats, seconds from there, each a cue for the stage and perhaps a line (dyn.dogday.<event>.<line>), and the echo it leaves. trails: where each person and dish has been today; the last leads to nobody until the last train. glances: somebody of the crowd who notices him, one beat each, once; most of them take his picture, and the day is told back in those.",
+ "clock": {
+  "start": "17:00",
+  "end": "17:40",
+  "secs": 300
+ },
+ "events": [
+  {
+   "id": "pigeons",
+   "who": "kuze",
+   "at": [
+    366.0,
+    -1058.0
+   ],
+   "sense": "sight",
+   "r": 4.5,
+   "catch": {
+    "cue": "pigeons.peck"
+   },
+   "call": {
+    "cue": "ippon.limp"
+   },
+   "does": {
+    "bark": "up",
+    "dash": "up",
+    "stay": "sat"
+   },
+   "out": {
+    "up": {
+     "beats": [
+      {
+       "t": 0.4,
+       "cue": "pigeons.up"
+      },
+      {
+       "t": 4,
+       "line": "scold",
+       "cue": "kuze.bow"
+      },
+      {
+       "t": 11,
+       "cue": "pigeons.back"
+      }
+     ],
+     "echo": {
+      "after": 45,
+      "beat": {
+       "line": "up_later",
+       "cue": "ippon.follow"
+      },
+      "at": "near"
+     }
+    },
+    "sat": {
+     "beats": [
+      {
+       "t": 0.8,
+       "line": "sat",
+       "cue": "kuze.crumb"
+      },
+      {
+       "t": 7,
+       "cue": "pigeons.round"
+      },
+      {
+       "t": 13,
+       "line": "sat_2"
+      }
+     ],
+     "echo": {
+      "after": 45,
+      "beat": {
+       "cue": "ippon.follow"
+      },
+      "at": "near"
+     }
+    },
+    "other": {
+     "beats": [
+      {
+       "t": 0,
+       "line": "other"
+      }
+     ],
+     "echo": {
+      "after": 60,
+      "beat": {
+       "line": "other_later",
+       "cue": "kuze.hat"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "statue",
+   "who": "visitors",
+   "at": [
+    374.8,
+    -1046.5
+   ],
+   "sense": "sight",
+   "r": 6,
+   "big": true,
+   "catch": {
+    "cue": "visitors.queue"
+   },
+   "call": {
+    "line": "call",
+    "cue": "visitors.look"
+   },
+   "does": {
+    "sit": "same",
+    "stay": "same",
+    "bark": "spoke"
+   },
+   "out": {
+    "same": {
+     "beats": [
+      {
+       "t": 0.8,
+       "line": "same",
+       "cue": "visitors.turn"
+      },
+      {
+       "t": 6,
+       "cue": "visitors.photo"
+      },
+      {
+       "t": 13,
+       "line": "same_2",
+       "cue": "visitors.bow"
+      }
+     ],
+     "echo": {
+      "after": 50,
+      "beat": {
+       "line": "known",
+       "cue": "stranger.phone"
+      },
+      "at": "near"
+     }
+    },
+    "spoke": {
+     "beats": [
+      {
+       "t": 0.4,
+       "line": "spoke",
+       "cue": "visitors.jump"
+      },
+      {
+       "t": 6,
+       "cue": "visitors.photo"
+      },
+      {
+       "t": 12,
+       "line": "spoke_2"
+      }
+     ],
+     "echo": {
+      "after": 50,
+      "beat": {
+       "line": "known",
+       "cue": "stranger.phone"
+      },
+      "at": "near"
+     }
+    },
+    "other": {
+     "beats": [
+      {
+       "t": 0,
+       "cue": "visitors.photo_tail"
+      }
+     ],
+     "echo": {
+      "after": 60,
+      "beat": {
+       "line": "tail",
+       "cue": "stranger.phone"
+      },
+      "at": "near"
+     }
+    }
+   }
+  },
+  {
+   "id": "song",
+   "who": "haru",
+   "at": [
+    392.0,
+    -1034.0
+   ],
+   "sense": "sound",
+   "r": 7,
+   "catch": {
+    "cue": "haru.line"
+   },
+   "call": {
+    "cue": "haru.stops"
+   },
+   "does": {
+    "bark": "bark",
+    "sit": "sat",
+    "stay": "sat"
+   },
+   "out": {
+    "bark": {
+     "beats": [
+      {
+       "t": 0.5,
+       "cue": "haru.laugh"
+      },
+      {
+       "t": 3,
+       "line": "bark"
+      },
+      {
+       "t": 11,
+       "cue": "haru.line_dog"
+      }
+     ],
+     "echo": {
+      "after": 50,
+      "beat": {
+       "line": "bark_later",
+       "cue": "haru.line_dog"
+      }
+     }
+    },
+    "sat": {
+     "beats": [
+      {
+       "t": 1,
+       "line": "sat"
+      },
+      {
+       "t": 8,
+       "cue": "haru.line_soft"
+      },
+      {
+       "t": 14,
+       "cue": "haru.nod"
+      }
+     ],
+     "echo": {
+      "after": 50,
+      "beat": {
+       "line": "sat_later",
+       "cue": "haru.line_soft"
+      }
+     }
+    },
+    "other": {
+     "beats": [
+      {
+       "t": 0,
+       "line": "other",
+       "cue": "haru.line"
+      }
+     ],
+     "echo": {
+      "after": 60,
+      "beat": {
+       "cue": "haru.line_howl"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "chicken",
+   "who": "rie",
+   "at": [
+    363.6,
+    -971.6
+   ],
+   "to": "17:09",
+   "sense": "smell",
+   "r": 3.5,
+   "dish": "chicken",
+   "offer": "chicken",
+   "catch": {
+    "cue": "chicken.steam"
+   },
+   "call": {
+    "cue": "rie.bag"
+   },
+   "does": {
+    "take": "took",
+    "sit": "asked",
+    "stay": "asked",
+    "bark": "told"
+   },
+   "out": {
+    "took": {
+     "beats": [
+      {
+       "t": 0.4,
+       "line": "took",
+       "cue": "rie.hand"
+      },
+      {
+       "t": 6,
+       "line": "took_2"
+      },
+      {
+       "t": 12,
+       "cue": "rie.empty_bag"
+      }
+     ],
+     "echo": {
+      "after": 70,
+      "beat": {
+       "line": "dish",
+       "cue": "rie.dish"
+      },
+      "hour": "17:38"
+     }
+    },
+    "asked": {
+     "beats": [
+      {
+       "t": 2,
+       "cue": "rie.not_looking"
+      },
+      {
+       "t": 7,
+       "line": "asked",
+       "cue": "rie.half"
+      },
+      {
+       "t": 14,
+       "line": "asked_2"
+      }
+     ],
+     "echo": {
+      "after": 70,
+      "beat": {
+       "line": "dish",
+       "cue": "rie.dish"
+      },
+      "hour": "17:38"
+     }
+    },
+    "told": {
+     "beats": [
+      {
+       "t": 0.6,
+       "line": "told"
+      },
+      {
+       "t": 8,
+       "cue": "rie.half"
+      }
+     ],
+     "echo": {
+      "after": 70,
+      "beat": {
+       "line": "dish",
+       "cue": "rie.dish"
+      },
+      "hour": "17:38"
+     }
+    },
+    "other": {
+     "beats": [
+      {
+       "t": 0,
+       "line": "other",
+       "cue": "rie.eats"
+      }
+     ],
+     "echo": {
+      "after": 70,
+      "beat": {
+       "line": "dish",
+       "cue": "rie.dish"
+      },
+      "hour": "17:38"
+     }
+    }
+   }
+  },
+  {
+   "id": "film",
+   "who": "saki",
+   "at": [
+    334.0,
+    -1008.0
+   ],
+   "sense": "sound",
+   "r": 5,
+   "catch": {
+    "line": "catch",
+    "cue": "saki.film"
+   },
+   "call": {
+    "cue": "saki.again"
+   },
+   "does": {
+    "come": "in",
+    "sit": "in",
+    "stay": "in",
+    "bark": "loud"
+   },
+   "out": {
+    "in": {
+     "beats": [
+      {
+       "t": 0.5,
+       "line": "in",
+       "cue": "saki.shriek"
+      },
+      {
+       "t": 5,
+       "cue": "saki.photo"
+      },
+      {
+       "t": 12,
+       "line": "in_2",
+       "cue": "saki.send"
+      }
+     ],
+     "echo": {
+      "after": 45,
+      "beat": {
+       "line": "answer",
+       "cue": "saki.phone"
+      }
+     }
+    },
+    "loud": {
+     "beats": [
+      {
+       "t": 0.4,
+       "line": "in",
+       "cue": "saki.shriek"
+      },
+      {
+       "t": 6,
+       "line": "loud"
+      },
+      {
+       "t": 12,
+       "line": "in_2",
+       "cue": "saki.send"
+      }
+     ],
+     "echo": {
+      "after": 45,
+      "beat": {
+       "line": "answer",
+       "cue": "saki.phone"
+      }
+     }
+    },
+    "other": {
+     "beats": [
+      {
+       "t": 0,
+       "line": "other",
+       "cue": "saki.lower"
+      }
+     ],
+     "echo": {
+      "after": 55,
+      "beat": {
+       "line": "answer_other",
+       "cue": "saki.phone"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "tissue",
+   "who": "tissue",
+   "at": [
+    362.5,
+    -984.0
+   ],
+   "sense": "sight",
+   "r": 3.5,
+   "offer": "tissue",
+   "catch": {
+    "cue": "tissue.drop"
+   },
+   "call": {
+    "cue": "tissue.offer"
+   },
+   "does": {
+    "take": "took",
+    "bark": "asked",
+    "sit": "asked",
+    "stay": "asked"
+   },
+   "out": {
+    "took": {
+     "beats": [
+      {
+       "t": 0.4,
+       "line": "took",
+       "cue": "tissue.chase"
+      },
+      {
+       "t": 6,
+       "cue": "tissue.laugh"
+      },
+      {
+       "t": 12,
+       "line": "bow",
+       "cue": "stranger.takes_tissue"
+      }
+     ],
+     "echo": {
+      "after": 40,
+      "beat": {
+       "line": "again",
+       "cue": "tissue.basket"
+      }
+     }
+    },
+    "asked": {
+     "beats": [
+      {
+       "t": 1,
+       "line": "asked",
+       "cue": "tissue.holds_out"
+      },
+      {
+       "t": 8,
+       "cue": "tissue.laugh"
+      }
+     ],
+     "echo": {
+      "after": 40,
+      "beat": {
+       "line": "again",
+       "cue": "tissue.basket"
+      }
+     }
+    },
+    "other": {
+     "beats": [
+      {
+       "t": 0,
+       "cue": "tissue.picks_up"
+      }
+     ],
+     "echo": {
+      "after": 60,
+      "beat": {
+       "line": "again",
+       "cue": "tissue.basket"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "board",
+   "who": "shop",
+   "at": [
+    338.7,
+    -982.9
+   ],
+   "sense": "sound",
+   "r": 2.5,
+   "thing": "board1",
+   "catch": {
+    "cue": "board.creak"
+   },
+   "call": {
+    "cue": "board.sway"
+   },
+   "does": {
+    "knock": "fell",
+    "dash": "fell",
+    "bark": "barked"
+   },
+   "out": {
+    "fell": {
+     "beats": [
+      {
+       "t": 0.2,
+       "cue": "board.fall"
+      },
+      {
+       "t": 4.5,
+       "line": "fell",
+       "cue": "shop.out"
+      },
+      {
+       "t": 12,
+       "line": "fell_2",
+       "cue": "shop.rights"
+      }
+     ],
+     "echo": {
+      "after": 40,
+      "beat": {
+       "line": "watch",
+       "cue": "shop.holds_board"
+      }
+     }
+    },
+    "barked": {
+     "beats": [
+      {
+       "t": 1.5,
+       "line": "barked",
+       "cue": "shop.out"
+      },
+      {
+       "t": 8,
+       "cue": "shop.in"
+      }
+     ],
+     "echo": {
+      "after": 40,
+      "beat": {
+       "line": "watch",
+       "cue": "shop.holds_board"
+      }
+     }
+    },
+    "other": {
+     "beats": [
+      {
+       "t": 0,
+       "cue": "shop.sweeps"
+      }
+     ],
+     "echo": {
+      "after": 60,
+      "beat": {
+       "line": "watch",
+       "cue": "shop.holds_board"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "pass",
+   "who": "passer",
+   "at": "near",
+   "sense": "sound",
+   "r": 3,
+   "offer": "pass",
+   "catch": {
+    "cue": "pass.fall"
+   },
+   "call": {
+    "line": "call",
+    "cue": "passer.pats"
+   },
+   "does": {
+    "take": "took",
+    "bark": "called",
+    "sit": "sat"
+   },
+   "out": {
+    "took": {
+     "beats": [
+      {
+       "t": 0.6,
+       "line": "took",
+       "cue": "passer.sees"
+      },
+      {
+       "t": 6,
+       "cue": "passer.kneeless_hand"
+      },
+      {
+       "t": 13,
+       "line": "back",
+       "cue": "passer.takes"
+      }
+     ],
+     "echo": {
+      "after": 45,
+      "beat": {
+       "line": "cord",
+       "cue": "passer.cord"
+      },
+      "at": "near"
+     }
+    },
+    "called": {
+     "beats": [
+      {
+       "t": 0.6,
+       "cue": "passer.turns"
+      },
+      {
+       "t": 5,
+       "line": "back",
+       "cue": "passer.takes"
+      }
+     ],
+     "echo": {
+      "after": 45,
+      "beat": {
+       "line": "cord",
+       "cue": "passer.cord"
+      },
+      "at": "near"
+     }
+    },
+    "sat": {
+     "beats": [
+      {
+       "t": 1,
+       "cue": "passer.turns"
+      },
+      {
+       "t": 6,
+       "line": "back",
+       "cue": "passer.takes"
+      }
+     ],
+     "echo": {
+      "after": 45,
+      "beat": {
+       "line": "cord",
+       "cue": "passer.cord"
+      },
+      "at": "near"
+     }
+    },
+    "other": {
+     "beats": [
+      {
+       "t": 0,
+       "line": "other",
+       "cue": "passer.takes"
+      }
+     ],
+     "echo": {
+      "after": 60,
+      "beat": {
+       "line": "cord",
+       "cue": "passer.cord"
+      },
+      "at": "near"
+     }
+    }
+   }
+  },
+  {
+   "id": "can",
+   "who": "student",
+   "at": "near",
+   "sense": "sound",
+   "r": 2.5,
+   "thing": "can_wind",
+   "catch": {
+    "cue": "can.roll"
+   },
+   "call": {
+    "cue": "can.roll_again"
+   },
+   "does": {
+    "dash": "chased",
+    "knock": "chased",
+    "take": "kept",
+    "bark": "barked"
+   },
+   "out": {
+    "chased": {
+     "beats": [
+      {
+       "t": 1,
+       "cue": "can.under_shoe"
+      },
+      {
+       "t": 5,
+       "line": "chased",
+       "cue": "student.kick"
+      },
+      {
+       "t": 12,
+       "cue": "can.bin"
+      }
+     ],
+     "echo": {
+      "after": 40,
+      "beat": {
+       "line": "again",
+       "cue": "student.kick"
+      },
+      "at": "near"
+     }
+    },
+    "kept": {
+     "beats": [
+      {
+       "t": 0.8,
+       "line": "kept",
+       "cue": "student.hand"
+      },
+      {
+       "t": 7,
+       "cue": "student.laugh"
+      },
+      {
+       "t": 13,
+       "cue": "can.bin"
+      }
+     ],
+     "echo": {
+      "after": 40,
+      "beat": {
+       "line": "again",
+       "cue": "student.kick"
+      },
+      "at": "near"
+     }
+    },
+    "barked": {
+     "beats": [
+      {
+       "t": 1,
+       "line": "chased",
+       "cue": "student.kick"
+      },
+      {
+       "t": 8,
+       "cue": "can.bin"
+      }
+     ],
+     "echo": {
+      "after": 40,
+      "beat": {
+       "line": "again",
+       "cue": "student.kick"
+      },
+      "at": "near"
+     }
+    },
+    "other": {
+     "beats": [
+      {
+       "t": 0,
+       "cue": "can.stops"
+      }
+     ],
+     "echo": {
+      "after": 60,
+      "beat": {
+       "line": "again",
+       "cue": "student.kick"
+      },
+      "at": "near"
+     }
+    }
+   }
+  },
+  {
+   "id": "calico",
+   "who": "calico",
+   "at": "near",
+   "sense": "smell",
+   "r": 7,
+   "catch": {
+    "cue": "calico.cross"
+   },
+   "call": {
+    "cue": "calico.stops"
+   },
+   "does": {
+    "stay": "still",
+    "sit": "still",
+    "dash": "ran",
+    "bark": "ran"
+   },
+   "out": {
+    "still": {
+     "beats": [
+      {
+       "t": 1,
+       "cue": "calico.sits"
+      },
+      {
+       "t": 7,
+       "cue": "calico.washes"
+      },
+      {
+       "t": 14,
+       "cue": "calico.passes_close"
+      }
+     ],
+     "echo": {
+      "after": 45,
+      "beat": {
+       "cue": "calico.beside"
+      },
+      "at": "near"
+     }
+    },
+    "ran": {
+     "beats": [
+      {
+       "t": 0.3,
+       "cue": "calico.up"
+      },
+      {
+       "t": 6,
+       "cue": "calico.looks_down"
+      },
+      {
+       "t": 13,
+       "cue": "calico.goes"
+      }
+     ],
+     "echo": {
+      "after": 45,
+      "beat": {
+       "cue": "calico.far_wall"
+      },
+      "at": "near"
+     }
+    },
+    "other": {
+     "beats": [
+      {
+       "t": 0,
+       "cue": "calico.goes"
+      }
+     ],
+     "echo": {
+      "after": 60,
+      "beat": {
+       "cue": "calico.far_wall"
+      },
+      "at": "near"
+     }
+    }
+   }
+  },
+  {
+   "id": "glove",
+   "who": "sumiko",
+   "at": [
+    359.4,
+    -983.0
+   ],
+   "sense": "smell",
+   "r": 4,
+   "big": true,
+   "offer": "glove",
+   "from": "17:10",
+   "to": "17:26",
+   "catch": {
+    "cue": "sumiko.bag"
+   },
+   "call": {
+    "cue": "sumiko.east"
+   },
+   "does": {
+    "take": "took",
+    "sit": "sat",
+    "stay": "sat",
+    "bark": "told"
+   },
+   "out": {
+    "took": {
+     "beats": [
+      {
+       "t": 0.6,
+       "cue": "sumiko.steps_off"
+      },
+      {
+       "t": 6,
+       "line": "took",
+       "cue": "sumiko.hand"
+      },
+      {
+       "t": 13,
+       "cue": "sumiko.back"
+      }
+     ],
+     "echo": {
+      "after": 50,
+      "beat": {
+       "line": "after",
+       "cue": "sumiko.lets_smell"
+      }
+     }
+    },
+    "sat": {
+     "beats": [
+      {
+       "t": 2,
+       "line": "sat",
+       "cue": "sumiko.looks"
+      },
+      {
+       "t": 9,
+       "cue": "sumiko.lets_smell"
+      }
+     ],
+     "echo": {
+      "after": 50,
+      "beat": {
+       "cue": "oldman.kerb"
+      }
+     }
+    },
+    "told": {
+     "beats": [
+      {
+       "t": 0.8,
+       "line": "told",
+       "cue": "sumiko.looks"
+      },
+      {
+       "t": 8,
+       "cue": "sumiko.east"
+      }
+     ],
+     "echo": {
+      "after": 50,
+      "beat": {
+       "cue": "oldman.kerb"
+      }
+     }
+    },
+    "other": {
+     "beats": [
+      {
+       "t": 0,
+       "cue": "sumiko.east"
+      }
+     ],
+     "echo": {
+      "after": 60,
+      "beat": {
+       "cue": "oldman.kerb"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "sentence",
+   "who": "waits",
+   "at": [
+    384.0,
+    -1033.0
+   ],
+   "sense": "sound",
+   "r": 4,
+   "from": "17:30",
+   "catch": {
+    "line": "catch",
+    "cue": "waits.says"
+   },
+   "call": {
+    "line": "call",
+    "cue": "waits.says"
+   },
+   "does": {
+    "sit": "heard",
+    "stay": "heard",
+    "bark": "barked",
+    "come": "heard"
+   },
+   "out": {
+    "heard": {
+     "beats": [
+      {
+       "t": 1,
+       "cue": "waits.stops"
+      },
+      {
+       "t": 5,
+       "line": "heard",
+       "cue": "waits.says"
+      },
+      {
+       "t": 12,
+       "line": "heard_2",
+       "cue": "waits.breath"
+      }
+     ],
+     "echo": {
+      "after": 600,
+      "beat": {
+       "cue": "comes.reads"
+      },
+      "hour": "17:52"
+     }
+    },
+    "barked": {
+     "beats": [
+      {
+       "t": 0.4,
+       "line": "barked",
+       "cue": "waits.stops"
+      },
+      {
+       "t": 7,
+       "line": "heard",
+       "cue": "waits.says"
+      }
+     ],
+     "echo": {
+      "after": 600,
+      "beat": {
+       "cue": "comes.reads"
+      },
+      "hour": "17:52"
+     }
+    },
+    "other": {
+     "beats": [
+      {
+       "t": 0,
+       "line": "other",
+       "cue": "waits.says"
+      }
+     ],
+     "echo": {
+      "after": 600,
+      "beat": {
+       "cue": "comes.reads"
+      },
+      "hour": "17:52"
+     }
+    }
+   }
+  }
+ ],
+ "trails": [
+  {
+   "id": "kuze",
+   "who": "kuze",
+   "hue": "#c9b79c",
+   "trail": [
+    [
+     366,
+     -1058
+    ],
+    [
+     380,
+     -1052
+    ],
+    [
+     394,
+     -1044
+    ],
+    [
+     404,
+     -1032
+    ]
+   ]
+  },
+  {
+   "id": "haru",
+   "who": "haru",
+   "hue": "#9fd3c7",
+   "trail": [
+    [
+     392,
+     -1034
+    ],
+    [
+     384,
+     -1022
+    ],
+    [
+     372,
+     -1008
+    ],
+    [
+     358,
+     -996
+    ],
+    [
+     346,
+     -982
+    ]
+   ]
+  },
+  {
+   "id": "rie",
+   "who": "rie",
+   "hue": "#f2c38a",
+   "trail": [
+    [
+     363.6,
+     -971.6
+    ],
+    [
+     361,
+     -986
+    ],
+    [
+     366,
+     -1002
+    ],
+    [
+     374,
+     -1016
+    ],
+    [
+     388,
+     -1026
+    ],
+    [
+     404,
+     -1031
+    ]
+   ]
+  },
+  {
+   "id": "saki",
+   "who": "saki",
+   "hue": "#f5a3b8",
+   "trail": [
+    [
+     334,
+     -1008
+    ],
+    [
+     348,
+     -1006
+    ],
+    [
+     362,
+     -1010
+    ],
+    [
+     376,
+     -1020
+    ],
+    [
+     392,
+     -1028
+    ],
+    [
+     406,
+     -1030
+    ]
+   ]
+  },
+  {
+   "id": "staff",
+   "who": "staff",
+   "hue": "#8fb0d9",
+   "trail": [
+    [
+     406.5,
+     -1027
+    ],
+    [
+     398,
+     -1036
+    ],
+    [
+     386,
+     -1044
+    ],
+    [
+     374,
+     -1054
+    ]
+   ]
+  },
+  {
+   "id": "tissue",
+   "who": "tissue",
+   "hue": "#d9d9ee",
+   "trail": [
+    [
+     362.5,
+     -984
+    ],
+    [
+     350,
+     -990
+    ],
+    [
+     338,
+     -1000
+    ],
+    [
+     330,
+     -1012
+    ]
+   ]
+  },
+  {
+   "id": "waits",
+   "who": "waits",
+   "hue": "#b7c98f",
+   "trail": [
+    [
+     404,
+     -1031
+    ],
+    [
+     384,
+     -1033
+    ],
+    [
+     372,
+     -1042
+    ],
+    [
+     362,
+     -1054
+    ]
+   ]
+  },
+  {
+   "id": "sumiko",
+   "who": "sumiko",
+   "hue": "#f4f0e6",
+   "trail": [
+    [
+     359.4,
+     -983
+    ],
+    [
+     352,
+     -976
+    ],
+    [
+     344,
+     -968
+    ],
+    [
+     336,
+     -960
+    ]
+   ]
+  },
+  {
+   "id": "calico",
+   "who": "calico",
+   "hue": "#e6a15c",
+   "trail": [
+    [
+     374.8,
+     -1046.5
+    ],
+    [
+     362,
+     -1040
+    ],
+    [
+     348,
+     -1024
+    ],
+    [
+     340,
+     -1004
+    ],
+    [
+     334,
+     -986
+    ],
+    [
+     326,
+     -972
+    ]
+   ]
+  },
+  {
+   "id": "chicken",
+   "dish": "chicken",
+   "hue": "#ffb347",
+   "to": "17:10",
+   "trail": [
+    [
+     363.6,
+     -971.6
+    ],
+    [
+     352,
+     -974
+    ],
+    [
+     340,
+     -978
+    ],
+    [
+     326,
+     -974
+    ]
+   ]
+  },
+  {
+   "id": "ramen",
+   "dish": "ramen",
+   "hue": "#e8875a",
+   "trail": [
+    [
+     322,
+     -970
+    ],
+    [
+     334,
+     -978
+    ],
+    [
+     346,
+     -988
+    ],
+    [
+     360,
+     -1000
+    ],
+    [
+     374,
+     -1012
+    ]
+   ]
+  },
+  {
+   "id": "gate",
+   "who": "nobody",
+   "hue": "#ffffff",
+   "trail": [
+    [
+     404,
+     -1031
+    ],
+    [
+     396,
+     -1024
+    ],
+    [
+     384,
+     -1016
+    ],
+    [
+     376,
+     -1030
+    ],
+    [
+     378,
+     -1046
+    ]
+   ]
+  },
+  {
+   "id": "kuze-morning",
+   "who": "kuze",
+   "hue": "#c9b79c",
+   "trail": [
+    [
+     366,
+     -1058
+    ],
+    [
+     356,
+     -1042
+    ],
+    [
+     350,
+     -1024
+    ],
+    [
+     352,
+     -1004
+    ]
+   ]
+  },
+  {
+   "id": "crepe",
+   "dish": "crepe",
+   "hue": "#ffd9a8",
+   "trail": [
+    [
+     350,
+     -1048
+    ],
+    [
+     358,
+     -1036
+    ],
+    [
+     362,
+     -1022
+    ],
+    [
+     356,
+     -1006
+    ],
+    [
+     346,
+     -988
+    ]
+   ]
+  },
+  {
+   "id": "tissue-lunch",
+   "who": "tissue",
+   "hue": "#d9d9ee",
+   "trail": [
+    [
+     330,
+     -1012
+    ],
+    [
+     346,
+     -1026
+    ],
+    [
+     362,
+     -1034
+    ],
+    [
+     378,
+     -1046
+    ]
+   ]
+  },
+  {
+   "id": "staff-round",
+   "who": "staff",
+   "hue": "#8fb0d9",
+   "trail": [
+    [
+     406.5,
+     -1027
+    ],
+    [
+     398,
+     -1010
+    ],
+    [
+     384,
+     -994
+    ],
+    [
+     368,
+     -985
+    ]
+   ]
+  },
+  {
+   "id": "shop",
+   "who": "shop",
+   "hue": "#d7a6c9",
+   "trail": [
+    [
+     338.7,
+     -982.9
+    ],
+    [
+     354,
+     -990
+    ],
+    [
+     370,
+     -994
+    ],
+    [
+     386,
+     -1004
+    ],
+    [
+     398,
+     -1018
+    ]
+   ]
+  }
+ ],
+ "glances": [
+  {
+   "id": "hachi",
+   "who": "passer",
+   "cue": "glance.says",
+   "line": "hachi"
+  },
+  {
+   "id": "snap_commuter",
+   "who": "commuter",
+   "cue": "glance.photo"
+  },
+  {
+   "id": "snap_pair",
+   "who": "pair",
+   "cue": "glance.selfie",
+   "line": "snap_pair"
+  },
+  {
+   "id": "wave",
+   "who": "schoolgirls",
+   "cue": "glance.wave"
+  },
+  {
+   "id": "bow",
+   "who": "guard",
+   "cue": "glance.bow",
+   "line": "bow"
+  },
+  {
+   "id": "listen",
+   "who": "headphones",
+   "cue": "glance.lifts_headphones"
+  },
+  {
+   "id": "drink",
+   "who": "runner",
+   "cue": "glance.stops"
+  },
+  {
+   "id": "map",
+   "who": "visitor",
+   "cue": "glance.asks",
+   "line": "map"
+  },
+  {
+   "id": "phone",
+   "who": "caller",
+   "cue": "glance.describes",
+   "line": "phone"
+  },
+  {
+   "id": "look_back",
+   "who": "suit",
+   "cue": "glance.looks_back"
+  },
+  {
+   "id": "twin",
+   "who": "couple",
+   "cue": "glance.argue_breed",
+   "line": "twin"
+  },
+  {
+   "id": "snap_far",
+   "who": "photographer",
+   "cue": "glance.long_lens"
+  },
+  {
+   "id": "delivery",
+   "who": "courier",
+   "cue": "glance.steps_round",
+   "line": "delivery"
+  },
+  {
+   "id": "umbrella",
+   "who": "planner",
+   "cue": "glance.checks_sky"
+  },
+  {
+   "id": "sketch",
+   "who": "artist",
+   "cue": "glance.draws"
+  },
+  {
+   "id": "name",
+   "who": "twins",
+   "cue": "glance.calls_names",
+   "line": "name"
+  }
+ ]
+}

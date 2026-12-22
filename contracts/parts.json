@@ -42,6 +42,8 @@
     "web/game/locals.js",
     "web/game/localsvoice.js",
     "web/game/happen.js",
+    "web/game/dogbus.js",
+    "web/game/dogday.js",
     "web/game/places.js",
     "web/game/modeltext.js",
     "web/game/quests.js",
@@ -56,6 +58,8 @@
     "guide"
    ],
    "offers": {
+    "OEDogBus": [],
+    "OEDogDay": [],
     "OEFares": [
      "fare"
     ],

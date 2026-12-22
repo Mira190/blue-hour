@@ -48,6 +48,54 @@
   ]
  },
  {
+  "name": "static.dogday",
+  "check": "static/dogday",
+  "why": "A silence in the dog's day is let run: nothing left from before, and nobody of the crowd, is brought on when one is coming.",
+  "edits": [
+   {
+    "file": "web/game/dogday.js",
+    "old": "if (t - last > GAP - 4 && !crowded('')) echo(true) || glance();",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "static.dogday_heap",
+  "check": "static/dogday",
+  "why": "Nothing holds the next event back while two others are still being read: three at once.",
+  "edits": [
+   {
+    "file": "web/game/dogday.js",
+    "old": "w.delete(who); return w.size > 1; };",
+    "new": "w.delete(who); return false; };"
+   }
+  ]
+ },
+ {
+  "name": "static.dogday_twice",
+  "check": "static/dogday",
+  "why": "An event he had met is not put away, and catches him again.",
+  "edits": [
+   {
+    "file": "web/game/dogday.js",
+    "old": "r.st = 'done'; r.how = r.out;",
+    "new": "r.st = 'new'; r.how = r.out;"
+   }
+  ]
+ },
+ {
+  "name": "static.dogday_noses",
+  "check": "static/dogday",
+  "why": "The north-east of the crossing has nothing to smell: the trails that pass there are gone.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/dogday.json",
+    "old": "\"trail\": [\n    [\n     338.7,\n     -982.9\n    ],",
+    "new": "\"trail\": [\n    [\n     38.7,\n     -982.9\n    ],"
+   }
+  ]
+ },
+ {
   "name": "static.typed",
   "check": "static/typed",
   "why": "A walk harness judges Nagi's thanks by the words the box has typed so far (\"Th\"), not the whole line.",

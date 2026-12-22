@@ -19,6 +19,7 @@
 #           - the street's regulars who talk (web/game/locals.js): routines by the clock and the sky, every line in the three
 #             languages, a talk's choices and the memory across visits, and each reaction said once (tools/locals_unit.js);
 #           - the street's small happenings (web/game/happen.js), each played through without a browser (tools/happen_unit.js);
+#           - the density of the dog's day (web/game/dogday.js), eighty days lived without a browser (tools/dogday_unit.js);
 #           - where a notice is placed under the goal or the walk's corner, as drawn (tools/under_unit.js);
 #           - every hero level's crossing bars widened to their cells with their paint where it was laid (tools/zebra_unit.js);
 #           - the building solids valid polygons on their decimetre grid (pipeline/solid_rings.py --check);
@@ -303,6 +304,7 @@ statics() {   # every static check, the longest first
     st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js
     st locals locals "the street's regulars: their routines, every line in three languages, what they remember and say back, each reaction once" '^FAIL' node tools/locals_unit.js
     st happen happen "the street's small happenings: rare, in their hour and place, each played through, a kindness told to the regulars" '^FAIL' node tools/happen_unit.js
+    st dogday dogday "the dog's day at 17:00: never fifteen seconds without something new, never three at once, nothing twice, three things within fifteen metres" '^FAIL' node tools/dogday_unit.js
     st under under "a notice placed under the corner's words as drawn, whatever its class (a Stop's goal is .again)" '^FAIL' node tools/under_unit.js
     st typed typed "no harness judges a line by what the box has typed of it" '^FAIL' python3 tools/typed_box_check.py
     st askonce askonce "a start-over is chosen once: no question after New walk or Start the evening again" '^FAIL' python3 tools/ask_once_check.py
