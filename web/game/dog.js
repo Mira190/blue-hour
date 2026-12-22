@@ -424,7 +424,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
         while (trail.length > 1 && Math.hypot(trail[0][0] - f.x, trail[0][1] - f.y) < 0.9) trail.shift();
         let i = 0; for (let n = Math.min(trail.length - 1, 14); n > 0; n--) if (clearWay(f.x, f.y, trail[n][0], trail[n][1], f.z)) { i = n; break; }
         // (close behind they run to one side of him, and where he stands they come up beside him: between him and the lens they would hide him)
-        const L = lane(), run = st.v > 2, s = sideOf(own, wayTo(f.x, f.y)[1]) * 1.05, bx = player.x + (run ? Math.cos(st.h) * s - Math.sin(st.h) * 0.35 : Math.sin(view()) * 0.6 + Math.cos(view()) * L), by = player.y + (run ? -Math.sin(st.h) * s - Math.cos(st.h) * 0.35 : Math.cos(view()) * 0.6 - Math.sin(view()) * L);
+        const L = lane(), run = st.v > 2, s = sideOf(own, wayTo(f.x, f.y)[1]) * 1.05, bx = player.x + (run ? Math.cos(st.h) * s - Math.sin(st.h) * 0.35 : Math.sin(view()) * (facing ? 1.35 : 0.6) + Math.cos(view()) * (facing ? 1.05 : L)), by = player.y + (run ? -Math.sin(st.h) * s - Math.cos(st.h) * 0.35 : Math.cos(view()) * (facing ? 1.35 : 0.6) - Math.sin(view()) * (facing ? 1.05 : L));
         to = d < 5 && clearWay(f.x, f.y, bx, by, f.z) ? [bx, by] : d < 5 && clearWay(f.x, f.y, player.x, player.y, f.z) ? [player.x, player.y] : trail[i];
         const tease = st.v < 1.5 && d < 6;
         v = d > CHASE.lost && st.v > 1 ? 0 : d > CHASE.far ? CHASE.jog : clamp(st.v + (d - 2.4) * 1.3 + (tease ? 1.6 : 0), 1.4, mix(CHASE.top, CHASE.spent, clamp((tired - 5) / 6, 0, 1)));
@@ -463,7 +463,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
       } else if (st.owner === 'wait') {
         dareT -= dt; bow(0); clip(null); const free = !petter && !dog0.sniff;
         if (dare && Math.hypot(dare[0] - f.x, dare[1] - f.y) > 0.4 && !petter) { to = dare; v = 3.4; } else dare = null;
-        if (st.thefts && free && d < 14 && (nag -= dt) < 0) { nag = NAG + Math.random() * 3; say(pick(words().dare), headOf(f), 2.4); st.dares = (st.dares || 0) + 1; }
+        if (st.thefts && free && intro >= INTRO && d < 14 && (nag -= dt) < 0) { nag = NAG + Math.random() * 3; say(pick(words().dare), headOf(f), 2.4); st.dares = (st.dares || 0) + 1; }
       }
       ownV += clamp((to ? v : 0) - ownV, -9 * dt, 7 * dt);
       if (to && ownV > 0.15) f.walkTo(to[0], to[1], ownV); else if (!(petter && petter.by === 'glove' && petter.ph === 'come')) f.to = null;
@@ -544,6 +544,8 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
     }
     function street(dt) {
       for (const f of flung.values()) layBack(f.r);
+      // (he stops with it, and whoever is round him stops)
+      if (facing && st.owner === 'chase') around(5, (x, y, p, i) => { if (i >= 0 && p.state !== 'reg') { p.pause = Math.max(p.pause || 0, 0.4); look(p, 1); } });
       if (st.v > 2) around(1.5, (x, y, p, i) => { if (i >= 0 && Math.hypot(x - player.x, y - player.y) < 1.5) startle(p); });
       eyeV.copy(W(player.x, player.y, player.z + EYE));
       gaspT -= dt;
@@ -584,7 +586,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
         glT = free ? 8 : 0.4; if (free) glance = { t: 0, k: 0, s: st.gap < 6 && wayTo(owner.x, owner.y)[1] > 0 ? -1 : 1 };
       }
       if (glance) { glance.t += dt; const out = glance.t > 1.7 || steady <= 0; glance.k = clamp(glance.k + (out ? -dt / 0.5 : dt / 0.6), 0, 1); if (out) glance.t = 9; if (out && glance.k <= 0) glance = null; }
-      const k = glance ? glance.k * glance.k * (3 - 2 * glance.k) : 0; return [k ? glance.s * TURNED * k : 0, Math.max(frontK, k)];
+      const k = glance ? glance.k * glance.k * (3 - 2 * glance.k) : 0; return [k ? glance.s * TURNED * k : 0, Math.max(frontK, k), frontK];
     }
     let handYaw = 0, after = 0, both = 0, tall = 0;
     function lens(dt) {
@@ -598,7 +600,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
       if (g.clockT - (g.cam.lastInput || -9) > 0.3 && st.v < 0.3 && owner && (/down|pick/.test(st.owner) || st.owner === 'chase' && puffT && st.gap > 4 || st.owner === 'wait' && dareT > 0 && st.gap > 1.8)) camYaw = ang(camYaw + ang(Math.atan2(owner.x - player.x, owner.y - player.y) - camYaw) * ease(4, dt));
       // (petted: from the side, so that both are seen, he and whoever is down with him)
       if (petter && idle && !st.v) { const a = Math.atan2(petter.x() - player.x, petter.y() - player.y), o = ang(camYaw - a) >= 0 ? 1.15 : -1.15; camYaw = ang(camYaw + ang(a + o - camYaw) * ease(1.6, dt)); }
-      const [over, before] = faces(dt, idle);
+      const [over, before, stood] = faces(dt, idle);
       g.cam.yaw = handYaw = camYaw;
       after += ((st.owner === 'chase' || st.owner === 'start' ? 1 : 0) - after) * ease(2.2, dt); // (somebody after him: the lens drops back, and has them both)
       const C = camera.aspect < 1 ? CAM.tall : CAM.wide, of = q => mix(mix(q[0], q[1], k), q[2], after), sh = -after * (camera.aspect < 1 ? 0.3 : 0.55);
@@ -612,8 +614,8 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
       // (the two of them; and whoever he took it from, near and tall, has a head as well: a step back, and the lens raised to it)
       tall += ((owner && !petter && st.v < 1.5 && intro >= INTRO && Math.hypot(owner.x - player.x, owner.y - player.y) < 2.6 ? 1 : 0) - tall) * ease(2, dt);
       back += 0.75 * both + 0.4 * tall; up += 0.12 * both; eye += 0.24 * tall;
-      const slim = camera.aspect < 1, third = before * (slim ? 0.1 : 0.34) + (slim ? 0.07 : 0); // (him on the near side of the picture; on a phone a little left always, clear of the buttons)
-      back = mix(back, slim ? 1.15 : 1.3, before); up = mix(up, 0.52, before); eye = mix(eye, 0.46, before); ahead *= 1 - before; want = mix(want, slim ? 66 : 54, before);
+      const slim = camera.aspect < 1, third = (stood * 0.8 + before * 0.2) * (slim ? 0.1 : 0.34) + (slim ? 0.07 : 0); // (him on the near side of the picture; on a phone a little left always, clear of the buttons)
+      back = mix(back, slim ? 1.15 : 1.3, before); up = mix(up, 0.52, before); eye = mix(eye, 0.46 + 0.16 * stood, before); ahead *= 1 - before; want = mix(want, slim ? 66 : 54, before);
       if (!camAt) camAt = new THREE.Vector3(player.x, player.y, player.z);
       const e = ease(13, dt); camAt.x += (player.x - camAt.x) * e; camAt.y += (player.y - camAt.y) * e; camAt.z += (player.z - camAt.z) * ease(7, dt);
       if (Math.hypot(camAt.x - player.x, camAt.y - player.y) > 3) camAt.set(player.x, player.y, player.z);
