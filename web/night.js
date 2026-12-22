@@ -35,6 +35,7 @@ window.OENight = (function () {
   const TRAFFIC = [0.34, 0.24, 0.17, 0.15, 0.18, 0.34, 0.62, 0.9, 1, 0.86, 0.76, 0.74, 0.76, 0.74, 0.76, 0.84, 0.94, 1, 0.96, 0.82, 0.7, 0.62, 0.55, 0.45];
   const VMAX = 4; // the light map stores sqrt(light / VMAX) in 8 bits: fine steps in the dark
   const FACE_DOWN = 0.2; // the share of the street's light a face turned down takes: what the lit street sends back up (GLSL below)
+  const HIGH_SIGN = 30, HIGH_REACH = 90; // what a sign over the shops throws over what it is drawn at, and how far it is counted (m)
   const SHOP_LIGHT = [10, 22]; // what a lit face throws on the street over what it is drawn at, a sign and a shop front (sheen.js LIGHT: the same)
   const HEAD_STEP = 0.5; // the heads' height map's step (m): 254 steps over sea level, 255 no height (GLSL below)
 
@@ -409,6 +410,28 @@ void main() {
     // where pools overlap (a boulevard's two rows, a bridge, a junction) the light rolls off on a soft
     // knee instead of adding up to a white glare, keeping its colour
     const px = new Uint8Array(mw * mh * 4), KNEE = 1.6;
+    const lit = game && ((D.G && D.G.hero) || []).find(h => h.lights && h.lights.length), low = lit && Math.min(...lit.lights.map(q => q[2])) + 6;
+    // a lit face's light on the flat street at (dx, dy) from it, up over it: a rectangle's form factor (neon.js LEAN's diffuse), nothing behind it
+    const thrown = (l, dx, dy, up) => {
+      const nx = l[3], ny = l[4], w = l[5], side = dx * nx + dy * ny;
+      if (side <= 0 || up <= 0) return 0;
+      const t = Math.max(-w, Math.min(w, -dx * ny + dy * nx)) * 0.75, qx = -ny * t - dx, qy = nx * t - dy, d2 = qx * qx + qy * qy + up * up, A = 4 * w * l[6];
+      return A * side * up / (d2 * (Math.PI * d2 + A));
+    };
+    // The signs over the shops of a level that lists its lit faces (game.hero[].lights): most of the light over a crossing at
+    // night is theirs, and the ground had none of it. Each in its own colour, with the lamps' pools: a soft patch of red
+    // before a red sign, and where they overlap the crossing's own mixed light (docs/LOOK.md, "The ground at night")
+    if (lit) for (const l of lit.lights) {
+      if (l[10] !== 0 || l[2] < low) continue;
+      const i0 = Math.max(0, Math.floor((l[0] - HIGH_REACH - fr.x[0]) / mpp)), i1 = Math.min(mw - 1, Math.ceil((l[0] + HIGH_REACH - fr.x[0]) / mpp));
+      const j0 = Math.max(0, Math.floor((l[1] - HIGH_REACH - fr.y[0]) / mpp)), j1 = Math.min(mh - 1, Math.ceil((l[1] + HIGH_REACH - fr.y[0]) / mpp));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const x = fr.x[0] + (i + 0.5) * mpp, y = fr.y[0] + (j + 0.5) * mpp, d = Math.hypot(x - l[0], y - l[1]);
+        if (d >= HIGH_REACH) continue;
+        const e = thrown(l, x - l[0], y - l[1], l[2] - (footGround ? S.terrainTri(footGround, x, y) : 0)) * HIGH_SIGN * (1 - (d / HIGH_REACH) ** 4), o = (j * mw + i) * 3;
+        for (let c = 0; c < 3; c++) acc[o + c] += l[7 + c] * e;
+      }
+    }
     for (let i = 0, o = 0; i < acc.length; i += 3, o += 4) {
       const l = 0.2126 * acc[i] + 0.7152 * acc[i + 1] + 0.0722 * acc[i + 2], k = l > 1e-6 ? KNEE * (1 - Math.exp(-l / KNEE)) / l : 1;
       px[o] = Math.min(255, Math.round(255 * Math.sqrt(acc[i] * k / VMAX)));
@@ -446,9 +469,8 @@ void main() {
     // the level's bake has them at the strength they are drawn at, which is a poster's). One level: the alpha holds one
     // place's shops, their mean colour a uniform. Its shop fronts and the signs at their heads alone: the signs high on the
     // walls lay an even wash over the whole crossing, as pale at 21:00 as at dusk (docs/LOOK.md, "The ground at night")
-    const lit = game && ((D.G && D.G.hero) || []).find(h => h.lights && h.lights.length);
     if (lit) {
-      const F = lit.lights.filter(l => l[10] !== 2 && l[2] < Math.min(...lit.lights.map(q => q[2])) + 6), [ax, ay] = lit.at, R = lit.r, col = [0, 0, 0];
+      const F = lit.lights.filter(l => l[10] !== 2 && l[2] < low), [ax, ay] = lit.at, R = lit.r, col = [0, 0, 0];
       for (const l of F) for (let c = 0; c < 3; c++) col[c] += l[7 + c] * l[5] * l[6] * SHOP_LIGHT[l[10]];
       const cl = 0.2126 * col[0] + 0.7152 * col[1] + 0.0722 * col[2];
       NU.uShopCol.value.set(col[0] / cl, col[1] / cl, col[2] / cl);
@@ -460,14 +482,7 @@ void main() {
         if (Math.hypot(x - ax, y - ay) > R + 2 * mpp) continue;
         const z = footGround ? S.terrainTri(footGround, x, y) : 0;
         let e = 0;
-        for (const [lx, ly, lz, nx, ny, w, h, r, g, b, shop] of F) {
-          const dx = x - lx, dy = y - ly, side = dx * nx + dy * ny;
-          if (side <= 0 || dx * dx + dy * dy > 3600) continue;
-          const t = Math.max(-w, Math.min(w, -dx * ny + dy * nx)) * 0.75, qx = -ny * t - dx, qy = nx * t - dy, up = lz - z;
-          if (up <= 0) continue;
-          const d2 = qx * qx + qy * qy + up * up, A = 4 * w * h;
-          e += (0.2126 * r + 0.7152 * g + 0.0722 * b) * SHOP_LIGHT[shop] * A * side * up / (d2 * (Math.PI * d2 + A));
-        }
+        for (const l of F) if (Math.hypot(x - l[0], y - l[1]) < 60) e += (0.2126 * l[7] + 0.7152 * l[8] + 0.0722 * l[9]) * SHOP_LIGHT[l[10]] * thrown(l, x - l[0], y - l[1], l[2] - z);
         e = KNEE * (1 - Math.exp(-e / KNEE));
         px[(j * mw + i) * 4 + 3] = Math.min(255, Math.round(255 * Math.sqrt(e / VMAX)));
       }

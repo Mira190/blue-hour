@@ -3,6 +3,6 @@
  "cd_m2_per_unit": 8,
  "unit_note": "An estimate, not a measurement: a lamp's head of 230 over a square metre, 8.6 m up, taken to put 25 lux under it.",
  "shop": {"throws": 22, "drawn": {"conveni": 0.55, "drug": 0.6, "phones": 0.5, "fashion": 0.42, "games": 0.28, "books": 0.38, "cafe": 0.24, "ramen": 0.14}},
- "sign": {"throws": 10, "most": 0.6, "drawn": {"fascia": 0.35, "blade": 0.48, "box": 0.48}},
+ "sign": {"_": "high: a sign over the shops, on the ground up to reach_m from it (web/night.js HIGH_SIGN), by eye against photographs of the crossing at night.", "throws": 10, "high": 30, "reach_m": 90, "most": 0.6, "drawn": {"fascia": 0.35, "blade": 0.48, "box": 0.48}},
  "window": {"_": "Lit rooms upstairs (win_glass, page glow 0.9). They light no street here: throws is not used.", "drawn": {"office": 0.34, "meeting": 0.27, "salon": 0.34, "class": 0.38, "izakaya": 0.12, "late": 0.02, "unlit": 0.002}}
 }

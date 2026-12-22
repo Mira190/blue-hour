@@ -244,10 +244,11 @@ writes them into the level's entry as flat lights (`game.hero[].lights`: 175 fac
 `SHOP_LIGHT` times what it is drawn at (22 a shop front, 10 a sign: by eye, on stills). It goes in the light map's
 alpha within the level's circle, so the paving, the walls and the people there all take it, with no texture or draw more. The
 alpha held the screens' discs there, which that ground did not read, and which the people and walls had twice, the screens
-lighting them from where they stand. Only the
-faces within 6 m of the lowest are laid down. With the signs high on the walls among them the ground between the lamps' pools at
-21:00 rose to 0.80 of its dusk on a phone (`tools/night_ground.sh`: at most 0.72), the even wash of "The ground at night"
-(docs/LOOK.md) again; those signs gleam on the ground (`sheen.js`) and lay no pool. A uniform follows the shops' hours (`shopsOpen`, the shares of `SHOP_HOURS`): a sixth shut by
+lighting them from where they stand. The alpha
+has the faces within 6 m of the lowest. The signs over them, which are most of the light over a crossing at night, laid nothing on the
+ground until later in December 2026: beside photographs the plaza was half as bright as it should be (58 of 255 against 112). They are
+now in the same map's colours, with the lamps' pools, each in its own colour, `HIGH_SIGN` times what it is drawn at up to
+`HIGH_REACH` metres off: no texture, light or draw more. A uniform follows the shops' hours (`shopsOpen`, the shares of `SHOP_HOURS`): a sixth shut by
 20:00, over half by 21:00 and a few minutes, an eighth all night. It is the street's share, not each shop's own: a front that is shut
 still lights its pavement by as much as its neighbours.
 
