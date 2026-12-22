@@ -2830,7 +2830,7 @@
   "edits": [
    {
     "file": "web/night.js",
-    "old": "const HIGH_SIGN = 30,",
+    "old": "const HIGH_SIGN = 42,",
     "new": "const HIGH_SIGN = 0,"
    }
   ]

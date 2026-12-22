@@ -31,7 +31,8 @@ People move between the three stills and the signs change, so each figure is a m
 say what they are (a deep shadow, the sky) or blown at night are left out.
 
   python3 tools/night_ground.py <stills dir> [--views tools/views/night-ground.json] [--json out.json]
-Exits 1 on a view past its bounds (a view may set its own: "bounds": {"between": .., "pools": .., "contrast": .., "dusk": [least, most], "night": [least, most]}).
+Exits 1 on a view past its bounds (a view may set its own: "bounds": {"between": .., "pools": .., "contrast": .., "dusk": [least, most], "night": [least, most],
+"late": [least, most]}, the last on a view that is also taken at 01:00).
 """
 import argparse
 import json
@@ -90,6 +91,13 @@ def main():
             bad += 1
             continue
         m = measure(*(lum(f) for f in files))
+        late = os.path.join(a.stills, f"{base}_late.png")
+        if m and "late" in b:
+            if not os.path.exists(late):
+                print(f"FAIL night_ground {base}: a still is missing ({base}_late.png)")
+                bad += 1
+                continue
+            m["late"] = measure(*(lum(f) for f in (files[0], files[1], late)))["night"]
         if m is None:
             print(f"FAIL night_ground {base}: too little ground lit at noon to measure")
             bad += 1
@@ -97,7 +105,7 @@ def main():
         out[base] = m
         lim = {"between": b.get("between", BETWEEN), "pools": b.get("pools", POOLS), "contrast": b.get("contrast", CONTRAST)}
         why = []
-        for t in ("dusk", "night"):
+        for t in ("dusk", "night", "late"):   # (late: 01:00, the shops shut and the lamps as they were)
             if t in b and not b[t][0] <= m[t] <= b[t][1]:
                 why.append(f"between the pools the {t}'s light is {m[t]:.3f} of noon's (it stands from {b[t][0]} to {b[t][1]})")
         if "night" not in b and m["between"] > lim["between"]:
@@ -106,7 +114,7 @@ def main():
             why.append(f"in the pools the night is {m['pools']:.2f} of the dusk (at most {lim['pools']})")
         if m["contrast"] < lim["contrast"]:
             why.append(f"the pools are {m['contrast']:.2f} times the ground between them (at least {lim['contrast']}): an even wash")
-        line = f"{base}: between {m['between']:.2f}, pools {m['pools']:.2f}, contrast {m['contrast']:.2f}, of noon: dusk {m['dusk']:.3f}, night {m['night']:.3f}"
+        line = f"{base}: between {m['between']:.2f}, pools {m['pools']:.2f}, contrast {m['contrast']:.2f}, of noon: dusk {m['dusk']:.3f}, night {m['night']:.3f}" + (f", 01:00 {m['late']:.3f}" if "late" in m else "")
         if why:
             print(f"FAIL night_ground {line}: " + "; ".join(why))
             bad += 1

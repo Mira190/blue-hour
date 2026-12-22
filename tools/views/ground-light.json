@@ -9,7 +9,9 @@
   "rain": {
    "time": "21:00",
    "weather": "rain"
-  }
+  },
+  "seven": "19:00",
+  "one": "01:00"
  },
  "views": [
   {
