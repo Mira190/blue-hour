@@ -34,9 +34,9 @@ window.OEDog = (function () {
   const ang = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = (k, dt) => 1 - Math.exp(-k * dt);
 
   const WORDS = {
-    en: { bark: 'Bark', sniff: 'Sniff', coming: 'Hachi is on his way', take: 'Take it', drop: 'Let go', mouth: 'Mouth', keys: 'WASD run · Space bark · E mouth · hold Q sniff', hey: ['Hey! My glove!', 'Oh! Give it back!'], chase: ['Wait! Please!', 'Come back here!', 'That’s mine!'], tease: ['Got you… no!', 'You’re laughing at me.', 'Good boy… good boy…', 'One… two… three!', 'Just the glove. Please.', 'My grandmother knitted that.', 'I have a train to catch.', 'Are you even listening?'], puff: ['Hah… hah…', 'So fast…'], back: ['Oh, you… thank you.', 'You just wanted to play.'], pet: ['Good boy.', 'Oh, you’re so soft.', 'Are you waiting for somebody?'], bye: ['Off you go, then.', 'See you, boy.'], join: ['After that dog!', 'I’ll help you!', 'He went this way!', 'Wait for me!'], cheer: ['Ha ha ha!', 'He’s talking to us!', 'Good one, Hachi!'], got: ['Got it! Ha!', 'Mine again!'], dare: ['Come on, then. Come and get it!', 'Want it? Over here!', 'Too slow, are we?'], street: ['Whoa!', 'A dog!', 'Isn’t that Hachi?', 'Ha ha! Go on!', 'Oops, after you.'] },
-    zh: { bark: '叫', sniff: '闻', coming: '八公正往这边来', take: '叼走', drop: '松口', mouth: '嘴', keys: 'WASD 跑 · 空格 叫 · E 嘴 · 按住 Q 闻', hey: ['喂！我的手套！', '啊！还给我！'], chase: ['等一下！拜托！', '回来呀！', '那是我的！'], tease: ['抓到……没有！', '你在笑我吧。', '乖……乖……', '一……二……三！', '手套给我就好，拜托。', '那是我奶奶织的。', '我还要赶电车呢。', '你有在听吗？'], puff: ['呼……呼……', '好快……'], back: ['真是的……谢谢你。', '你只是想玩呀。'], pet: ['乖。', '好软呀。', '你在等谁吗？'], bye: ['去吧。', '再见啦。'], join: ['追那只狗！', '我来帮你！', '往这边跑了！', '等等我！'], cheer: ['哈哈哈！', '它在跟我们说话呢！', '好样的，八公！'], got: ['拿到了！哈！', '又是我的了！'], dare: ['来呀，来拿呀！', '想要吗？在这儿呢！', '追不上了吧？'], street: ['哇！', '有只狗！', '那不是八公吗？', '哈哈！快跑！', '哎呀，您先请。'] },
-    ja: { bark: '吠える', sniff: 'かぐ', coming: 'ハチ公が、こちらへ向かっています', take: 'くわえる', drop: 'はなす', mouth: '口', keys: 'WASD 走る · スペース 吠える · E 口 · Q 長押し かぐ', hey: ['ちょっと！私の手袋！', 'あっ！返して！'], chase: ['待って！お願い！', '戻っておいで！', 'それ、私の！'], tease: ['つかまえ…た、くない！', '笑ってるでしょ。', 'いい子…いい子…', 'いち…に…さん！', '手袋だけでいいの、お願い。', 'おばあちゃんが編んでくれたの。', '電車に遅れちゃう。', 'ちゃんと聞いてる？'], puff: ['はぁ…はぁ…', '速い…'], back: ['もう…ありがとう。', '遊びたかっただけね。'], pet: ['いい子だね。', 'ふわふわ。', '誰か待ってるの？'], bye: ['いってらっしゃい。', 'またね。'], join: ['あの犬を追え！', '手伝うよ！', 'こっちに行った！', '待ってー！'], cheer: ['あははは！', '返事してる！', 'いいぞ、ハチ公！'], got: ['取った！', 'また私のもの！'], dare: ['ほら、取りにおいで！', '欲しい？こっちだよ！', 'もう追いつけない？'], street: ['わっ！', '犬だ！', 'ハチ公じゃない？', 'あはは、行け！', 'おっと、お先にどうぞ。'] },
+    en: { hachi: 'Hachi', goals: { wait: 'Take the glove from the woman in black', run: 'Run. Don’t let them have it', stop: 'She is reaching for it. Run, or let it go', down: 'Wait. Let her pick it up', hers: 'She has it back. Take it again' }, bark: 'Bark', sniff: 'Sniff', coming: 'Hachi is on his way', take: 'Take it', drop: 'Let go', mouth: 'Mouth', keys: 'WASD run · Space bark · E mouth · hold Q sniff', hey: ['Hey! My glove!', 'Oh! Give it back!'], chase: ['Wait! Please!', 'Come back here!', 'That’s mine!'], tease: ['Got you… no!', 'You’re laughing at me.', 'Good boy… good boy…', 'One… two… three!', 'Just the glove. Please.', 'My grandmother knitted that.', 'I have a train to catch.', 'Are you even listening?'], puff: ['Hah… hah…', 'So fast…'], back: ['Oh, you… thank you.', 'You just wanted to play.'], pet: ['Good boy.', 'Oh, you’re so soft.', 'Are you waiting for somebody?'], bye: ['Off you go, then.', 'See you, boy.'], join: ['After that dog!', 'I’ll help you!', 'He went this way!', 'Wait for me!'], cheer: ['Ha ha ha!', 'He’s talking to us!', 'Good one, Hachi!'], got: ['Got it! Ha!', 'Mine again!'], dare: ['Come on, then. Come and get it!', 'Want it? Over here!', 'Too slow, are we?'], street: ['Whoa!', 'A dog!', 'Isn’t that Hachi?', 'Ha ha! Go on!', 'Oops, after you.'] },
+    zh: { hachi: '八公', goals: { wait: '叼走黑衣女士手里的手套', run: '快跑，别让他们抢回去', stop: '她伸手来拿了：跑，或者松口', down: '等一等，让她捡起来', hers: '手套被她拿回去了，再去叼来' }, bark: '叫', sniff: '闻', coming: '八公正往这边来', take: '叼走', drop: '松口', mouth: '嘴', keys: 'WASD 跑 · 空格 叫 · E 嘴 · 按住 Q 闻', hey: ['喂！我的手套！', '啊！还给我！'], chase: ['等一下！拜托！', '回来呀！', '那是我的！'], tease: ['抓到……没有！', '你在笑我吧。', '乖……乖……', '一……二……三！', '手套给我就好，拜托。', '那是我奶奶织的。', '我还要赶电车呢。', '你有在听吗？'], puff: ['呼……呼……', '好快……'], back: ['真是的……谢谢你。', '你只是想玩呀。'], pet: ['乖。', '好软呀。', '你在等谁吗？'], bye: ['去吧。', '再见啦。'], join: ['追那只狗！', '我来帮你！', '往这边跑了！', '等等我！'], cheer: ['哈哈哈！', '它在跟我们说话呢！', '好样的，八公！'], got: ['拿到了！哈！', '又是我的了！'], dare: ['来呀，来拿呀！', '想要吗？在这儿呢！', '追不上了吧？'], street: ['哇！', '有只狗！', '那不是八公吗？', '哈哈！快跑！', '哎呀，您先请。'] },
+    ja: { hachi: 'ハチ公', goals: { wait: '黒い服の女の人の手袋をくわえる', run: '走れ。取り返されるな', stop: '手が伸びてくる。走るか、はなすか', down: '待って。拾わせてあげよう', hers: '取り返された。もう一度くわえよう' }, bark: '吠える', sniff: 'かぐ', coming: 'ハチ公が、こちらへ向かっています', take: 'くわえる', drop: 'はなす', mouth: '口', keys: 'WASD 走る · スペース 吠える · E 口 · Q 長押し かぐ', hey: ['ちょっと！私の手袋！', 'あっ！返して！'], chase: ['待って！お願い！', '戻っておいで！', 'それ、私の！'], tease: ['つかまえ…た、くない！', '笑ってるでしょ。', 'いい子…いい子…', 'いち…に…さん！', '手袋だけでいいの、お願い。', 'おばあちゃんが編んでくれたの。', '電車に遅れちゃう。', 'ちゃんと聞いてる？'], puff: ['はぁ…はぁ…', '速い…'], back: ['もう…ありがとう。', '遊びたかっただけね。'], pet: ['いい子だね。', 'ふわふわ。', '誰か待ってるの？'], bye: ['いってらっしゃい。', 'またね。'], join: ['あの犬を追え！', '手伝うよ！', 'こっちに行った！', '待ってー！'], cheer: ['あははは！', '返事してる！', 'いいぞ、ハチ公！'], got: ['取った！', 'また私のもの！'], dare: ['ほら、取りにおいで！', '欲しい？こっちだよ！', 'もう追いつけない？'], street: ['わっ！', '犬だ！', 'ハチ公じゃない？', 'あはは、行け！', 'おっと、お先にどうぞ。'] },
   };
 
   function create(g) {
@@ -341,12 +341,12 @@ window.OEDog = (function () {
     const ROUND = [[-0.5, 2.2], [0.42, 2.4], [-1, 2.2], [-0.08, 3.4], [-1.5, 2.3]];
     const back0 = need => { let n = trail.length - 1, L = 0; for (; n > 0 && L < need; n--) L += Math.hypot(trail[n][0] - trail[n - 1][0], trail[n][1] - trail[n - 1][1]); return trail[Math.max(0, n)]; };
     // (each does a thing of their own round him: goes down with a hand out, takes his picture, cheers, tells the next one, waves)
-    const DOES = ['down', 'Photo', 'Cheer', 'Talk', 'Wave'];
+    const DOES = ['down', 'Photo', 'reach', 'down', 'reach'];
     function act(b) {
       const r = rigOf(b.p); if (!r || !files.f.clips || !files.m.clips) return; b.sex = sexOf(r.character); b.rig = b.rig || (() => rigOf(b.p));
-      const d = DOES[b.n % DOES.length]; if (d === 'down') { wear(b, b.there < 0.3 + b.n * 0.25 + IN ? 'CrouchIn' : 'CrouchPet'); return; } wear(b, d === 'Cheer' && b.sex === 'f' ? 'Present' : d);
+      const d = DOES[b.n % DOES.length]; if (d === 'down') { wear(b, b.there < 0.3 + b.n * 0.25 + IN ? 'CrouchIn' : 'CrouchPet'); return; } if (d === 'reach') { b.lean = 1; grasp(b, 0.55 + 0.3 * Math.sin(st.t * 2 + b.n)); return; } wear(b, d);
     }
-    function idleOf(b) { b.there = 0; if (b.clip) wear(b, null); }
+    function idleOf(b) { b.there = 0; b.lean = 0; if (b.clip) wear(b, null); }
     const newReg = () => ({ goal: { x: 0, y: 0, face: null, pace: 1 }, there: false, push: true }); let joinReg = newReg();
     const rigOf = p => g.rigOf(g.crowd.P.indexOf(p));
     function join(p, reg) {
@@ -356,12 +356,12 @@ window.OEDog = (function () {
     // (a hand put out for him; w: how far)
     function grasp(q, w) { const r = q.p ? rigOf(q.p) : null; if (q.held && q.held !== r) { q.held.hold = null; q.held.holdW = 1; q.held = null; } if (!r) return; if (w <= 0.02) { if (q.held) { r.hold = null; r.holdW = 1; q.held = null; } return; } q.held = r; r.hold = (q.at3 = q.at3 || new THREE.Vector3()).copy(W(player.x, player.y, player.z + 0.35)); r.holdW = w; }
     // Now and then somebody ahead sees him coming, steps into his way, goes down with a hand out, and he slips by; then they are after him as well
-    let cut = null, cutT = 2;
+    let cut = null, cutT = 1;
     function cutOff(dt, on) {
       if (!cut) {
         if (!on || st.thefts < 2 || st.v < 2.5 || (cutT -= dt) > 0) return;
         const C = g.crowd, reg = newReg(), p = C.enlist(q => { const w = wayTo(q.x, q.y); if (w[0] < 8 || w[0] > 16 || Math.abs(w[1]) > w[0] * 0.25 || Math.abs(q.z - player.z) > 0.5) return false; const r = g.rigOf(C.P.indexOf(q)); return !!r && !twin(r); }, player.x, player.y, player.z, 0, reg, true);
-        cutT = p ? 4 : 0.3; if (!p) return;
+        cutT = p ? 2 : 0.3; if (!p) return;
         const r = rigOf(p); cut = { p, reg, t: 0, ph: 'to', body: bodyOf(r), sex: sexOf(r.character), rig: () => rigOf(p) }; reg.goal.x = p.x; reg.goal.y = p.y; st.cuts = (st.cuts || 0) + 1;
       }
       const c = cut, p = c.p, G = c.reg.goal, w = wayTo(p.x, p.y); c.t += dt;
@@ -371,7 +371,7 @@ window.OEDog = (function () {
         if (w[0] < 9.5 || c.t > 3) { c.ph = 'down'; c.t = 0; }
       } else { G.x = p.x; G.y = p.y; G.face = Math.atan2(player.x - p.x, player.y - p.y); }
       if (c.ph === 'down') { if (files.f.clips && files.m.clips) wear(c, 'CrouchIn'); grasp(c, clamp((4 - Math.hypot(w[0], w[1])) / 2, 0, 1)); if (w[0] < -0.8 || c.t > 2.6 || !on) { c.ph = 'up'; c.t = 0; } }
-      else if (c.ph === 'up') { grasp(c, 0); wear(c, null); if (c.t > 0.35) { cut = null; cutT = 3; if (on && band.length < MOST && Math.hypot(w[0], w[1]) < 9) join(p, c.reg); else { G.face = null; g.crowd.resume(p); } } }
+      else if (c.ph === 'up') { grasp(c, 0); wear(c, null); if (c.t > 0.35) { cut = null; cutT = 1.6; if (on && band.length < MOST && Math.hypot(w[0], w[1]) < 9) join(p, c.reg); else { G.face = null; g.crowd.resume(p); } } }
     }
     function follow(dt) {
       const on = st.owner === 'chase' && !!st.mouth, at = p => [p.rx ?? p.x, p.ry ?? p.y];
@@ -393,13 +393,13 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
             sn = Math.sin(st.h), cs = Math.cos(st.h), x = player.x + sn * a + cs * r, y = player.y + cs * a - sn * r;
           if ((b.ck = (b.ck || 0) - dt) < 0) { b.ck = 0.3; b.clear = clearWay(player.x, player.y, x, y, player.z); }
           const q = b.clear ? [x, y] : back0(1.2 + k * 0.9), along = (q[0] - p.x) * sn + (q[1] - p.y) * cs;
-          if (along < -0.4) { G.x = p.x + sn * 0.5 + cs * 0.3 * b.side; G.y = p.y + cs * 0.5 - sn * 0.3 * b.side; G.face = Math.atan2(player.x - p.x, player.y - p.y); G.pace = 0.5; grasp(b, 0); return true; } // (he has turned, and they are before him: they check, and let him by)
+          if (along < -0.4) { G.x = p.x + sn * 0.5 + cs * 0.3 * b.side; G.y = p.y + cs * 0.5 - sn * 0.3 * b.side; G.face = Math.atan2(player.x - p.x, player.y - p.y); G.pace = 0.5; p.h += ang(G.face - p.h) * ease(9, dt); grasp(b, 0.8); return true; } // (he has turned, and they are before him: they check, and let him by)
           G.x = q[0] + sn * 0.8; G.y = q[1] + cs * 0.8; G.face = null; G.pace = clamp(st.v + along * 1.8, 0.8, 6.2) / Math.max(0.6, p.speed);
           grasp(b, d < 2.2 ? Math.max(0, Math.sin(st.t * 2.3 + b.n * 2.1)) : 0); return true;
         }
-        else { grasp(b, 0); const [o, r] = ROUND[b.n % ROUND.length]; if (b.at == null || facing && b.at !== facing.yaw) b.at = facing ? facing.yaw : camYaw; const a = b.at + o; G.x = player.x + Math.sin(a) * r; G.y = player.y + Math.cos(a) * r; G.face = Math.atan2(player.x - p.x, player.y - p.y); }
+        else { if (!b.lean) grasp(b, 0); const [o, r] = ROUND[b.n % ROUND.length]; if (b.at == null || facing && b.at !== facing.yaw) b.at = facing ? facing.yaw : camYaw; const a = b.at + o; G.x = player.x + Math.sin(a) * r; G.y = player.y + Math.cos(a) * r; G.face = Math.atan2(player.x - p.x, player.y - p.y); }
         const e = Math.hypot(G.x - p.x, G.y - p.y); G.pace = clamp(e * 1.7, 0.7, 4.6) / Math.max(0.6, p.speed);
-        if (e < 0.5) { b.there = (b.there || 0) + dt; if (b.there > 0.3 + b.n * 0.25) act(b); } return true;
+        if (e < 0.5 || (b.near = e < 1.6 ? (b.near || 0) + dt : 0) > 0.8) { b.there = (b.there || 0) + dt; if (e >= 0.5) { G.x = p.x; G.y = p.y; } if (b.there > 0.2 + b.n * 0.2) act(b); } return true; // (held up a stride from their place: there will do)
       });
     }
     // Stood still with it he is not safe: her third reach has it. Then it is she who has something, and goes off with it a few steps, turns
@@ -443,7 +443,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
         reach = d < 1.9 && st.v < 0.5 ? reach + dt : 0;
         if (reach > GRAB) grab();
         if (!puffT && st.v > 2 && d < 1.9) bow(Math.max(0, Math.sin(st.t * 2.6)) * 0.7, 0.9); // (a snatch at him, and another)
-        else if (puffT) bow(puffT < 2.6 ? breath(puffT, 2.6) : 0, 0.1); else bow(reach > 0.4 ? Math.max(0, Math.sin((reach - 0.4) * 2.1)) : 0, 0.75);
+        else if (puffT) bow(puffT < 2.6 ? breath(puffT, 2.6) : 0, 0.1); else bow(reach > 0.4 ? Math.max(0.38 * clamp((reach - 0.4) * 2, 0, 1), Math.sin((reach - 0.4) * 2.1)) : 0, 0.75);
         if ((chaseSay -= dt) < 0) { chaseSay = 3.2 + Math.random() * 2.5; say(fresh(d < 2.4 ? words().tease : d > CHASE.far ? words().puff : words().chase), headOf(f)); }
       } else if (st.owner === 'down') { puffT = 0; clip(null); // to the glove where it lies
         const q = glove.userData, e = Math.hypot(q.x - f.x, q.y - f.y);
@@ -541,10 +541,12 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
         for (const b of B.back) { turnBone(b, fx, -0.17 * e); b.updateMatrixWorld(true); }
         ax.set(Math.cos(h), 0, Math.sin(h)); for (const b of B.arm) { turnBone(b, ax, 1.75 * e); b.updateMatrixWorld(true); } for (const b of B.fore) turnBone(b, ax, 0.55 * e);
       }
+      // (round him nobody stands straight: bent to him from the back, a hand out)
+      for (const b of band) if (b.lean) { const now = rigOf(b.p); if (!now) continue; b.bent = now; const B = bonesOf(now), dx = player.x - (b.p.rx ?? b.p.x), dy = player.y - (b.p.ry ?? b.p.y), d = Math.hypot(dx, dy) || 1; now.root.updateMatrixWorld(true); fx.set(-dy / d, 0, -dx / d); for (const q of B.back) { turnBone(q, fx, 0.2); q.updateMatrixWorld(true); } }
       for (let i = shots.length - 1; i >= 0; i--) { const c = shots[i]; c.t += dt; if (c.p.state !== 'reg') { shots.splice(i, 1); continue; } c.reg.goal.face = Math.atan2(player.x - c.p.x, player.y - c.p.y); wear(c, c.t < 3.6 ? 'Photo' : null); if (c.t > 3.9) { c.reg.goal.face = null; g.crowd.resume(c.p); shots.splice(i, 1); } }
     }
     function street(dt) {
-      for (const f of flung.values()) layBack(f.r);
+      for (const f of flung.values()) layBack(f.r); for (const b of band) if (b.bent) { layBack(b.bent); b.bent = null; }
       // (he stops with it, and whoever is round him stops)
       if (facing && st.owner === 'chase') around(5, (x, y, p, i) => { if (i >= 0 && p.state !== 'reg') { p.pause = Math.max(p.pause || 0, 0.4); look(p, 1); } });
       if (st.v > 2) around(1.5, (x, y, p, i) => { if (i >= 0 && Math.hypot(x - player.x, y - player.y) < 1.5) startle(p); });
@@ -553,7 +555,16 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
       if (st.v > 2) around(3.2, (x, y, p, i) => { if (i < 0) return; if (!eyes.has(p)) { look(p, 1.4 + Math.random()); if (gaspT <= 0 && sayT <= 0 && st.t > 2 && !dayTalks()) { gaspT = 5 + Math.random() * 5; say(pick(words().street), () => [p.rx ?? p.x, p.ry ?? p.y, player.z + 1.95], 1.6); } } });
       for (const [p, t] of eyes) if (st.t > t) { if (p.eye === eyeV) p.eye = null; eyes.delete(p); }
     }
+    // what there is to do, in the story's own line at the top of the picture (story.css): there from the end of the opening, and always
+    let goalEl = null, goalNow = '';
+    function goal() {
+      if (!goalEl) { goalEl = document.createElement('div'); goalEl.id = 'g-story-goal'; goalEl.innerHTML = '<small></small><span></span>'; ui.appendChild(goalEl); }
+      const G = words().goals, t = intro < INTRO ? '' : st.owner === 'down' || st.owner === 'pick' ? G.down : st.mouth ? (st.v < 0.5 && st.gap < 2.2 ? G.stop : G.run) : st.thefts ? G.hers : G.wait;
+      if (t === goalNow) return; goalNow = t; goalEl.classList.toggle('on', !!t); if (!t) return;
+      goalEl.querySelector('small').textContent = words().hachi; goalEl.querySelector('span').textContent = t; goalEl.classList.remove('new'); void goalEl.offsetWidth; goalEl.classList.add('new');
+    }
     function marks(dt) {
+      goal();
       if (sayT > 0) { sayT -= dt; const a = sayAt(); let ok = sayT > 0 && onScreen(bubble, a[0], a[1], a[2], 6);
         // (said from out of the picture, behind him: at the edge of it on the side they are on)
         if (!ok && sayT > 0) { const w = ang(Math.atan2(a[0] - player.x, a[1] - player.y) - camYaw), W0 = ui.clientWidth, H0 = ui.clientHeight; bubble.style.transform = 'none'; const b = bubble.offsetWidth || 90; bubble.style.transform = `translate(${w > 0 ? W0 - b - 10 : 10}px, ${Math.round(H0 * 0.3)}px)`; ok = true; }
