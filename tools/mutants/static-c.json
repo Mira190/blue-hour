@@ -1237,6 +1237,38 @@
   ]
  },
  {
+  "name": "static.house_push",
+  "check": "static/house",
+  "why": "a push that puts main on a commit without main's own last one, as git tells its pre-push hook",
+  "run": "sh -c 'echo \"refs/heads/x $(git rev-parse HEAD~1) refs/heads/main $(git rev-parse HEAD)\" | python3 tools/house_check.py --push'",
+  "expect": "a push that rewrites main",
+  "edits": []
+ },
+ {
+  "name": "static.rules_grown",
+  "check": "static/lessons",
+  "why": "AGENTS.md grown again past what a session should have to read first",
+  "edits": [
+   {
+    "file": "AGENTS.md",
+    "old": "# The bar\n",
+    "new": "# The bar\n\nAn incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. \n"
+   }
+  ]
+ },
+ {
+  "name": "static.rules_named",
+  "check": "static/lessons",
+  "why": "a passage of AGENTS.md renamed under the places that send their reader to it",
+  "edits": [
+   {
+    "file": "AGENTS.md",
+    "old": "The walking grid is not the picture",
+    "new": "The grid and the picture differ"
+   }
+  ]
+ },
+ {
   "name": "static.right_of_way",
   "check": "static/right_of_way",
   "why": "of two touching, the one in front read by the asker's own heading: nose to nose each read the other as ahead of it, both waited, and stood until a clock let one through the other (December 2026)",
