@@ -2688,7 +2688,9 @@ to a question it raised; a choice early on has no right answer, is small, and co
    The raise, the frame and the release are learnt here, on a job with nothing at stake, so the card of four steps is gone.
 2. **The picture holds the answer.** The old woman of the cast has always stood at that kerb, named only *A voice*. The
    office's picture is a real one, read back as the street is held (`jobPrint`; the held crowd steps out from between), and
-   she is in it. Nobody points at her: the office mentions *an old lady… with a handbag* and sends the player home. It is in
+   she is in it, alone in a gap of the crowd against the station's lit front. For the last card it is taken a second time as the
+   street is held, through the lens closed on her, so that the push in ends on her at 45% of its height and not on an
+   enlargement (`tools/office_picture.js`; L105). Nobody points at her: the office mentions *an old lady… with a handbag* and sends the player home. It is in
    the album, and the last card looks at it again, whole and then in to her: *You had her from the first minute* (`end.first`).
    The last
    card's piece begins with that look, and the lens rests on her on the end of a phrase. The first image is the last one's proof. If she is not in the picture (a player who stood behind something), neither
@@ -2705,6 +2707,8 @@ to a question it raised; a choice early on has no right answer, is small, and co
    the camera (six) and five after (six), Shun's six (eight). Every clue of section 9 is still said where it was.
 
 ![On a phone: the first photograph, the question, the office's picture over the walk, the last card](images/first-minute/first-photograph-phone.jpg)
+
+![The office's picture on a phone, and the second taken close, where the last card's push in ends](images/first-minute/office-picture-phone.jpg)
 
 **Taste, and the other way.** The office says there is an old lady in the picture. The other way is for nobody to say it and
 the last card to be the first word of it: a stronger turn for the few who opened the album, and an unfair one for the rest.
@@ -2724,6 +2728,7 @@ two images into one, and this camera is one.
   grain. One image is where it stood, among tonight's street. The other is the old picture itself, moved by how far the lens
   is from where it was seen: so walking slides one against the other by the true parallax, and nearer or farther makes
   one the larger. They close as the place comes near, come up a little out of the grain, and in line are one and settle into the solid.
+- **No words over it** while the player moves: the two images say it. *Seen twice, far apart* comes to one who has stood ten seconds.
 - **Shown inside the lines.** Through this frame's 20 degree lens the true second image leaves the finder at ten degrees of turn: tried
   so, one image was seen and the rule was not. So its side and its size are true, and how far it stands off is held in the lines.
 - **What counts** is the picture and not the point: within 8 degrees of turn and a fifth of size, taken together, and a third

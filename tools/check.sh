@@ -1551,6 +1551,14 @@ run_launch() {
     if timeout 2400 $X node tools/opening_play.js "$OUT/opening-$sz" $sz >"$OUT/opening-$sz.log" 2>&1; then echo "ok   launch the opening $sz: $(grep -o "the story's name fell: [^(]*" "$OUT/opening-$sz.log" | head -1 | cut -c1-80)"
     else echo "FAIL launch the opening $sz: $(grep '^FAIL\|Error' "$OUT/opening-$sz.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/opening-$sz.log)"; fi
   done
+  # (and the first photograph's old woman: alone in it, and plain where the last card's push in ends, tools/office_picture.js;
+  # and the old stoop forward, tools/story_posture.js)
+  for sz in 1440x900 390x844; do
+    if timeout 1200 $X node tools/office_picture.js "$OUT/office-$sz" $sz >"$OUT/office-$sz.log" 2>&1; then echo "ok   launch the first photograph $sz: $(grep -o 'in the second picture.*pixels' "$OUT/office-$sz.log" | head -1)"
+    else echo "FAIL launch the first photograph $sz: $(grep '^FAIL\|Error' "$OUT/office-$sz.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/office-$sz.log)"; fi
+  done
+  if timeout 600 $X node tools/story_posture.js "$OUT/posture" >"$OUT/posture.log" 2>&1; then echo "ok   launch $(grep -c '^ok  ' "$OUT/posture.log") of the story's old people stoop forward"
+  else echo "FAIL launch posture: $(grep '^FAIL\|Error' "$OUT/posture.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/posture.log)"; fi
   # (and the finder that answers by degrees: frame 2's place found from the two images alone, tools/finder_line.js)
   for sz in 1440x900 390x844; do
     if timeout 1200 $X node tools/finder_line.js "$OUT/line-$sz" $sz >"$OUT/line-$sz.log" 2>&1; then echo "ok   launch the finder's two images $sz: $(grep -c ': found' "$OUT/line-$sz.log") ways found"

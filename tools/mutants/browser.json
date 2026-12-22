@@ -2839,6 +2839,54 @@
   "expect": "does not close"
  },
  {
+  "name": "launch.her_hidden",
+  "check": "launch",
+  "why": "the held crowd left standing between the lens and the old woman in the first photograph: the last card says she is in it, and she is not to be seen",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "      if (lens && ctx.clear) { const h = st.cast[fr.job.her]; if (h)",
+    "new": "      if (false && lens && ctx.clear) { const h = st.cast[fr.job.her]; if (h)"
+   }
+  ],
+  "run": "xvfb-run -a node tools/office_picture.js /tmp/mut-office 390x844",
+  "expect": "in the first photograph",
+  "serve": true,
+  "timeout": 1200
+ },
+ {
+  "name": "launch.her_small",
+  "check": "launch",
+  "why": "the last card's picture of her not taken close: a smudge among the crowd at the end of the push in",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const NEAR = 0.45;",
+    "new": "const NEAR = 0.2;"
+   }
+  ],
+  "run": "xvfb-run -a node tools/office_picture.js /tmp/mut-office 390x844",
+  "expect": "of the last picture's height",
+  "serve": true,
+  "timeout": 1200
+ },
+ {
+  "name": "launch.lean_back",
+  "check": "launch",
+  "why": "the bend on the backs of the story's old people laid the wrong way: they lean back, the head behind the hips (L104)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "b.rotation.z += b.userData.bow;",
+    "new": "b.rotation.z -= b.userData.bow;"
+   }
+  ],
+  "run": "xvfb-run -a node tools/story_posture.js",
+  "expect": "FAIL old",
+  "serve": true,
+  "timeout": 1200
+ },
+ {
   "name": "game.cam_going",
   "check": "game",
   "why": "the chase camera's look ahead on the street holds you still in it: a wall a run brings between your head and the lens is met only when it is there, and the snap pulls the lens in 6 m in a frame (issue 328, items 1-2)",

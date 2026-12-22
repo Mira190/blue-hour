@@ -157,7 +157,7 @@
 #g-story-card.drop small::after { display: none; }
 /* (the words over whatever the street is under them, white stripes too: a soft shade behind the words alone, as the
    walk's cards have it, #g-walk-told; and the script under the name in the paper's colour, larger than a mono eyebrow) */
-#g-story-card.drop div { position: relative; }
+#g-story-card.drop div { position: relative; left: var(--drop-x, 0px); }
 #g-story-card.drop div::before { content: ""; position: absolute; z-index: -1; inset: -30px -80px -34px; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(4, 8, 18, 0.62), rgba(4, 8, 18, 0.38) 52%, transparent 100%); pointer-events: none; }
 #g-story-card.drop small { font: 400 12px/1 var(--f-body); color: rgba(244, 239, 230, 0.86); letter-spacing: 0.42em; margin-right: -0.42em; }
 
@@ -271,6 +271,7 @@
 #g-story-finder.line .rf b, #g-story-finder.line:not(.ready)::after { display: none; } /* (a thing seen twice says it by itself: no second gauge over it) */
 #g-story-finder.line .rf { left: 0; top: 0; width: 100%; height: 100%; margin: 0; }
 #g-story-finder.line .rf small { top: auto; bottom: 10px; } /* (its words at the lines' foot, off the two images) */
+#g-story-finder.line:not(.still) .rf small { opacity: 0; transition-delay: 0s; } /* (and only for whoever stands still: story.js) */
 #g-story-finder .rf b { position: absolute; left: 50%; width: 3px; height: 21px; margin-left: -1.5px; border-radius: 1px; background: var(--paper); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 6px rgba(0, 0, 0, 0.6); transition: transform 0.3s linear, background 0.4s ease; }
 #g-story-finder .rf b:first-child { top: 4px; transform: translateX(calc(var(--split, 30) * -1px)); }
 #g-story-finder .rf b + b { bottom: 4px; transform: translateX(calc(var(--split, 30) * 1px)); }
@@ -558,11 +559,16 @@
 #g-story-end .ticket svg + svg { margin-left: -14px; margin-top: 12px; }
 /* (the first photograph looked at again: the whole of it, then in to whoever stands at the kerb, --at) */
 #g-story-end .first { display: grid; justify-items: center; gap: 16px; margin: 6px 0 4px; }
-#g-story-end .first .dev { display: block; overflow: hidden; }
+#g-story-end .first .dev { position: relative; display: block; overflow: hidden; }
 #g-story-end .first figure { padding-bottom: 10px; }
-#g-story-end .first img { transform-origin: var(--at, 50% 50%); }
-#g-story-end .first .look img { transform: scale(2.6); animation: g-story-look 7s 1.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
-@keyframes g-story-look { from { transform: none; } to { transform: scale(2.6); } }
+#g-story-end .first img { width: min(calc(92vw - 72px), 520px); transform-origin: var(--at, 50% 50%); }
+/* (the second picture is a part of the first, taken again through a longer lens: it lies on that part all the way in, and
+   comes up over it: the same street, and more of it to see) */
+#g-story-end .first img.near { position: absolute; inset: 0; height: 100%; transform: scale(var(--k, 1)); opacity: 0; }
+#g-story-end .first .look img { transform: scale(var(--in, 1)); animation: g-story-look 7s 1.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
+#g-story-end .first .look img.near { transform: none; opacity: 1; animation-name: g-story-look2; }
+@keyframes g-story-look { from { transform: none; } to { transform: scale(var(--in, 1)); } }
+@keyframes g-story-look2 { 0% { transform: scale(var(--k, 1)); opacity: 0; } 25% { opacity: 1; } 100% { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #g-story-end .first .look img { animation: none; } }
 #g-story-end .found p { color: var(--paper); }
 @keyframes g-story-found { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
