@@ -1173,5 +1173,31 @@
     "new": "for (let i = 0; i < 4; i++) g.frame(0.05); return !document.querySelector('#gp-alt').hidden; });"
    }
   ]
+ },
+ {
+  "name": "static.plain_push_stops",
+  "check": "static/defer",
+  "expect": "FAIL defer checks.yml's concurrency group lets a push stop",
+  "why": "a push that only keeps the branch and plays nothing cancels the run that was asked for, half its shards passed (run 50925078436, 22 December 2026)",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "  group: checks-${{ github.ref == 'refs/heads/main' && github.ref || github.run_id }}\n  cancel-in-progress: false",
+    "new": "  group: checks-${{ github.ref }}\n  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}"
+   }
+  ]
+ },
+ {
+  "name": "static.asked_stops",
+  "check": "static/defer",
+  "expect": "FAIL defer stopping:",
+  "why": "a run asked for that stops newer runs of its branch as well, or itself: the newest commit's checks never end",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "select(.id < $GITHUB_RUN_ID and .status != \\\"completed\\\")] | .[].id",
+    "new": "select(.status != \\\"completed\\\")] | .[].id"
+   }
+  ]
  }
 ]

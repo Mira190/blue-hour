@@ -732,8 +732,8 @@ nothing. So since 27 November the same checks run there before landing too:
   `tools/check.sh --plan` on the branch, the fast tier routed against main as a session routes it; after a pass of
   the branch (the workflow's last successful run on it) only what changed since, with a file that is main's as main
   has it left to main's checks, as a session's stamp does. Each target is a runner, its check judged against main's
-  passes (`check-passes`), so a check the change cannot reach is kept in seconds, as here. A newer push to the branch
-  cancels the older run. The fast tier names the story, the budget and the walk in parts already; the guide and the
+  passes (`check-passes`), so a check the change cannot reach is kept in seconds, as here. A newer run
+  of the branch that was asked for stops the older one (its plan does); a plain push stops nothing. The fast tier names the story, the budget and the walk in parts already; the guide and the
   medium tier's budget it names whole, and the plan splits them as main does (`CHECK_SPLIT=parts`: guide1 to 5,
   budgetm1 to 3), a runner a part. Whole, the guide's four ways played in a row held a branch's run 492 past 72
   minutes, where main's slowest guide part took 23.
@@ -743,8 +743,7 @@ nothing. So since 27 November the same checks run there before landing too:
   the branch (committed: the runners check a commit, not a tree), waits for that ref and prints its lines, each shard
   as it ends and the run's address while it waits (GitHub's public API, two requests every two minutes). It exits as
   the run did, and stamps a pass. A commit already checked is answered at once. Static only, it runs here, in half a
-  minute. A run cancelled before its result was written (a `workflow_dispatch` of one target on the same branch shares
-  its concurrency group and cancels it) leaves no ref, and pushing the same commit starts no other: the wait says so
+  minute. A run cancelled before its result was written (by hand, or by a newer one asked for on the branch) leaves no ref, and pushing the same commit starts no other: the wait says so
   and fails at once (7 December 2026: a wait went on 66 minutes on a run cancelled in its first), rather than waiting
   out its 150 minutes. Run it again from its page, or commit again.
 - **What stays here:** a run of named targets (`tools/check.sh walk3`), `CHECK_REMOTE=0`, and a run with `CHECK_TIER`,
@@ -792,7 +791,7 @@ passed, and 12,300 more were shards that passed in a run another shard failed. B
 branch's next run judged each target by the last run that had passed whole, or by none, and `prune` deleted the rest.
 And a commit pushed on two branches (a train fast-forwarded to a member's head) was played twice, 45 jobs each.
 
-- **Each target's pass from the newest run it passed in.** The plan looks through the branch's last twenty runs of
+- **Each target's pass from the newest run it passed in.** The plan looks through the branch's last twenty runs that played, of
   commits behind this one, whatever their end, and names for each target the newest in which its shard passed
   (`passruns`); the shard takes its pass from that run, and `prune` keeps those runs' passes.
 - **A commit checked once.** A branch's run whose commit an older run on another branch is checking, or has passed,

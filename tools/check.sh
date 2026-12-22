@@ -767,9 +767,9 @@ for x in j:
     if x["status"] == "completed" and x["name"] not in ("plan", "result", "report", "passes"):
         print("%s %s" % (x["name"], x["conclusion"]))' 2>/dev/null)
       # (a run cancelled before its result was written leaves none, and a push of the same commit starts no other: a
-      # dispatch on the branch shares the run's concurrency group and cancels it. Said, rather than waited on for hours)
+      # newer run asked for on the branch stops it, or a hand does. Said, rather than waited on for hours)
       if echo "$line" | grep -q '^RUN:' && ! git ls-remote --exit-code origin "refs/checks/$sha" >/dev/null 2>&1; then
-        echo "FAIL remote  the runners' run for ${sha:0:8} ended $(echo "$line" | sed -n 's/^RUN://p') with no result (a dispatch or a push to $br cancels it): run it again from $(echo "$line" | head -1) (Re-run all jobs), or commit again, then tools/check.sh"; exit 1; fi
+        echo "FAIL remote  the runners' run for ${sha:0:8} ended $(echo "$line" | sed -n 's/^RUN://p') with no result (a newer commit of $br whose checks were asked for stops it, or a hand): run it again from $(echo "$line" | head -1) (Re-run all jobs), or commit again, then tools/check.sh"; exit 1; fi
       for l in $(echo "$line" | tail -n +2 | grep -v '^RUN:' | tr ' ' ':'); do is_in "$l" "$seen" || { echo "... ${l%%:*} ${l#*:} on its runner, $((waited / 60)) min in" >&2; seen="$seen $l"; }; done
       [ -n "$line" ] && [ -z "${said_url:-}" ] && { echo "... the run: $(echo "$line" | head -1)" >&2; said_url=1; }
     fi
@@ -787,7 +787,7 @@ for x in j:
     exit 1
   fi
   if head -1 "$OUT/summary.txt" | grep -qx 'result: success'; then stamp; exit 0; fi
-  head -1 "$OUT/summary.txt" | grep -qx 'result: cancelled' && echo "the run was cancelled: a newer push to $br replaced it; run tools/check.sh on the newest commit"
+  head -1 "$OUT/summary.txt" | grep -qx 'result: cancelled' && echo "the run was cancelled: a newer commit of $br whose checks were asked for replaced it, or a hand stopped it (a plain push does not); run tools/check.sh on the newest commit"
   exit 1
 }
 remote_on && remote

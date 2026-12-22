@@ -569,3 +569,14 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   Counterexamples `budget.screens_read`, `walk.screens_fit`. A screen whose words or markup changed is still the play's to judge.
 - **The class:** anything a play writes down and a tool judges afterwards (beats' counts, routes, screens) is judged again before
   the push, and needs no page of the game.
+
+### L74 A new meaning for an event, and a rule that still reads the old one
+- **Cause:** every push of a branch played its checks, so the workflow kept one run a branch and let a newer push stop the older. Then
+  a push came to play only when `tools/check.sh` asked, and that was decided inside the run, after the group had acted: a push that
+  asked for nothing still stopped the one that had been asked for. In the same way twenty such pushes filled the twenty runs the plan
+  looks through for passes.
+- **Bit:** run 50925078436, 22 December 2026, stopped 44 minutes in with 13 shards passed by a push to keep the branch
+  (50931472552), while AGENTS.md said to push as often as one likes.
+- **Enforced by:** static `defer`: a branch's runs share no group, and the plan of a run asked for and not deferred stops the older ones
+  still going, itself; the passes are looked for in the last twenty runs that played. Counterexamples `static.plain_push_stops`,
+  `static.asked_stops`. The rule: when an event comes to mean something else, every place that acts on it is read again.
