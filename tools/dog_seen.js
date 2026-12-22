@@ -4,7 +4,7 @@
 // pictures, never under 40 % for longer than half a second, and his height in the picture at rest and at a trot 25 to 35 %
 // (the middle of the pictures) and never under 18 % at a run. The owner's first words of the toy were that the dog could not be seen.
 //   xvfb-run -a node tools/dog_seen.js out_dir [WxH]       SECS=60; BREAK=peek: the counterexample, nobody before him seen past;
-//   SCENE=second: the second theft instead, when the street joins in; Q='&pup=1' more of the address; FILM=1: the same minute as out_dir/minute.mp4, 15 pictures a second, and nothing counted
+//   SCENE=second: the second theft instead, when the street joins in; Q='&hour=..' more of the address; FILM=1: the same minute as out_dir/minute.mp4, 15 pictures a second, and nothing counted
 'use strict';
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { skip } = require('./draw_skip');

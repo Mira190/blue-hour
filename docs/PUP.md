@@ -1,8 +1,7 @@
 # The puppy
 
 `web/assets/animals/akita_pup.glb`, from `blender/build_pup.py`: a red Akita of about ten weeks, 0.33 m at the withers, 0.45 m to the
-tips of his ears. He is for the dog mode (docs/DOG.md); the story's guide stays the adult. Nothing in `web/` asks for him yet: the list
-below is what changes when he is let in. `docs/images/pup/look.jpg` has him beside the adult, `docs/images/pup/moves.mp4` moving.
+tips of his ears. He is the dog of the dog mode (docs/DOG.md); the story's guide stays the adult. `docs/images/pup/look.jpg` has him beside the adult, `docs/images/pup/moves.mp4` moving.
 
 ## What he is measured against
 
@@ -68,21 +67,12 @@ All on the spot, his paws set by inverse kinematics; ears, cheeks and tail are s
 | `bark` 0.3 s, `pant`, `carry` | over any other | the jaw and the tongue alone; no gait keys them |
 | `blink` 0.2 s | over the gaits | the lids alone; `idle` and `sit` have their own blinks |
 
-## To let him in
+## Where his numbers are
 
-1. **The file**: `guide()` for the dog mode takes `assets/animals/akita_pup.glb`, `height` 1, `speeds` `{ walk: 0.62, trot: 1.55, run: 3.4 }`.
-2. **The pace** (`dog.js` TROT, RUN): 2.6 and 7.2 are an adult's. His clips stretch to 2.3 at a trot and 5.4 at a run before a paw slides:
-   TROT 2.0, RUN 4.8, and his owner's pace down with it.
-3. **When he changes gait** (`companion.js`: walk under 1.5 m/s, trot under 3.6): for him 1.0 and 2.3, best as shares of `speeds`.
-4. **The lens** (`dog.js` CAM): set for a back 0.65 m up, it shows him under a fifth of the picture high. To start from: wide `back [1.5, 1.8,
-   2.2]`, `up [0.95, 1.05, 1.25]`; tall `back [1.35, 1.5, 1.8]`, `up [0.95, 1.0, 1.2]`; `eye` 0.62 to 0.28, `ahead` 0.55 to 0.35.
-5. **His paws are painted grey**: `grounding.js` lifts its shade's depth by 5 cm over the ground, and a paw is 4 cm high. The adult has
+`game.js` guide() makes him: his file, the speeds his clips are right at, where he changes gait, the height of his eyes, the strength of his
+rim. `dog.js` has his pace, his room among legs and the lens, at its top. The glove hangs from `tongue_tip`, folded, at a hand's own size.
+In play: `shake` standing, `bark`, `carry` with something in his mouth, `pant` after a run, `blink` in the gaits. Not used yet: `bow`,
+`tilt`, `yawn`, `sit_yawn`, `wag`, `sniff`.
+
+**His paws are painted grey**: `grounding.js` lifts its shade's depth by 5 cm over the ground, and a paw is 4 cm high. The adult has
    it too. The lift wants to be 1 to 2 cm near the lens, or the shade drawn before him.
-6. **The light at his outline never was**: `companion.js` RIM asks `window.OEDog` as it loads, and `index.html` loads it before `dog.js`, so it
-   is empty (read from the running programs, December 2026). Asked in `create()` it would work; for him at half its strength, or he glows.
-7. **His mouth** (`dog.js` bite): from the head's joint 0.10 m on, 0.02 down; the `carry` clip with it, and the glove at 0.8 of its size, not 1.5.
-   The `jaw` bone is there to hang it from.
-8. **Where he looks** (`companion.js`): the pitch of his look is worked out from eyes 0.8 m up; his are 0.34.
-9. **Being petted** (`dog.js`): the hand goes to the head's joint, 0.31 m up instead of 0.78; whoever crouches has further to reach.
-10. **New to play**: `bark` with the bark, `shake` for the shake done in code, `bow` before a chase, `tilt` when spoken to, `yawn` when left
-    alone, `pant` after a run, `blink` every three to six seconds.

@@ -25,7 +25,7 @@ Half an hour's looking (December 2026; interviews and players' reviews, a small 
 
 ## How he goes
 
-Stick half over, a trot (2.6 m/s); all the way, a run (7.2). Two buttons: bark (Space) and mouth (E: take, let go).
+He is a puppy of ten weeks ([PUP.md](PUP.md)), 0.33 m at the withers; the story's guide stays the grown dog. Stick half over, a trot (2 m/s); all the way, a run (5). Two buttons: bark (Space) and mouth (E: take, let go).
 The numbers are at the top of `dog.js`. His pace limits his turn, his feet slide out as he turns, and turned back on
 himself at a run he skids and comes round. Clips are the guide's own (idle, walk, trot, run); the model had a gallop.
 
@@ -34,14 +34,17 @@ himself at a run he skids and comes round. Clips are the guide's own (idle, walk
 The owner played it on a computer in December 2026 and could not see the dog: the lens was at the height of his back, among
 legs, and the loader went before his programs were ready, so that the first street had no dog in it. So, before anything else:
 
-- **The lens looks down on him.** 1.6 to 2 m up and 2.4 to 3.5 m back (the numbers are `CAM` in `dog.js`, a wide screen's and
-  a tall one's; standing, running, chased): the ground is behind him and not legs, and he is a quarter to a third of the picture's
-  height, never under 18 % at a run. By a wall it rises over him instead of waiting behind it.
+- **The lens is near him, low and wide.** 1.25 m back and 0.85 up at 58 to 61 degrees on a wide screen, 1 m and 0.8 at 72 to 75 on a tall one
+  (`CAM` in `dog.js`): he is a quarter to a third of the picture's height, never under 18 % at a run, and the street and whole people
+  are over him. The grown dog's lens drawn in to half kept him his size and lost the street. By a wall it rises over him. Somebody
+  petting him, or near him with a head to show, has it step back.
+- **Whoever is after him runs beside him, a stride ahead.** At his heels they were behind the lens, and he fled from nobody.
 - **Whoever is between goes, and goes whole.** `lens.js` OEPeek, under this page alone, fades a person by where they stand: within half a
   metre of the line from the lens to him, or a metre and a half of the lens. Faded surface by surface, a man at the lens's side
   lost an arm, and his outline stayed. A post still goes as in the walk. The crowd keeps a clear patch round him and off that line,
   but for the one who comes to pet him.
-- **A lifted tone and a rim** on his coat (`companion.js` RIM, this page only).
+- **A lifted tone and a rim** on his coat (`companion.js` rim, asked by whoever makes him). It was decided as the file loaded, before `dog.js` had
+  said it was there, and so was never drawn on the grown dog.
 - **The first five seconds are his.** The loader stands until he is drawn (`ready`). Then he is alone in the open, close, facing you; he
   barks, shakes his coat out, and the lens swings round behind him. A hand on the stick swings it at once.
 
@@ -95,6 +98,9 @@ the lens has come round and he has looked back at her (four seconds at most).
 
 Stood still with it he is not safe: her third reach has it (after some seven seconds). Then she is the one with something: she runs off a few
 steps, turns, and calls him to come and get it, and calls again whenever nothing has happened for a while. So there is always a next thing to do.
+
+The second time he runs off with it the street joins in: one more after him every couple of seconds, five on a desktop and three on a phone. He
+stops, and they stand round him; he barks, and they answer; the glove gone, they go their ways.
 
 Left to stand still for 1.8 s he sits, and soon somebody of the crowd (or she, once she has her glove) comes over, goes down on their heels, and
 strokes him for as long as he stays, 7 s at most. Up and off in the middle of it, he shakes his coat out. The ways down and up are clips of the

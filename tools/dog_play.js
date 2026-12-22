@@ -68,7 +68,7 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft,pet').split(','), FILM = !!p
   if (ONLY.includes('turn')) {
     const L = await play(1.6, (l, t, g, a, m) => { if (m.h == null) m.h = g.dogPlay.state.h; return { dir: m.h + (t < 0.8 ? 0 : Math.PI / 2), push: 1 }; });
     const h0 = L[23].h, i = L.slice(24).findIndex(q => Math.abs(Math.atan2(Math.sin(q.h - h0 - Math.PI / 2), Math.cos(q.h - h0 - Math.PI / 2))) < 0.17), first = L.slice(24).findIndex(q => Math.abs(q.h - h0) > 0.02);
-    const up = L.findIndex(q => q.v > 5); console.log(`turn: begins ${first < 0 ? 'never' : Math.round((first + 1) * 33)} ms after the stick, a right angle in ${i < 0 ? 'never' : Math.round((i + 1) * 33)} ms at ${L[23].v.toFixed(1)} m/s; 5 m/s in ${up < 0 ? 'never' : Math.round((up + 1) * 33)} ms`);
+    const up = L.findIndex(q => q.v > 4); console.log(`turn: begins ${first < 0 ? 'never' : Math.round((first + 1) * 33)} ms after the stick, a right angle in ${i < 0 ? 'never' : Math.round((i + 1) * 33)} ms at ${L[23].v.toFixed(1)} m/s; 4 m/s in ${up < 0 ? 'never' : Math.round((up + 1) * 33)} ms`);
     if (i < 0 || (i + 1) / 30 > 0.45) fail('a right angle at a run took over 0.45 s');
   }
   if (ONLY.includes('crowd')) {

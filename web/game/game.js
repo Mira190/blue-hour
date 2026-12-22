@@ -3084,7 +3084,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (f && f.kind === 'landmark' && f.z > z + GUIDE_STEP) { const l = nav.floorAt(x, y, z + GUIDE_STEP - nav.STEP); if (l && l.z > z - 1) return l.z; }
     return f ? f.z : Math.max(0, nav.terrain(x, y));
   };
-  const guideNew = g => (window.OECompanion && g.model ? OECompanion.create({ url: g.model, world, W, lean: QC.lean, eye: camera, ground: guideGround, player, height: g.scale || 1, speeds: g.speeds, warm: r => compileFor(r),
+  const guideNew = g => (window.OECompanion && g.model ? OECompanion.create({ url: g.model, world, W, lean: QC.lean, eye: camera, ground: guideGround, player, height: g.scale || 1, speeds: g.speeds, rim: g.rim, gaits: g.gaits, eyes: g.eyes, warm: r => compileFor(r),
     route: (x, y, z, tx, ty) => { const r = ways.walk({ x, y, z }, { x: tx, y: ty }); return r ? r.pts : null; },
     edge: (x, y, z, fx, fy) => ways.edge(x, y, z, fx, fy),
     wall: (x, y, z, r) => { const w = nav.push(x, y, z, r); return w && Math.hypot(w.x - x, w.y - y) > 0.01 ? w : null; }, // (each end of him off a wall, issue 157)
@@ -3485,7 +3485,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     rigOf: i => { const r = crowdDraw && crowdDraw.active ? crowdDraw.active.get(i) : null; return r && !r.cold ? r : null; }, // (one of the crowd near enough to be drawn whole: whoever crouches to him)
     warm: o => warmFor(o, { first: true }), late: () => Promise.resolve(afterPlayable()).then(() => lateUp), cast: () => Promise.all((realCast() || []).map(c => Promise.resolve(lib.require(c)).catch(() => null))),
     keep: (a, b, w) => { if (crowd.keep) crowd.keep(a[0], a[1], b[0], b[1], w); }, gate: () => (renderer.__gate ? renderer.__gate.n.held + renderer.__gate.n.late : 0), frames: () => framesAll, clearRound: (x, y, r) => clearRound(x, y, r), have: c => !!(lib && lib.tpl[c]), rush: on => OEWorld.uploadRush(on), waiting: () => OEWorld.uploadStats().waiting, ways: () => !!crowd.ways,
-    figure: (a, at) => storyFigure(Object.assign({ alive: true }, a), at), guide: () => makeGuide(TOY && /[?&]pup=1\b/.test(location.search) ? { model: 'assets/animals/akita_pup.glb', scale: 1, speeds: { walk: 0.62, trot: 1.55, run: 3.4 } } : (G.story.episodes.find(e => e.guide) || {}).guide),
+    figure: (a, at) => storyFigure(Object.assign({ alive: true }, a), at), guide: () => makeGuide({ model: 'assets/animals/akita_pup.glb', scale: 1, speeds: { walk: 0.62, trot: 1.55, run: 3.4 }, gaits: [1, 2.3], eyes: 0.34, rim: 0.5 }), // (docs/PUP.md; the story's guide stays the grown dog)
     scramble: () => junctions.J.find(j => j.scramble && Math.hypot(j.x - player.x, j.y - player.y) < 80), walkIn: (j, s) => junctions.walkIn(j, s), muster: () => musterScramble(), clearBox: j => cars.clearBox(j.x, j.y, 45),
     dress: () => { const e = G.story.episodes[0], [m, d] = e.date || [clock.m, clock.d]; setClock(clock.y, m, d, S.presetTime('blue', clock.y, m, d)); if (weather) weather.set('clear', { now: true }); } }) : null;
   const bikeOn = () => !!walk && !!walkUi && walkUi.walking && !cine.active && !(story && story.film); // (on the walk only, never in a case)

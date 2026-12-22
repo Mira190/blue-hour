@@ -97,8 +97,10 @@ window.OECompanion = (function () {
   // got him nowhere in a crowd shoulder to shoulder, and after a second he went through their coats
   const GRID = 0.35, BODY = 0.5, ROOM = 1.15, SPAN = 26;
   // (played, dog.js, he is told from dark coats at dusk by the light at his outline, the street's own amber from over him, and a tone more of his own)
-  const RIM = window.OEDog ? '\n\t{ float rF = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); vec3 rU = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); totalEmissiveRadiance += diffuseColor.rgb * 0.22 + vec3(1.0, 0.8, 0.56) * (rF * rF * rF * (0.35 + 0.65 * clamp(dot(normalize(normal), rU) * 0.5 + 0.5, 0.0, 1.0)) * 0.5); }' : '';
-  function create({ url, world, W, ground, player, people = null, route = null, slide = null, stand = null, edge = null, wall = null, held = null, speeds = { walk: 0.95, trot: 2.3, run: 6 }, height = 1, lean = false, eye = null, warm = null }) {
+  // (rim: how strong; asked of whoever makes him, not as this file loads, when nobody has said yet what he is for)
+  const rimOf = k => (k > 0 ? `\n\t{ float rF = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); vec3 rU = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); totalEmissiveRadiance += diffuseColor.rgb * ${(0.22 * k).toFixed(3)} + vec3(1.0, 0.8, 0.56) * (rF * rF * rF * (0.35 + 0.65 * clamp(dot(normalize(normal), rU) * 0.5 + 0.5, 0.0, 1.0)) * ${(0.5 * k).toFixed(3)}); }` : '');
+  function create({ url, world, W, ground, player, people = null, route = null, slide = null, stand = null, edge = null, wall = null, held = null, speeds = { walk: 0.95, trot: 2.3, run: 6 }, height = 1, lean = false, eye = null, warm = null, rim = 0, gaits = [1.5, 3.6], eyes = 0.8 }) { // (gaits: a walk under the first m/s, a trot under the second; eyes: how high his are, m)
+    const RIM = rimOf(rim);
     const RUN = speeds.run || speeds.trot * 2.6;
     const root = new THREE.Group(); root.rotation.order = 'YXZ'; // (turned about the vertical alone, as a person's root: people.js)
     (root.userData || (root.userData = {})).whole = true; // (drawn whole or not at all: world.js gate, issue 241)
@@ -122,7 +124,7 @@ window.OECompanion = (function () {
         if (o.isBone && o.name === 'head') head = o;
         if (o.isBone && o.name === 'neck') neck = o;
         if (!o.isMesh) return;
-        o.castShadow = !(window.OEDog && o.name === 'Guard_hairs'); o.receiveShadow = false; o.frustumCulled = false;
+        o.castShadow = !(rim && /^Guard/.test(o.name)); o.receiveShadow = false; o.frustumCulled = false;
         o.material.userData.noPeek = true; // (he is who the lens looks past things at: lens.js peek)
         // (it carries a little light of its own, as whoever moves in a stopped world does: a dark coat on a wet night
         // street is not lost among the people standing in it)
@@ -812,7 +814,7 @@ window.OECompanion = (function () {
       ring.material.opacity += ((leading ? 0.7 + 0.2 * Math.sin(s.t * 3) : 0) - ring.material.opacity) * Math.min(1, dt * 3);
       if (!mixer) return;
       // (a clip held by whoever made it, over the one its speed would choose: the cat crouched to her dish, stray.js hold)
-      const clip = s.hold && acts[s.hold] ? s.hold : s.state === 'sit' && s.t > 0.15 ? 'sit' : s.speed < 0.15 ? 'idle' : s.speed < 1.5 ? 'walk' : s.speed < 3.6 || !acts.run ? 'trot' : 'run';
+      const clip = s.hold && acts[s.hold] ? s.hold : s.state === 'sit' && s.t > 0.15 ? 'sit' : s.speed < 0.15 ? 'idle' : s.speed < gaits[0] ? 'walk' : s.speed < gaits[1] || !acts.run ? 'trot' : 'run';
       play(clip, clip === 'sit' || cur === 'sit' ? 0.45 : 0.22);
       if (acts.walk) acts.walk.timeScale = Math.max(0.6, Math.min(1.7, s.speed / speeds.walk));
       if (acts.trot) acts.trot.timeScale = Math.max(0.7, Math.min(1.5, s.speed / speeds.trot));
@@ -827,7 +829,7 @@ window.OECompanion = (function () {
       // the head turns to what it is watching, over the clip's own pose
       if (head && lookAt) {
         let yaw = Math.atan2(lookAt[1] - s.y, lookAt[0] - s.x) - s.h; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
-        const up = Math.atan2((lookAt[2] ?? s.z + 0.8) - (s.z + 0.8), Math.max(1, dist(lookAt[0], lookAt[1])));
+        const up = Math.atan2((lookAt[2] ?? s.z + eyes) - (s.z + eyes), Math.max(1, dist(lookAt[0], lookAt[1])));
         s.hy = (s.hy || 0) + (Math.max(-1.25, Math.min(1.25, yaw)) - (s.hy || 0)) * Math.min(1, dt * 5);
         s.hp = (s.hp || 0) + (Math.max(-0.3, Math.min(0.21, up)) - (s.hp || 0)) * Math.min(1, dt * 4);
       } else { s.hy = (s.hy || 0) * Math.max(0, 1 - dt * 4); s.hp = (s.hp || 0) * Math.max(0, 1 - dt * 4); }
@@ -865,7 +867,14 @@ window.OECompanion = (function () {
       },
       lead(to, reach = 3, done = null) { s.to = to; s.reach = reach; s.done = done; s.held = 0; s.standAt = null; s.standT = 0; s.pass = null; s.wideSd = 0; s.state = s.greeted ? 'lead' : 'greet'; s.t = 0; replan(); return api; },
       drive(o) { if (s.state !== 'drive') { s.state = 'drive'; s.to = null; s.path = null; s.fade = 1; shade(1); root.visible = s.ready; } s.x = o.x; s.y = o.y; s.z = o.z; s.h = o.h; s.dv = o.v; s.look = o.look || null; s.hold = o.clip || null; return api; },
-      get headBone() { return head; },
+      get headBone() { return head; }, bone: n => bones.find(b => b.name === n) || null,
+      // a clip of bones no gait keys (his jaw, his tongue, his lids) over whatever he does: on 1 to hold it, 0 to let it go, 'once' to play it through
+      over(name, on, fade = 0.12) {
+        const a = acts[name]; if (!a) return api;
+        if (on === 'once') { a.reset().setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = false; a.setEffectiveWeight(1).play(); a.held = false; }
+        else if (!!on !== !!a.held) { a.held = !!on; if (on) a.reset().setEffectiveWeight(1).fadeIn(fade).play(); else a.fadeOut(fade); }
+        return api;
+      },
       heel() { s.to = null; s.path = null; s.done = null; s.state = 'heel'; s.t = 0; s.heelSide = null; return api; },
       aboard(on) { s.aboard = !!on; return api; }, // (gone in with the player where nothing shows the seat: a story's helicopter; out at their heels after them)
       go(to, look = null, speed = 0) { s.to = to; s.look = look; s.goV = speed; s.state = 'go'; s.t = 0; s.det = null; return api; },
