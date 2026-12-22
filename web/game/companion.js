@@ -521,6 +521,17 @@ window.OECompanion = (function () {
     // they stand on it (and how far off it they are)
     // (each one's distance left along his way, from where they stand on it, and how far off it they are)
     const pathLeft = (P, x, y) => { let best = Infinity, out = Infinity, rest = 0; for (let i = P.length - 1; i > 0; i--) { const a = P[i - 1], b = P[i], ux = b[0] - a[0], uy = b[1] - a[1], L = Math.hypot(ux, uy) || 1e-9, k = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (L * L))), d = Math.hypot(a[0] + ux * k - x, a[1] + uy * k - y); if (d < best - 0.01) { best = d; out = rest + L * (1 - k); } rest += L; } return [out, best]; };
+    // Wide of a player who stands in his way, to a point across their front, the side he is on first: kept until he reaches it
+    // or three seconds. False with no room on either side
+    function passWide(w) {
+      const px = player.x, py = player.y, ux = w[0] - s.x, uy = w[1] - s.y, ul = Math.hypot(ux, uy) || 1, gx = ux / ul, gy = uy / ul, sd0 = Math.sign((s.x - px) * gy - (s.y - py) * gx) || 1;
+      const ok = (x, y) => (!stand || stand(x, y, s.z)) && (!edge || !edge(x, y, s.z, s.x, s.y));
+      for (const sd of [sd0, -sd0]) {
+        const qx = px + gx * 2.5 + gy * sd * 1.3, qy = py + gy * 2.5 - gx * sd * 1.3;
+        if (ok(qx, qy) && ok(qx + gy * sd * PASS_ROOM, qy - gx * sd * PASS_ROOM) && ok(px + gy * sd * 1.3, py - gx * sd * 1.3)) { s.pass = [qx, qy, s.clock + 3]; return true; }
+      }
+      return false;
+    }
     function onAhead() {
       const P = s.path, px = player.x, py = player.y;
       if (!s.to) return false;
@@ -691,7 +702,12 @@ window.OECompanion = (function () {
           // behind; they are never kept for him, issue 207)
           // (and held behind a player who has stopped a pace or two ahead, in a doorway or between a lift's belts: he
           // stands at their heels until they go on, not walking on the spot against their legs, issue 207)
-          if (s.held >= 1 && ps < 0.3 && dp < 2.5 && onAhead()) { s.v = 0; s.speed = 0; s.gain = 0; s.gainT = 0; const w = onWay() || s.to; face(w[0], w[1], dt); }
+          if (s.held >= 1 && ps < 0.3 && dp < 2.5 && onAhead()) {
+            // (the count of being held is move()'s, and he does not move here: it never fell, and he stood for as long as they did,
+            // while they waited to be led. So he tries wide of them each second and a half; with no room, he stands on)
+            s.v = 0; s.speed = 0; s.gain = 0; s.gainT = 0; const w = onWay() || s.to; face(w[0], w[1], dt);
+            if ((s.heelT = (s.heelT || 0) + dt) > 1.5) { s.heelT = 0; if (passWide(w)) s.held = 0; }
+          }
           else if (s.held >= 4 && onAhead()) { catchUp(); s.held = 0; }
           else {
           // (the gap measured along the way, not across it: a player level with him on the far side of a planter, or a
@@ -745,13 +761,7 @@ window.OECompanion = (function () {
             const lt = dist(s.to[0], s.to[1]);
             if (s.blkT == null || lt < s.blkD - 0.3 || dp >= 2.5 || ps > 1 || s.pass) { s.blkT = s.clock; s.blkD = lt; }
             if (!s.pass && ps <= 1 && s.clock - s.blkT > 1 && dp < 2.5 && lead() < 1.5) {
-              const ux = w[0] - s.x, uy = w[1] - s.y, ul = Math.hypot(ux, uy) || 1, gx = ux / ul, gy = uy / ul, sd0 = Math.sign((s.x - px) * gy - (s.y - py) * gx) || 1;
-              const ok = (x, y) => (!stand || stand(x, y, s.z)) && (!edge || !edge(x, y, s.z, s.x, s.y));
-              for (const sd of [sd0, -sd0]) {
-                const qx = px + gx * 2.5 + gy * sd * 1.3, qy = py + gy * 2.5 - gx * sd * 1.3;
-                if (ok(qx, qy) && ok(qx + gy * sd * PASS_ROOM, qy - gx * sd * PASS_ROOM) && ok(px + gy * sd * 1.3, py - gx * sd * 1.3)) { s.pass = [qx, qy, s.clock + 3]; break; }
-              }
-              if (!s.pass) stay = true;
+              if (!passWide(w)) stay = true;
             }
             if (s.pass) w = s.pass;
             if (stay) { s.v = 0; s.speed = 0; s.gain = 0; s.gainT = 0; face(w[0], w[1], dt); }
