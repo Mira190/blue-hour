@@ -22,13 +22,17 @@ async function open(b, o = {}) {
   // dog.js, so RIM is empty there and he has no outline today)
   const src = fs.readFileSync(path.join(__dirname, '../web/game/companion.js'), 'utf8'), RIM = JSON.parse('"' + /window\.OEDog \? '(.*?)' : ''/.exec(src)[1].replace(/"/g, '\\"') + '"');
   await p.evaluate(RIM => {
+    // (how solid he is, 0..1: companion.js shade(), which a model put in here does not go through)
+    window.__shade = a => { for (const m of window.__mats) { OEGrounding.over(m, a >= 1 && !m.userData.thin); m.opacity = a; m.depthWrite = a > 0.5 && !m.userData.thin; } };
     // another model put in his place on a page that is up: its own clips, its own mixer
     window.__swap = async url => {
+      window.__mats = [];
       const d = window.__game.dogPlay.dog, g = await new Promise((ok, no) => new THREE.GLTFLoader().load(`${url}?${Math.random()}`, ok, null, no)), m = g.scene;
       m.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = !/Guard/.test(o.name); o.material.userData.noPeek = true;
         o.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.3;' + (window.__rim ? RIM : '')); };
-        if (!/whisker/i.test(o.material.name)) Object.assign(o.material, { transparent: true, forceSinglePass: true, blending: THREE.NoBlending }); // (drawn after the ground's shade, or it greys his paws; not blended: the coat's alpha is how high each hair stands)
+        (window.__mats = window.__mats || []).push(o.material);
         if (/whisker/i.test(o.material.name)) OECompanion.thin(o); });
+      window.__shade(1);
       for (const c of d.root.children) if (c.type === 'Group') c.visible = false;
       if (window.__pup) d.root.remove(window.__pup);
       d.root.add(m); window.__pup = m; window.__mix = new THREE.AnimationMixer(m); window.__anims = g.animations; return g.animations.map(a => a.name);

@@ -76,9 +76,9 @@ All on the spot, his paws set by inverse kinematics; ears, cheeks and tail are s
 3. **When he changes gait** (`companion.js`: walk under 1.5 m/s, trot under 3.6): for him 1.0 and 2.3, best as shares of `speeds`.
 4. **The lens** (`dog.js` CAM): set for a back 0.65 m up, it shows him under a fifth of the picture high. To start from: wide `back [1.5, 1.8,
    2.2]`, `up [0.95, 1.05, 1.25]`; tall `back [1.35, 1.5, 1.8]`, `up [0.95, 1.0, 1.2]`; `eye` 0.62 to 0.28, `ahead` 0.55 to 0.35.
-5. **His paws come out grey**: `grounding.js` lays its shade at the depth of 5 cm over the ground, and a paw is 4 cm high. Drawn after it they are
-   white: `transparent` and `forceSinglePass`, and `NoBlending` with them, or he is see-through, since his coat's alpha is how high each
-   hair stands. The whiskers go on blending, and he does while he fades. (`tools/pup_street.js` draws him so.)
+5. **His paws** came out grey: `grounding.js` lays its shade at the depth of 5 cm over the ground, and a paw is 4 cm high. Both dogs are drawn after it
+   now (`OEGrounding.over`, `companion.js` shade()), whole and solid (`docs/images/pup/shade.jpg`: whole, half faded, the adult). Half faded he is
+   fainter than half: the fade takes from his coat's alpha, which is how high each hair stands, before the cut-out reads it.
 6. **The light at his outline never was**: `companion.js` RIM asks `window.OEDog` as it loads, and `index.html` loads it before `dog.js`, so it
    is empty (read from the running programs, December 2026). Asked in `create()` it would work; for him at half its strength, or he glows.
 7. **His mouth** (`dog.js` bite): from the head's joint 0.10 m on, 0.02 down; the `carry` clip with it, and the glove at 0.8 of its size, not 1.5.
