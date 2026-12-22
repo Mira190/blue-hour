@@ -2,6 +2,7 @@
 // stream, the things a hand could shift, and the three pairs.
 import PLAN from './plan.js';
 import { rng, S } from './sim.js';
+import { CAUSES } from './causes.js';
 
 export { PLAN };
 export const REACH = 10; // m: how far a thing may be carried from where it lay
@@ -57,15 +58,20 @@ function wayOf(names, side, back, wob) {
 }
 
 // ---- the things
-const THINGS = [
-  { id: 'glove', name: 'a glove', kind: 'own', owner: 0, x: 3.4, y: 10.6, r: 0.25 },
-  { id: 'board', name: 'a café’s board', kind: 'stand', x: 14.6, y: -20.6, r: 0.85, solid: true, tall: true },
-  { id: 'phone', name: 'a telephone', kind: 'own', owner: 6, x: -16.5, y: 27.2, r: 0.2, rings: [41, 45, 49] },
-  { id: 'umbrella', name: 'an open umbrella', kind: 'own', owner: 5, x: -5.6, y: 28.4, r: 0.6, tall: true },
-  { id: 'sign', name: 'a road-works sign', kind: 'stand', x: -29.5, y: 24.5, r: 0.85, solid: true, tall: true },
-  { id: 'birds', name: 'pigeons', kind: 'birds', x: 10.05, y: -27.2, r: 1.2, still: true },
-  { id: 'birds2', name: 'pigeons', kind: 'birds', x: -13.2, y: 16.2, r: 1.2, still: true },
+const PLACED = [ // (where each cause of causes.js lies; owner: whose it is, an index in the cast)
+  { id: 'glove', cause: 'glove', owner: 0, x: 3.4, y: 10.6 },
+  { id: 'board', cause: 'board', x: 14.6, y: -20.6 },
+  { id: 'phone', cause: 'phone', owner: 6, x: -16.5, y: 27.2 },
+  { id: 'umbrella', cause: 'umbrella', owner: 5, x: -5.6, y: 28.4 },
+  { id: 'sign', cause: 'sign', x: -29.5, y: 24.5 },
+  { id: 'speaker', cause: 'speaker', x: 31, y: -26 },
+  { id: 'capsule', cause: 'capsule', x: 20.2, y: 17.6 },
+  { id: 'birds', cause: 'pigeons', x: 10.05, y: -27.2 },
+  { id: 'birds2', cause: 'pigeons', x: -13.2, y: 16.2 },
+  { id: 'train', cause: 'train', x: 54, y: -21, way: [[54, -21], [18, -20], [10.9, -14.1], [-8, 14.9], [-17, 20], [-33, 37]] },
+  { id: 'taxi', cause: 'taxi', x: 4.6, y: 27 },
 ];
+const THINGS = PLACED.map(p => ({ ...CAUSES[p.cause], ...p, still: CAUSES[p.cause].hand === false }));
 
 // ---- the thirty
 const E = 0.548, F = -0.837; // (the diagonal's way, QFRONT to Hachiko)
@@ -94,13 +100,16 @@ export function makeWorld(seed = 20261010) {
   for (const n of NAMES) cast.push({ name: n, knows: [], ...walker(), from: Math.floor(R() * 400) / 10 });
   // among the rest, four pairs who know each other and are not anybody's puzzle: whatever happens to them, nobody wrote
   for (let k = 0; k < 4; k++) { const a = 7 + k * 2, b = a + 1; cast[a].knows.push(b); cast[b].knows.push(a); }
+  cast[10].knows.push(14); cast[14].knows.push(10); // Goro and Jun: a pair the search found (find.mjs), not one laid out
   const stream = [];
   for (let i = 0; i < 300; i++) stream.push({ ...walker(), from: i < 170 ? -1 : Math.floor(R() * 620) / 10 });
   for (let i = 0; i < 170; i++) { // most are already on their way to the kerb when the lights are red: begin them near it
     const w = stream[i].way, k = w.findIndex(q => q.cross), a = w[k - 1] || w[k], b = w[k], u = R();
     if (k > 0) { stream[i].way = [{ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }, ...w.slice(k)]; }
   }
-  return { seed, cast, stream, things: THINGS.map(q => ({ ...q })), walls: wallsOf(), onRoad };
+  const T = THINGS.find(q => q.wave); // (the wave's people, drawn as the stream is: they walk where its head goes)
+  for (let i = 0; i < T.wave.people; i++) { const ox = (R() - 0.5) * 4, oy = (R() - 0.5) * 4; stream.push({ v: T.wave.v, from: T.wave.at + (R() - 0.5) * 3, way: T.way.map(p => ({ x: p[0] + ox, y: p[1] + oy })) }); }
+  return { seed, cast, stream, things: THINGS.map(q => ({ ...q })), walls: wallsOf(), onRoad, inHouse };
 }
 
 // ---- the pairs
@@ -108,5 +117,6 @@ export const PUZZLES = [
   { id: 'one', pair: [0, 1], things: ['glove'], who: 'Haru and Nao' },
   { id: 'two', pair: [2, 3], things: ['glove', 'board', 'phone', 'umbrella', 'sign'], who: 'Mio and Sota' },
   { id: 'three', pair: [5, 6], things: ['glove', 'board', 'phone', 'umbrella', 'sign'], who: 'Aki and Ren' },
+  { id: 'four', pair: [10, 14], things: ['glove', 'board', 'phone', 'umbrella', 'sign', 'speaker', 'capsule'], who: 'Goro and Jun' },
 ];
 export { S };

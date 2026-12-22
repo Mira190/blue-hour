@@ -11,7 +11,7 @@ import { chain, key } from './chain.js';
 export function places(q, step) { const r = []; for (let x = -REACH; x <= REACH; x += step) for (let y = -REACH; y <= REACH; y += step) if (x * x + y * y <= REACH * REACH && canLie(q.x + x, q.y + y)) r.push([q.x + x, q.y + y]); return r; }
 
 function sweep({ things, step, noBirds }) {
-  const w = makeWorld(); if (noBirds) for (const q of w.things) if (q.kind === 'birds') q.x = 900;
+  const w = makeWorld(); if (noBirds) for (const q of w.things) if (q.trod) q.x = 900;
   const base = runCast(w, null), met0 = new Set(base.events.filter(e => e.kind === 'met').map(key)); let out = null;
   const res = PUZZLES.map(() => ({ tries: {}, wins: {}, ways: {} })), also = {}; let runs = 0;
   for (const { id, ts } of things) { const q = w.things.find(o => o.id === id);

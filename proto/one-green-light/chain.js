@@ -11,14 +11,14 @@ export function chain(world, base, out, a, b, move) {
     if (e.s > m[0]) continue;
     if (!end && !((e.kind === 'met' || e.kind === 'give') && need.has(e.who) && need.has(e.whom))) continue;
     if (!end) { end = true; got.unshift(e); continue; }
-    if (had.has(key(e)) && !(e.kind === 'ring' || e.kind === 'birds')) continue;
-    const heard = (e.kind === 'ring' || e.kind === 'birds') && got.some(g => g.kind === 'look' && g.thing === e.thing);
-    if (heard || need.has(e.who) || need.has(e.whom)) { if (e.kind === 'birds' && !heard) continue; if (e.kind === 'ring' && !heard) continue; got.unshift(e); if (e.who >= 0) need.add(e.who); if (e.whom >= 0) need.add(e.whom); }
+    if (had.has(key(e)) && !(e.kind === 'sound' || e.kind === 'trod')) continue;
+    const heard = (e.kind === 'sound' || e.kind === 'trod') && got.some(g => g.kind === 'look' && g.thing === e.thing);
+    if (heard || need.has(e.who) || need.has(e.whom)) { if (e.kind === 'trod' && !heard) continue; if (e.kind === 'sound' && !heard) continue; got.unshift(e); if (e.who >= 0) need.add(e.who); if (e.whom >= 0) need.add(e.whom); }
   }
   const say = { look: e => `${nm(e.who)} looks up at the ${world.things[e.thing].id}`, see: e => `${nm(e.who)} sees ${nm(e.whom)}`, notice: e => `${nm(e.who)} turns to the ${world.things[e.thing].id}`, pick: e => `${nm(e.who)} picks up the ${world.things[e.thing].id}`,
-    call: e => `${nm(e.who)} calls ${nm(e.whom)}`, give: () => 'it is handed back', met: () => 'they meet', round: e => `${nm(e.who)} goes round the ${world.things[e.thing].id}`, birds: e => `${nm(e.who)} puts up the ${world.things[e.thing].id}`, ring: () => 'the phone rings' };
-  const words = []; for (const e of got) { const t = say[e.kind](e); if (words[words.length - 1] !== t && !(e.kind === 'notice' && got.some(g => g.kind === 'pick' && g.who === e.who && g.thing === e.thing))) words.push(t); }
-  if (!got.some(e => e.kind === 'round' || e.kind === 'pick' || e.kind === 'notice' || e.kind === 'look' || e.kind === 'birds')) words.unshift('nothing stands between them now');
+    call: e => `${nm(e.who)} calls ${nm(e.whom)}`, give: () => 'it is handed back', met: () => 'they meet', round: e => `${nm(e.who)} goes round the ${world.things[e.thing].id}`, trod: e => `${nm(e.who)} puts up the ${world.things[e.thing].id}`, sound: e => `the ${world.things[e.thing].id} is heard` };
+  const words = []; for (const e of got) { const t = say[e.kind](e); if (!words.includes(t) && !(e.kind === 'notice' && got.some(g => g.kind === 'pick' && g.who === e.who && g.thing === e.thing))) words.push(t); }
+  if (!got.some(e => e.kind === 'round' || e.kind === 'pick' || e.kind === 'notice' || e.kind === 'look' || e.kind === 'trod')) words.unshift('nothing stands between them now');
   const people = new Set(got.flatMap(e => [e.who, e.whom]).filter(i => i >= 0 && i !== a && i !== b));
   return { sig: move.thing + ': ' + words.join(', '), kind: move.thing + ': ' + words.join(', ').replace(new RegExp('\\b(' + [...people].map(nm).join('|') + ')\\b', 'g'), m => m ? 'somebody' : m), people: people.size, who: need, events: got };
 }

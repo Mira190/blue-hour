@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { existsSync, mkdirSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [dir = '.', screen = 'desktop', p = '1'] = process.argv.slice(2), phone = screen === 'phone';
-const PLAY = { 1: ['glove', 22, -5.0, 9.4], 2: ['board', 40, 12.6, -27.4], 3: ['umbrella', 38, -2.8, 21.6] }[p]; // (a solution the solver lists)
+const PLAY = { 1: ['glove', 22, -5.0, 9.4], 2: ['board', 40, 12.6, -27.4], 3: ['umbrella', 38, -2.8, 21.6], 4: ['capsule', 24, 12.2, 21.6] }[p]; // (a solution the solver lists)
 if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const c = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } }), g = await c.newPage(), bad = [];
@@ -14,6 +14,7 @@ const still = n => g.screenshot({ path: `${dir}/${screen}-${p}-${n}.png` }), wai
 await g.goto(`http://localhost:8822/proto/one-green-light/?p=${p}`); await g.waitForFunction(() => window.OGL && OGL.G.t > 0.2);
 await wait(1500); await still('0-running');
 await g.click('#hold'); await g.evaluate(t => OGL.seek(t), PLAY[1]); await wait(1200); await still('1-before');
+if (p !== '1') { await g.click('#high'); await wait(1500); await still('6-roof'); await g.click('#high'); await wait(1500); await still('7-kerb'); await g.click('#high'); await wait(1800); }
 const [id, , tx, ty] = PLAY, A = await g.evaluate(id => { const q = OGL.thingAt(id, Math.round(OGL.G.t * 10)); return OGL.px(q.x, q.y, 0); }, id), Z = await g.evaluate(([x, y]) => OGL.px(x, y, 0), [tx, ty]);
 const cdp = phone && await c.newCDPSession(g), hand = (type, x, y) => phone ? cdp.send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[type], touchPoints: type === 'up' ? [] : [{ x, y }] }) : type === 'move' ? g.mouse.move(x, y) : g.mouse[type](); // (a finger on the phone)
 if (!phone) await g.mouse.move(A[0], A[1]); await hand('down', A[0], A[1]); for (let i = 1; i <= 12; i++) { await hand('move', A[0] + (Z[0] - A[0]) * i / 12, A[1] + (Z[1] - A[1]) * i / 12); await wait(30); } await wait(300); await still('2-dragging'); await hand('up'); await wait(600); await still('3-after');

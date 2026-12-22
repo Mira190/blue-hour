@@ -1,7 +1,7 @@
 // The page: the crossing in simple shapes, the trails, the hold and the winding back, a thing carried, the photograph.
 import * as THREE from 'three';
 import { makeWorld, PUZZLES, PLAN, REACH, canLie } from './world.js';
-import { runCast, runStream, streamNear, together, nearest, S, STEPS, SECONDS, WALK_ON, WALK_FLASH, WALK_OFF, SEE_WALK, SEE_STAND, SEE_DOWN, HEAR } from './sim.js';
+import { runCast, runStream, streamNear, together, nearest, S, STEPS, SECONDS, WALK_ON, WALK_FLASH, WALK_OFF, SEE_WALK, SEE_STAND, SEE_DOWN, } from './sim.js';
 import { chain } from './chain.js';
 import { say } from './words.js';
 
@@ -14,10 +14,13 @@ let stream = { X: streamBase.X.slice(), Y: streamBase.Y.slice(), ST: streamBase.
 let bent = [];            // who of the stream walks otherwise than in the evening as it is
 const ms = [];            // what a recompute took, a drag at a time (?perf shows it)
 
-const G = { k: Math.min(PUZZLES.length - 1, Math.max(0, (Q.get('p') || 1) - 1)), t: 0, held: false, move: null, finder: false, ever: false, met: null, near: null, chain: null, seen: new Set() };
-// how much of the time to come a hold shows (steps): all of it for the first pair; then twenty seconds, for with all of it a thing
-// rubbed over the ground finds every answer in under a minute (sweep.mjs), and nothing is left to think out. ?far= sets it
-const far = () => Math.round((Q.get('far') || (G.k ? 20 : 100)) * 10);
+const G = { k: Math.min(PUZZLES.length - 1, Math.max(0, (Q.get('p') || 1) - 1)), t: 0, held: false, move: null, finder: false, high: 1, ever: false, met: null, near: null, chain: null, seen: new Set() };
+// How high you stand is what you can read. At the kerb: who sees how far, and eight seconds to come. On the deck: twenty seconds.
+// From the roof: everything to its end, and nothing in reach of your hand, for with the end in sight a thing rubbed over the
+// ground finds every answer in under a minute (sweep.mjs) and nothing is left to think out. The first pair has no heights, and
+// all its time shown: it is the lesson. ?far= sets the deck's seconds
+const KERB = 0, DECK = 1, ROOF = 2, farOf = h => h === ROOF ? 100 : h === KERB ? 8 : Q.get('far') || (G.k ? 20 : 100);
+const far = () => Math.round(farOf(G.high) * 10);
 const pair = () => PUZZLES[G.k].pair;
 const stepOf = t => Math.max(0, Math.min(STEPS, Math.round(t * 10)));
 
@@ -60,6 +63,10 @@ for (const q of world.things) {
   else if (q.id === 'umbrella') { const c = new THREE.Mesh(new THREE.ConeGeometry(0.9, 0.55, 8), new THREE.MeshLambertMaterial({ color: 0xffe08a, flatShading: true })); c.position.y = 0.8; c.rotation.z = 0.35; g.add(c); box(0.05, 1, 0.05, 0xdddddd); }
   else if (q.id === 'board') { box(1.5, 1.5, 0.12, 0x8ee0b0).rotation.x = 0.18; box(1.5, 1.5, 0.12, 0x5fb98a).rotation.x = -0.18; }
   else if (q.id === 'sign') { box(1.5, 1.1, 0.1, 0xffc53d, 1.0); box(0.1, 1, 0.5, 0x999999).position.x = -0.6; box(0.1, 1, 0.5, 0x999999).position.x = 0.6; }
+  else if (q.id === 'speaker') { box(0.6, 0.9, 0.5, 0x222838); box(0.42, 0.42, 0.06, 0xff8fb8, 0.55).position.z = 0.27; }
+  else if (q.id === 'capsule') { const m = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 8), new THREE.MeshLambertMaterial({ color: 0xff7ad0 })); m.position.y = 0.28; g.add(m); }
+  else if (q.id === 'taxi') { box(1.8, 1.4, 4.4, 0xd8b04a, 0.75); box(0.5, 0.2, 0.3, 0xfff2c0, 1.6); g.rotation.y = -0.24; }
+  else if (q.wave) { /* its people are drawn */ }
   else for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 5), new THREE.MeshLambertMaterial({ color: 0xaab4d0 })); m.position.set(Math.cos(i * 2.4) * 0.38 * Math.sqrt(i), 0.16, Math.sin(i * 2.4) * 0.38 * Math.sqrt(i)); g.add(m); }
   scene.add(g); thingOf[q.id] = g;
   const r = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.35, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.y = 0.07; scene.add(r); glowOf[q.id] = r;
@@ -85,6 +92,7 @@ function fan(x, y, gx, gy, r, colour, k) { const a0 = Math.atan2(gy, gx); c0.cop
 const WHITE = new THREE.Color(0xffffff), STREAM = new THREE.Color(0x3c5fb8), CASTT = new THREE.Color(0x7f9bea), CHANGED = new THREE.Color(0xf3f0c8);
 const parted = i => { for (let s = 0; s <= STEPS; s += 10) { const o = i * W + s; if (live.ST[o] === S.GONE && base.ST[o] === S.GONE) continue; if (Math.abs(live.X[o] - base.X[o]) + Math.abs(live.Y[o] - base.Y[o]) > 0.6) return true; } return false; };
 
+const farOfSound = e => { const q = world.things[e.thing]; return e.kind === 'trod' ? q.trod.far : q.sound.far; };
 function drawTrails() {
   nv = 0; const s = stepOf(G.t), [a, b] = pair(), h = G.held && !G.finder, end = G.met ? G.met[0] : STEPS, seen = Math.min(STEPS, s + far());
   if (G.held && !G.finder) {
@@ -101,6 +109,10 @@ function drawTrails() {
     ribbon(live, i, s, Math.max(s, h ? seen : Math.min(STEPS, s + 120)), 3, h ? 0.34 : 0.2, 0.08, c, k, h ? k * 0.6 : 0);
     if (h) for (let q = Math.ceil(s / 50) * 50; q <= seen; q += 50) { const o = i * W + q; if (live.ST[o] !== S.AWAY && live.ST[o] !== S.GONE && !(G.met && q > end)) ring(live.X[o], live.Y[o], 0.34, 0.16, c, 0.9); } // (a bead every five seconds)
   }
+  if (h && G.high === KERB) for (let i = 0; i < N; i++) { // from the kerb: what each of those about you has eyes for, now
+    const o = i * W + s, st = live.ST[o]; if (st !== S.WALK && st !== S.LIGHT && st !== S.STAND && st !== S.LOOK) continue; const x = live.X[o], y = live.Y[o]; if (Math.hypot(x - view.x, y - view.y) > 18) continue;
+    fan(x, y, live.GX[o], live.GY[o], st === S.STAND && world.cast[i].way.some(z => z.down) ? SEE_DOWN : st === S.WALK ? SEE_WALK : SEE_STAND, i === a ? A : i === b ? B : CASTT, 0.16);
+  }
   if (h) {
     if (G.met && G.met[1] >= s && G.met[0] <= seen) { const o = a * W + G.met[0], x = (live.X[o] + live.X[b * W + G.met[0]]) / 2, y = (live.Y[o] + live.Y[b * W + G.met[0]]) / 2; for (const [r, k2] of [[0.9, 1], [1.5, 0.6], [2.3, 0.3]]) ring(x, y, r, 0.2, WHITE, k2); }
     else if (!G.met && G.near && G.near.s >= s && G.near.s <= seen) { // where they come nearest, at the same second: how far each sees, and the gap
@@ -108,12 +120,12 @@ function drawTrails() {
       for (const [i, q, c] of [[a, o, A], [b, p, B]]) { const st = live.ST[q], down = st === S.STAND && world.cast[i].way.some(z => z.down); fan(live.X[q], live.Y[q], live.GX[q], live.GY[q], down ? SEE_DOWN : st === S.WALK ? SEE_WALK : SEE_STAND, c, 0.34); ring(live.X[q], live.Y[q], 0.6, 0.2, c, 1); }
       const L = Math.hypot(bx - ax, by - ay), n = Math.max(3, Math.round(L / 0.9)); for (let i = 0; i < n; i++) { const u = (i + 0.2) / n, v = (i + 0.75) / n; c0.copy(WHITE).multiplyScalar(0.9); seg(ax + (bx - ax) * u, ay + (by - ay) * u, ax + (bx - ax) * v, ay + (by - ay) * v, 0.12, 0.1, c0, c0); }
     }
-    for (const e of live.events) if (G.k > 0 && e.s >= s && e.s <= seen && (e.kind === 'birds' || e.kind === 'ring') && !(e.kind === 'ring' && e.s > s + 300)) { // a noise to come, and who turns to it
-      const heard = live.events.filter(l => l.kind === 'look' && l.s === e.s && l.thing === e.thing); ring(e.x, e.y, 0.9, 0.12, CHANGED, 0.7); if (heard.length) ring(e.x, e.y, HEAR, 0.08, CHANGED, 0.28);
+    for (const e of live.events) if (G.k > 0 && e.s >= s && e.s <= seen && (e.kind === 'trod' || e.kind === 'sound') && !(e.kind === 'sound' && e.s > s + 300)) { // a noise to come, and who turns to it
+      const heard = live.events.filter(l => l.kind === 'look' && l.s === e.s && l.thing === e.thing); ring(e.x, e.y, 0.9, 0.12, CHANGED, 0.7); if (heard.length) ring(e.x, e.y, farOfSound(e), 0.08, CHANGED, 0.28);
       for (const l of heard) { c0.copy(CHANGED).multiplyScalar(0.5); seg(e.x, e.y, l.x, l.y, 0.06, 0.08, c0, c0); }
     }
     if (drag && drag.thing) { const q = world.things.find(o => o.id === drag.thing); ring(q.x, q.y, REACH, 0.1, WHITE, 0.4); }
-  } else if (!G.finder) for (const e of live.events) if ((e.kind === 'birds' || e.kind === 'ring') && s >= e.s && s < e.s + 18) { const u = (s - e.s) / 18; ring(e.x, e.y, 0.5 + HEAR * u, 0.16, CHANGED, 0.8 * (1 - u)); }
+  } else if (!G.finder) for (const e of live.events) if ((e.kind === 'trod' || e.kind === 'sound') && s >= e.s && s < e.s + 18) { const u = (s - e.s) / 18; ring(e.x, e.y, 0.5 + farOfSound(e) * u, 0.16, CHANGED, 0.8 * (1 - u)); }
   tg.setDrawRange(0, nv); tg.attributes.position.needsUpdate = tg.attributes.color.needsUpdate = true;
 }
 
@@ -153,7 +165,7 @@ function drawPeople() {
   bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
   const ids = PUZZLES[G.k].things, pulse = 0.55 + 0.45 * Math.sin(performance.now() / 260);
   for (const q of world.things) {
-    const at = thingAt(q.id, stepOf(G.t)), g = thingOf[q.id], r = glowOf[q.id], can = G.held && !G.finder && ids.includes(q.id) && at.on; g.visible = at.on; g.position.set(at.x, 0, -at.y); r.visible = can; r.position.x = at.x; r.position.z = -at.y; r.material.opacity = drag && drag.thing === q.id ? 1 : pulse;
+    const at = thingAt(q.id, stepOf(G.t)), g = thingOf[q.id], r = glowOf[q.id], can = G.held && !G.finder && G.high < ROOF && ids.includes(q.id) && at.on; g.visible = at.on; g.position.set(at.x, 0, -at.y); r.visible = can; r.position.x = at.x; r.position.z = -at.y; r.material.opacity = drag && drag.thing === q.id ? 1 : pulse;
   }
   cars.forEach((m, i) => { const [p0, p1, p2] = LANES[i % 4]; let t = G.t > 50 ? G.t - 74 : G.t + 26; t -= (i >> 2) * 5 + (i % 4) * 7; const d = t * 9, a = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), b = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]); m.visible = d > 0 && d < a + b && (G.t < 11 || G.t > 74); if (!m.visible) return; const [A0, B0, u] = d < a ? [p0, p1, d / a] : [p1, p2, (d - a) / b]; m.position.x = A0[0] + (B0[0] - A0[0]) * u; m.position.z = -(A0[1] + (B0[1] - A0[1]) * u); m.rotation.y = Math.atan2(B0[0] - A0[0], -(B0[1] - A0[1])); });
   me.position.set(you.x, 0, -you.y);
@@ -172,6 +184,8 @@ function place() {
   else { cam.fov = 40; const c = Math.cos(view.pitch) * view.d; cam.position.set(view.x + Math.sin(-view.yaw) * c, Math.sin(view.pitch) * view.d, -(view.y - Math.cos(view.yaw) * c)); cam.lookAt(view.x, 0, -view.y); }
   me.visible = !G.finder; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 }
+function rise(h) { G.high = h; view.pitch = [0.36, 1.0, 1.38][h]; const p = innerHeight > innerWidth; goal = h === KERB ? { x: you.x, y: you.y + 3, d: p ? 26 : 20 } : null; if (h === DECK) frame(); if (h === ROOF) goal = { x: 0, y: p ? 0 : -4, d: p ? 150 : 128 }; dirty = true; ui(); }
+$('high').onclick = () => rise((G.high + 1) % 3);
 const size = () => { gl.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; frame(); dirty = true; }; addEventListener('resize', size);
 
 // ---- hands
@@ -183,14 +197,14 @@ const cv = gl.domElement;
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); goal = null;
   if (ptr.size === 2) { const [p, q] = [...ptr.values()]; pinch = { d: Math.hypot(p.x - q.x, p.y - q.y), a: Math.atan2(p.y - q.y, p.x - q.x) }; if (drag && !drag.thing) drag = null; return; }
-  const id = G.held && !G.finder && e.button !== 2 ? grab(e.clientX, e.clientY, e.pointerType === 'mouse' ? 30 : 46) : null;
+  const id = G.held && !G.finder && G.high < ROOF && e.button !== 2 ? grab(e.clientX, e.clientY, e.pointerType === 'mouse' ? 30 : 46) : null;
   drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, thing: id, turn: e.button === 2 || e.shiftKey, far: false }; if (id) { const p = at(e.clientX, e.clientY), q = thingAt(id, stepOf(G.t)); drag.ox = q.x - p.x; drag.oy = q.y - p.y; }
   dirty = true;
 });
 cv.addEventListener('pointermove', e => {
-  const p = ptr.get(e.pointerId); if (!p) { cv.style.cursor = G.held && !G.finder && grab(e.clientX, e.clientY, 30) ? 'grab' : ''; return; }
+  const p = ptr.get(e.pointerId); if (!p) { cv.style.cursor = G.held && !G.finder && G.high < ROOF && grab(e.clientX, e.clientY, 30) ? 'grab' : ''; return; }
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-  if (ptr.size === 2 && pinch) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y), an = Math.atan2(a.y - b.y, a.x - b.x); view.d = Math.max(14, Math.min(130, view.d * pinch.d / d)); let r = an - pinch.a; if (r > Math.PI) r -= 2 * Math.PI; if (r < -Math.PI) r += 2 * Math.PI; view.yaw += r; pinch = { d, a: an }; dirty = true; return; }
+  if (ptr.size === 2 && pinch) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y), an = Math.atan2(a.y - b.y, a.x - b.x); view.d = Math.max(14, Math.min(160, view.d * pinch.d / d)); let r = an - pinch.a; if (r > Math.PI) r -= 2 * Math.PI; if (r < -Math.PI) r += 2 * Math.PI; view.yaw += r; pinch = { d, a: an }; dirty = true; return; }
   if (!drag) return;
   if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) drag.far = true;
   if (drag.thing) { if (drag.far) drag.want = [e.clientX, e.clientY]; return; }
@@ -208,7 +222,7 @@ function carry() { // the thing under the finger, as far as it may be carried
 }
 const up = e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; if (!drag) return; const g = drag; if (g.want) carry(); drag = null; if (g.thing && G.move) walkStream(); if (!g.thing && !g.far && !G.finder && ptr.size === 0) { const p = at(e.clientX, e.clientY); if (p && canLie(p.x, p.y)) { you.tx = p.x; you.ty = p.y; } } dirty = true; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('wheel', e => { e.preventDefault(); goal = null; view.d = Math.max(14, Math.min(130, view.d * Math.exp(e.deltaY * 0.001))); dirty = true; }, { passive: false });
+cv.addEventListener('wheel', e => { e.preventDefault(); goal = null; view.d = Math.max(14, Math.min(160, view.d * Math.exp(e.deltaY * 0.001))); dirty = true; }, { passive: false });
 const keys = new Set(); addEventListener('keydown', e => { if (e.target.closest && e.target.closest('button') && (e.code === 'Space' || e.code === 'Enter')) return; if (e.code === 'Space') { e.preventDefault(); $('hold').click(); } else if (e.code === 'KeyF' && !e.repeat) $('shot').click(); else if (e.code === 'Escape' && G.finder) { G.finder = false; ui(); } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { hold(true); seek(G.t + (e.code === 'ArrowLeft' ? -1 : 1)); } else keys.add(e.code); }); addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 
 // ---- time
@@ -226,6 +240,7 @@ function ui() {
   $('moved').hidden = !G.move; if (G.move) $('moved').style.left = G.move.t + '%';
   const face = G.finder ? 'shutter' : G.held ? 'run' : G.ever ? 'stop' : 'word'; if (face !== shown) { shown = face; $('hold').innerHTML = face === 'word' ? say('stop') : icon[face]; $('hold').classList.toggle('call', face === 'word'); }
   $('back').hidden = !G.move && !G.finder; $('finder').hidden = !G.finder; const s = stepOf(G.t); $('shot').classList.toggle('lit', !G.finder && !!standing(s).some(p => p.main)); $('shot').hidden = G.finder;
+  $('high').hidden = G.k === 0 || G.finder; $('high').dataset.h = G.high;
   $('line').textContent = G.k > 0 && !G.finder ? say(PUZZLES[G.k].id) : '';
 }
 
@@ -258,7 +273,7 @@ $('print').querySelector('button').onclick = () => {
   if (won && G.k < PUZZLES.length - 1) begin(G.k + 1); else if (won) { G.held = false; G.ended = true; $('line').textContent = say('end'); }
   dirty = true; if (!G.ended) ui();
 };
-function begin(k) { G.k = k; G.move = null; G.t = 0; G.held = false; dress(); work(true); frame(); ui(); }
+function begin(k) { G.k = k; G.move = null; G.t = 0; G.held = false; dress(); work(true); rise(DECK); }
 
 // ---- the loop
 let last = performance.now();
@@ -275,5 +290,5 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 size(); begin(G.k); view.x = goal.x; view.y = goal.y; view.d = goal.d * 1.35;
-window.OGL = { G, view, world, get live() { return live; }, ms, px, you, work, seek, hold, thingAt }; // (for the harness)
+window.OGL = { G, view, world, rise, get live() { return live; }, ms, px, you, work, seek, hold, thingAt }; // (for the harness)
 requestAnimationFrame(tick);

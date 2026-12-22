@@ -14,9 +14,9 @@ export const SEE_STAND = 13;    // m: and standing still with your head up
 export const SEE_DOWN = 2.5;    // m: with your eyes on a telephone
 export const SEE_THING = 5;     // m: your own thing on the ground
 export const FOOT_THING = 0.9;  // m: somebody else's, all but trodden on
-export const HEAR = 9, CALL = 18; // m: a noise in the street; your name, or "excuse me!"
+export const CALL = 18; // m: "excuse me!"
 const COS_SEE = 0.5;            // sixty degrees to either side
-const LOOK_S = 2.6, PICK_S = 1.6, GIVE_S = 7, FLUSH = 1.3;
+const PICK_S = 1.6, GIVE_S = 7;
 
 export function rng(seed) { // mulberry32
   let a = seed >>> 0;
@@ -32,11 +32,14 @@ function crossesSeg(ax, ay, bx, by, cx, cy, dx, dy) {
   const o3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx), o4 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
   return o3 * o4 <= 0;
 }
-function hidden(ax, ay, bx, by, things, walls) { // is the line of sight cut, by a thing that stands or by a wall?
-  for (const q of things) if (q.on && q.tall) {
+function hidden(ax, ay, bx, by, things, walls, P, i, j) { // is the line of sight cut, by a thing that stands or by a wall?
+  for (const q of things) {
+    let x = q.x, y = q.y;
+    if (q.on ? !q.tall : !q.worn || q.by < 0 || q.by === i || q.by === j) continue;
+    if (!q.on) { x = P[q.by].x; y = P[q.by].y; } // (an umbrella held, by somebody between)
     const vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1;
-    let u = ((q.x - ax) * vx + (q.y - ay) * vy) / L2; u = u < 0 ? 0 : u > 1 ? 1 : u;
-    const ex = ax + vx * u - q.x, ey = ay + vy * u - q.y;
+    let u = ((x - ax) * vx + (y - ay) * vy) / L2; u = u < 0 ? 0 : u > 1 ? 1 : u;
+    const ex = ax + vx * u - x, ey = ay + vy * u - y;
     if (ex * ex + ey * ey < q.r * q.r) return true;
   }
   for (let i = 0; i < walls.length; i += 4) if (crossesSeg(ax, ay, bx, by, walls[i], walls[i + 1], walls[i + 2], walls[i + 3])) return true;
@@ -44,14 +47,15 @@ function hidden(ax, ay, bx, by, things, walls) { // is the line of sight cut, by
 }
 
 // one step of the way to a place, going round what stands in it
-function stepTo(p, tx, ty, v, things, all) {
+function stepTo(p, tx, ty, v, things) {
   let dx = tx - p.x, dy = ty - p.y, d = Math.sqrt(dx * dx + dy * dy);
   const go = v * DT;
   if (d <= go) { p.x = tx; p.y = ty; return true; }
   dx /= d; dy /= d;
   for (const q of things) {
-    if (!q.on || !(q.solid || all)) continue;
-    const rx = q.x - p.x, ry = q.y - p.y, along = rx * dx + ry * dy;
+    if (!q.on) continue;
+    const rx = q.x - p.x, ry = q.y - p.y; if (rx > 4.5 || rx < -4.5 || ry > 4.5 || ry < -4.5) continue;
+    const along = rx * dx + ry * dy;
     if (along <= 0 || along > 3.5 || along > d + q.r) continue;
     const lat = dx * ry - dy * rx, room = q.r + 0.4;       // (lat > 0: the thing is on your left)
     if (lat >= room || lat <= -room) continue;
@@ -67,7 +71,7 @@ function face(p, x, y) { const dx = x - p.x, dy = y - p.y, d = Math.sqrt(dx * dx
 
 // A way walked: its points are { x, y } with, on one, cross: the next stretch is a crossing of so many metres (wait for the green), or
 // until: stand here till that second (down: with the eyes on a telephone; fx, fy: which way they face)
-function walkOn(p, t, things, all) {
+function walkOn(p, t, things) {
   const w = p.way[p.k];
   if (!w) { p.st = S.GONE; return; }
   if (p.at) { // stood at a point already
@@ -78,7 +82,7 @@ function walkOn(p, t, things, all) {
   }
   p.st = S.WALK;
   const n = p.way[p.k];
-  if (stepTo(p, n.x, n.y, p.v, things, all)) {
+  if (stepTo(p, n.x, n.y, p.v, things)) {
     if ((n.until != null && t < n.until) || (n.cross && !mayCross(t, p, n))) p.at = true;
     else { p.k++; if (p.k >= p.way.length) p.st = S.GONE; }
   }
@@ -90,13 +94,18 @@ export function runCast(world, move, out) {
   const N = world.cast.length, W = STEPS + 1;
   out = out || { X: new Float32Array(N * W), Y: new Float32Array(N * W), GX: new Float32Array(N * W), GY: new Float32Array(N * W), ST: new Uint8Array(N * W) };
   const ev = [], walls = world.walls;
-  const P = world.cast.map((c, i) => ({ i, c, x: c.way[0].x, y: c.way[0].y, gx: 0, gy: 1, v: c.v, way: c.way, k: 0, at: false, st: S.AWAY, down: false, until: 0, who: -1, th: -1, holds: -1, met: false, lx: 0, ly: 0, s: 0, round: -1, rounds: [] }));
-  const T = world.things.map((q, i) => ({ i, id: q.id, kind: q.kind, x: q.x, y: q.y, r: q.r, solid: !!q.solid, tall: !!q.tall, owner: q.owner == null ? -1 : q.owner, carry: q.kind === 'own', rings: q.rings || null, on: true, by: -1, past: [[0, q.x, q.y, 1]] }));
+  const P = world.cast.map((c, i) => ({ i, c, x: c.way[0].x, y: c.way[0].y, gx: 0, gy: 1, v: c.v, way: c.way, k: 0, at: false, st: S.AWAY, down: false, until: 0, who: -1, th: -1, holds: -1, met: false, lx: 0, ly: 0, s: 0, round: -1, rounds: [], heard: [], v0: c.v }));
+  const T = world.things.map((q, i) => ({ i, id: q.id, kind: q.kind, x: q.x, y: q.y, r: q.r, solid: !!q.body, tall: !!q.tall, worn: !!q.worn, owner: q.owner == null ? -1 : q.owner, carry: !!q.lost, sound: q.sound, trod: q.trod, roll: q.roll, gone: q.leaves, wave: q.wave, way: q.way, left: q.roll ? q.roll.metres : 0, on: !q.wave, by: -1, past: [[0, q.x, q.y, q.wave ? 0 : 1]] }));
+  const solids = T.filter(q => q.solid), lost = T.filter(q => q.carry), waves = T.filter(q => q.wave), blinds = T.filter(q => q.tall || q.worn), acts = T.filter(q => q.gone || q.wave || q.roll || q.sound || q.trod);
   const mark = (q, s) => q.past.push([s, q.x, q.y, q.on ? 1 : 0]);
   const free = p => p.st === S.WALK || p.st === S.LIGHT || p.st === S.STAND || p.st === S.LOOK;
   const found = q => free(q) || q.st === S.FETCH || q.st === S.PICK; // (someone bent over a glove can be seen, and hailed)
   const E = (s, kind, x, y, who, whom, thing) => { const e = { s, t: s * DT, kind, x, y, who, whom, thing }; ev.push(e); return e; };
   const sounds = [];
+  const along = (q, d, s) => { // a wave's head, so far along its way
+    for (let k = 0; k + 1 < q.way.length; k++) { const a = q.way[k], b = q.way[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx * dx + dy * dy); if (d <= L) { q.x = a[0] + dx * d / L; q.y = a[1] + dy * d / L; q.on = true; if (s % 2 === 0) mark(q, s); return; } d -= L; }
+    if (q.on) { q.on = false; mark(q, s); }
+  };
   const mv = move && T.find(q => q.id === move.thing), mvS = move ? Math.round(move.t / DT) : -1;
   if (mv && mvS <= 0) { mv.x = move.x; mv.y = move.y; mv.past = [[0, mv.x, mv.y, 1]]; }
   for (let s = 0; s <= STEPS; s++) {
@@ -104,63 +113,68 @@ export function runCast(world, move, out) {
     if (mv && s === mvS && s > 0 && mv.on) { mv.x = move.x; mv.y = move.y; mark(mv, s); }
     // what makes a noise this step
     sounds.length = 0;
-    for (const q of T) {
-      if (q.rings) for (const r of q.rings) if (s === Math.round(r / DT)) {
-        const h = q.by >= 0 ? P[q.by] : q;
-        sounds.push(E(s, 'ring', h.x, h.y, q.by, -1, q.i));
+    for (const q of acts) {
+      if (q.gone && s === Math.round(q.gone / DT)) { q.on = false; mark(q, s); }
+      if (q.wave && t >= q.wave.at) along(q, (t - q.wave.at) * q.wave.v, s);
+      if (q.roll && mv === q && s >= mvS && q.on && q.left > 0) { // (let go, it runs down to the middle until it is spent or meets a wall)
+        const d = Math.sqrt(q.x * q.x + q.y * q.y), go = q.roll.v * DT, x = q.x - q.x / d * go, y = q.y - q.y / d * go;
+        if (d < 1 || world.inHouse(x, y)) q.left = 0; else { q.x = x; q.y = y; q.left -= go; if (s % 2 === 0 || q.left <= 0) mark(q, s); }
       }
-      if (q.kind === 'birds' && q.on) for (const p of P) if ((p.st === S.WALK || p.st === S.FETCH || p.st === S.GOTO || p.st === S.GIVE)) {
+      if (q.sound && (q.on || q.by >= 0)) for (const r of q.sound.at) if (s === Math.round(r / DT)) { const h = q.by >= 0 ? P[q.by] : q; sounds.push(E(s, 'sound', h.x, h.y, q.by, -1, q.i)); }
+      if (q.trod && q.on) for (const p of P) if (p.st === S.WALK || p.st === S.FETCH || p.st === S.GOTO || p.st === S.GIVE) {
         const dx = p.x - q.x, dy = p.y - q.y;
-        if (dx * dx + dy * dy < FLUSH * FLUSH) { q.on = false; mark(q, s); sounds.push(E(s, 'birds', q.x, q.y, p.i, -1, q.i)); break; }
+        if (dx * dx + dy * dy < q.trod.within * q.trod.within) { q.on = false; mark(q, s); sounds.push(E(s, 'trod', q.x, q.y, p.i, -1, q.i)); break; }
       }
     }
     for (const p of P) {
       if (p.st === S.GONE) continue;
+      if (waves.length) p.v = p.v0; for (const q of waves) if (q.on) { const dx = q.x - p.x, dy = q.y - p.y; if (dx * dx + dy * dy < q.r * q.r) p.v = p.v0 * q.wave.slow; }
       if (p.st === S.AWAY) { if (t < p.c.from) continue; p.st = S.WALK; const n = p.way[1]; face(p, n.x, n.y); p.k = 0; }
       // 1. a noise: everyone near who is not busy turns to it, and stands a moment
-      if (free(p)) for (const e of sounds) if (e.who !== p.i || e.kind === 'ring') {
-        const dx = e.x - p.x, dy = e.y - p.y;
-        if (dx * dx + dy * dy < HEAR * HEAR) { p.st = S.LOOK; p.until = t + LOOK_S; p.lx = e.x; p.ly = e.y; p.down = false; face(p, e.x, e.y); E(s, 'look', p.x, p.y, p.i, -1, e.thing); break; }
+      if (free(p)) for (const e of sounds) if (e.who !== p.i || e.kind === 'sound') {
+        const dx = e.x - p.x, dy = e.y - p.y, h = T[e.thing].sound && e.kind === 'sound' ? T[e.thing].sound : T[e.thing].trod;
+        if (h.once && p.heard.includes(e.thing)) continue;
+        if (dx * dx + dy * dy < h.far * h.far) { p.heard.push(e.thing); p.st = S.LOOK; p.until = t + h.hold; p.lx = e.x; p.ly = e.y; p.down = false; face(p, e.x, e.y); E(s, 'look', p.x, p.y, p.i, -1, e.thing); break; }
       }
       // 2. someone they know, seen: they call, and go to them
       if (free(p) && !p.met) for (const j of p.c.knows) {
         const q = P[j];
         if (!found(q) || q.met) continue;
         if (!walkOpen(t) && world.onRoad((p.x + q.x) / 2, (p.y + q.y) / 2)) continue; // (nobody runs to a friend through the traffic)
-        const dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy, R = p.down ? SEE_DOWN : p.st === S.WALK ? SEE_WALK : SEE_STAND;
+        const dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy, R = p.down || (q.holds >= 0 && T[q.holds].worn) ? SEE_DOWN : p.st === S.WALK ? SEE_WALK : SEE_STAND;
         if (d2 > R * R) continue;
         const d = Math.sqrt(d2) || 1e-6;
-        if ((dx * p.gx + dy * p.gy) / d < COS_SEE || hidden(p.x, p.y, q.x, q.y, T, walls)) continue;
+        if ((dx * p.gx + dy * p.gy) / d < COS_SEE || hidden(p.x, p.y, q.x, q.y, blinds, walls, P, p.i, q.i)) continue;
         p.st = S.GOTO; p.who = j; if (q.st === S.PICK) q.holds = q.th; q.st = S.CALLED; q.who = p.i; q.down = false; face(q, p.x, p.y);
         E(s, 'see', p.x, p.y, p.i, j, -1);
         break;
       }
       // 3. a thing on the ground: their own, noticed; or another's, all but trodden on
-      if (free(p) && p.st !== S.LIGHT && p.holds < 0) for (const q of T) {
-        if (!q.on || !q.carry) continue;
+      if (free(p) && p.st !== S.LIGHT && p.holds < 0) for (const q of lost) {
+        if (!q.on) continue;
         const dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy, mine = q.owner === p.i, R = mine ? (p.down ? SEE_DOWN : SEE_THING) : FOOT_THING;
         if (d2 > R * R || (!mine && p.st !== S.WALK)) continue;
         const d = Math.sqrt(d2) || 1e-6;
-        if (d > 0.3 && ((dx * p.gx + dy * p.gy) / d < COS_SEE || hidden(p.x, p.y, q.x, q.y, T, walls))) continue;
+        if (d > 0.3 && ((dx * p.gx + dy * p.gy) / d < COS_SEE || hidden(p.x, p.y, q.x, q.y, blinds, walls, P, p.i, -1))) continue;
         p.st = S.FETCH; p.th = q.i; p.down = false; E(s, 'notice', p.x, p.y, p.i, -1, q.i);
         break;
       }
       // 4. holding another's thing, with its owner in hail: "excuse me!"
-      if (free(p) && p.holds >= 0 && T[p.holds].owner !== p.i) {
+      if (free(p) && p.holds >= 0 && T[p.holds].owner >= 0 && T[p.holds].owner !== p.i) {
         const o = P[T[p.holds].owner], dx = o.x - p.x, dy = o.y - p.y;
-        if (found(o) && !o.met && dx * dx + dy * dy < CALL * CALL && !hidden(p.x, p.y, o.x, o.y, T, walls)) {
+        if (found(o) && !o.met && dx * dx + dy * dy < CALL * CALL && !hidden(p.x, p.y, o.x, o.y, blinds, walls, P, p.i, o.i)) {
           p.st = S.GOTO; p.who = o.i; if (o.st === S.PICK) o.holds = o.th; o.st = S.CALLED; o.who = p.i; o.down = false; face(o, p.x, p.y); E(s, 'call', p.x, p.y, p.i, o.i, p.holds);
         }
       }
       switch (p.st) {
-        case S.WALK: case S.LIGHT: case S.STAND: walkOn(p, t, T, false); if (p.st === S.GONE) { p.s = s; } break;
-        case S.LOOK: if (t >= p.until) { p.st = S.WALK; walkOn(p, t, T, false); } else face(p, p.lx, p.ly); break;
+        case S.WALK: case S.LIGHT: case S.STAND: walkOn(p, t, solids); if (p.st === S.GONE) { p.s = s; } break;
+        case S.LOOK: if (t >= p.until) { p.st = S.WALK; walkOn(p, t, solids); } else face(p, p.lx, p.ly); break;
         case S.FETCH: {
           const q = T[p.th];
           if (!q.on) { p.st = S.WALK; p.at = false; break; }
           const dx = q.x - p.x, dy = q.y - p.y;
           if (dx * dx + dy * dy < 0.36) { p.st = S.PICK; p.until = t + PICK_S; q.on = false; q.by = p.i; mark(q, s); E(s, 'pick', p.x, p.y, p.i, q.owner, q.i); }
-          else stepTo(p, q.x, q.y, p.v, T, false);
+          else stepTo(p, q.x, q.y, p.v, solids);
           break;
         }
         case S.PICK: if (t >= p.until) { p.holds = p.th; p.st = S.WALK; } break;
@@ -173,7 +187,7 @@ export function runCast(world, move, out) {
             p.s = q.s = s;
             if (giving) { p.st = q.st = S.GIVE; p.until = q.until = t + GIVE_S; T[p.holds].by = q.i; q.holds = p.holds; p.holds = -1; E(s, 'give', p.x, p.y, p.i, q.i, q.holds); }
             else { p.st = q.st = S.MET; p.met = q.met = true; E(s, 'met', (p.x + q.x) / 2, (p.y + q.y) / 2, p.i, q.i, -1); }
-          } else stepTo(p, q.x, q.y, p.v * 1.25, T, false);
+          } else stepTo(p, q.x, q.y, p.v * 1.25, solids);
           break;
         }
         case S.GIVE: if (t >= p.until) p.st = S.WALK; break;
@@ -209,14 +223,14 @@ export function nearest(out, a, b) {
 export function runStream(world, past, out, only) {
   const N = world.stream.length, W = STEPS + 1;
   out = out || { X: new Float32Array(N * W), Y: new Float32Array(N * W), ST: new Uint8Array(N * W) };
-  const T = world.things.map(q => ({ x: 0, y: 0, r: q.solid ? q.r : q.kind === 'birds' ? 1.5 : 0.3, on: false, solid: true }));
+  const T = world.things.map(q => ({ x: 0, y: 0, r: q.body || (q.trod ? 1.5 : 0.3), on: false, solid: true, wave: !!q.wave }));
   for (const i of only || world.stream.keys()) {
     const c = world.stream[i], p = { x: c.way[0].x, y: c.way[0].y, gx: 0, gy: 1, v: c.v, way: c.way, k: 0, at: false, st: S.AWAY, down: false };
     const at = T.map(() => -1);
     for (let s = 0; s <= STEPS; s++) {
-      for (let j = 0; j < T.length; j++) { const h = past[j]; while (at[j] + 1 < h.length && h[at[j] + 1][0] <= s) { at[j]++; const e = h[at[j]]; T[j].x = e[1]; T[j].y = e[2]; T[j].on = !!e[3]; } }
+      for (let j = 0; j < T.length; j++) { const h = past[j]; while (at[j] + 1 < h.length && h[at[j] + 1][0] <= s) { at[j]++; const e = h[at[j]]; T[j].x = e[1]; T[j].y = e[2]; T[j].on = !!e[3] && !T[j].wave; } }
       if (p.st === S.AWAY && s * DT >= c.from) p.st = S.WALK;
-      if (p.st !== S.AWAY && p.st !== S.GONE) walkOn(p, s * DT, T, true);
+      if (p.st !== S.AWAY && p.st !== S.GONE) walkOn(p, s * DT, T);
       const o = i * W + s; out.X[o] = p.x; out.Y[o] = p.y; out.ST[o] = p.st;
     }
   }
@@ -229,6 +243,27 @@ export function streamNear(world, out, places) {
     let hit = false;
     for (let s = 0; s <= STEPS && !hit; s += 5) for (const q of places) { const dx = out.X[i * W + s] - q[0], dy = out.Y[i * W + s] - q[1]; if (dx * dx + dy * dy < 16) { hit = true; break; } }
     if (hit) r.push(i);
+  }
+  return r;
+}
+
+// Of an evening in which nobody knows anybody: for every two, the first step at which one would have seen the other, by the
+// same rule as above (keys "a,b", a < b). Those who are not there, or have eyes for something else, see nobody.
+export function firstSights(world, out) {
+  const N = world.cast.length, W = STEPS + 1, r = {}, T = world.things.map(q => ({ x: 0, y: 0, r: q.r, tall: !!q.tall, worn: !!q.worn, on: false, by: -1, trod: q.trod })), at = T.map(() => -1), blinds = T.filter(q => q.tall || q.worn), P = world.cast.map(() => ({ x: 0, y: 0 }));
+  const held = new Int16Array(N).fill(-1), ev = out.events; let e = 0;
+  const looks = st => st === S.WALK || st === S.LIGHT || st === S.STAND || st === S.LOOK, there = st => looks(st) || st === S.FETCH || st === S.PICK;
+  for (let s = 0; s <= STEPS; s++) {
+    for (let j = 0; j < T.length; j++) { const h = out.things[j]; while (at[j] + 1 < h.length && h[at[j] + 1][0] <= s) { at[j]++; const v = h[at[j]]; T[j].x = v[1]; T[j].y = v[2]; T[j].on = !!v[3]; } }
+    for (; e < ev.length && ev[e].s <= s; e++) { if (ev[e].kind === 'pick') { T[ev[e].thing].by = ev[e].who; if (T[ev[e].thing].worn) held[ev[e].who] = ev[e].thing; } else if (ev[e].kind === 'give') { T[ev[e].thing].by = ev[e].whom; held[ev[e].who] = -1; if (T[ev[e].thing].worn) held[ev[e].whom] = ev[e].thing; } }
+    if (s % 2) continue;
+    for (let i = 0; i < N; i++) { P[i].x = out.X[i * W + s]; P[i].y = out.Y[i * W + s]; }
+    for (let i = 0; i < N; i++) { const o = i * W + s, st = out.ST[o]; if (!looks(st)) continue;
+      const w = world.cast[i].way, down = st === S.STAND && w.some(q => q.down), R0 = down ? SEE_DOWN : st === S.WALK ? SEE_WALK : SEE_STAND, gx = out.GX[o], gy = out.GY[o];
+      for (let j = 0; j < N; j++) { if (j === i || !there(out.ST[j * W + s])) continue; const dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d2 = dx * dx + dy * dy, R = held[j] >= 0 ? SEE_DOWN : R0; if (d2 > R * R) continue;
+        const k = i < j ? i + ',' + j : j + ',' + i; if (r[k] != null || (dx * gx + dy * gy) / (Math.sqrt(d2) || 1e-6) < COS_SEE) continue;
+        if (!walkOpen(s * DT) && world.onRoad((P[i].x + P[j].x) / 2, (P[i].y + P[j].y) / 2)) continue;
+        if (!hidden(P[i].x, P[i].y, P[j].x, P[j].y, blinds, world.walls, P, i, j)) r[k] = s; } }
   }
   return r;
 }

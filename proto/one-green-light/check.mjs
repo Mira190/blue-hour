@@ -26,6 +26,11 @@ PUZZLES.forEach((p, i) => {
   const r = a.res[i], T = p.things.reduce((s, k) => s + (r.tries[k] || 0), 0), G = p.things.reduce((s, k) => s + (r.wins[k] || 0), 0), ways = Object.entries(r.ways).filter(([k]) => p.things.includes(k.split(':')[0])), kinds = [...new Set(ways.map(([, o]) => o.kind))];
   is(G > 0, `${p.who} can be brought together: ${G} of ${T} tries`); is(G / T < 0.06, `and not by moving things blindly (${(100 * G / T).toFixed(1)}%)`);
   if (i === 1) is(ways.length && ways.every(([, o]) => o.people > 0), 'only through somebody else (a chain of two causes)');
-  if (i === 2) is(kinds.length >= 3, `in ${kinds.length} ways that differ in kind:\n        ${kinds.join('\n        ')}`);
+  if (i >= 2) is(kinds.length >= 3, `in ${kinds.length} ways that differ in kind:\n        ${kinds.join('\n        ')}`);
 });
+for (const p of PUZZLES) for (const q of p.pair) if (!w.cast[q]) is(false, 'a pair of nobody');
+// the search's shortcut (find.mjs) against an evening played: where two who do not know each other first see each other is where they meet once they do
+{ const { find, worth, strangers } = await import('./find.mjs'), f = worth(await find(3, 20)), n = strangers(); let miss = 0, k = 0;
+  for (const p of f) for (const [, o] of p.ways) { if (o.kind.endsWith('it is handed back')) continue; const [a1, b1] = p.pair, z = strangers(); z.cast[a1].knows = [b1]; z.cast[b1].knows = [a1]; k++; if (!together(runCast(z, o.eg), a1, b1)) miss++; }
+  is(f.length >= 5 && !miss, `the ${k} ways of ${f.length} pairs the search finds, each played with the two acquainted: ${miss} do not meet`); }
 console.log(bad ? `${bad} FAILED` : 'all pass'); process.exit(bad ? 1 : 0);
