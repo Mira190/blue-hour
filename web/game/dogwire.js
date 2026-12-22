@@ -38,7 +38,7 @@ window.OEGameDogWire = function (g, play) {
     stage = OEDogStage.create({ THREE, world: g.world, W: g.W, el: g.stage, bus: play.bus, clock: () => g.clock.min, sees: g.sees || inFrame, seen, see: (x, y, z, o) => g.marks.see(x, y, z, o),
       walkable: (x, y) => { const t0 = g.nav.terrain(x, y), f = g.nav.floorAt(x, y, t0 + 1.5), z = f ? f.z : t0, w = g.nav.walk(x, y, z + 0.6, true); return w.ok && Math.abs(w.z - z) < 0.3 && (!g.nav.carriageway || g.nav.carriageway(x, y) === false) ? z : null; },
       ground: (x, y, z) => { const f = floor(x, y, z + 0.6); return f == null ? g.nav.terrain(x, y) : f; }, figure: (a, at) => g.storyFigure(a, at), ready, load, crowd: g.crowd,
-      locals: () => g.locals, regulars: () => g.regulars, stray: () => g.stray, loose: () => g.loose, A: () => g.A,
+      locals: () => g.locals, regulars: () => g.regulars, stray: () => g.stray, loose: () => g.loose, A: () => g.A, yaw: () => g.cam.yaw,
       walkOn: () => { const j = g.junctions.J.find(q => q.scramble && Math.hypot(q.x - 368, q.y + 1002) < 60); return !!j && j.ph === 3 && j.st === 'g'; } });
     day = OEDogDay.create({ bus: play.bus, data, clock: () => g.clock.min, near: stage.near, here: stage.here, play: stage.play });
   }
@@ -57,5 +57,5 @@ window.OEGameDogWire = function (g, play) {
     if (day) day.end(); if (stage) stage.end(); day = stage = data = null; t = 0; ended = false;
     return get(`dogday.json?${Date.now()}`).then(d => { if (opt.from) { d.clock.secs = Math.round((hm(d.clock.end) - hm(opt.from)) * d.clock.secs / (hm(d.clock.end) - hm(d.clock.start))); d.clock.start = opt.from; } if (opt.only) { d.events = d.events.filter(e => opt.only.includes(e.id)); d.glances = []; } data = d; });
   }
-  return { begin, tick, again, get data() { return data; }, get loose() { return g.loose; }, get day() { return day; }, get stage() { return stage; }, get t() { return t; }, end() { ended = true; if (day) day.end(); if (stage) stage.end(); } };
+  return { begin, tick, again, get on() { return on && !ended; }, get data() { return data; }, get loose() { return g.loose; }, get day() { return day; }, get stage() { return stage; }, get t() { return t; }, end() { ended = true; if (day) day.end(); if (stage) stage.end(); } };
 };

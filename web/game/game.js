@@ -5534,7 +5534,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (on && !site.posts) site.posts = site.solids().map(([x, y, r, kind]) => { const q = posts.add(x, y, nav.terrain(x, y), r, kind === 'wall' ? 'lamp' : kind); if (kind === 'wall') q.wall = true; return q; });
         else if (!on && site.posts) { for (const q of site.posts) posts.remove(q); site.posts = null; }
       }
-      if (loose) { if (on) loose.tick(photo.on ? 0 : dt, { player, car: player.mode === 'car' && myCar ? myCar.D.box() : null, cars: carBoxes(player.x, player.y, 26), view: { x: camera.position.x, y: -camera.position.z, yaw: cam.yaw } }); else loose.hide(); }
+      if (loose) { if (on) loose.tick(photo.on ? 0 : dt, { player, car: player.mode === 'car' && myCar ? myCar.D.box() : null, cars: carBoxes(player.x, player.y, 26), view: { x: camera.position.x, y: -camera.position.z, yaw: cam.yaw } }); else if (!(dogDay && dogDay.on)) loose.hide(); } // (his day ticks them itself: dogwire.js)
     }
     if (fares) { if (walk && walkUi.walking) fares.tick(dt, photo.on || cine.active || dlg.open); else if (fares.state.phase !== 'off') fares.clear(); } // (a taxi worked: fares.js)
     if (pursuit) pursuit.tick(dt, photo.on || cine.active || dlg.open); // (a taxi tailed, a snatcher chased: pursuit.js, which ends what it has off the walk)

@@ -930,6 +930,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 /* someone calling you over (walktalk.js bark): a few words in the walk's glass over their mark, for a few seconds */
 .g-walk-bark { position: absolute; left: 0; top: 0; width: max-content; max-width: min(300px, 78vw); box-sizing: border-box; padding: 6px 10px 7px; border: 1px solid rgba(255, 207, 138, 0.55); border-radius: 3px; background: rgba(4, 8, 18, 0.66);
   color: var(--paper); font: 400 13px/1.3 var(--f-body); text-shadow: 0 1px 6px #000; white-space: normal; text-wrap: balance; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; will-change: transform, opacity; } /* (a call longer than its box ran out of it: it wraps, tools/ui_fit.js) */
+.g-walk-bark.aside::after { display: none; }
 .g-walk-bark::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-top-color: rgba(4, 8, 18, 0.66); border-bottom: 0; }
 /* the driver of a car taken on the walk (taken.js): what they call after you, in Japanese, and under it the player's own
    language, as a subtitle; a little larger than a call-out, it is shouted */

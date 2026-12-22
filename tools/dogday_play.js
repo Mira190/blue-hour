@@ -55,7 +55,7 @@ const SHOTS = (E.SHOTS || '').split(',').filter(Boolean), DO = Object.fromEntrie
         const e = Y.data.events.find(q => q.id === on.id), k = Object.keys(e.does), act = D.act && D.act.id === on.id ? D.act.a : (D.act = { id: on.id, a: DO[on.id] || k[Math.floor(rnd() * k.length)] }).a;
         const th = act === 'take' && P.bus.things.find(q => q.id === e.offer), b1 = e.thing === 'board1' && /dash|knock/.test(act) && g.locals && Y.stage && window.__board && window.__board(), to = th ? th.at : b1 ? [b1.x, b1.y] : on.at, d = far(to, m);
         if (aim !== on.id || (!way.length && d > 1.2)) { aim = on.id; go(to, d > 7 ? 1 : 0.55); }
-        const r = act === 'take' ? 0.8 : /dash|knock/.test(act) ? 0.5 : Math.min(2, e.r);
+        const r = act === 'take' ? 0.8 : /dash|knock/.test(act) ? 0.65 : Math.min(2, e.r);
         if (d < r) { way = []; acted = on.id; if (act === 'bark') P.bark(); else if (act === 'take') P.mouth(); else if (act === 'dash' || act === 'knock') wait = 0.5; else wait = 6; }
       } else if (on && on.out && only.length) way = []; // (played by itself: he stays to see it)
       else if (!way.length) { go(loop[Math.floor(rnd() * loop.length)], 0.5); }
@@ -66,8 +66,10 @@ const SHOTS = (E.SHOTS || '').split(',').filter(Boolean), DO = Object.fromEntrie
       if (Y.day) { const L = Y.day.played(), miss = Y.stage.state().missed; for (; seen < L.length; seen++) D.beats.push(Object.assign({ d: far(L[seen].at, me()), missed: miss.some(q => q === `${L[seen].event}.${L[seen].part} (${L[seen].who})`) }, L[seen])); const st = Y.stage.state(); D.most = Math.max(D.most, st.lent + st.made.length); }
     };
     window.__board = () => { const L = Y.loose; return L && L.items.find(q => q.id === 'board1'); };
+    D.warm = () => frame(null, true);
     D.still = () => { for (let i = 0; i < 3; i++) frame(null, true); };
   }, [+seed, E.FROM || '', DO]);
+  await p.evaluate(async () => { for (let i = 0; i < 24; i++) { window.__dd.warm(); await new Promise(r => setTimeout(r, 60)); } }); // (what a page that never drew has still to compile and send)
   const t0 = Date.now(); let seen = 0, n = 0, end = false; const S = await p.evaluate(() => window.__game.dogDay.data.clock.secs), secs = Math.min(S, +(E.SECS || S));
   while (!end) {
     const r = await p.evaluate(([seen, secs]) => { const D = window.__dd, t = performance.now(); while (D.t < secs && D.beats.length === seen && performance.now() - t < 1500) D.step(false); return { end: D.t >= secs, n: D.beats.length, b: D.beats.slice(seen) }; }, [seen, secs]).catch(e => { fail(`a step threw: ${String(e).slice(0, 500)}`); return { end: true, n: seen, b: [] }; });

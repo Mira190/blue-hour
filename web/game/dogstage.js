@@ -10,7 +10,7 @@
 //   - Things for a mouth: a pass, a glove, a packet of tissues, a paper bag of chicken. Made when offered, gone with the event.
 //
 //   create({ THREE, world, W, el, bus, clock, sees, seen, see, walkable(x, y) -> z | null, ground(x, y, z), figure, ready, load,
-//            crowd, locals(), regulars(), stray(), loose(), walkOn(x, y) -> bool (the people's light at the crossing), A() })
+//            crowd, locals(), regulars(), stray(), loose(), walkOn(x, y) -> bool (the people's light at the crossing), yaw() -> the way the lens looks, A() })
 //     -> { play(beat), near(x, y, who), here(who), tick(dt), state(), end() }
 'use strict';
 window.OEDogStage = (function () {
@@ -21,6 +21,7 @@ window.OEDogStage = (function () {
   };
   const FIND = 24;                     // m round a place its person is looked for in the crowd; they walk up to it
   const HOLD = 13, NEAR = [3.5, 15];   // s one of the crowd is kept after their last beat; m from him they are taken at
+  const TOP = 64;                      // px kept clear at the top of the picture
   const SAY = 4.2;                     // s a word stands
   const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 
@@ -29,7 +30,7 @@ window.OEDogStage = (function () {
     let t = 0, look = 0, turnK = 0, bubbleT = 0, by = null, shown = '';
     if (ctx.stray()) ctx.stray().keep(true);
     const lent = new Map(), made = new Map(), props = new Map(), did = [], missed = [], later = [];
-    const layer = document.createElement('div'); layer.className = 'g-walk-marks g-dogday'; layer.setAttribute('aria-live', 'polite'); ctx.el.appendChild(layer);
+    const layer = document.createElement('div'); layer.className = 'g-dogday'; layer.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6'; /* (the walk's own layer is hidden where nobody walks) */ layer.setAttribute('aria-live', 'polite'); ctx.el.appendChild(layer);
     const bubble = document.createElement('div'); bubble.className = 'g-walk-bark'; bubble.style.opacity = '0'; layer.appendChild(bubble);
     const dist = q => Math.hypot(q.x - dog.x, q.y - dog.y);
     const towards = (a, b) => Math.atan2(b.x - a.x, b.y - a.y);
@@ -97,11 +98,11 @@ window.OEDogStage = (function () {
     function off(acts, fn) { const L = acts.map(a => bus.on(a, fn)); return () => L.forEach(q => q()); }
 
     // ---- the street's loose things: how hard he hits is loose.js's; this only tells the day
-    let can = null, boardWas = false;
+    let can = null, boardWas = false, boardAt = -99;
     const board = () => { const L = ctx.loose(); return L && L.items.find(q => q.id === 'board1'); };
     function watch() {
       const b = board();
-      if (b) { if (b.fallen && !boardWas && b.by === 'me') bus.did('knock', { id: 'board1' }); boardWas = b.fallen; }
+      if (b) { const hit = b.by === 'me' && b.touch !== boardAt && dist(b) < 1.4 && dog.speed > 1.2; boardAt = b.touch; if ((b.fallen && !boardWas && b.by === 'me') || hit) bus.did('knock', { id: 'board1' }); boardWas = b.fallen; } // (run into: whether it stands it or not is loose.js's, and the fall is helped, board.fall)
       if (can && can.t && can.t.by === 'me' && can.t.touch !== can.touch && dist(can.t) < 1.5) { can.touch = can.t.touch; bus.did('knock', { id: 'can_wind' }); }
     }
     function roll(from, to, v) {
@@ -182,9 +183,14 @@ window.OEDogStage = (function () {
       if (bubbleT > 0) {
         bubbleT -= dt;
         const q = by && by.q, p = q && !hide ? ctx.see(q.x, q.y, (q.z || dog.z) + (by.kind === 'cat' ? 0.6 : 2.05), { pad: 40, key: 'dogday' }) : null;
-        const show = p && p.why !== 'behind' && p.why !== 'off' && bubbleT > 0;
-        bubble.style.opacity = show ? Math.min(1, bubbleT / 0.5).toFixed(2) : '0';
-        if (show) { const x = window.OEEdges ? OEEdges.clampX(ctx.el, p.x, bubble.offsetWidth / 2, p.y - bubble.offsetHeight, p.y) : p.x; bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`; }
+        if (p && bubbleT > 0) {
+          // (from a dog's height most heads are over the top of the picture, and half of them behind him: a word is kept on the
+          // picture, under the top of it, or at the side it comes from)
+          const w = ctx.el.clientWidth, h = ctx.el.clientHeight, hw = bubble.offsetWidth / 2 + 12, hh = bubble.offsetHeight, side = p.why === 'behind' || p.x < 0 || p.x > w;
+          const a = side ? Math.sin(towards(dog, q) - ctx.yaw()) : 0, x = side ? (a < 0 ? hw : w - hw) : Math.max(hw, Math.min(w - hw, p.x)), y = side ? h * 0.42 : Math.max(TOP + hh, Math.min(h * 0.8, p.y));
+          bubble.style.opacity = Math.min(1, bubbleT / 0.5).toFixed(2); bubble.classList.toggle('aside', side || y > p.y + 1);
+          bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
+        } else bubble.style.opacity = '0';
       } else if (bubble.style.opacity !== '0') bubble.style.opacity = '0';
     }
     return {
