@@ -202,22 +202,33 @@ blank_screens() {   # the screens the last plays wrote down, laid out as the she
   timeout 400 node tools/screens_kept.js check >"$OUT/pre-screens.log" 2>&1 || { grep '^FAIL' "$OUT/pre-screens.log" || echo "FAIL screens  $(tail -1 "$OUT/pre-screens.log" | cut -c1-200)"; return 0; }
   grep '^note' "$OUT/pre-screens.log" >&2; grep '^ok' "$OUT/pre-screens.log"
 }
+CAST_FILES='^web/game/people\.js$|^web/assets/people/|^tools/cast_check\.js$'   # (whom the crowd is dealt as: ten seconds)
+STREET_FILES='^web/game/(actors|cars|junctions|nav|pilot|autopilot|rides|trips|people|collision|route)\.js$|^cities/[a-z]+/(road|bus)_|^tools/(still_|side_step|box_lanes|bus_lane_hold|lane_strand|lanes_on|pole_lanes)'   # (the street on its own, three at a time: tools/still_page.js)
+STREET_JS="still_check side_step box_lanes bus_lane_hold lane_strand lanes_on pole_lanes"
+street_unit() {   # one of them, on the server at PORT: the same street every time
+  local a=; [ "$1" = pole_lanes ] && a=$MAP
+  if GAME_TIME=17:57 timeout 600 node -r ./tools/still_page.js "tools/$1.js" $a >"$OUT/pre-$1.log" 2>&1; then echo "ok   street   $1"
+  else echo "FAIL street   $1: $(grep '^FAIL\|Error\|pageerror' "$OUT/pre-$1.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (again: GAME_TIME=17:57 node -r ./tools/still_page.js tools/$1.js $a)"; fi
+}
 blank_unit() {   # a check that opens a page of its own and no map, on the server at PORT
   if timeout 300 node "tools/$1.js" >"$OUT/pre-$1.log" 2>&1; then echo "ok   blank    $1"
   else echo "FAIL blank    $1: $(grep '^FAIL\|Error' "$OUT/pre-$1.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/pre-$1.log)"; fi
 }
 preflight() {
-  local out="$OUT/preflight.txt" t0 mb srv k js= screens=; t0=$(date +%s)
+  local out="$OUT/preflight.txt" t0 mb srv k js= screens= street=; t0=$(date +%s)
   ( ST_LANES=$(lanes); statics ) >"$out"
   mb=$(git merge-base HEAD origin/main 2>/dev/null)
   { git diff --name-only "${mb:-HEAD}"; git ls-files --others --exclude-standard; } >"$OUT/preflight-files.txt" 2>/dev/null
   grep -qE "$SOUND_FILES" "$OUT/preflight-files.txt" && js="$SOUND_JS"
   grep -qE "$GROUND_FILES" "$OUT/preflight-files.txt" && js="$js grounding_check"
+  grep -qE "$CAST_FILES" "$OUT/preflight-files.txt" && js="$js cast_check"
   grep -qE "$SCREEN_FILES" "$OUT/preflight-files.txt" && screens=1
-  if [ -n "$js$screens" ]; then
+  grep -qE "$STREET_FILES" "$OUT/preflight-files.txt" && street="$STREET_JS"
+  if [ -n "$js$screens$street" ]; then
     python3 -u -m http.server "$((PORT + 90))" --directory web >"$OUT/server-pre.log" 2>&1 & srv=$!
     for k in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://localhost:$((PORT + 90))/version.js" && break; sleep 0.3; done
-    ( PORT=$((PORT + 90)); export PORT; for k in $js; do st_room 3; blank_unit "$k" & done; wait; [ -z "$screens" ] || blank_screens ) >>"$out"
+    ( PORT=$((PORT + 90)); export PORT; for k in $js; do st_room 3; blank_unit "$k" & done; wait; [ -z "$screens" ] || blank_screens
+      for k in $street; do st_room 3; street_unit "$k" & done; wait ) >>"$out"
     kill "$srv" 2>/dev/null; wait "$srv" 2>/dev/null
   fi
   sed -n 's/^FAIL /FAIL preflight  /p' "$out"
@@ -362,6 +373,8 @@ statics() {   # every static check, the longest first
     st audio score_files - '^FAIL' node tools/score_files.js --check
     st audio radio_files - '^FAIL' node tools/radio_files.js
     st audio score_cues - '^FAIL' node tools/music_check.js --static
+    st audio score_coda - '^FAIL' node tools/coda_render.js --check
+    st audio rec_clock - '^FAIL' node tools/sound_rec.js --unit
     st credits credits - '^FAIL' python3 tools/credits_check.py "$MAP"
     st first first - '^FAIL' python3 tools/first_check.py
     st type type_floor - '^FAIL' python3 tools/type_floor.py
@@ -382,6 +395,7 @@ statics() {   # every static check, the longest first
     st vendor vendor "three.js carries its fixes (an ImageBitmap made smaller sent unturned)" '^FAIL|Error' python3 pipeline/fetch_vendor.py --check
     st cloudsbake clouds_bake - '^FAIL|Error' node tools/bake_clouds.js --check   # (the clouds' noise the page fetches is what clouds.js makes: a phone's title)
     st house house - '^FAIL|Error' python3 tools/house_check.py   # (a commit the owner's, no trailer, no coding tool named, nobody's address)
+    st brief brief - '^FAIL|Error' python3 tools/brief_check.py   # (a branch says what it is after and has tried what it is least sure of before much is built: docs/LEARNING.md 8)
     st edits edit_batch - '^FAIL|Error' python3 tools/edit_batch.py --unit
     st mine mine - '^FAIL|Error' python3 tools/mine_failures.py unit   # (a log GitHub refused told from one that is gone)
     st camsign camsign - '^FAIL|Error' python3 tools/camera_sign_check.py   # (a size from the projection is its absolute value: a cube's camera)
@@ -834,11 +848,20 @@ X=; command -v xvfb-run >/dev/null && X="xvfb-run -a"
 # CHECK_SLOW: 1 on the runner they were sized on (the Xeon 6975P), 1.6 on any other, set it to say otherwise. A third kind
 # came on 10 December, a Xeon Platinum 8573C, and pursuit ran out of its 3000 s on it in main's run 1380: a limit names
 # the one machine it was measured on, not the ones it was not.
+# The checks that read where the cars, the crowd and the signals are, and no picture: played on tools/still_page.js, whose
+# page draws nothing and deals its clock and its dice from SEED (docs/CHECKS.md, "The street on its own"). STILL=0 plays
+# them on the drawn page as before.
+STILL_JS=" $(for k in still_check junction_flow road_traffic_watch street_watch box_way walk_crawl box_full box_lanes lane_strand follow_slot pole_lanes lanes_on trips_probe bus_lane_hold berth_play pilot_knot side_step hero_barred car_rail deck_drive; do printf "tools/%s.js " $k; done)"
 if [ -z "${CHECK_SLOW:-}" ]; then CHECK_SLOW=1.6; grep -qm1 '6975P' /proc/cpuinfo 2>/dev/null && CHECK_SLOW=1; fi
 timeout() {
   local lim=$1; shift
   [[ $lim =~ ^[0-9]+$ ]] && lim=$(awk -v n="$lim" -v s="$CHECK_SLOW" 'BEGIN { printf "%d", n * s + 0.5 }')
   local t0 name= a; t0=$(date +%s)
+  # (a check of the street's arithmetic is played without its pictures, and the same street every time: STILL_JS, above)
+  if [ "${STILL:-1}" = 1 ]; then
+    for a in "$@"; do case " $STILL_JS " in *" $a "*)
+      local w=(); for a in "$@"; do [ "$a" = node ] && w+=(node -r ./tools/still_page.js) || w+=("$a"); done; set -- "${w[@]}"; break ;; esac; done
+  fi
   command timeout "$lim" "$@"; local rc=$?
   # (and the step's time against its limit, for the margins ledger: see runner_speed below)
   if [[ $lim =~ ^[0-9]+$ ]] && [ -n "${OUT:-}" ]; then
@@ -1082,54 +1105,57 @@ walk_on() {
 }
 run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched from two kerbs, the Scramble's cycle and flow, and the drives to 109 and back across the Scramble, timed
   local ok=1
+  # (side by side: each is a page of its own that uses about a core and a quarter, so three on a runner's four; one after
+  # another they took 47 minutes)
+  local RL=${ROADS_LANES:-$([ "$(nproc 2>/dev/null || echo 2)" -ge 4 ] && echo 3 || echo 1)}; rm -f "$OUT/roads-failed"
   # (issue 175, docs/ROADS.md "The junctions' capacity": the Scramble counted at its stop lines for four minutes: no cycle
   # over 130 s, no green that passes nobody of a queue, no arm that passes under a third of its queue)
-  if ! GAME_TIME=${GAME_TIME:-17:57} CHECK=1 timeout 1500 $X node tools/junction_flow.js "$MAP" 6 372,-1010 >"$OUT/roads-flow.log" 2>&1; then ok=0; echo "FAIL roads  the Scramble's flow: $(grep '^FAIL\|pageerror' "$OUT/roads-flow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-flow.log)"; fi
-  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1500 $X node tools/road_traffic_watch.js "$MAP" 3 >"$OUT/roads-watch.log" 2>&1; then ok=0; echo "FAIL roads  the traffic: $(grep '^FAIL\|pageerror' "$OUT/roads-watch.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-watch.log)"; fi
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} CHECK=1 timeout 1500 $X node tools/junction_flow.js "$MAP" 6 372,-1010 >"$OUT/roads-flow.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the Scramble's flow: $(grep '^FAIL\|pageerror' "$OUT/roads-flow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-flow.log)"; fi &
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1500 $X node tools/road_traffic_watch.js "$MAP" 3 >"$OUT/roads-watch.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the traffic: $(grep '^FAIL\|pageerror' "$OUT/roads-watch.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-watch.log)"; fi &
   # (the street watched as a player's page watches it, at the Scramble and the signals within 120 m, the player on a kerb and
   # in the carriageway, on a desktop's page and a phone's: no vehicle moving into a person, walkers in a wall under 1 s a minute, walkers in
   # each other under 2 s a minute; tools/street_watch.js, web/telemetry.js watch)
   for sz in 1440x900 390x844; do
-    if ! GAME_TIME=${GAME_TIME:-17:57} RANGE=120 timeout 1200 $X node tools/street_watch.js $sz 30 >"$OUT/roads-street-$sz.log" 2>&1; then ok=0; echo "FAIL roads  the street watched ($sz): $(grep 'moving into\|in a solid\|in a signal\|walker in walker\|pageerror' "$OUT/roads-street-$sz.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-street-$sz.log)"; fi
+    st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} RANGE=120 timeout 1200 $X node tools/street_watch.js $sz 30 >"$OUT/roads-street-$sz.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the street watched ($sz): $(grep 'moving into\|in a solid\|in a signal\|walker in walker\|pageerror' "$OUT/roads-street-$sz.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-street-$sz.log)"; fi &
   done
   # (a car in a junction's box is on its movement's way, the way the junction keeps the other movements and the signal
   # poles out of: no more than 2% of car-steps in a box over 0.5 m off it, none over 1.2 m; tools/box_way.js, issue 285)
-  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/box_way.js 90 >"$OUT/roads-box.log" 2>&1; then ok=0; echo "FAIL roads  a car off its way across a box: $(grep 'in a box\|pageerror' "$OUT/roads-box.log" | head -2 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-box.log)"; fi
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/box_way.js 90 >"$OUT/roads-box.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a car off its way across a box: $(grep 'in a box\|pageerror' "$OUT/roads-box.log" | head -2 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-box.log)"; fi &
   # (a car caught in the Scramble's box as its walk comes on crawls out on its own way, and keeps to it with its count across
   # lost part way: box_way's 801 3>2 1.6 m off on a runner, tools/walk_crawl.js)
-  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/walk_crawl.js 801 >"$OUT/roads-walk.log" 2>&1; then ok=0; echo "FAIL roads  a car caught by the walk off its way: $(grep '^FAIL\|pageerror' "$OUT/roads-walk.log" | head -2 | cut -c1-170 | paste -sd ' ')"; fi
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/walk_crawl.js 801 >"$OUT/roads-walk.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a car caught by the walk off its way: $(grep '^FAIL\|pageerror' "$OUT/roads-walk.log" | head -2 | cut -c1-170 | paste -sd ' ')"; fi &
   # (a walker of the Scramble's crowd caught in its lane as the cars' green begins is off the carriageway within 25 s, each
   # in-arm in turn: the staged case of a count that came and went at random, tools/stray_clear.js)
-  if ! GAME_TIME=${GAME_TIME:-17:57} TRACE=1 timeout 1200 $X node tools/stray_clear.js >"$OUT/roads-stray.log" 2>&1; then ok=0; echo "FAIL roads  a stray in the Scramble's road: $(grep '^FAIL\|pageerror' "$OUT/roads-stray.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-stray.log)"; fi
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} TRACE=1 timeout 1200 $X node tools/stray_clear.js >"$OUT/roads-stray.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a stray in the Scramble's road: $(grep '^FAIL\|pageerror' "$OUT/roads-stray.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-stray.log)"; fi &
   # (no car let into a box its way out cannot hold: each short piece between two close junctions held red at its far line
   # in turn, none may stand in the near junction's box; the gridlock family, 803's bus, tools/box_full.js)
-  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/box_full.js 799,800,801,803,804,812,1906,1974 120 >"$OUT/roads-boxfull.log" 2>&1; then ok=0; echo "FAIL roads  a car let into a box its way out could not hold: $(grep '^FAIL\|pageerror' "$OUT/roads-boxfull.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxfull.log)"; fi
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/box_full.js 799,800,801,803,804,812,1906,1974 120 >"$OUT/roads-boxfull.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a car let into a box its way out could not hold: $(grep '^FAIL\|pageerror' "$OUT/roads-boxfull.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxfull.log)"; fi &
   # and its other half: where nobody changes lane on a short way out, its lanes counted apart, a car in the empty one let
   # in, not held for room its own lane has (tools/box_lanes.js)
-  if ! timeout 900 $X node tools/box_lanes.js 4 25 >"$OUT/roads-boxlanes.log" 2>&1; then ok=0; echo "FAIL roads  a car held out of a short way out for room its own lane had: $(grep '^FAIL\|pageerror' "$OUT/roads-boxlanes.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxlanes.log)"; fi
+  st_room "$RL"; if ! timeout 900 $X node tools/box_lanes.js 4 25 >"$OUT/roads-boxlanes.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a car held out of a short way out for room its own lane had: $(grep '^FAIL\|pageerror' "$OUT/roads-boxlanes.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxlanes.log)"; fi &
   # (and no way into a short stretch lands its cars in a lane with no way on at its next line: issue 306, tools/lane_strand.js)
-  if ! timeout 600 $X node tools/lane_strand.js >"$OUT/roads-strand.log" 2>&1; then ok=0; echo "FAIL roads  a way in that lands its cars in a lane with no way on: $(grep '^FAIL\|pageerror' "$OUT/roads-strand.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-strand.log)"; fi
+  st_room "$RL"; if ! timeout 600 $X node tools/lane_strand.js >"$OUT/roads-strand.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a way in that lands its cars in a lane with no way on: $(grep '^FAIL\|pageerror' "$OUT/roads-strand.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-strand.log)"; fi &
   # (and a junction run from a scramble lets its side roads' cars turn onto the road they share, toward it, through: its
   # early slot; and every scramble keeps its walk to the second: follow, tools/follow_slot.js)
-  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/follow_slot.js 360 >"$OUT/roads-follow.log" 2>&1; then ok=0; echo "FAIL roads  a side road's turn into its scramble, or a scramble's plan: $(grep '^FAIL\|pageerror' "$OUT/roads-follow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-follow.log)"; fi
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/follow_slot.js 360 >"$OUT/roads-follow.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a side road's turn into its scramble, or a scramble's plan: $(grep '^FAIL\|pageerror' "$OUT/roads-follow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-follow.log)"; fi &
   # (no signal pole or walk post in any road's lanes, at the heights the traffic drives them: tools/pole_lanes.js, issue 328)
-  if ! timeout 600 $X node tools/pole_lanes.js "$MAP" >"$OUT/roads-poles.log" 2>&1; then ok=0; echo "FAIL roads  a signal pole or walk post in a road's lanes: $(grep 'in a road\|  walk\|  signal\|pageerror' "$OUT/roads-poles.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-poles.log)"; fi
+  st_room "$RL"; if ! timeout 600 $X node tools/pole_lanes.js "$MAP" >"$OUT/roads-poles.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a signal pole or walk post in a road's lanes: $(grep 'in a road\|  walk\|  signal\|pageerror' "$OUT/roads-poles.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-poles.log)"; fi &
   # (every lane of every arm has a way on: a lane none goes from stood its cars at the line, issue 306; tools/lanes_on.js)
-  if ! timeout 600 $X node tools/lanes_on.js "$MAP" >"$OUT/roads-lanes.log" 2>&1; then ok=0; echo "FAIL roads  a lane with no way on: $(grep 'no way on\|pageerror' "$OUT/roads-lanes.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-lanes.log)"; fi
-  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/trips_probe.js "$MAP" 120 >"$OUT/roads-trips.log" 2>&1; then ok=0; echo "FAIL roads  the trips: $(grep '^FAIL\|pageerror' "$OUT/roads-trips.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-trips.log)"; fi
+  st_room "$RL"; if ! timeout 600 $X node tools/lanes_on.js "$MAP" >"$OUT/roads-lanes.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a lane with no way on: $(grep 'no way on\|pageerror' "$OUT/roads-lanes.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-lanes.log)"; fi &
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/trips_probe.js "$MAP" 120 >"$OUT/roads-trips.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the trips: $(grep '^FAIL\|pageerror' "$OUT/roads-trips.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-trips.log)"; fi &
   # (a bus put in a lane that does not go its line's way keeps to its line: it crosses and waits, never takes its lane's
   # way off it; the kerb lane up to junction 813 at Mark City's south end, main's run 1950; tools/bus_lane_hold.js)
-  if ! timeout 900 $X node tools/bus_lane_hold.js "$MAP" 3 >"$OUT/roads-buslane.log" 2>&1; then ok=0; echo "FAIL roads  a bus off its line for its lane: $(grep '^FAIL\|pageerror' "$OUT/roads-buslane.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-buslane.log)"; fi
+  st_room "$RL"; if ! timeout 900 $X node tools/bus_lane_hold.js "$MAP" 3 >"$OUT/roads-buslane.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a bus off its line for its lane: $(grep '^FAIL\|pageerror' "$OUT/roads-buslane.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-buslane.log)"; fi &
   # (the west exit's bus pool: buses lay over in its berths, inside its paint, one a berth, and come out by its mouth; the
   # pool not empty when a player comes to it from the Scramble. pipeline/bus_ways.py berths, tools/berth_play.js)
-  if ! GAME_TIME=17:20 timeout 1200 $X node tools/berth_play.js "$MAP" 6 >"$OUT/roads-berth.log" 2>&1; then ok=0; echo "FAIL roads  the bus pool's berths: $(grep '^FAIL\|pageerror' "$OUT/roads-berth.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-berth.log)"; fi
+  st_room "$RL"; if ! GAME_TIME=17:20 timeout 1200 $X node tools/berth_play.js "$MAP" 6 >"$OUT/roads-berth.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the bus pool's berths: $(grep '^FAIL\|pageerror' "$OUT/roads-berth.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-berth.log)"; fi &
   # (your car on the autopilot to 109, issue 286: a car stood across its way, its nose in the lane, gone by or waited on,
   # never driven into nor stood against with the way read as clear; and behind a queue that is not parked it waits, and
   # pulls in at 109, not behind the queue: tools/pilot_knot.js, docs/ROADS.md)
   # (and a car part way across to its lane with somebody beside it goes straight on, never stood beside them for good:
   # tools/side_step.js, docs/ROADS.md "Who goes first")
-  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 600 $X node tools/side_step.js >"$OUT/roads-side.log" 2>&1; then ok=0; echo "FAIL roads  a car held beside another by its way across: $(grep '^FAIL\|pageerror' "$OUT/roads-side.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-side.log)"; fi
-  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/pilot_knot.js >"$OUT/roads-knot.log" 2>&1; then ok=0; echo "FAIL roads  the autopilot to 109 by a stood car: $(grep '^FAIL\|pageerror' "$OUT/roads-knot.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-knot.log)"; fi
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 600 $X node tools/side_step.js >"$OUT/roads-side.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a car held beside another by its way across: $(grep '^FAIL\|pageerror' "$OUT/roads-side.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-side.log)"; fi &
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/pilot_knot.js >"$OUT/roads-knot.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the autopilot to 109 by a stood car: $(grep '^FAIL\|pageerror' "$OUT/roads-knot.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-knot.log)"; fi &
   # (the drives with the traffic running, as the clip and the game check are: a second run when one fails, and a failure
   # only where the same start fails both times; else FLAKY, which main lists under check-flaky. Issue 175: the autopilot
   # and a bus in Dogenzaka-shita's junction under the expressway can still stand each waiting on the other)
@@ -1138,6 +1164,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # of their own until issue 204: timed on main after issue 196, six drives of seven were inside them (46 to 161 s) and
   # one took 193, the Scramble's red and then the walk at 109 both met, which is the signals' time and not a car
   # standing. The fourth start drives back across the Scramble, from Bunkamura-dori to Miyamasuzaka)
+  # (and the page these are played on: one street a seed, tools/still_page.js)
+  st_room "$RL"; if ! timeout 600 $X node tools/still_check.js >"$OUT/roads-still.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the street on its own: $(grep '^FAIL\|pageerror' "$OUT/roads-still.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-still.log)"; fi &
+  wait; [ -e "$OUT/roads-failed" ] && ok=0
   drive() { GAME_TIME=${GAME_TIME:-17:57} TIMED=1 TRACE=1 TO=268,-998.6 FROM="372,-1041;480,-722;560,-1100;247,-964>505,-996" timeout 2400 $X node tools/road_drive.js "$MAP" >"$OUT/roads-drive.log" 2>&1; }
   if ! drive; then
     cp "$OUT/roads-drive.log" "$OUT/roads-drive-first.log"
@@ -1304,6 +1333,9 @@ run_mem() {
   # (everyone and every car on the ground they stand on, off a page with no map: two seconds; before the push too)
   if timeout 300 $X node tools/grounding_check.js >"$OUT/grounding.log" 2>&1; then echo "ok   mem    bodies darken the ground they stand on, on both depths and off the walk's floor"
   else echo "FAIL mem    bodies on the ground: $(grep '^FAIL' "$OUT/grounding.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/grounding.log)"; fi
+  # (whom the crowd is dealt as, on a blank page: no two who walk together of one body, and the cast's heads worn in turn; L80)
+  if timeout 300 $X node tools/cast_check.js "$OUT/cast" phone >"$OUT/cast.log" 2>&1; then echo "ok   mem    $(grep '^phone' "$OUT/cast.log")"
+  else echo "FAIL mem    the crowd's cast: $(grep '^FAIL' "$OUT/cast.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/cast.log)"; fi
   # (the walkers' and the cars' objects each laid out one way, issue 130: a field first set on one outside the literal that
   # makes it splits the layouts, and every read of a field in the crowd's and the traffic's steps goes the slow way,
   # 59 ms a step for 17 on a desktop, with nothing else to show it; docs/PERFORMANCE.md, "The crowd's script")
@@ -1549,6 +1581,19 @@ run_launch() {
   for sz in 1440x900 390x844; do
     if timeout 2400 $X node tools/opening_play.js "$OUT/opening-$sz" $sz >"$OUT/opening-$sz.log" 2>&1; then echo "ok   launch the opening $sz: $(grep -o "the story's name fell: [^(]*" "$OUT/opening-$sz.log" | head -1 | cut -c1-80)"
     else echo "FAIL launch the opening $sz: $(grep '^FAIL\|Error' "$OUT/opening-$sz.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/opening-$sz.log)"; fi
+  done
+  # (and the first photograph's old woman: alone in it, and plain where the last card's push in ends, tools/office_picture.js;
+  # and the old stoop forward, tools/story_posture.js)
+  for sz in 1440x900 390x844; do
+    if timeout 1200 $X node tools/office_picture.js "$OUT/office-$sz" $sz >"$OUT/office-$sz.log" 2>&1; then echo "ok   launch the first photograph $sz: $(grep -o 'in the second picture.*pixels' "$OUT/office-$sz.log" | head -1)"
+    else echo "FAIL launch the first photograph $sz: $(grep '^FAIL\|Error' "$OUT/office-$sz.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/office-$sz.log)"; fi
+  done
+  if timeout 600 $X node tools/story_posture.js "$OUT/posture" >"$OUT/posture.log" 2>&1; then echo "ok   launch $(grep -c '^ok  ' "$OUT/posture.log") of the story's old people stoop forward"
+  else echo "FAIL launch posture: $(grep '^FAIL\|Error' "$OUT/posture.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/posture.log)"; fi
+  # (and the finder that answers by degrees: frame 2's place found from the two images alone, tools/finder_line.js)
+  for sz in 1440x900 390x844; do
+    if timeout 1200 $X node tools/finder_line.js "$OUT/line-$sz" $sz >"$OUT/line-$sz.log" 2>&1; then echo "ok   launch the finder's two images $sz: $(grep -c ': found' "$OUT/line-$sz.log") ways found"
+    else echo "FAIL launch the finder's two images $sz: $(grep '^FAIL\|Error' "$OUT/line-$sz.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/line-$sz.log)"; fi
   done
   for sz in 1440x900 390x844; do
     if timeout 900 $X node tools/telemetry_story_check.js $sz >"$OUT/telemetry-$sz.log" 2>&1; then echo "ok   launch telemetry $sz: $(grep '^load:\|^slowest' "$OUT/telemetry-$sz.log" | cut -c1-110 | paste -sd ';' -)"

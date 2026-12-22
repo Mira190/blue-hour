@@ -56,6 +56,12 @@ def ran_by(text=None):
     return out
 
 
+def still():
+    """The harnesses tools/check.sh plays on tools/still_page.js, as its STILL_JS lists them."""
+    m = re.search(r'^STILL_JS=.*? in ([a-z_ ]+); do', open(os.path.join(ROOT, 'tools', 'check.sh'), encoding='utf-8').read(), re.M)
+    return {f'tools/{k}.js' for k in m.group(1).split()}
+
+
 # each target's harness: what tools/check.sh runs for it is read there (ran_by); here, what it reaches some other way
 HARNESS = {
     'story': ['tools/story_play.js'], 'story1': [], 'story2': ['tools/story_play.js'],
@@ -78,13 +84,16 @@ HARNESS = {
 for _k, _v in ran_by().items():
     if _k in HARNESS:
         HARNESS[_k] = sorted(set(HARNESS[_k]) | _v)
+for _k, _v in HARNESS.items():   # (played on a page without its pictures: tools/check.sh STILL_JS)
+    if set(_v) & still():
+        _v.append('tools/still_page.js')
 EXTRA = {k: ['cities/shibuya/city.json'] for k in ('sidep', 'story', 'story1', 'story2', 'story3', 'budget', 'budget1', 'budget2', 'budget3', 'budgetm', 'budgetm1', 'budgetm2', 'budgetm3', 'storyp', 'storyl')}  # (story_play.js reads it)
 for k in ('story', 'story1', 'story2', 'story3', 'budget', 'budget1', 'budget2', 'budget3'):   # (their screens measured for legibility: tools/legible.js, and the screens it is held to, tools/legible_fixture)
     EXTRA[k] = EXTRA[k] + ['tools/legible.js', 'tools/legible_fixture/desk/fixture-4-print.json', 'tools/legible_fixture/desk/fixture-1-after.json']
 EXTRA['launch'] = ['vercel.json', 'web/index.html', 'web/fonts.css', 'web/game/story.css', 'web/game/story.js', 'web/data/shibuya/game.json']  # (read, and stamped, by the tool itself)
 # the settings a run takes from the environment that change what it plays or measures (CHECK_FN: a hash of the
 # functions tools/check.sh runs the target with)
-ENV = ['CHECK_FN', 'GAME_TIME', 'DRAW', 'GPU', 'AT', 'PIN', 'TIER', 'QUERY', 'LIMIT', 'MEM_GPU', 'MEM_HEAP', 'MEM_DESK', 'LOOK_BASE',
+ENV = ['CHECK_FN', 'STILL', 'STILL_SEED', 'GAME_TIME', 'DRAW', 'GPU', 'AT', 'PIN', 'TIER', 'QUERY', 'LIMIT', 'MEM_GPU', 'MEM_HEAP', 'MEM_DESK', 'LOOK_BASE',
        'TOUCH', 'SLIP', 'SPEND', 'CHOOSE', 'ACCUSE', 'BACKTO', 'PLAYER',
        'STILLS', 'Q', 'WALK', 'START', 'MODE', 'VIEWS']
 LOG = re.compile(r'"(?:GET|HEAD) (\S+) HTTP/[\d.]+" (\d{3})')

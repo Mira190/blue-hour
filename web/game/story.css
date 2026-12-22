@@ -157,7 +157,7 @@
 #g-story-card.drop small::after { display: none; }
 /* (the words over whatever the street is under them, white stripes too: a soft shade behind the words alone, as the
    walk's cards have it, #g-walk-told; and the script under the name in the paper's colour, larger than a mono eyebrow) */
-#g-story-card.drop div { position: relative; }
+#g-story-card.drop div { position: relative; left: var(--drop-x, 0px); }
 #g-story-card.drop div::before { content: ""; position: absolute; z-index: -1; inset: -30px -80px -34px; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(4, 8, 18, 0.62), rgba(4, 8, 18, 0.38) 52%, transparent 100%); pointer-events: none; }
 #g-story-card.drop small { font: 400 12px/1 var(--f-body); color: rgba(244, 239, 230, 0.86); letter-spacing: 0.42em; margin-right: -0.42em; }
 
@@ -268,6 +268,10 @@
 #g-story-finder .rf { display: none; position: absolute; left: 50%; top: 50%; width: 74px; height: 50px; margin: -25px 0 0 -37px; }
 #g-story-finder[data-fix] .rf { display: block; }
 #g-story-finder[data-fix="far"]::after { background: rgba(4, 8, 18, 0.22); box-shadow: inset 0 0 0 1px rgba(244, 239, 230, 0.55); } /* (the patch a shade darker than the street, so that the line on it is read) */
+#g-story-finder.line .rf b, #g-story-finder.line:not(.ready)::after { display: none; } /* (a thing seen twice says it by itself: no second gauge over it) */
+#g-story-finder.line .rf { left: 0; top: 0; width: 100%; height: 100%; margin: 0; }
+#g-story-finder.line .rf small { top: auto; bottom: 10px; } /* (its words at the lines' foot, off the two images) */
+#g-story-finder.line:not(.still) .rf small { opacity: 0; transition-delay: 0s; } /* (and only for whoever stands still: story.js) */
 #g-story-finder .rf b { position: absolute; left: 50%; width: 3px; height: 21px; margin-left: -1.5px; border-radius: 1px; background: var(--paper); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 6px rgba(0, 0, 0, 0.6); transition: transform 0.3s linear, background 0.4s ease; }
 #g-story-finder .rf b:first-child { top: 4px; transform: translateX(calc(var(--split, 30) * -1px)); }
 #g-story-finder .rf b + b { bottom: 4px; transform: translateX(calc(var(--split, 30) * 1px)); }
@@ -284,6 +288,7 @@
 #g-story-shutter.on { display: flex; }
 #g-story-shutter i { flex: none; width: 62px; height: 62px; border-radius: 50%; border: 1.5px solid var(--paper); background: rgba(4, 8, 18, 0.5); box-shadow: inset 0 0 0 5px rgba(4, 8, 18, 0.6), inset 0 0 0 31px rgba(244, 239, 230, 0.22); transition: box-shadow 0.3s ease, border-color 0.3s ease; }
 #g-story-shutter.ready i { border-color: var(--amber); box-shadow: inset 0 0 0 5px rgba(4, 8, 18, 0.6), inset 0 0 0 31px var(--amber), 0 0 30px rgba(255, 207, 138, 0.45); }
+#g-story-shutter.nudge i { box-shadow: 0 0 0 7px rgba(255, 207, 138, 0.35), inset 0 0 0 38px var(--amber); }
 #g-story-shutter:active i { transform: scale(0.94); }
 #g-story-shutter kbd { padding: 5px 7px; border: 1px solid rgba(244, 239, 230, 0.6); border-radius: 2px; background: rgba(4, 8, 18, 0.45); font: inherit; letter-spacing: 0.06em; }
 #g-story-shutter:focus-visible { outline: 1px solid var(--amber); outline-offset: 6px; }
@@ -451,6 +456,17 @@
 @keyframes g-story-print { 0% { opacity: 0; transform: translateY(26px) scale(0.94); } 6%, 82% { opacity: 1; transform: none; } 90% { opacity: 0; transform: translate(-15vw, 17vh) scale(0.6) rotate(-3.5deg); } 100% { opacity: 0; transform: translate(-34vw, 38vh) scale(0.16) rotate(-8deg); } }
 /* (the strike: it comes down hard, a little too big, and settles) */
 @keyframes g-story-pm { 0%, 46% { opacity: 0; transform: rotate(-11deg) scale(2.4); } 49% { opacity: 0.95; transform: rotate(-11deg) scale(0.94); } 52%, 100% { opacity: 0.82; transform: rotate(-11deg) scale(1); } }
+.game-stage.story:has(#g-story-finder.on) #g-story-keys { visibility: hidden; } /* (at the eye, the walking keys are not what is asked) */
+/* (the first photograph is taken while the office is still talking: the shutter stands clear of the call's words, at the
+   picture's right on a desktop, over the button that lowers the camera; on a phone over the words, under the thumb) */
+@media (min-width: 641px) and (pointer: fine) { .game-stage.story:has(.g-dialog.free:not([hidden])) #g-story-shutter.on { left: auto; right: max(28px, env(safe-area-inset-right)); bottom: 112px; transform: none; } }
+@media (pointer: coarse), (max-width: 640px) { .game-stage.story:has(.g-dialog.free:not([hidden])) #g-story-shutter.on { bottom: max(184px, calc(env(safe-area-inset-bottom) + 184px)); } }
+/* the office's picture (story.js showPrint, n 0; the first photograph): held up at the side while time runs and the player
+   walks, never over them (docs/UX.md H1): small, above the call's words and clear of the goal and the thumbs */
+#g-story-print.job { place-items: center end; padding: 0 max(28px, env(safe-area-inset-right)) 12vh 0; box-sizing: border-box; }
+#g-story-print.job.on { animation-duration: 11s; }
+#g-story-print.job figure { width: min(30vw, 400px, calc((100vh - 420px) * 1.5)); }
+@media (pointer: coarse), (max-width: 640px) { #g-story-print.job { place-items: start end; padding: max(168px, calc(env(safe-area-inset-top) + 168px)) max(16px, env(safe-area-inset-right)) 0 0; } #g-story-print.job figure { width: min(52vw, 220px); } }
 @media (prefers-reduced-motion: reduce) { #g-story-print.on, #g-story-print.on .pm { animation-duration: 6.4s; animation-timing-function: step-end; } #g-story-print.on .dev img { animation: none; } }
 
 /* ---- the camera sees another year: the year over the finder's frame; what it shows of that year is drawn in the
@@ -481,7 +497,6 @@
 #g-story-chip.on { animation: g-story-chip 2.6s ease both; }
 /* (over the button that raises the camera while it is there, not on it: a word said as you step into the light lay across it) */
 .game-stage.story:has(#g-story-cam.on:not(.up)) #g-story-chip { bottom: max(212px, calc(env(safe-area-inset-bottom) + 212px)); }
-@media (pointer: coarse), (max-width: 640px) { .game-stage.story:has(#g-story-teach.on:not(.done)):has(#g-story-cam.on:not(.up)) #g-story-chip { bottom: max(330px, calc(env(safe-area-inset-bottom) + 330px)); } }
 @keyframes g-story-chip { 0% { opacity: 0; letter-spacing: 0.7em; } 14%, 72% { opacity: 1; letter-spacing: 0.4em; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #g-story-cam.on { animation: none; } }
 
@@ -542,6 +557,19 @@
 #g-story-end .ticket { display: flex; justify-content: center; }
 #g-story-end .ticket svg { width: min(38vw, 190px); height: auto; transform: rotate(var(--r)); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6); }
 #g-story-end .ticket svg + svg { margin-left: -14px; margin-top: 12px; }
+/* (the first photograph looked at again: the whole of it, then in to whoever stands at the kerb, --at) */
+#g-story-end .first { display: grid; justify-items: center; gap: 16px; margin: 6px 0 4px; }
+#g-story-end .first .dev { position: relative; display: block; overflow: hidden; }
+#g-story-end .first figure { padding-bottom: 10px; }
+#g-story-end .first img { width: min(calc(92vw - 72px), 520px); transform-origin: var(--at, 50% 50%); }
+/* (the second picture is a part of the first, taken again through a longer lens: it lies on that part all the way in, and
+   comes up over it: the same street, and more of it to see) */
+#g-story-end .first img.near { position: absolute; inset: 0; height: 100%; transform: scale(var(--k, 1)); opacity: 0; }
+#g-story-end .first .look img { transform: scale(var(--in, 1)); animation: g-story-look 7s 1.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
+#g-story-end .first .look img.near { transform: none; opacity: 1; animation-name: g-story-look2; }
+@keyframes g-story-look { from { transform: none; } to { transform: scale(var(--in, 1)); } }
+@keyframes g-story-look2 { 0% { transform: scale(var(--k, 1)); opacity: 0; } 25% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #g-story-end .first .look img { animation: none; } }
 #g-story-end .found p { color: var(--paper); }
 @keyframes g-story-found { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #g-story-end.in .found { animation: none; opacity: 1; } }
@@ -1226,56 +1254,6 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   .game-stage.words-solid #g-walk-where { background: rgb(5, 8, 16); }
 }
 @media (prefers-reduced-motion: reduce) { #g-walk-where, #g-walk-acts, #g-walk-keys, #g-walk-told { transition: none; } #g-walk-where.new small, #g-walk-where .q.new, .g-walk-mark i b { animation: none !important; } }
-/* ---- the camera taught (story.js teach; task.teach on the first frame): four steps in the order they are done, each
-   saying what it does before it is done, ticked the moment it is. On the picture's left over a soft scrim, out of the
-   finder's middle, where the thing of the other year comes up. The step to do now is lit, with its line under it; the
-   ones done carry an amber tick; the ones to come wait, dim. A release pressed too early shakes the step not done */
-#g-story-teach { position: absolute; left: max(26px, env(safe-area-inset-left)); top: 50%; z-index: 6; width: 250px; transform: translateY(-46%); pointer-events: none; opacity: 0; transition: opacity 0.6s ease;
-  color: var(--paper); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.8); }
-#g-story-teach::before { content: ""; position: absolute; inset: -34px -60px -34px calc(-1 * max(26px, env(safe-area-inset-left))); z-index: -1; background: radial-gradient(ellipse 85% 70% at 22% 50%, rgba(4, 8, 18, 0.62), rgba(4, 8, 18, 0.3) 55%, transparent 78%); }
-#g-story-teach.on { opacity: 1; }
-#g-story-teach.done { opacity: 0; transition: opacity 0.9s ease; }
-#g-story-teach small { display: block; font: 400 12.5px/1.3 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: var(--amber); }
-#g-story-teach small::after { content: ""; display: block; width: 28px; height: 1px; margin: 11px 0 14px; background: rgba(255, 207, 138, 0.7); }
-#g-story-teach ol { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
-#g-story-teach li { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 12px; align-items: start; opacity: 0.5; transition: opacity 0.35s ease; }
-#g-story-teach li b { display: grid; place-items: center; width: 20px; height: 20px; margin-top: -1px; border: 1px solid rgba(244, 239, 230, 0.55); border-radius: 50%; font: 500 12.5px/1 var(--f-mono); color: var(--paper); text-shadow: none; transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease; }
-#g-story-teach li span { font: 400 14px/1.35 var(--f-body); letter-spacing: 0.005em; }
-#g-story-teach li kbd { display: inline-block; margin-left: 8px; padding: 2px 6px; border: 1px solid rgba(244, 239, 230, 0.6); border-radius: 2px; background: rgba(4, 8, 18, 0.45); font: 400 12.5px/1.3 var(--f-mono); letter-spacing: 0.06em; vertical-align: 1px; }
-#g-story-teach li p { grid-column: 2; display: none; margin: 5px 0 2px; font: 300 12.5px/1.45 var(--f-body); color: rgba(244, 239, 230, 0.84); }
-#g-story-teach li.now { opacity: 1; }
-#g-story-teach li.now b { border-color: var(--amber); color: var(--amber); box-shadow: 0 0 0 0 rgba(255, 207, 138, 0.5); animation: g-story-teach-now 1.6s ease-in-out infinite; }
-#g-story-teach li.now p { display: block; }
-#g-story-teach li.done { opacity: 0.72; }
-#g-story-teach li.done b { border-color: var(--amber); background: var(--amber); color: transparent; }
-#g-story-teach li.done b::before { content: ""; width: 8px; height: 4px; margin: -2px 0 0; border-left: 1.6px solid #0b1020; border-bottom: 1.6px solid #0b1020; transform: rotate(-45deg); }
-#g-story-teach li.ticked b { animation: g-story-teach-tick 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.4) both; }
-#g-story-teach li.nudge { animation: g-story-teach-nudge 0.5s ease 2; }
-@keyframes g-story-teach-now { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 207, 138, 0.45); } 50% { box-shadow: 0 0 0 6px rgba(255, 207, 138, 0); } }
-@keyframes g-story-teach-tick { 0% { transform: scale(0.6); } 100% { transform: none; } }
-@keyframes g-story-teach-nudge { 0%, 100% { transform: none; } 25% { transform: translateX(6px); } 75% { transform: translateX(-4px); } }
-/* (while it teaches, it is the help: the goal's own plain line under it would say the same thing twice) */
-.game-stage.story:has(#g-story-teach.on:not(.done)) #g-story-goal em { display: none; }
-.game-stage.story:has(.g-dialog:not([hidden])) #g-story-teach, .game-stage.story:has(#g-story-mov.on) #g-story-teach { opacity: 0; }
-/* (on a phone the top of the frame has the goal and the button that lowers the camera, and its middle the thing itself:
-   the card is a strip low in the frame, over the thumbs' controls, with the four steps as four marks and only the step
-   to do now in words) */
-@media (pointer: coarse), (max-width: 640px) {
-  #g-story-teach { top: auto; bottom: max(204px, calc(env(safe-area-inset-bottom) + 204px)); left: max(16px, env(safe-area-inset-left)); right: max(88px, calc(env(safe-area-inset-right) + 88px)); width: auto; transform: none; } /* (clear of the run button on the right) */
-  #g-story-teach::before { inset: -16px calc(-1 * max(16px, env(safe-area-inset-right))) -14px calc(-1 * max(16px, env(safe-area-inset-left))); background: linear-gradient(to bottom, transparent, rgba(4, 8, 18, 0.6) 28%, rgba(4, 8, 18, 0.6) 78%, transparent); }
-  #g-story-teach small { font-size: 12px; letter-spacing: 0.24em; }
-  #g-story-teach small::after { display: none; }
-  #g-story-teach ol { display: grid; grid-template-columns: repeat(4, 20px) minmax(0, 1fr); column-gap: 7px; row-gap: 5px; margin-top: 8px; }
-  #g-story-teach li { display: contents; }
-  #g-story-teach li b { grid-row: 1; width: 18px; height: 18px; font-size: 12px; opacity: 0.55; }
-  #g-story-teach li:nth-child(2) b { grid-column: 2; } #g-story-teach li:nth-child(3) b { grid-column: 3; } #g-story-teach li:nth-child(4) b { grid-column: 4; } #g-story-teach li:nth-child(1) b { grid-column: 1; }
-  #g-story-teach li:is(.now, .done) b { opacity: 1; }
-  #g-story-teach li:not(.now) :is(span, p) { display: none; }
-  #g-story-teach li.now span { grid-row: 2; grid-column: 1 / -1; font-size: 14px; }
-  #g-story-teach li.now p { grid-row: 3; grid-column: 1 / -1; margin: 0; font-size: 12px; }
-  #g-story-teach li.nudge :is(b, span) { animation: g-story-teach-nudge 0.5s ease 2; } /* (an item laid out as its parts shakes by them) */
-}
-@media (prefers-reduced-motion: reduce) { #g-story-teach li.now b, #g-story-teach li.ticked b, #g-story-teach li.nudge { animation: none; } }
 /* ---- the camera raised off the place its year was seen from: the year over the frame says so, and nothing of that year
    forms in the lines (past.js open) */
 #g-story-finder[data-off]::before { content: attr(data-year) "  ·  not from here"; color: rgba(244, 239, 230, 0.78); }
@@ -1324,9 +1302,6 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   #g-story-order .sheet { max-height: calc(100% - 20px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; margin-bottom: 10px; padding: 14px 20px 12px; }
   #g-story-order b { font-size: 19px; } #g-story-order p { font-size: 17px; } #g-story-order figcaption { font-size: 15px; }
   #g-story-order figure { grid-template-columns: 96px 1fr; } #g-story-order svg { width: 96px; }
-  #g-story-teach { top: auto; bottom: max(158px, calc(env(safe-area-inset-bottom) + 158px)); transform: none; }
-  #g-story-teach small::after { margin: 7px 0 8px; }
-  #g-story-teach li:not(.now) { display: none; }
 }
 @media (max-height: 520px) and (pointer: coarse), (max-height: 520px) and (max-width: 640px) {
   #g-story-cam.up { top: max(70px, calc(env(safe-area-inset-top) + 70px)); }
@@ -1722,7 +1697,6 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   #g-story-chip { white-space: normal; width: max-content; max-width: calc(100% - 40px); box-sizing: border-box; text-align: center; line-height: 1.55; padding: 7px 12px; letter-spacing: 0.22em; }
   #g-story-chip.on { animation-name: g-story-chip-narrow; }
   .game-stage.story:has(#g-story-shutter.on) #g-story-chip { bottom: max(184px, calc(env(safe-area-inset-bottom) + 184px)); }
-  .game-stage.story:has(#g-story-shutter.on):has(#g-story-teach.on:not(.done)) #g-story-chip { bottom: max(306px, calc(env(safe-area-inset-bottom) + 306px)); padding: 5px 10px; } /* (between the place's mark and the card's heading) */
   /* (the lift's and the helicopter's prompt clear of the run button beside it, at the same height) */
   .game-stage.story .g-prompt { max-width: calc(100% - 172px); }
   /* (a phone has no E: the prompt's button is a tap, marked as one) */
@@ -2008,11 +1982,6 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   .game-stage.story:not(.words-solid) #g-story-goal em { max-width: 388px; } /* (the small capitals keep the measure they had in the 440 px box) */
   .game-stage.story.words-1:not(.words-solid) #g-story-goal em { max-width: 468px; } .game-stage.story.words-2:not(.words-solid) #g-story-goal em { max-width: 548px; }
 }
-/* a word said over the picture while the camera is taught, on a phone: above the card, however many lines its step
-   takes (--teach-up, story.js: the card's top, measured; the fixed heights before were guesses its longer steps passed) */
-@media (pointer: coarse), (max-width: 640px) {
-  .game-stage.story:has(#g-story-teach.on:not(.done)):is(:has(#g-story-shutter.on), :has(#g-story-cam.on:not(.up))) #g-story-chip { bottom: max(306px, calc(var(--teach-up, 330px) + 22px), calc(env(safe-area-inset-bottom) + 306px)); }
-}
 /* Title screen, in both menus (menus.js #gm-title): under Resume in the case's pause, a quiet way out beside it, with
    what Continue will take up said under it; in the walk's corner it is one of its rows (walk.js gw-acts). On the way
    out the street dims at once, as the page opens again on the title's menu */
@@ -2241,7 +2210,6 @@ html.bh-leave #g-menu { pointer-events: none; }
    column only while the column stands: over the picture's top it has the width of the screen. */
 @media (pointer: coarse), (max-width: 640px) {
   .game-stage.story { --g-act: calc(max(16px, env(safe-area-inset-right, 0px)) + 118px + 10px); --g-act-l: max(16px, env(safe-area-inset-left, 0px)); }
-  #g-story-teach { right: var(--g-act) !important; }
   .game-stage.story #g-story-chip { left: var(--g-act-l); right: var(--g-act); transform: none; margin: 0 auto; width: max-content; max-width: calc(100% - var(--g-act-l) - var(--g-act)); }
   .game-stage.story:is(:has(#g-story-cam.on:not(.up)), :has(#g-story-shutter.on)) #g-toasts { left: var(--g-act-l) !important; right: var(--g-act) !important; transform: none !important; width: auto !important; min-width: 0 !important; }
 }
@@ -2250,7 +2218,6 @@ html.bh-leave #g-menu { pointer-events: none; }
    - a print developing has the moment to itself: the camera's lesson stood beside it, its heading against the print;
    - on a phone the roll's tally keeps to the run right of the stick, centred there: centred on the screen, its count lay
      over the stick's corner at 360 px. */
-.game-stage.story:has(#g-story-print.on) #g-story-teach { visibility: hidden; }
 @media (pointer: coarse), (max-width: 640px) { .game-stage.story:has(#g-story-print.on) .g-toasts { visibility: hidden; } } /* (and on a phone its notice: the print's caption says it, and at 360 they met) */
 @media (pointer: coarse), (max-width: 640px) {
   .game-stage.story:has(> .g-touch:not([hidden]) #gt-joy) #g-story-frames { left: calc(max(18px, env(safe-area-inset-left, 0px)) + 128px); right: max(14px, env(safe-area-inset-right, 0px)); transform: none; margin: 0 auto; max-width: calc(100% - max(18px, env(safe-area-inset-left, 0px)) - 128px - max(14px, env(safe-area-inset-right, 0px))); }
@@ -2280,7 +2247,6 @@ html.bh-leave #g-menu { pointer-events: none; }
   .game-stage.game-stage:has(.g-dialog:not([hidden]):not(.free):not(.cut)) { --g-prompt-bottom: 50%; } /* (over a talk's box, which takes the foot) */
   /* the camera down: the lesson keeps the corner's column, and a notice stands in the run right of it to the action column
      (both at the left and the top, a notice lay over the lesson's lines) */
-  #g-story-teach { right: auto !important; width: min(46%, 400px) !important; top: calc(var(--goal-foot, 120px) + 14px) !important; bottom: auto !important; } /* (under the goal's foot as it stands, hud.js under(): at a fixed 158 px over the foot its heading touched the goal's last line) */
   .game-stage.story.story.story:not(:has(#g-story-finder.on)) #g-toasts { left: calc(min(46%, 400px) + 16px) !important; right: var(--g-act, 144px) !important; width: auto !important; min-width: 0 !important; transform: none !important; }
   /* shooting: the finder's lines are the print, the screen's whole height, and its words keep to the edges beside it: the
      goal in the left band, folded to its heading and what to frame (data-subject, story.js fitFinder), a notice that says
@@ -2288,7 +2254,6 @@ html.bh-leave #g-menu { pointer-events: none; }
   #g-story-finder { inset: calc(var(--print-y, 0%) + 8px) calc(var(--print-x, 0%) + 10px) !important; }
   .game-stage.story:has(#g-story-finder.on) #g-story-goal { left: var(--g-act-l) !important; right: auto !important; top: var(--g-edge-y) !important; width: calc(var(--print-x, 15%) - var(--g-act-l) - 8px) !important; margin: 0 !important; padding: 0 !important; text-align: left !important; transform: none !important; }
   .game-stage.story:has(#g-story-finder.on) #g-story-goal :is(span, em) { display: none !important; }
-  .game-stage.story:has(#g-story-finder.on) #g-story-teach { visibility: hidden !important; } /* (the lesson steps aside while shooting: across the frame's middle, and its line is said as a notice in the right band) */
   .game-stage.story:has(#g-story-finder.on) #g-story-goal small::after { content: attr(data-subject); display: block !important; margin: 8px 0 0; font: 400 15px/1.35 var(--f-body); letter-spacing: 0; text-transform: none; color: var(--paper); border: 0; width: auto; height: auto; background: none; }
   .game-stage.story.story.story:has(#g-story-finder.on) #g-toasts { left: var(--g-act-l) !important; right: calc(max(18px, env(safe-area-inset-right, 0px)) + 76px + 12px) !important; top: auto !important; bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 50px) !important; width: auto !important; min-width: 0 !important; transform: none !important; } /* (in the frame's lower band over the roll's tally, the screen's width to the shutter's column: kept to the print's width a long how-to line wrapped to three lines and rose into the middle third the subject is framed in, sidep's frame 1; over the upright phone's action column rule, (2,4,0)) */
 }

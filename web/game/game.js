@@ -2940,7 +2940,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   };
   const storyFigure = (a, at, exact = false) => {
     // (someone old, a.age: a head shorter than the model was made, and bent a little at the back and the neck)
-    const old = a.alive && a.age >= 70, bend = [], look = [];
+    const old = a.alive && a.age >= 70, bend = [], look = [], STOOP = 0.1 + Math.max(0, Math.min(0.06, ((a.age || 70) - 76) * 0.0075)); // (76: a little; 84: seen from across the road)
     let rig = makeRig(Object.assign({ character: a.character, scale: old ? 0.93 : 1 }, a.look || {})), gone = false; // (a.look: what they do with their hands while they wait, a clip and its thing held: the street's regulars, locals.js)
     // (an afterimage: a person in an old exposure laid over tonight's street, people.js exposure; and the one thing
     // that tells them from the held crowd is that they move: the head turns to the player, the body follows only
@@ -2948,8 +2948,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const dress = r => {
       bend.length = 0; look.length = 0;
       r.faceLater = true; // (its eyes after the head's turn: faceAfter at the end of animate)
-      // (the back only: the same turn at the neck threw her head back)
-      if (old) r.root.traverse(o => { if (o.isBone && /Spine1$|Spine2$/.test(o.name)) bend.push(o); });
+      // (forward at the back, and most of it given back at the neck, so that the eyes stay on the street: the bend was minus on
+      // these bones for a month, which leant them back, the head 5 to 7 cm behind the hips. A bone's sign is measured, never
+      // taken by eye: tools/story_posture.js, L104)
+      if (old) r.root.traverse(o => { if (o.isBone && /Spine1$|Spine2$|Neck$/.test(o.name)) { o.userData.bow = /Neck$/.test(o.name) ? -1.1 * STOOP : STOOP; bend.push(o); } });
       if (!a.alive) {
         if (OEPeople.exposure) OEPeople.exposure(r.root);
         r.root.traverse(o => { if (o.isBone && /Neck$/.test(o.name)) look[0] = o; else if (o.isBone && /Head$/.test(o.name)) look[1] = o; });
@@ -3031,7 +3033,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // (one living, talked with: talks while their line is said, listens for your answer; no wave, the scene is under way)
       rig.noWave = true;
       rig.animate(dt, v, f.talking && a.alive && dlg.open ? (dlg.hasChoices ? 'listen' : 'talk') : 'ground', t);
-      for (const b of bend) { b.userData.raw = (b.userData.raw || new THREE.Quaternion()).copy(b.quaternion); b.rotation.z -= 0.09; b.userData.bent = (b.userData.bent || new THREE.Quaternion()).copy(b.quaternion); }
+      for (const b of bend) { b.userData.raw = (b.userData.raw || new THREE.Quaternion()).copy(b.quaternion); b.rotation.z += b.userData.bow; b.userData.bent = (b.userData.bent || new THREE.Quaternion()).copy(b.quaternion); }
       // the head to the player: laid over the clip's pose after the mixer, as the bend is, and taken off before it.
       // The neck takes two fifths of the turn and the head the rest, up to 70 degrees each way; past that the body
       // comes round, at a walker's pace. Eased, so that it is seen to turn (in a Stop the clip runs, dt is real)
@@ -3169,9 +3171,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     menu: () => toggleMenu(), // (the story's own menu button: a phone has no Esc, issue 48)
     // the goal's light: a pale column standing where the next thing to do is, and a ring at its foot
     // (kind 'stand', where a picture is taken from: the camera's amber, so that it is not taken for someone to go to)
-    beacon: (at, kind, r) => {
+    // (low by itself, a light at the foot of the place, under a person's waist: a column 26 m tall was the strongest thing in
+    // a photoreal street; `tall`, for a player who is lost or has asked: over the heads of a crowd, and no higher)
+    beacon: (at, kind, r, tall = false) => {
       if (!storyBeacon) beaconMake();
       storyBeacon.visible = !!at;
+      { const c = storyBeacon.userData.col, h = tall ? 6 : 0.9, y0 = tall ? 2.6 : 0.05; c.scale.set(1, h / 26, 1); c.position.y = y0 + h / 2; }
       const E = storyBeacon.userData.edge, z0 = at ? (at[3] != null ? at[3] : Math.max(0, nav.terrain(at[0], at[1]))) : 0, eKey = at ? `${at[0].toFixed(1)},${at[1].toFixed(1)},${r}` : '';
       E.visible = !!(at && kind === 'stand' && r > 1.2);
       if (E.visible && E.userData.key !== eKey) { E.userData.key = eKey; E.geometry.dispose(); E.geometry = storyDrape(at[0], at[1], z0, r, 1 - 0.08 / r); } // (the same fine line, 8 cm)
@@ -3204,7 +3209,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (ghosts: the afterimages come up in the print as the thing of 1964 does, not in tonight's first image: the last
     // frame is of them, and the print develops the crossing first and then the two of them in the middle of it)
     // (plain: a frame spent from the wrong place, only tonight in it, whatever was in the finder's lines)
-    snap: ({ ghosts = false, plain = false, done = null } = {}) => {
+    // (near: [x0, y0, x1, y1], a part of the print, taken again through the lens closed on it: an enlargement with the grain of
+    // the picture's own size, for one that will be looked into. Then tonight only, and no first image: two draws, as a print's)
+    snap: ({ ghosts = false, plain = false, near = null, done = null } = {}) => {
       // (what the camera in your hands sees: not yourself, and not the goal's light, nor the light you stand in)
       const me = player.rig.root.visible, bc = storyBeacon && storyBeacon.visible, gl = gold.mesh.visible, hc = storyHere && storyHere.visible;
       player.rig.root.visible = false; if (storyBeacon) storyBeacon.visible = false; gold.mesh.visible = false; if (storyHere) storyHere.visible = false; // (nor the way's band on the ground)
@@ -3222,14 +3229,17 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // (tonight alone first, smaller: the print comes up as tonight, and the other year comes up in it, story.js showPrint)
       let base = null;
       const later = ghosts ? [...storyFigs].filter(f => f.ghost && f.rig && f.rig.root.visible) : [];
-      if (past || later.length) { if (past) past.none(); for (const f of later) f.rig.root.visible = false; try { base = take(0.7); } catch (e) { base = null; } for (const f of later) f.rig.root.visible = true; }
-      if (past && !plain) past.whole(true); // (the photograph is the finder's picture, edge to edge; a frame spent from the wrong place has only tonight in it)
+      if (near) { if (past) past.none(); for (const f of storyFigs) if (f.ghost && f.rig && f.rig.root.visible) { f.rig.root.visible = false; later.push(f); } }
+      else if (past || later.length) { if (past) past.none(); for (const f of later) f.rig.root.visible = false; try { base = take(0.7); } catch (e) { base = null; } for (const f of later) f.rig.root.visible = true; }
+      if (past && !plain && !near) past.whole(true); // (the photograph is the finder's picture, edge to edge; a frame spent from the wrong place has only tonight in it)
       const src = take(0.86);
+      let close = null;
+      if (near) { const k = near[2] - near[0], W0 = canvas.width, H0 = canvas.height; try { camera.setViewOffset(W0, H0, sx + near[0] * sw - sx * k, sy + near[1] * sh - sy * k, W0 * k, H0 * k); close = take(0.86); } finally { camera.clearViewOffset(); for (const f of later) f.rig.root.visible = true; } }
       if (past) past.whole(false);
       player.rig.root.visible = me; if (storyBeacon) storyBeacon.visible = bc; gold.mesh.visible = gl; if (storyHere) storyHere.visible = hc;
-      if (!lag) { storySnapBase = base; return src; }
+      if (!lag) { storySnapBase = base; if (near) { done && done(src, null, close); return null; } return src; }
       storySnapBase = null;
-      Promise.all([base, src]).then(([b, r]) => { let bs = null, ss = null; try { bs = develop(b, 0.7); ss = develop(r, 0.86); } catch (e) { /* the context went: no print */ } storySnapBase = bs; done(ss, bs); }, () => done(null, null));
+      Promise.all([base, src, close]).then(([b, r, c]) => { let bs = null, ss = null, cs = null; try { bs = develop(b, 0.7); ss = develop(r, 0.86); cs = develop(c, 0.86); } catch (e) { /* the context went: no print */ } storySnapBase = bs; done(ss, bs, cs); }, () => done(null, null));
       return null;
     },
     snapBase: () => storySnapBase,
@@ -3247,7 +3257,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     score: state => { if (!window.OEMusic || !A.ctx) return; if (!storyMusic) { cueOut(); storyMusic = OEMusic.create({ speech: () => (dlg.open ? (dlg.hasChoices ? 2 : 1) : 0) }); storyMusic.start(A.ctx, A.musicBus()); } storyMusic.set(Object.assign({ palette: G.story.palette || 'tokyo' }, state)); },
     // the piece the evening ends on (tools/coda_render.js; docs/SOUND.md "The coda"), once, over the last card: a file, so
     // that on a phone it is a media element's and nothing of it is the audio thread's
-    coda: () => { if (coda) return true; if (A.tunes) coda = A.tune(CODA); else if (window.OEMusic && A.ctx) coda = OEMusic.loop(A.ctx, A.musicBus(), CODA, 0, 0, 3); return !!coda; },
+    // (ready: fetched, and with a mouse decoded, as the last frame resolves, so that it begins the moment it is asked for: the
+    // last card's look into the first photograph is laid to it)
+    coda: ready => {
+      if (!coda && A.tunes) { if (ready) { fetch(CODA).then(r => r.arrayBuffer()).catch(() => {}); return true; } coda = A.tune(CODA); }
+      else if (!coda && window.OEMusic && A.ctx) coda = OEMusic.loop(A.ctx, A.musicBus(), CODA, 0, 0, 3, true);
+      if (coda && coda.go && !ready) coda.go();
+      return !!coda;
+    },
+    codaAt: () => (!coda ? null : coda.at ? coda.at() : coda.el && !coda.el.paused ? coda.el.currentTime : null), // (seconds into it, once it sounds)
     sting: kind => { if (storyMusic) storyMusic.sting(kind); }, // (a phrase of the score at a beat of the story: music.js's stings)
     // the story's own sound (audio.js): a cue by name, and the still chord of time held
     sfx: name => { if (name === 'wrong' || (name === 'right' && talkPrint)) talkPrint = true; else if (name === 'right') talkPrint = false; if (A.sfx) A.sfx(name); if (gamepad && (name === 'stop' || name === 'shutter')) gamepad.rumble(name); }, // (an answer judged: the line after it is a closer single; and the pad's rumble, where it has one)
@@ -3375,7 +3393,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // {model, at: [x, y, z?], h: degrees, over, scale}), and the finder's rectangle it is seen in ([x0, y0, x1, y1] as
     // fractions of the picture from its top left, or null with the camera down)
     relic: r => { if (!past) return null; if (r.from) for (const q of [r, ...(r.with || [])]) clearSight(r.from, q.at); /* (and to what stands with it: someone stood between the pillar box and the board behind it) */ const one = q => past.relic(q.model, W(q.at[0], q.at[1], (q.at[2] ?? Math.max(0, nav.terrain(q.at[0], q.at[1]))) + 0.04), (q.h || 0) * Math.PI / 180, q), all = [r].concat(r.with || []).map(one);
-      return { remove: () => all.forEach(q => q.remove()), get k() { return Math.max(0, ...all.map(q => q.k || 0)); }, get missing() { return all.every(q => q.missing); },
+      return { remove: () => all.forEach(q => q.remove()), get k() { return Math.max(0, ...all.map(q => q.k || 0)); }, get missing() { return all.every(q => q.missing); }, get trace() { return Math.max(0, ...all.map(q => q.trace || 0)); },
         // (where it stands in the picture: the box round all of it, as fractions from the picture's top left, and whether all of
         // it is in front of the lens; null while its model is loading)
         frame: () => {
@@ -3400,7 +3418,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }, // (r.with: other things that stand with it; k: how far it has formed in the finder, 0..1; missing: its model is not to be had)
     clear: (a, b, half) => clearSight(a, b, half), // (the held crowd out of the way from a to b: the last frame's two sightlines, from the corner its hints lead to; half: a lane for someone to walk)
     clearRound: (x, y, r) => clearRound(x, y, r), // (and out of a ring round someone the frame is of)
-    finder: (q, open = true) => { if (past) { past.rect(q ? [q[0] * 2 - 1, 1 - q[3] * 2, q[2] * 2 - 1, 1 - q[1] * 2] : null); past.open(open); } }, // (open: the lens stands where the other year was seen from; off it the finder has tonight only)
+    finder: (q, open = true, trace = null) => { if (past) { past.trace(q && trace ? trace.by : null, trace ? trace.q : 0); past.rect(q ? [q[0] * 2 - 1, 1 - q[3] * 2, q[2] * 2 - 1, 1 - q[1] * 2] : null); past.open(open); } }, // (open: the lens stands where the other year was seen from; off it the finder has tonight only)
     lens: (fov, wide = false) => { cam.distTo = 0; lensWide = !!wide && fov != null; if (fov == null) { if (lensWas != null) cam.dist = lensWas; lensWas = null; return; } if (lensWas == null) lensWas = cam.dist; cam.dist = 2.5 + (Math.max(12, Math.min(60, fov)) - 22) / 5.5; }, // (the lens's ring set for a frame, and back as it was after: the wheel's, rig() below; wide: kept the film frame's width on a narrow screen, however long)
     // where to make for on the way to a place that is up a tower (or down from one): the nearer stop of the lift that
     // goes there, so that the mark is on a door that can be walked to and not on a roof 230 m overhead
@@ -3467,6 +3485,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     key: k => (gamepad ? gamepad.label(k) : k), padOn: () => !!(gamepad && gamepad.on), // (the prompts name the pad's buttons while it is in the hand: pad.js)
   } : null;
   let story = storyCtx ? OEStory.create(storyCtx) : null;
+  H.clock = () => (story && story.on ? story.state.clk ?? null : null); // (a story's lines stay by its own clock: hud.js put)
   // the walk (walk.js): the story's map with no story in it, the title's first way in. walk: the hour and the sky set
   // out in ({ t, w }), null on the title and in the story; walkUi: its title step and its corner of the screen
   let walk = null, walkUi = null, tonight = null, regulars = null, locals = null, happen = null; // (regulars: the street's own people, regulars.js; locals: those of them who talk, locals.js)
@@ -3695,16 +3714,26 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // at the Scramble's red the nearest moving car is 40 to 90 m off), each kept on its own voice
   // while it stays among them (audio.js traffic), panned to its side, quieter and duller with its distance through the
   // air. A sound with a source: the street at a red signal is its traffic (docs/SOUND.md "No bed without a source")
-  const tSlot = [null, null, null], tPick = [], tL = [];
+  // One that stands is heard too, while its engine runs: at a light. Not a taxi nor every second car (a hybrid's engine is
+  // off at a stand), and nothing after a minute and a half: what stands that long is parked, and Tokyo has a parked engine off.
+  const tSlot = [null, null, null], tPick = [], tL = [], tCar = new WeakMap();
+  let tAt = 0;
   function trafficSound() {
     if (!A.traffic || !A.on) return; // (nothing to hear before the sound is made: a phone's opening has no context)
     const cx = camera.position.x, cy = -camera.position.z, cz = camera.position.y, e = camera.matrixWorld.elements, rl = Math.hypot(e[0], e[2]) || 1, rx = e[0] / rl, ry = -e[2] / rl;
+    const dt = Math.min(0.5, Math.max(0.001, clockT - tAt)); tAt = clockT;
     tPick.length = 0;
     for (const c of cars.live) {
-      if (c.line < 0 || !(c.v > 1)) continue;
+      if (c.line < 0) continue;
       const dx = c.x - cx, dy = c.y - cy; if (Math.abs(dx) > 90 || Math.abs(dy) > 90) continue;
       const d = Math.hypot(dx, dy, (c.z || 0) + 0.6 - cz); if (d > 90) continue;
-      tPick.push([d, c]);
+      let k = tCar.get(c); if (!k) tCar.set(c, k = { v: c.v, a: 0, still: c.v > 1 ? 0 : 1e9, runs: !c.taxi && (c.bus || Math.random() < 0.5), n: 0.86 + Math.random() * 0.34 });
+      k.a += ((c.v - k.v) / dt - k.a) * Math.min(1, dt * 3); k.v = c.v; // (how hard it pulls away)
+      k.still = c.v > 1 ? 0 : k.still + dt; k.top = Math.max(k.top || 0, c.v);
+      const stops = k.still && k.top > 3; if (k.still) k.top = 0; // (come to rest from driving, not a creep in the queue)
+      if (c.bus && stops && A.airBrake) A.airBrake(Math.min(1, 10 / Math.max(5, d)) * Math.min(1, (90 - d) / 20), (dx * rx + dy * ry) / Math.max(1, d), 9000 * Math.exp(-0.02 * d) + 500);
+      if (k.still && (!k.runs || k.still > 90)) continue;
+      tPick.push([k.still ? d + 1000 : d, c, d]); // (what moves before what stands)
     }
     tPick.sort((a, b) => a[0] - b[0]); if (tPick.length > 3) tPick.length = 3;
     for (let i = 0; i < 3; i++) if (tSlot[i] && !tPick.some(p => p[1] === tSlot[i])) tSlot[i] = null;
@@ -3712,8 +3741,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     for (let i = 0; i < 3; i++) {
       const c = tSlot[i], p = c && tPick.find(q => q[1] === c);
       if (!p) { tL[i] = null; continue; }
-      const d = p[0];
-      tL[i] = { g: Math.min(1, 8 / Math.max(4, d)) * Math.min(1, (90 - d) / 20), v: c.v, pan: ((c.x - cx) * rx + (c.y - cy) * ry) / Math.max(1, d), fc: 9000 * Math.exp(-0.02 * d) + 500, bus: c.half > 4 };
+      const d = p[2];
+      tL[i] = { a: tCar.get(c).a, n: tCar.get(c).n, g: Math.min(1, 8 / Math.max(4, d)) * Math.min(1, (90 - d) / 20), v: c.v, pan: ((c.x - cx) * rx + (c.y - cy) * ry) / Math.max(1, d), fc: 9000 * Math.exp(-0.02 * d) + 500, bus: c.half > 4 };
     }
     A.traffic(tL);
   }
@@ -5062,7 +5091,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (one light standing in the street at a time: while the story is on, its own light is the only one. The free game's
     // objective went on under it, and its column stood over the Center Gai arch, then over SHIBUYA SKY's door, beside the
     // story's light, and in the finder over the picture being taken)
-    beam.visible = !(story && (story.on || walk)) && !!target && !titleOn && Math.hypot(target[0] - (player.mode === 'heli' ? heli.st.x : player.x), target[1] - (player.mode === 'heli' ? heli.st.y : player.y)) > 45;
+    beam.visible = !(story && (story.on || walk)) && player.mode !== 'foot' && !!target && !titleOn && Math.hypot(target[0] - (player.mode === 'heli' ? heli.st.x : player.x), target[1] - (player.mode === 'heli' ? heli.st.y : player.y)) > 45;
     if (target) { const f = nav.floorAt(target[0], target[1], Math.max(300, nav.terrain(target[0], target[1]) + 1)); beam.position.copy(W(target[0], target[1], f ? f.z : 0)); beam.scale.set(1, player.mode === 'heli' ? 4 : 1, 1); }
     const me = player.mode === 'heli' ? heli.st : player.mode === 'ferry' ? player.vehicle : player;
     put('#gq-title', ob ? ob.title : (Q.length && goals.allDone() ? OEI18n.t('game.quest.free_roam') : ''));
@@ -5131,7 +5160,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // harness's hold, a slow runner's frames at frame 1's Stop, where a toe stood 3.4 cm in the paving for two frames, budget1
     // on train-5's run 49264411432) is planted here, before it is measured and drawn. Only ever lifted: a second plant in a
     // frame finds the soles on the floor and does nothing. Not on a stair's slope, whose treads the step sets the feet on)
-    if (player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);
+    // (nor over a replay: its record has you as you stood then, planted, and player.z is the floor you stand on now, which
+    // lifted you up to 10 cm off the street wherever the two differ)
+    if (!replay.on && player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);
     if (guideMade && guideMade.plant) guideMade.plant(); // (and the guide's paws, as they are drawn: companion.js plant, his frame's own planting on frames drawn without his step)
     if (window.__probe) window.__probe.frame({ THREE, player, storyFigs, npcs, crowd, crowdDraw, guide: guideMade, guideSeg, nav, posts, carBoxes, heli, car: myCar, story, at: bodiesAt(), talk: !!talkShot, camera });
     mirrorTick();

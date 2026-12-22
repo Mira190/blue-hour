@@ -954,6 +954,22 @@ verdict; and near-miss reporting in aviation safety, where the miss is the signa
 and its limit from each check, a history of values rather than verdicts, a threshold of headroom, a flag for a series
 that straddles its limit, and an owner named for each flag.
 
+## The street on its own
+
+`tools/still_page.js`, put before a harness (`node -r ./tools/still_page.js tools/<x>.js`), gives it the page with every WebGL call
+answered and nothing drawn, and with the clock, the dice and the game's own frames dealt from `STILL_SEED`. The same seed is the same
+street to the millimetre (`tools/still_check.js`), so a fault once in fifty plays is made again by its command, on any machine, at any load.
+`STILL_JS` in `tools/check.sh` names the checks played so; `STILL=0` plays them on the drawn page. It asks that a harness step the world
+(`g.advance`, `g.frame`): `ride_rails`, `taxi_behind_unit` and `stray_clear`, which wait on the page's own frames or stop them, are not on it, and a
+harness that takes a still is told so.
+
+What it gave, measured on 22 December 2026 on a session's machine: the page ready in 42 s for 94; the steps themselves as
+long as before, since the crowd and not the renderer is their cost; three side by side where one filled the machine. Its first find: `pilot_knot`
+fails on seed 1, the autopilot giving up 50.3 m short at 115.7 s, twice alike.
+
+A seed is one street, so a fault it does not meet is not shown absent. A change to the traffic deals another street by
+itself; to look at more of them, play `STILL_SEED=1..n`.
+
 ## Harnesses no target plays
 
 A harness in `tools/` that judges the page holds its rule only while a target plays it. Static `unrun`

@@ -126,10 +126,36 @@
   "edits": [
    {
     "file": "web/game/story.js",
-    "old": "const T = st.fr.task, placed = !T.stand || near(T.stand, T.within_m || 4);",
-    "new": "const T = st.fr.task, placed = false;"
+    "old": "placed = !T.stand || (T.line ? lineUp(T).e <= 1 : near(T.stand, T.within_m || 4));",
+    "new": "placed = false;"
    }
   ]
+ },
+ {
+  "name": "story.stand_unlit",
+  "check": "story",
+  "part": "story1",
+  "why": "the goal says to step into the light on the ground, and while the dog sits by it no light is lit",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "!(st.hint >= 3) && st.kind !== 'stand')",
+    "new": "!(st.hint >= 3))"
+   }
+  ],
+  "expect": "raised off the light",
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/story_play.js /tmp/mut-story 390x844",
+  "env": {
+   "UPTO": "1",
+   "AFTER": "1",
+   "PHONE": "1",
+   "TIER": "low",
+   "DRAW": "60",
+   "STILLS": "0",
+   "LIMIT": "1200"
+  }
  },
  {
   "name": "storyl.again",
@@ -321,7 +347,7 @@
   ],
   "serve": true,
   "timeout": 900,
-  "run": "HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 390x844 R_Male_Adult_02_m017",
+  "run": "HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 390x844 R_Male_Adult_02_shoulderbag",
   "expect": "a far copy in another tone from its whole figure"
  },
  {
@@ -337,7 +363,7 @@
   ],
   "serve": true,
   "timeout": 1500,
-  "run": "FT_WOBBLE=1 HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 1440x900 R_Business_Male_06_m017,R_Female_Adult_04",
+  "run": "FT_WOBBLE=1 HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 1440x900 R_Business_Male_06,R_Female_Adult_04",
   "expect": "far copy in another tone"
  },
  {
@@ -710,6 +736,32 @@
    }
   ],
   "expect": "a dead moment"
+ },
+ {
+  "name": "story.line_short",
+  "check": "story",
+  "part": "story1",
+  "why": "a line of the story taken off well before it can be read by the story's own clock, as a wall's timer does on a slow page: two gaps become one dead moment (L103)",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "(c - c0) * 1000 < stay &&",
+    "new": "(c - c0) * 1000 < stay * 0.3 &&"
+   }
+  ],
+  "expect": "a line went after",
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/story_play.js /tmp/mut-story 390x844",
+  "env": {
+   "UPTO": "1",
+   "AFTER": "1",
+   "PHONE": "1",
+   "TIER": "low",
+   "DRAW": "60",
+   "STILLS": "0",
+   "LIMIT": "1200"
+  }
  },
  {
   "name": "story.step_help",
@@ -1925,7 +1977,7 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "        if (body && o.look && o.look.character === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)",
+    "old": "        if (body && (o.far || (o.look && o.look.character)) === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)",
     "new": "        "
    }
   ],
@@ -1981,6 +2033,22 @@
   "timeout": 1200,
   "run": "xvfb-run -a node tools/replay_check.js /tmp/mutant-replay 390x844 blue rain",
   "expect": "24 s walked kept [0-9]+ samples, not 288"
+ },
+ {
+  "name": "ride6.replay.plant",
+  "check": "ride",
+  "why": "you, played back, planted on the floor you stand on now: up to 10 cm off the street you stood on then",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "if (!replay.on && player.mode === 'foot' && player.ground",
+    "new": "if (player.mode === 'foot' && player.ground"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/replay_check.js /tmp/mutant-replay 390x844 blue rain",
+  "expect": "from where you stood"
  },
  {
   "name": "launch.telemetry_inp",
@@ -2681,18 +2749,142 @@
  {
   "name": "launch.drop_late",
   "check": "launch",
-  "why": "the office's call back on the line does not tell the story it has passed: the story's name waits for its fallback, long after the line has gone (hud.js show replacing a call, launch on train-5)",
+  "why": "the story's name waits after time runs again, and the second frame's goal behind it: the street with nothing to do on it, 44 s of it while the name waited for the office's call (tools/first_photo.js, 22 December 2026; L100)",
   "edits": [
    {
     "file": "web/game/story.js",
-    "old": "ctx.say(officeOf(P0), back, () => { if (dropDue) soon(0.5, dropNow); }, { free: true })",
-    "new": "ctx.say(officeOf(P0), back, () => {}, { free: true })"
+    "old": "st.dropBy = st.t + 1.4; st.wait = 60; }",
+    "new": "st.dropBy = st.t + 14; st.wait = 60; }"
    }
   ],
   "serve": true,
   "timeout": 2400,
   "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 390x844",
-  "expect": "after the office's line had passed"
+  "expect": "s after time ran again",
+  "env": {
+   "DRAW": "20"
+  }
+ },
+ {
+  "name": "launch.first_photo",
+  "check": "launch",
+  "why": "the world stops by itself once the kerb is in the lines, before the player has taken anything: the first act is not theirs, and the office has no picture (docs/STORY.md, \"The first photograph\")",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "      finder.classList.toggle('ready', on); shutter.classList.toggle('ready', on);\n      // (framed and not taken",
+    "new": "      if (st.jobT >= 0.8) return stop();\n      finder.classList.toggle('ready', on); shutter.classList.toggle('ready', on);\n      // (framed and not taken"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 390x844",
+  "expect": "no picture taken",
+  "env": {
+   "DRAW": "20"
+  }
+ },
+ {
+  "name": "launch.office_deaf",
+  "check": "launch",
+  "why": "what the player says they will tell the office is not kept, so nobody answers it: a choice with nothing after it (docs/STORY.md, \"The first photograph\")",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "          if (o.set) st.flags[o.set] = true;",
+    "new": "          if (o.set && st.fi) st.flags[o.set] = true;"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 390x844",
+  "expect": "was not asked, or not kept",
+  "env": {
+   "DRAW": "20"
+  }
+ },
+ {
+  "name": "launch.job_subject",
+  "check": "launch",
+  "why": "the finder names the frame's next picture while the office's is framed: the planetarium's board given away to a phone on its side (L102)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "st.phase === 'go' && st.beat === 'job' ? st.fr.job : st.fr && st.fr.task",
+    "new": "st.fr && st.fr.task"
+   }
+  ],
+  "env": {
+   "DRAW": "20"
+  },
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 844x390",
+  "expect": "the finder's subject reads"
+ },
+ {
+  "name": "launch.finder_line",
+  "check": "launch",
+  "why": "the second image of the finder does not move with the player: the two never close, and nothing in the picture says which way the place is (docs/STORY.md, \"The finder answers by degrees\")",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "by: [ox * c, oy * c, 0] }",
+    "new": "by: [3, 0, 0] }"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/finder_line.js /tmp/mut-line 390x844",
+  "expect": "does not close"
+ },
+ {
+  "name": "launch.her_hidden",
+  "check": "launch",
+  "why": "the held crowd left standing between the lens and the old woman in the first photograph: the last card says she is in it, and she is not to be seen",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "      if (lens && ctx.clear) { const h = st.cast[fr.job.her]; if (h)",
+    "new": "      if (false && lens && ctx.clear) { const h = st.cast[fr.job.her]; if (h)"
+   }
+  ],
+  "run": "xvfb-run -a node tools/office_picture.js /tmp/mut-office 390x844",
+  "expect": "in the first photograph",
+  "serve": true,
+  "timeout": 1200
+ },
+ {
+  "name": "launch.her_small",
+  "check": "launch",
+  "why": "the last card's picture of her not taken close: a smudge among the crowd at the end of the push in",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const NEAR = 0.45;",
+    "new": "const NEAR = 0.2;"
+   }
+  ],
+  "run": "xvfb-run -a node tools/office_picture.js /tmp/mut-office 390x844",
+  "expect": "of the last picture's height",
+  "serve": true,
+  "timeout": 1200
+ },
+ {
+  "name": "launch.lean_back",
+  "check": "launch",
+  "why": "the bend on the backs of the story's old people laid the wrong way: they lean back, the head behind the hips (L104)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "b.rotation.z += b.userData.bow;",
+    "new": "b.rotation.z -= b.userData.bow;"
+   }
+  ],
+  "run": "xvfb-run -a node tools/story_posture.js",
+  "expect": "FAIL old",
+  "serve": true,
+  "timeout": 1200
  },
  {
   "name": "game.cam_going",
@@ -2778,7 +2970,7 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "    if (player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);\n",
+    "old": "    if (!replay.on && player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);\n",
     "new": ""
    }
   ]
@@ -2820,6 +3012,38 @@
     "file": "web/game/game.js",
     "old": "fill: (G.look || {}).fill || [],",
     "new": "fill: [{ at: [368.7, -1000.6], z: 12, w: 60, h: 56, colour: '#fff0e2', k: 0.5 }, ...((G.look || {}).fill || [])],"
+   }
+  ]
+ },
+ {
+  "name": "mem.cast_deal",
+  "check": "mem",
+  "why": "the crowd's bodies drawn each by its own number and not dealt: people who walk together in one suit under one face (issue 321, L80)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/cast_check.js /tmp/cast-m phone",
+  "expect": "neighbours of one body",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "dealt.set(i, rn = H.last = H.order.pop());",
+    "new": "dealt.set(i, rn = list[mixed(i) % list.length]);"
+   }
+  ]
+ },
+ {
+  "name": "mem.cast_heads",
+  "check": "mem",
+  "why": "every body of the crowd under its own head alone: a phone's eight walkers over and over (issue 322)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/cast_check.js /tmp/cast-m phone",
+  "expect": "heads are not worn in turn",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "head = L[(n + Math.floor(n / DRESS.length)) % L.length]",
+    "new": "head = rn"
    }
   ]
  },
@@ -3007,6 +3231,25 @@
     "file": "web/game/junctions.js",
     "old": "(S.t >= (S.green[S.ph] || 0) || owed())",
     "new": "(S.t >= (S.green[S.ph] || 0))"
+   }
+  ]
+ },
+ {
+  "name": "street.still_frames",
+  "check": "roads",
+  "why": "the page's own frames drawn as the machine has time, between the world's steps: the camera they move decides who may come out where, and one seed was two streets by the second second",
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "serve": true,
+  "timeout": 600,
+  "run": "node -r ./tools/still_page.js tools/still_check.js 8",
+  "expect": "FAIL still_check",
+  "edits": [
+   {
+    "file": "tools/still_page.js",
+    "old": "(last && f.name === 'frame' ? loop.push(f) : raf(",
+    "new": "(0 ? loop.push(f) : raf("
    }
   ]
  }

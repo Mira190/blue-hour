@@ -97,7 +97,10 @@ def npc_cast(listing):
                                          "sex": "f" if "Female" in m.group(1) else "m", "clips": set(), "cities": set()})
             spec["cities"].add(city)
     # the reef and alpine sites' people: every 'R_...' the viewer's scripts name, with the clip beside it if any
-    for path in sorted(glob.glob(os.path.join(ROOT, "web", "reef", "*.js")) + glob.glob(os.path.join(ROOT, "web", "reef", "game", "*.js"))):
+    # and the walk's (web/game: the locals, the shift's customers, the street's happenings), whom no city.json names: a
+    # rebuild of everyone passed them over, or took their files away
+    for path in sorted(glob.glob(os.path.join(ROOT, "web", "reef", "*.js")) + glob.glob(os.path.join(ROOT, "web", "reef", "game", "*.js"))
+                       + glob.glob(os.path.join(ROOT, "web", "game", "*.js"))):
         for m2 in re.finditer(r"""['"](R_[A-Za-z0-9_]+)['"](?:\s*,\s*clip:\s*['"](\w+)['"])?""", open(path, encoding="utf8").read()):
             cid = m2.group(1)
             m = NPC_ID.match(cid)
@@ -106,7 +109,7 @@ def npc_cast(listing):
             spec = cast.setdefault(cid, {"avatar": by_name[m.group(1)], "head": by_code[m.group(2)] if m.group(2) else None,
                                          "tags": [t for t in m.group(3).split("_") if t],
                                          "sex": "f" if "Female" in m.group(1) else "m", "clips": set(), "cities": set()})
-            spec["cities"].add("reef")
+            spec["cities"].add("walk" if os.path.basename(os.path.dirname(path)) == "game" and "reef" not in path.split(os.sep) else "reef")
             if m2.group(2):
                 spec["clips"].add(m2.group(2))
     return cast

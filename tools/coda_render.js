@@ -13,19 +13,28 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 const OUT = path.join(__dirname, '..', 'web/assets/story/late/coda.mp3'), LUFS = -28; // (the opening scores' level on a phone, whose element's volume no page can set: the level in the file is the level heard)
 const MARK = 'blue-hour-coda ' + require('crypto').createHash('sha256').update(fs.readFileSync(__filename)).digest('hex').slice(0, 12);
-if (process.argv.includes('--check')) {
-  const ok = fs.existsSync(OUT) && fs.readFileSync(OUT).subarray(0, 4096).includes(MARK);
-  console.log(ok ? 'ok   the coda is the file tools/coda_render.js writes' : 'FAIL web/assets/story/late/coda.mp3 is not what tools/coda_render.js writes now: run it');
-  process.exit(ok ? 0 : 1);
-}
 const SR = 44100, TAU = 2 * Math.PI, hz = m => 440 * Math.pow(2, (m - 69) / 12), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 let seed = 0x10101964; const R = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 // ---- the music ----
 const BARS = 25, BPM = 58;
 // (the pace: it leans into the major and lets go at the end; the seconds a beat falls at, summed from the pace of each bar)
-const PACE = Array.from({ length: BARS + 2 }, (_, b) => BPM * (b < 2 ? 0.94 : b === 12 ? 0.9 : b >= 13 && b < 18 ? 1.04 : b === 18 ? 0.92 : b === 22 ? 0.86 : b >= 23 ? 0.76 : 1));
-const T0 = 0.3, at = beat => { let t = T0, b = 0; while (beat >= (b + 1) * 4 && b < PACE.length - 1) { t += 240 / PACE[b]; b++; } return t + (beat - b * 4) * 60 / PACE[Math.min(b, PACE.length - 1)]; };
+const PACE = Array.from({ length: BARS + 2 }, (_, b) => BPM * (b < 2 ? 0.968 : b === 12 ? 0.9 : b >= 13 && b < 18 ? 1.04 : b === 18 ? 0.92 : b === 22 ? 0.86 : b >= 23 ? 0.76 : 1));
+const T0 = 0.05, at = beat => { let t = T0, b = 0; while (beat >= (b + 1) * 4 && b < PACE.length - 1) { t += 240 / PACE[b]; b++; } return t + (beat - b * 4) * 60 / PACE[Math.min(b, PACE.length - 1)]; };
+// (where a lens may come to rest: the last note of each phrase of the tune, and every bar line; story.js CODA is this)
+const marks = () => { const r = t => +t.toFixed(1); return { ends: [1, 4, 7, 10, 13, 16, 19].map(b => r(at(b * 4 + 4))), bars: Array.from({ length: BARS - 1 }, (_, b) => r(at((b + 1) * 4))) }; };
+// (the last card looks into the first photograph as the piece begins, and the lens comes to rest on her on the first phrase's
+// last note: the look's seconds are story.css's)
+if (process.argv.includes('--check')) {
+  const fresh = fs.existsSync(OUT) && fs.readFileSync(OUT).subarray(0, 4096).includes(MARK), look = /animation:\s*g-story-look ([\d.]+)s ([\d.]+)s/.exec(fs.readFileSync(path.join(__dirname, '../web/game/story.css'), 'utf8'));
+  const said = /const CODA = (\{[^;]*\});/.exec(fs.readFileSync(path.join(__dirname, '../web/game/story.js'), 'utf8')), want = JSON.stringify(marks()), kept = !!said && JSON.stringify(JSON.parse(said[1].replace(/(\w+):/g, '"$1":'))) === want;
+  if (!kept) console.log(`FAIL story.js CODA is not where the coda's phrases end and its bars begin: ${want}`);
+  const rest = look ? +look[1] + +look[2] : null, last = at(4 - 2 + 6), lands = rest != null && Math.abs(rest - last) < 0.12;
+  if (!fresh) console.log('FAIL web/assets/story/late/coda.mp3 is not what tools/coda_render.js writes now: run it');
+  if (!lands) console.log(`FAIL the look into the first photograph rests at ${rest} s (story.css g-story-look) and the coda's phrase at ${last.toFixed(2)}`);
+  if (fresh && lands && kept) console.log(`ok   the coda is the file tools/coda_render.js writes, and its first phrase ends as the look rests (${last.toFixed(2)} s, ${rest})`);
+  process.exit(fresh && lands && kept ? 0 : 1);
+}
 const LEN = at((BARS - 1) * 4) + 9.5, N = Math.ceil(LEN * SR);
 const CS = 61, SCALE = [0, 2, 3, 5, 7, 8, 10], HER = [4, 2, 1, 0, 2], HIS = [0, 2, 3, 4, 2], ANSWER = [6, 5, 4, 3, 2], AT = [0, 1, 2, 5, 6], HOLD = [1, 1, 3, 1, 4];
 const note = (d, oct = 0) => CS + SCALE[d] + 12 * oct;

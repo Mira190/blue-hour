@@ -387,5 +387,21 @@
  "score_page.js": {
   "kind": "manual",
   "why": "makes the page the score is judged from by ear (docs/score/); it holds no rule"
+ },
+ "street_probe.js": {
+  "kind": "probe",
+  "why": "a probe: what there is to hear at a kerb through a signal's cycle, run by hand; it holds no rule"
+ },
+ "street_page.js": {
+  "kind": "manual",
+  "why": "makes the page a kerb's red and green are judged from by ear (docs/score/street.html); it holds no rule"
+ },
+ "street_listen.js": {
+  "kind": "manual",
+  "why": "a render: a kerb's red and green in the street's own time, for tools/street_page.js; it holds no rule"
+ },
+ "beats_page.js": {
+  "kind": "manual",
+  "why": "makes the page two beats of the score are judged from (docs/score/beats.html); it holds no rule"
  }
 }

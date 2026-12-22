@@ -85,6 +85,7 @@ const [,, out = '/tmp/seek-play', size = '1440x900'] = process.argv;
   await snap('4-raised-away');
   // turned onto it, held: the world stops in the finder
   await p.evaluate(() => { const g = window.__game, pl = g.player, J = g.story.state.fr.job, z = g.story.state.fr.job.at; const yaw = Math.atan2(z[0] - pl.x, z[1] - pl.y); g.cam.yaw = yaw; });
+  await p.waitForFunction(() => { const g = window.__game, st = g.story.state; if (st.phase === 'go' && st.jobT > 0) g.story.shoot(); return st.phase === 'stop'; }, null, { timeout: 120000, polling: 200 }).catch(() => {}); // (framed: the picture taken, and the world stops on the release)
   q = await until(q => q.phase === 'stop', 120, 'the world to stop with her corner in the frame lines');
   console.log(`${wall()} the Stop: finder ${q.finder}, call ${q.cut ? 'cut off' : q.dlg ? 'still on' : 'over'} "${q.text.slice(-30)}"`);
   if (!q.finder) fail('the world stopped, and the view is not the lens\'s as it does');

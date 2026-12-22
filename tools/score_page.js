@@ -21,7 +21,7 @@ const CUES = [
   ['7-rain', 'Frame 7. The rain', 5, 'Carry it across to her.', "Both lines at once, then the tune's second half, which nothing before has played. It stops on a chord that wants to resolve and does not."],
 ];
 const STINGS = [['sting-meet', 'They meet', 'The two lines in the rhythm of the tune now (they were five equal notes), to one note, and the major chord on it.'], ['sting-turn', 'The case turns', 'As it was.'], ['sting-doubt', 'The wrong answer', 'As it was.'], ['sting-title', "The story's name", 'As it was.']];
-fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(OUT, { recursive: true }); // (street.html beside it is tools/street_page.js's)
 const clip = (dir, name, to, secs) => { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(dir, `${name}.mp3`), '-t', String(secs), '-af', `volume=${LIFT}dB,afade=t=out:st=${secs - 1.5}:d=1.5`, '-map_metadata', '-1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', `${KBPS}k`, path.join(OUT, to)]); return to; };
 const roll = n => { const y = [7, 4, 2, 0, 4], x = [0, 1, 2, 5, 6], w = [1, 1, 3, 1, 4]; return `<svg viewBox="0 0 104 34" role="img" aria-label="${n} of the tune's five notes">${y.map((v, i) => `<rect x="${2 + x[i] * 10}" y="${26 - v * 3}" width="${w[i] * 10 - 2}" height="5" rx="2.5" class="${i < n ? 'on' : ''}"/>`).join('')}</svg>`; };
 const player = (label, src, r) => `<figure><figcaption><b>${label}</b><span>${r.lufs} LUFS</span></figcaption><audio controls preload="none" src="${src}"></audio></figure>`;

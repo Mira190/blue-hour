@@ -106,8 +106,8 @@
   "edits": [
    {
     "file": "cities/shibuya/city.json",
-    "old": "\"f\": [\"R_Female_Adult_01_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_11\"",
-    "new": "\"f\": [\"R_Female_Adult_01_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_02\""
+    "old": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_07_f016\", \"R_Female_Adult_13_f012\"",
+    "new": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_07_f016\", \"R_Female_Adult_02\""
    }
   ]
  },
@@ -1237,6 +1237,30 @@
   ]
  },
  {
+  "name": "static.rec_clock",
+  "check": "static/rec_clock",
+  "why": "what the story did laid on the recording by the page's clock alone: nine minutes in, a shutter's mirror stood 0.16 s before its shutter and was taken for a click",
+  "edits": [
+   {
+    "file": "tools/sound_rec.js",
+    "old": "return near.length ? t + near.map(d => d[1]).sort((a, b) => a - b)[near.length >> 1] : t;",
+    "new": "return t;"
+   }
+  ]
+ },
+ {
+  "name": "static.score_coda",
+  "check": "static/score_coda",
+  "why": "the look into the first photograph made shorter and the coda left as it was: the lens rests on her a second and a half before the phrase does",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": "animation: g-story-look 7s 1.6s",
+    "new": "animation: g-story-look 5.5s 1.6s"
+   }
+  ]
+ },
+ {
   "name": "static.house_push",
   "check": "static/house",
   "why": "a push that puts main on a commit without main's own last one, as git tells its pre-push hook",
@@ -1265,6 +1289,19 @@
     "file": "AGENTS.md",
     "old": "The walking grid is not the picture",
     "new": "The grid and the picture differ"
+   }
+  ]
+ },
+ {
+  "name": "static.cast_hands",
+  "check": "static/crowd_cast",
+  "why": "hands left in the tone of another face: salmon arms under a tan face on a phone's walkers (L80)",
+  "expect": "hands not in their face's tone",
+  "edits": [
+   {
+    "file": "pipeline/crowd_cast.py",
+    "old": "HANDS = 1.6 ",
+    "new": "HANDS = 1.02 "
    }
   ]
  },
@@ -1301,6 +1338,28 @@
     "file": "web/game/rightofway.js",
     "old": "if (k < 0) { q.vx -= k * n[0]; q.vy -= k * n[1]; }",
     "new": "if (k < 0) { q.vx = q.vy = 0; }"
+   }
+  ]
+ },
+ {
+  "name": "static.brief_none",
+  "check": "static/brief",
+  "why": "a thousand lines of what a player gets, built with nothing said of what it is after or what it is least sure of (the dog's first page)",
+  "run": "python3 tools/brief_check.py --lines 1000",
+  "expect": "no docs/briefs/<topic>.md",
+  "edits": []
+ },
+ {
+  "name": "static.brief_untried",
+  "check": "static/brief",
+  "why": "a brief whose riskiest belief was never tried",
+  "run": "python3 tools/brief_check.py --file docs/briefs/still-street.md",
+  "expect": "no \"Tried\"",
+  "edits": [
+   {
+    "file": "docs/briefs/still-street.md",
+    "old": "**Tried:** tools/still_check.js",
+    "new": "tools/still_check.js"
    }
   ]
  }

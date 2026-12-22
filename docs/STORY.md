@@ -390,7 +390,7 @@ It has the movements a classical mystery has:
 
 | # | Hour | Where, and the picture | The living | Who moves in the Stop | What is learned | What the player does | It ends on |
 |---|---|---|---|---|---|---|---|
-| 1 | 17:14 | Her corner, north-west of the Scramble: the board for the planetarium's lecture | The old woman at the kerb (her voice: *You came late*) | Sumiko, 22 | The promise, the night train, the family's match, a boy who brought the camera | Learns the camera; takes the board | *Something stopped him. Find out what* |
+| 1 | 17:14 | Her corner, north-west of the Scramble: the board for the planetarium's lecture | The old woman at the kerb (her voice: *You came late*) | Sumiko, 22 | The promise, the night train, the family's match, a boy who brought the camera | Takes the office's picture, and the world stops on it; takes the board; says what they will tell the office | *Something stopped him. Find out what* |
 | 2 | 17:19 | The station kerb, from the old man's stone cherry blossom: the boy's empty pitch, a hundred yen under his tin | Shun reads the camera; the rule of afterimages; the old man on the blossom | Nobody | The roll (thirty gone, six left); it loads from below | Finds the blossom from Shun's words | *A boy ran from his pitch, thirty steps from a police box* |
 | 3 | 17:24 | Hachiko, and the police box's red lamp | (the old man watches) | The detective | The confession, the suit, the glove claimed, the store's word, the minute, the camera given away | Tells the truth to a detective; then says *it was her*, or will not | *The roof can only be seen from above* |
 | 4 | 17:31 | SHIBUYA SKY: down on to the dome inside Hikarie | Yuna: one glove; the police at the store | Kanbara | The roll's danger; the match; she left him alive; the cut empty at three; boots on the stair while he watched the rings | Finds the place at the glass; names the boots, or will not | *Kanbara's works: the river* |
@@ -417,6 +417,7 @@ up the stair behind him*).
 
 | Where | What the player does | What answers it |
 |---|---|---|
+| 1, after the print | says what they will tell the office was on the kerb: *a woman, waiting*, or *nothing* | Sumiko, at once; the office, over the walk to frame 2, with the picture; the office again on the roof (5's flight); the file, and the last card |
 | 3, the police box | says who they are to a detective of 1964, from three answers laid out in a new order each time the frame is taken up. The truth opens him; either lie is seen through, and is not on the table the next time | **failure**: a card that says what it cost (a line in the file against the player, a minute of the Stop), and he asks again where he stood: nothing is played twice (issue 93, below) |
 | 3, after the print | says the false solution aloud (*it was her*), or will not on a glove alone | Kanbara on the roof answers the one who accused her (*You have the girl's name in your mouth*); the file strikes the line through; the last card remembers it |
 | 4, after the print | names whose boots: the lecturer's, a man's from the works, or not yet | Tatsuo answers the one who named the lecturer (*All Tokyo will, by morning*), and the file strikes it |
@@ -430,7 +431,7 @@ up the stair behind him*).
 
 | What the player must be able to work out | Shown first | Needed |
 |---|---|---|
-| Sumiko is alive: the old woman at the kerb | The opening; *You came late* in an old woman's voice under no name in the first Stop; the overture's *one woman has waited at this corner*; she turns in the sixth Stop; *She has held that camera for sixty-two years* (6) | 7 |
+| Sumiko is alive: the old woman at the kerb | The office's picture (1): she stands in it, and the office says so (*an old lady… with a handbag*); the opening; *You came late* in an old woman's voice under no name in the first Stop; the overture's *one woman has waited at this corner*; she turns in the sixth Stop; *She has held that camera for sixty-two years* (6) | 7 |
 | An afterimage need not be dead | Shun's grandfather (2) | 7 |
 | An afterimage cannot see past its place, or a print | The girl (1); Kanbara asks whether the dome is there (4); Tatsuo is told (5); Akira (6) | 5, 7 |
 | Sumiko ran a lift, and had one glove at 17:14 | The girl (1): *straight from the lift at the store, one glove on*; Yuna (4) | 3 |
@@ -852,9 +853,10 @@ than nine tenths of the thing in the print, and a frame not ready when raised on
 | 7 | the crossing, from a corner that sees both kerbs | the two of them meeting in the middle of it, every light green | nothing else is needed |
 
 **The camera taught.** The first frame is where the camera is learnt, and what it does is the story's rule, so the
-rule is taught as a rule: the player is told what will happen, does it, and sees it happen at once. A card on the
-picture's left (on a phone, a strip low in the frame, the steps as four marks and the one to do in words) lists the four steps in the order they are done, each with
-what it does before it is done (`task.teach` on frame 1; `story.js` `teach`):
+rule is taught as a rule: the player is told what will happen, does it, and sees it happen at once. The raise and the
+release are learnt before it, on the job's own picture (*The first photograph*, section 12); what is new here is the light, and
+the goal line says each step at the moment it is the one to do (`task.goals`). A card of four steps on the picture's left said
+the same a second time and went on 22 December 2026:
 
 | Step | What it says it does | How the world answers, the moment it is done |
 |---|---|---|
@@ -865,8 +867,7 @@ what it does before it is done (`task.teach` on frame 1; `story.js` `teach`):
 
 The steps are done in their order. **The talk ends, the place is found, then the camera comes up** (the owner,
 November 2026: "finish the talk, find the place, then raise it"). In a frame whose light stands from the start (frames 1
-and 6) the camera comes up only in the light: off it, R, the button, the left trigger and the release shake the step to
-do, the chip says *Not from here · the light first* and the goal line says where the light is; the button to raise it
+and 6) the camera comes up only in the light: off it, R, the button, the left trigger and the release do nothing, the chip says *Not from here · the light first* and the goal line says where the light is; the button to raise it
 is offered only once you stand in it (`story.js` `camCan`). And nothing raises it in the first 0.7 s after the talk:
 the camera had come up on the talk's last press, before the place was looked for, because on a phone the button comes
 up where the words were (the tap after the last line was a tap on it) and F passes a line and is the release, which
@@ -934,17 +935,17 @@ hook through and name the game at the act break, once, over a held or wide pictu
 games after their prologues or first chapters, a frontier western as the gang rides out of the snow,
 a samurai open world as you ride on after the beach, a courier open world after its cold open (their design only). The
 first frame is ours: the film, the order, the call, the job, the Stop, Sumiko, the print. So the name falls where it
-resolves. Time runs again, the office comes back on the line (*Kagami? …Kagami. You dropped off the line*), and once
-that line has passed, BLUE HOUR with ブルーアワー under it comes up low and small over the live crossing at the hour,
-in the title card's type with no veil over the street (`story.css` `#g-story-card.drop`), for 2.5 s, with a phrase of
+resolves. Time runs again, and 1.4 s later BLUE HOUR with ブルーアワー under it comes up low and small over the live crossing
+at the hour, in the title card's type with no veil over the street (`story.css` `#g-story-card.drop`), for 2.5 s, with a phrase of
 the score (`music.js` sting `title`: the low tonic and the theme's first two notes, on the story's own bus; a phone,
 whose music is a media element, hears none). The player walks on under it, and the first frame's after-lines and the
-second frame's goal wait until it has gone (`story.js` `resume`). The film keeps the place and the hour as its
+second frame's goal wait until it has gone (`story.js` `resume`); the office is back on the line after them, over the walk
+(`officeBack`). Until 22 December 2026 the name waited for the office's line to have passed: 31 s with nothing to do. The film keeps the place and the hour as its
 establishing card; the first Stop's turn round you is picture and the held chord only; the title screen and the
 loading plate keep the logo, which is a menu's, not a drop. A case taken up at a later frame does not see it; one taken
 up at the first frame sees it at that frame's end; the walk has none. `tools/story_play.js` fails a play in which the
 name comes up anywhere else, or other than once through the first frame; `tools/opening_play.js` takes its still and
-fails it over the office's line or with the next goal up.
+fails it over a line said, with the next goal up, or later than 4 s after time runs.
 
 It was, for a day, a black card with typing on it between the title and the film: the street had been shown, was taken
 away for the card, and was then come down to again from the air. Out, for that reason.
@@ -1084,25 +1085,25 @@ So the first frame plays:
 
 1. **The film** (half a minute): the district from the air, down to the kerb, the crossing from above under the place
    and the hour, the kerb behind you as the lights change.
-2. **The order in the hand** (unchanged): the job sheet, its ink coming up; E or a tap puts it away.
+2. **The order in the hand**: the job sheet, its ink coming up; E or a tap puts it away.
 3. **The call** (about forty seconds): the phone buzzes in a pocket (`audio.js` `phone`: a motor's hum and the case's
    rattle, no ringtone) and the office speaks hands-free while the player walks and looks and the crowd crosses round
    them. What it says does not repeat the sheet: you are late but there; the kerb across the road has not been touched
-   since the week before the Olympics and is dug up on Monday; who Mr Hoshino was, and that his estate will not say why
-   it wants 17:14; that the word on the plan is not the office's; and that your sister rang again today, of all days.
-   Its last line asks for the picture (`prologue.push`). The camera's button is offered once the office has named the kerb,
-   after its second line (`prologue.ready_after`), and the rest of the call goes on over the play: on 29 November seven of
+   since the week before the Olympics; who Mr Hoshino was; and that your sister rang again today, of all days (four lines;
+   the hour, the works on Monday and the word on the plan are the sheet's alone since 22 December 2026).
+   Its last line asks for the picture (`prologue.push`). The camera's button is offered once the office has found you,
+   after its first line (`prologue.ready_after`), and the rest of the call goes on over the play: on 29 November seven of
    the first twelve players left during the forty seconds the button used to wait for (docs/UX.md F6). What the Stop cuts
-   off of the call is said after the office's line back, as time runs again.
+   off of the call is said after the office's line back, over the walk to the second frame.
 4. **The job** (`fr.job`; `story.js` `jobBegin`, `jobTick`): R, the button, the left trigger or the release raises
    Kagami's own camera, the lens's view as in every frame. Turned away from her corner nothing happens but the goal
-   saying where it is; with her corner inside the frame lines for 0.8 s (`hold_s`), within 80 m (`within_m`), the world
-   stops. The release with it framed is the moment at once.
+   saying where it is; with her corner inside the frame lines, within 80 m (`within_m`), the shutter is ready, and the
+   release takes the picture and stops the world (*The first photograph*, section 12; it had stopped by itself after 0.8 s).
 5. **The Stop**, from across the road: the lens held 1.1 s of the story's time while the street brakes in it, then down;
    the turn round you, the dog's film, and the walk across the held crossing to her (it was a walk of a few
    steps from a Stop begun at her kerb by the card; now the whole crossing, through three thousand people standing still).
-6. Her talk (six lines before the camera is in the hand; the lift, the night train, the tickets and the match after the print, since issue 164), the camera of 1964 taught, the print, and time running: the office back on the line if it was cut off, the
-   story's name, once (*The title, once*), the after-lines, and the second frame's goal.
+6. Her talk (six lines before the camera is in the hand; the lift, the night train, the tickets and the match after the print, since issue 164), the camera of 1964, the print, what the player will tell the office, and time running: the
+   story's name, once (*The title, once*), the after-line, the second frame's goal, and the office back over the walk to it.
 
 A case taken up again at the first frame hears the call again; a Stop that runs out comes again where it stopped,
 without the job. `tools/opening_play.js` plays it on a desktop and a phone and fails where any of this does not hold;
@@ -2449,7 +2450,7 @@ own promise (*somebody turns to look at you*) is paid at about minute four.
 | # | Change | Why | State |
 |---|---|---|---|
 | 1 | Before the camera is in the hand she says only what puts it there (six lines: *You came late*; whom she was not waiting for; what he said of the hour; the boy; *take it*; *raise it to my corner*). The lift and the glove, the night train, the tickets and the family's match are said **after** the first print, as the answer to the board with his name on it | The print opens the gap her story fills (Loewenstein; the ghost-ship deduction game). Every fact stays in frame 1, so section 9's fair play is unchanged | **Built** (`cities/shibuya/city.json` frame 1 `afterimage.lines` and `task.lines`) |
-| 2 | The camera is taught by its goals alone; the card of four steps goes | It is taught twice, and the goals already say each step at the moment it is done | Proposed; the default is to cut the card |
+| 2 | The camera is taught by its goals alone; the card of four steps goes | It is taught twice, and the goals already say each step at the moment it is done | **Built** 22 December 2026, once the job's own picture taught the raise and the release |
 | 3 | Nothing between the Stop and the walk to her but the dog | The hook is the Stop; each thing after it and before her spends it | Built: the name is out of the Stop altogether and falls once as the first frame resolves (*The title, once*, 28 November 2026) |
 | 4 | Kagami's own stake as an act in frame 1 or 2 (the phone taken out and the sister's call let ring, by the player's hand), not only a call heard | Principle 1 for the one person the player is | Proposed; a choice of taste |
 | 5 | Who you play asked after the first print, or kept to one press | Three screens before the street | Proposed; the owner asked for the screen as it is, so the default is to keep it |
@@ -2644,6 +2645,109 @@ lines that had no ground of their own*).
 says how to walk, stands still until it is asked again (*Your turn*, the keys beating, by touch the stick) and takes a
 still of it (`1-seek-ask`); and at the summation's first question it gives the right name with the roof's print, which
 must be answered with that print's own line (`7-print-speaks`), then answers rightly.
+
+### The first photograph (22 December 2026)
+
+The game has one verb, the camera, and one marvel, the Stop. The first minute gave neither to the player's hand: the
+camera was raised, the world stopped by itself after 0.8 s, and no picture came of it. The first photograph a player
+took was the print of 1964, two minutes in, under a card of four steps that taught the raise and the release for the
+first time. `tools/first_photo.js` plays a prompt player on the game's own clock (reading at 17 letters a second) and
+says where the seconds go; the same player on both builds:
+
+| Beat (seconds from the last press on the title, a phone) | Wants | Does | Learns | Feels | Before | Now |
+|---|---|---|---|---|---:|---:|
+| The film | to be there | watches | the place, the hour, that one woman waits here every year | the scale of it | 0.2 | 0.3 |
+| The job sheet | the job | reads, puts it away | one kerb, 17:14, a pencilled *wait* | a small oddness | 27.7 | 27.8 |
+| The street, the call | the picture | walks, looks | the client, the sister | a job like any other | 40.8 | 39.6 |
+| The camera offered | the picture | raises it, frames | the lens, the lines | in hand | 49.6 | 47.0 |
+| **The first photograph: the world stops** | to know why | **before: nothing (it stopped by itself); now: the release** | that their picture did it | the shock is theirs | none; it stopped at 52.1 | **49.9** |
+| The turn, the dog's film | to know why | watches (may skip) | someone is coming for them | wonder, then company | 52.1 | 49.9 |
+| Someone still moves | to reach her | crosses the held crowd | she is of 1964 | unease | 71.3 | 68.5 |
+| Her talk | what she is | listens | the promise, the boy, the camera | pity | 80.9 | 78.1 |
+| His camera | to see what she cannot | steps into the light, raises, takes | 1964 is there from one place only | the hook | 112.1 | 107.0 |
+| The first print of 1964 | him | watches it come up | his name | the reward | 119.1 | 114.0 |
+| What it says | what stopped him | listens | the glove, the train, the match | | 123.7 | 118.6 |
+| What will you tell them? | to keep it or say it | **answers** | what keeping quiet is | the case is theirs | none | 145.2 |
+| Time runs | the next step | **before: nothing for 44.5 s, a call, the name, two lines; now the name and one line, 11.7 s** | | | 162.7 | 160.2 |
+| The second frame's goal | who made the camera | walks | | pulled on | 207.2 | 171.9 |
+
+On a desktop the same player takes the first photograph at 50.3 s (none before; the first print at 118.5), the first print of
+1964 at 114.2 and has the second frame's goal at 169.1 (203.5). Read again on a phone after the last changes: 49.9, 115.1, 173.2.
+What is left that is only watched: the film (27 s, held so by issue 229) and the turn with the dog's film (19 s, the owner's; it
+can be skipped). A reader at that pace does not finish the job sheet before it goes by itself; it is the first line of the file.
+
+Judged by what the best narrative games do in their first minutes (their design only, in our own words): the tool's first
+use is the first event of the story; the player's hand causes it; what is explained is explained after it, as the answer
+to a question it raised; a choice early on has no right answer, is small, and comes back; and nobody waits for a voice.
+
+**What changed.**
+
+1. **The first picture is the player's, and it stops the world.** The kerb framed, the shutter is ready and the street
+   runs on until it is pressed (`story.js` `jobTick`, `shoot`, `stop`). A shutter not pressed in five seconds is said once.
+   The release strikes the bar line the score has been stopping before (`release`, SOUND.md "The score").
+   The raise, the frame and the release are learnt here, on a job with nothing at stake, so the card of four steps is gone.
+2. **The picture holds the answer.** The old woman of the cast has always stood at that kerb, named only *A voice*. The
+   office's picture is a real one, read back as the street is held (`jobPrint`; the held crowd steps out from between), and
+   she is in it, alone in a gap of the crowd against the station's lit front. For the last card it is taken a second time as the
+   street is held, through the lens closed on her, so that the push in ends on her at 45% of its height and not on an
+   enlargement (`tools/office_picture.js`; L105). Nobody points at her: the office mentions *an old lady… with a handbag* and sends the player home. It is in
+   the album, and the last card looks at it again, whole and then in to her: *You had her from the first minute* (`end.first`).
+   The last
+   card's piece begins with that look, and the lens rests on her on the end of a phrase. The first image is the last one's proof. If she is not in the picture (a player who stood behind something), neither
+   the office nor the last card says she is.
+3. **A choice that is the player's own.** After the first print: *The office sent you for an empty kerb. What will you
+   tell them was on it?* A woman, or nothing. The case is about people who kept quiet (section 7), and the player begins it
+   by joining them or not. Sumiko answers at once (*Then it is yours to keep. That is how it begins*), the office answers it
+   over the walk, and again on the roof; the file and the last card keep it (`told_woman`, `kept_woman`).
+4. **The job ends, and the player goes on.** *That is the job, Kagami. Go home*, said over the walk to Center Gai. The case
+   was the office's errand; from here it is the player's.
+5. **Nothing is waited for after the print.** The name falls 1.4 s after time runs, then one line, then the goal; the
+   office is back on the line over the walk (`officeBack`), where it had held the name, and the name the goal.
+6. **Fewer words before the second frame.** The sheet is three lines (four), the call four (five), Sumiko's five before
+   the camera (six) and five after (six), Shun's six (eight). Every clue of section 9 is still said where it was.
+
+![On a phone: the first photograph, the question, the office's picture over the walk, the last card](images/first-minute/first-photograph-phone.jpg)
+
+![The office's picture on a phone, and the second taken close, where the last card's push in ends](images/first-minute/office-picture-phone.jpg)
+
+**Taste, and the other way.** The office says there is an old lady in the picture. The other way is for nobody to say it and
+the last card to be the first word of it: a stronger turn for the few who opened the album, and an unfair one for the rest.
+
+**Held by** `tools/opening_play.js` (the street runs until the release; the name within 4 s of time running, the goal
+within 16; the office answers what was said, with the picture held up), `tools/story_play.js` (the office's picture kept, and
+she is in it), and three counterexamples (`launch.first_photo`, `launch.office_deaf`, `launch.drop_late`).
+
+### The finder answers by degrees: tried on frame 2 (22 December 2026)
+
+Through the case the camera is raised from a place, and the place was a point on the ground: stood on it, the thing of 1964
+was there; a pace off it, nothing. The one verb asked for no judgement and did not deepen. The rule now tried on frame 2, in a
+player's words: **you see it twice until you stand where he stood.** A rangefinder of the time is focused that way, by bringing
+two images into one, and this camera is one.
+
+- **What is drawn** (`task.line`; `story.js` `lineUp`, `past.js` `trace`). Off the place the thing is in the finder twice, faint and in
+  grain. One image is where it stood, among tonight's street. The other is the old picture itself, moved by how far the lens
+  is from where it was seen: so walking slides one against the other by the true parallax, and nearer or farther makes
+  one the larger. They close as the place comes near, come up a little out of the grain, and in line are one and settle into the solid.
+- **No words over it** while the player moves: the two images say it. *Seen twice, far apart* comes to one who has stood ten seconds.
+- **Shown inside the lines.** Through this frame's 20 degree lens the true second image leaves the finder at ten degrees of turn: tried
+  so, one image was seen and the rule was not. So its side and its size are true, and how far it stands off is held in the lines.
+- **What counts** is the picture and not the point: within 8 degrees of turn and a fifth of size, taken together, and a third
+  more by touch. That is 13 square metres round the blossom on a phone and 8 on a desktop, where a circle of 1.2 m was 4.5. Rule 5 stands: elsewhere
+  it is only tonight, and the two images are never solid, never in a print, and take no clue away from whoever cannot find it.
+- **Nobody is left without a way.** The goal still says whose stone it is, and the three hints are as they were: a word, the dog, the light.
+
+![The boy's pitch on a phone: far off, nearer, in line](images/first-minute/finder-twice-phone.jpg)
+
+`tools/finder_line.js` plays someone who reads the two images alone, their sides and their sizes, from behind, from the left and
+from too near, and fails if they do not arrive (4 to 11 m walked), if the images do not close, or if anything is solid while they
+are apart. That a script can read the picture says the picture is enough. It does not say it feels good in the hand: the other
+frames keep their light on the ground until the owner has played this one.
+
+**The light on the ground is low.** The story's column of light stood 26 m over the street, and was the strongest thing in a
+photoreal picture. By itself it is now a glow under a person's waist at the place's foot; it stands over the crowd's heads, 6 m
+above them, only for a player who is lost or has asked for the third hint (`game.js` `beacon`). The line on the paving is a hand
+wide and gives the next twenty metres. The amber column over the Scramble in the still tools' pictures was the map tool's own
+(`?walk=1`), which neither the story nor the walk draws; on foot it is gone there too.
 
 ## 13. What is left, and the marks without colour
 
