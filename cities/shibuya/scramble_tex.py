@@ -184,31 +184,6 @@ def _lit(P, kind, N, t, win, room, lamps, colours, box_rgb=(), ambient=0.34):
     return img
 
 
-def _goods(rng, P, mask, img, x0, x1, shelves, depth_y, palette, item=(0.06, 0.16), tall=(0.12, 0.26)):
-    """Goods on shelf boards against a wall: each board a pale line with its shadow under it, each item a small
-    upright block of its own colour, lit from above (darker toward its foot)."""
-    X, Y = P[..., 0], P[..., 1]
-    for sy in shelves:
-        board = mask & (np.abs(Y - sy) < 0.018) & (X > x0) & (X < x1)
-        img[board] = img[board] * 0.0 + np.array([214, 210, 202]) * 0.8
-        under = mask & (Y < sy - 0.018) & (Y > sy - 0.07) & (X > x0) & (X < x1)
-        img[under] *= 0.7
-        x = x0 + 0.02
-        while x < x1 - 0.05:
-            wd, ht = rng.uniform(*item), rng.uniform(*tall)
-            if rng.random() < 0.92:
-                c = np.array(palette[int(rng.integers(len(palette)))], float) * rng.uniform(0.85, 1.05)
-                m = mask & (X > x) & (X < x + wd - 0.008) & (Y > sy + 0.018) & (Y < sy + 0.018 + min(ht, depth_y - 0.05))
-                k = 0.62 + 0.38 * np.clip((Y[m] - sy) / max(ht, 1e-3), 0, 1)
-                img[m] = c[None, :] * k[:, None] * 0.9
-            x += wd
-
-
-PALE = [(238, 236, 230), (226, 222, 212), (206, 188, 150), (188, 196, 204), (212, 92, 80), (84, 122, 176), (232, 196, 92),
-        (108, 160, 118), (64, 64, 70), (240, 240, 238), (222, 150, 168)]
-SPINES = [(132, 60, 52), (52, 78, 112), (196, 176, 132), (232, 228, 216), (70, 96, 78), (46, 46, 52), (168, 120, 64), (214, 206, 190)]
-
-
 def room(seed, lit, w=124, h=160):
     """An upstairs room through its window, seen from the street below (the eye 9 m down and 14 m out): mostly
     its ceiling and the light panels in it, the top of the back wall, a cabinet's or a shelf's head. As its light
@@ -234,67 +209,4 @@ def room(seed, lit, w=124, h=160):
         rows = np.arange(h)[:, None]
         slat = (rows < h * b) & (rows % 4 < 3)
         img = np.where(slat[..., None], img * 0.5 + np.array([200, 198, 190]) * 0.3 * lamp, img)
-    return img
-
-
-def shop(kind, w=480, h=256):
-    """A shop through its glass from the pavement (the eye 1.3 m over the sill and 5 m out): a lit ceiling, the
-    back wall and its trade against it, the floor running back. kind % 4: a drugstore's shelves and gondolas, a
-    bookshop, a cafe's timber counter under pendant lamps, a clothes shop's rails."""
-    rng = np.random.default_rng(40 + kind)
-    win, rm = (5.6, 3.0), (0.6, 0.25, 0.38, (6.5, 7.5, 5.5, 6.0)[kind % 4])
-    D = rm[3]
-    trade = kind % 4
-    wall = np.array([(238, 238, 234), (226, 214, 190), (212, 196, 170), (232, 230, 224)][trade], float)
-    floor = np.array([(196, 194, 186), (150, 122, 92), (118, 92, 70), (176, 170, 160)][trade], float)
-    boxes, box_rgb = [], []
-    if trade == 0:                                           # gondolas running back from the glass
-        for x in (1.1, 2.9, 4.7):
-            boxes.append((x - 0.35, x + 0.35, -rm[2], 1.0, 1.6, D - 1.4))
-            box_rgb.append(np.array((222, 220, 214), float))
-    elif trade == 1:                                         # a table of books in the middle
-        boxes += [(1.4, 4.2, -rm[2], 0.48, 1.8, 3.4)]
-        box_rgb += [np.array((150, 112, 78), float)]
-    elif trade == 2:                                         # the counter, and the back bar behind it
-        boxes += [(0.4, 4.4, -rm[2], 0.72, D - 2.2, D - 1.5), (4.9, 5.9, -rm[2], 0.36, 1.2, 2.0), (2.6, 3.6, -rm[2], 0.36, 1.0, 1.8)]
-        box_rgb += [np.array((124, 86, 56), float), np.array((70, 56, 46), float), np.array((70, 56, 46), float)]
-    else:                                                    # a low display plinth
-        boxes += [(0.6, 2.4, -rm[2], 0.1, 1.0, 2.6), (3.6, 5.2, -rm[2], 0.5, 2.4, 3.6)]
-        box_rgb += [np.array((228, 226, 220), float), np.array((206, 198, 184), float)]
-    nx = 4 if trade != 2 else 3
-    lamps = [(x, z, 1.1, 0.3) if trade != 2 else (x, z, 0.3, 0.3) for x in np.linspace(0.6, 5.0, nx) for z in np.arange(0.9, D - 0.3, 1.6)]
-    P, kind_, N, t = _trace(w, h, win, (2.8, 1.3, 5.0), rm, boxes)
-    img = _lit(P, kind_, N, t, win, rm, lamps, (wall, (244, 243, 238), floor, wall * 0.96), box_rgb,
-               ambient=0.3 if trade != 2 else 0.22)
-    backm = kind_ == 0
-    Y0 = -rm[2]
-    if trade == 0:
-        _goods(rng, P, backm, img, -0.5, win[0] + 0.5, [Y0 + 0.25 + 0.36 * i for i in range(6)], 0.36, PALE)
-        for i in range(3):                                   # the gondolas' faces: shelves seen side on
-            m = (kind_ == 4 + i) & (np.abs(N[..., 0]) > 0.5)
-            Pz = np.dstack([P[..., 2], P[..., 1], P[..., 0]])
-            _goods(rng, Pz, m, img, 1.6, D - 1.4, [Y0 + 0.12 + 0.3 * j for j in range(4)], 0.3, PALE, item=(0.08, 0.2), tall=(0.1, 0.2))
-    elif trade == 1:
-        _goods(rng, P, backm, img, -0.5, win[0] + 0.5, [Y0 + 0.2 + 0.3 * i for i in range(8)], 0.3, SPINES, item=(0.025, 0.06), tall=(0.2, 0.27))
-    elif trade == 2:
-        X, Y = P[..., 0], P[..., 1]
-        board = backm & (Y > Y0 + 1.9) & (Y < Y0 + 2.7) & (X > 0.6) & (X < 4.2)        # the menu board over the back bar
-        img[board] = np.array((34, 32, 30)) * 1.0
-        for r in range(5):                                   # its lines of chalk
-            ln = board & (np.abs(Y - (Y0 + 2.55 - r * 0.13)) < 0.012) & ((X * 3.1 + r * 0.7) % 1.0 < 0.74)
-            img[ln] = (206, 202, 190)
-        _goods(rng, P, backm & (Y < Y0 + 1.8), img, 0.6, 4.2, [Y0 + 1.05, Y0 + 1.4], 0.3, [(236, 232, 222), (190, 150, 96), (88, 64, 48), (212, 204, 188)],
-               item=(0.07, 0.12), tall=(0.1, 0.22))
-        img *= np.array([1.0, 0.93, 0.82])[None, None, :]     # warm lamps
-    else:
-        X, Y = P[..., 0], P[..., 1]
-        rail = backm & (np.abs(Y - (Y0 + 1.75)) < 0.012)
-        img[rail] = (150, 150, 154)
-        x = -0.4
-        while x < win[0] + 0.4:                              # garments on hangers: shoulders, then the cloth's fall
-            wd, ln = rng.uniform(0.07, 0.12), rng.uniform(0.6, 1.15)
-            c = np.array(rng.choice([(34, 36, 44), (226, 222, 212), (120, 104, 84), (70, 84, 110), (150, 60, 56), (190, 180, 160), (58, 70, 58)]), float)
-            m = backm & (X > x) & (X < x + wd - 0.012) & (Y < Y0 + 1.72) & (Y > Y0 + 1.72 - ln)
-            img[m] = c[None, :] * (0.55 + 0.4 * np.clip((Y[m] - (Y0 + 1.72 - ln)) / ln, 0, 1))[:, None]
-            x += wd
     return img

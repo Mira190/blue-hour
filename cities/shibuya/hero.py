@@ -98,7 +98,8 @@ def materials():
         # the rooms drawn behind it, which are its light alone
         # (an upper window by day is what it mirrors: a pane of the sky in a grey-blue, not a black hole in the wall)
         "win_glass": {"map": "atlas", "color": (0.2, 0.235, 0.275), "rough": 0.05, "metal": 0.9, "sky": 0.75, "emissive": True, "emissive_only": True, "glow": 0.9},
-        "glow_shop": {"map": "atlas", "color": (0.03, 0.035, 0.04), "rough": 0.08, "metal": 0.0, "sky": 0.15, "emissive": True, "emissive_only": True, "glow": 1.0},
+        "glow_shop": {"map": "atlas", "color": (0.03, 0.035, 0.04), "rough": 0.08, "metal": 0.0, "sky": 0.15, "emissive": True, "emissive_only": True, "glow": 1.0,
+                      "rooms": shop_rooms()},
     }
 
 
@@ -252,13 +253,76 @@ def draw_room(seed, lit):
     return lambda img, r: _paste(img, r, hero_tex.room(seed, lit, r[2], r[3]))
 
 
-def draw_shop(kind):
-    """A shop through its glass from the pavement, as its light: a box room with its trade in it (shelves and
-    gondolas, a bookshop, a cafe's counter, a clothes rail), lit from its ceiling (scramble_tex.shop)."""
-    return lambda img, r: _paste(img, r, hero_tex.shop(kind, r[2], r[3]))
+# The shops behind the glass (docs/HERO.md): eight trades furnished, lit and path-traced once (blender/build_shops.py), each a
+# picture of its room and one of what is set out at its window. Their places in the atlas are the same in every level, and
+# go to the page with the material ("rooms": web/interior.js pictures)
+SHOP = json.load(open(os.path.join(HERE, "shops.json")))
+SHOPS = len(SHOP["shops"])
+SHOP_AT, SHOW_AT, MASK_AT = (0, 252), (0, 736), (1640, 732)   # the first room's, display's and mask's corner (px from the top left)
+SHOP_PITCH, SHOW_PITCH, MASK_PITCH, SHOP_COLS, MASK_COLS = (410, 242), (410, 143), (204, 73), 4, 2
+# each shop's board over its glass: (words, their face, ground, letters), invented as every name here is
+FASCIA = {"conveni": ("ヒカリマート 24h", "rocknroll", "#f6f8f4", "#0f8a50"), "drug": ("ドラッグ さくら", "rocknroll", "#ffd21c", "#c8141e"),
+          "cafe": ("珈琲 灯  coffee", "klee", "#3a261a", "#ffdca0"), "fashion": ("MIRAI  maison", "mincho", "#f4c4cc", "#5c0f1f"),
+          "books": ("ほんの森", "mincho", "#24463a", "#f6ecd0"), "ramen": ("らーめん 宮益", "syuku", "#b0140e", "#fff0c8"),
+          "phones": ("KUMO  ケータイ", "rocknroll", "#1468d0", "#ffffff"), "games": ("GAME PLAZA", "rocknroll", "#4a1690", "#ff7ad0")}
+FASCIA_PX = (404, 45)
 
 
-ROOMS, SHOPS = 16, 8
+def shop_sheet():
+    from PIL import Image
+    if not hasattr(shop_sheet, "im"):
+        shop_sheet.im = Image.open(os.path.join(HERE, "shops.png")).convert("RGB")
+    return shop_sheet.im
+
+
+def draw_shop(k, part="cell"):
+    """Shop k's room ("cell"), what stands at its window ("show") or where that is ("mask"), from the sheet blender/build_shops.py drew."""
+    w, h = SHOP[part]
+    y = {"cell": 0, "show": SHOP["cell"][1], "mask": SHOP["cell"][1] + SHOP["show"][1]}[part]
+    at = (k * SHOP["cell"][0], y, k * SHOP["cell"][0] + w, y + h)
+    return lambda img, r: img.paste(shop_sheet().crop(at), (r[0], r[1]))
+
+
+def draw_fascia(name):
+    txt, face, bg, fg = FASCIA[name]
+
+    def draw(img, r):
+        from PIL import ImageDraw
+        C = _city()
+        x, y, w, h = r
+        d = ImageDraw.Draw(img)
+        d.rectangle([x, y, x + w - 1, y + h - 1], fill=bg)
+        d.rectangle([x, y + h - 4, x + w - 1, y + h - 1], fill=fg)
+        f, _ = C.fit_lines(d, [txt], face, w - 40, h - 8, max_size=int(h * 0.74))
+        d.text((x + w / 2, y + h / 2 - 2), txt, font=f, fill=fg, anchor="mm")
+    return draw
+
+
+def shop_cells(A):
+    """The shops' pictures at their places in a level's atlas."""
+    for k, name in enumerate(SHOP["shops"]):
+        c, r = k % SHOP_COLS, k // SHOP_COLS
+        A.place(f"shop{k}", SHOP_AT[0] + c * SHOP_PITCH[0], SHOP_AT[1] + r * SHOP_PITCH[1], *SHOP["cell"], draw_shop(k))
+        A.place(f"show{k}", SHOW_AT[0] + c * SHOW_PITCH[0], SHOW_AT[1] + r * SHOW_PITCH[1], *SHOP["show"], draw_shop(k, "show"))
+        A.place(f"mask{k}", MASK_AT[0] + k % MASK_COLS * MASK_PITCH[0], MASK_AT[1] + k // MASK_COLS * MASK_PITCH[1], *SHOP["mask"], draw_shop(k, "mask"))
+
+
+def shop_rooms(size=(2048, 1024)):
+    """What the page needs to find them (interior.js pictures)."""
+    return {"atlas": size, "at": SHOP_AT, "show_at": SHOW_AT, "pitch": SHOP_PITCH, "show_pitch": SHOW_PITCH, "cols": SHOP_COLS,
+            "mask_at": MASK_AT, "mask_pitch": MASK_PITCH, "mask_cols": MASK_COLS,
+            **{k: SHOP[k] for k in ("cell", "show", "depth", "opening", "eye", "show_m", "mask", "reach")}}
+
+
+def shop_uv(A, key, s0, s1, h0, h1, head):
+    """The corners of a pane onto a shop: s0..s1 of its width, h0..h1 (m over the pavement) of an opening head high."""
+    (ua, va), (ub, _), (_, vb), _ = A.uv(key)
+    top = max(SHOP["opening"][1], head)
+    u, v = (lambda s_: ua + (ub - ua) * s_), (lambda h_: va + (vb - va) * h_ / top)
+    return [(u(s0), v(h0)), (u(s1), v(h0)), (u(s1), v(h1)), (u(s0), v(h1))]
+
+
+ROOMS = 16
 OUT = 0.1           # the fronts' face in front of the city's wall (m): behind the landmarks' signs, which stand 0.16 m off and more
 STOREY = 3.5
 
@@ -403,15 +467,7 @@ class Level:
 
     def build(self):
         A = self.A
-        for k in range(3):
-            A.cell(f"manhole{k}", 124, 124, draw_manhole(k))
-        A.cell("grate", 124, 100, draw_grate)
-        A.cell("tree_grate", 248, 248, draw_tree_grate)
-        for k in range(ROOMS):
-            A.cell(f"room{k}", 124, 160, draw_room(700 + k, k % 5 != 0 and k % 3 != 0))
-        for k in range(SHOPS):
-            A.cell(f"shop{k}", 480, 256, draw_shop(k))
-        self.sign_cells()
+        self.atlas_cells(A)
         self.carriageway()
         self.markings()
         self.pavements()
@@ -421,6 +477,21 @@ class Level:
         self.fronts()
         self.qfront_base()
         return self.geo, self.A
+
+    def atlas_cells(self, A):
+        """The atlas every level of these streets shares the plan of: the irons and the signs along the top, the shops at
+        their places under them, the rooms upstairs and the shops' boards down the right."""
+        shop_cells(A)
+        for k, (x, y) in enumerate(((0, 0), (126, 0), (0, 126))):
+            A.place(f"manhole{k}", x, y, 124, 124, draw_manhole(k))
+        A.place("grate", 126, 126, 124, 100, draw_grate)
+        A.place("tree_grate", 252, 0, 248, 248, draw_tree_grate)
+        for k, name in enumerate(SHOP["shops"]):
+            A.free(f"fascia{k}", *FASCIA_PX, draw_fascia(name))
+        self.sign_cells()
+        for k in range(ROOMS):
+            lit = k % 5 != 0 and k % 3 != 0
+            A.free(f"room{k}", *((84, 108) if lit else (16, 16)), draw_room(700 + k, lit))   # (a dark room is one tone)
 
     # -- helpers
     def ribbon(self, mat, a, b, w, h, step=2.0, uvk=1.0):
@@ -890,10 +961,10 @@ class Level:
             for j in range(nb):
                 u0, u1 = j * bw, (j + 1) * bw
                 z0 = g + 0.3
-                key = f"shop{(2 + n_bays // 2) % SHOPS}"
-                (ua, va), (ub, _), (_, vb), _ = A.uv(key)
+                # (the coffee shop's and the bookshop's, as the names on its canopy say)
+                key = f"shop{SHOP['shops'].index(('cafe', 'books')[(n_bays // 2) % 2])}"
                 half = n_bays % 2
-                uv = [(ua + (ub - ua) * (half + s_) / 2, v_) for s_, v_ in ((0, va), (1, va), (1, vb), (0, vb))]
+                uv = shop_uv(A, key, half / 2, (half + 1) / 2, z0 - g, zs - g, zs - g)
                 G.quad("glow_shop", F.P(u0, 0.0, z0), F.P(u1, 0.0, z0), F.P(u1, 0.0, zs), F.P(u0, 0.0, zs), uv=uv, n=F.N, emit=(A.mean[key], 1.3))
                 PT.fbox(G, "wall_foot", F, u0, u1, 0.0, 0.05, g, z0, TEX["dark"][1], faces=("front", "top"))
                 PT.fbox(G, "metal_alu", F, u0 - 0.035, u0 + 0.035, 0.0, 0.08, z0, zs, faces=("front", "left", "right"))
@@ -929,17 +1000,17 @@ class Level:
     }
 
     def sign_cells(self):
-        """The signs' faces, on the atlas's last shelf after the shops (no bigger an atlas on a phone)."""
+        """The signs' faces, where the atlas has room (no bigger an atlas on a phone)."""
         if not self.SIGNED:
             return
         A = self.A
         for k in range(BLADES):
-            A.cell(f"blade{k}", 44, 254, draw_blade(k))
+            A.free(f"blade{k}", 44, 248, draw_blade(k))
         for c in range(len(BOX_SIGNS) // BOXES):
-            A.cell(f"boxes{c}", 176, BOXES * BOX_H, draw_boxes(c))
+            A.free(f"boxes{c}", 176, BOXES * BOX_H, draw_boxes(c))
         for osm, sp in self.SIGNED.items():
             if sp.get("name"):
-                A.cell(f"name_{osm}", 360, 50, draw_name(sp["name"]))
+                A.free(f"name_{osm}", 360, 50, draw_name(sp["name"]))
         self.signed = {}
 
     def hang(self, F, Ln, g, top, hung):
@@ -978,7 +1049,7 @@ class Level:
         z0, z1 = g + gf - 0.8, g + gf - 0.22
         slots = max(1, min(3, int(Ln // 5.5)))
         for i in range(slots):
-            if done["boxes"] >= spec.get("boxes", 0):
+            if self.boards or done["boxes"] >= spec.get("boxes", 0):   # (its shops have their own boards there)
                 break
             u = Ln * (i + 0.5) / slots
             w = min(Ln / slots * 0.62, 4.8)
@@ -1041,10 +1112,11 @@ class Level:
         for a, b in ((u0, d0), (d1, u1)):
             PT.fbox(G, "wall_foot", F, a, b, 0.0, OUT + 0.03, g, z0, TEX["dark"][1], faces=("front", "top", "left", "right"))
             PT.fbox(G, "metal_alu", F, a, b, 0.02, 0.09, z0, z0 + 0.06, faces=("front", "left", "right", "top", "bottom"))
-        (ua, va), (ub, _), _, _ = uv                                   # the shop's floor shows through the leaves' feet
+        (ua, va), (ub, _), (_, vb), _ = uv                             # the shop's floor shows through the leaves' feet
         k = lambda u: ua + (ub - ua) * (u - u0) / (u1 - u0)
+        vf = va - (vb - va) * (z0 - g - 0.03) / (z1 - z0)
         G.quad("glow_shop", F.P(d0, 0.03, g + 0.03), F.P(d1, 0.03, g + 0.03), F.P(d1, 0.03, z0), F.P(d0, 0.03, z0),
-               uv=[(k(d0), va), (k(d1), va), (k(d1), va), (k(d0), va)], n=F.N, emit=(mean, 1.3))
+               uv=[(k(d0), vf), (k(d1), vf), (k(d1), va), (k(d0), va)], n=F.N, emit=(mean, 1.3))
         for x in (d0, d1):                                             # the door frame's jambs, to the ground
             PT.fbox(G, "metal_alu", F, x - 0.035, x + 0.035, 0.02, 0.09, g, z1, faces=("front", "left", "right"))
         PT.fbox(G, "metal_alu", F, d0, d1, 0.0, OUT + 0.05, g, g + 0.03, faces=("front", "top"))                     # the threshold
@@ -1068,17 +1140,21 @@ class Level:
         pier = 0.32 if ribbon else 0.75                    # the wall left either side of a bay's window
         holes = []
         # the street floor: glass onto the shop between piers, over a stone foot
-        k0 = int(rng.integers(SHOPS))
+        # (every shop the next but two of the eight, counted on along the street and round its corners: no two neighbours alike)
+        rng.integers(8)
+        shop_of = {}
         for j in range(nb):
             u0, u1 = j * bw + 0.3, (j + 1) * bw - 0.3
             z0, z1 = g + 0.38, g + gf - 0.85
             if u1 - u0 < 1.2 or not free(u0 - 0.1, u1 + 0.1, g, z1 + 0.1):
                 continue
             holes.append((u0, u1, g, z1))
-            key = f"shop{(k0 + j // 2) % SHOPS}"
-            (ua, va), (ub, _), (_, vb), _ = A.uv(key)
+            if j // 2 not in shop_of:
+                self.n_shop = getattr(self, "n_shop", -3) + 3
+                shop_of[j // 2] = self.n_shop % SHOPS
+            key = f"shop{shop_of[j // 2]}"
             half = j % 2                                    # a shop's picture runs across two bays
-            uv = [(ua + (ub - ua) * (half + s_) / 2, v_) for s_, v_ in ((0, va), (1, va), (1, vb), (0, vb))]
+            uv = shop_uv(A, key, half / 2, (half + 1) / 2, z0 - g, z1 - g, z1 - g)
             G.quad("glow_shop", F.P(u0, 0.03, z0), F.P(u1, 0.03, z0), F.P(u1, 0.03, z1), F.P(u0, 0.03, z1), uv=uv, n=F.N,
                    emit=(A.mean[key], 1.3))
             door = j % 2 == 1 and u1 - u0 >= 2.3                      # every second bay is the shop's way in
@@ -1133,6 +1209,18 @@ class Level:
         # a band over the shops, and the parapet's coping
         if free(0.0, Ln, g + gf - 0.2, g + gf + 0.1):
             PT.fbox(G, wall, F, 0.0, Ln, OUT, OUT + 0.04, g + gf - 0.12, g + gf, rep, faces=("front", "top", "bottom"))
+        # each shop's board over its glass, lit in its own colours
+        for sj, k in shop_of.items():
+            a, b, z0, z1 = sj * 2 * bw + 0.3, min(Ln, (sj * 2 + 2) * bw) - 0.3, g + gf - 0.78, g + gf - 0.16
+            w = min(b - a, (z1 - z0) * FASCIA_PX[0] / FASCIA_PX[1])
+            a, b = (a + b - w) / 2, (a + b + w) / 2
+            if w < 2.4 or not free(a, b, z0, z1):
+                continue
+            PT.fbox(G, "metal_alu", F, a, b, OUT, OUT + 0.14, z0, z1, faces=("left", "right", "top", "bottom"))
+            z0 += (z1 - z0 - w * FASCIA_PX[1] / FASCIA_PX[0]) / 2
+            G.quad("glow_shop", *(F.P(u, OUT + 0.14, z) for u, z in ((a, z0), (b, z0), (b, z0 + w * FASCIA_PX[1] / FASCIA_PX[0]), (a, z0 + w * FASCIA_PX[1] / FASCIA_PX[0]))),
+                   uv=A.uv(f"fascia{k}"), n=F.N, emit=(A.mean[f"fascia{k}"], 1.0))
+        self.boards = bool(shop_of)
         PT.fbox(G, "metal_alu", F, -0.05, Ln + 0.05, -0.3, OUT + 0.1, top + 0.5, top + 0.62, faces=("front", "left", "right", "top", "bottom"))
         self.hang(F, Ln, g, top, hung)
 

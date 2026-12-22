@@ -532,3 +532,13 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** the paint is on the check's page now (`tools/grounding_check.js`, counterexample `mem.grounding_paint`). The rule: a
   blank page carries one of each kind of thing the part meets in the game (opaque, see-through, both depths, a slope), and one
   still in the game follows it, looked at where the material changes.
+
+### L130 Black used for "nothing here" in a picture that is filtered
+- **Cause:** a cut-out keyed on black. A filtered, shrunk or compressed edge is part black, so it is neither clear nor its own
+  colour, and it is drawn as a black rim; and a cell that ends at its neighbour takes in the neighbour once the pixel is wider
+  than the gap between them.
+- **Bit:** what stands at the shops' windows, 22 December 2026, in its first still off the game: every card and carton had a
+  black outline, and a line of the next picture ran along the floor from across the street.
+- **Enforced by:** `tools/shop_rooms_check.js` (before the push, and target `mem`; counterexamples `mem.shop_rooms`,
+  `mem.shop_rooms_show`). The rule: a cut-out in a shared picture has a mask of the distance to its edge, its colours run on past
+  that edge, and a read is kept in from its cell's edge by the pixel's own width.

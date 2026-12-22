@@ -156,6 +156,8 @@ window.OEHero = (function () {
       // held in the GPU process: the players' lost contexts came after bursts of new programs (docs/PERFORMANCE.md, "The
       // hero levels' programs"). The name's key stays as the fallback when the text cannot be read
       m.customProgramCacheKey = () => `hero|${h.id}|${name}|${own ? 'o' : ''}`;
+      // (the shops drawn in its atlas are rooms the eye's ray is taken into: interior.js pictures)
+      if (m.userData.rooms && window.OEInterior && OEInterior.pictures) OEInterior.pictures(m, JSON.parse(m.userData.rooms));
       if (Wd.byText) Wd.byText(m);
       if (/^ground/.test(name)) m.userData.paving = true;
       // (a room's floor is laid on the ground the city draws, a few centimetres over it: in front of it, as a landmark's paving is)

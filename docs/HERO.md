@@ -426,6 +426,38 @@ landmarks' meshes, which went on being solid and being stood on where they had b
   climbs to the coping, it is still up to 14 cm under). Tokyo's stands on its paving; seven single points of its
   crowd's lines meet a wall, and Shibuya's meet one where two footways go down a subway stair (issue 496).
 
+### The shops behind the glass (December 2026)
+
+The longest band at eye level round the junction was bare white rooms: four trades, each used twice, drawn from one place
+and stuck flat on the glass, so that nothing behind it moved as you walked by, and all of them near the same white.
+
+- **The pictures** (`blender/build_shops.py` -> `cities/shibuya/shops.png`, `shops.json`). Eight trades (a convenience
+  store, a drugstore, a coffee shop, fashion, a bookshop, ramen, a phone shop, a game centre), each furnished, staffed and
+  lit in its own light, and path-traced (Cycles). Each is three pictures: the **room**, framed by the shop's opening
+  exactly; the **display** just behind the glass, square on; and the display's **mask**, the distance to its edge. All
+  eight take the place of the old ones in the same 2048 x 1024 atlas, whose dark rooms shrank to one tone.
+- **The page** (`web/interior.js` `pictures`; the material's `rooms`, written by `hero.py` `shop_rooms`). The eye's ray is
+  taken to the room's box and the picture is read where that point was drawn, so the walls, the ceiling and the aisles turn
+  as a room's do; the display stands on a plane of its own 0.55 m in and slides over them. Three reads of the texture the
+  material already had, no new one and no new draw. What it cannot do: a gondola is painted on the box, so from a steep
+  angle it leans; and nobody in a shop moves.
+- **The street** (`hero.py` `front`): a shop takes two bays, and each next shop, round the corners too, is three on in the
+  eight, so no two neighbours are alike. Over its glass each has its board in its own colours (`FASCIA`), except where a
+  landmark's sign hangs. QFRONT's are the coffee shop and the bookshop its canopy names.
+- **Held by** `tools/shop_rooms_check.js`: a blank page, a room whose every point is known, five places to look from.
+
+What was looked at, and what was taken (ideas; no code or picture):
+
+| Source | Idea | Here |
+|---|---|---|
+| van Dongen, "Interior Mapping" (CGI 2008) | a ray from the eye into a box room behind the glass | as `web/interior.js` had it |
+| Room atlases in place of cube maps (a Godot 4 port in its asset library, godotengine.org/asset-library/asset/1564) | rooms as tiles of one picture, each with its depth | one frame a room, drawn from a known eye; the depths go with the material |
+| Karma Room Map (Houdini's documentation, sidefx.com) | an offline render of the room as the map | path-traced in Blender |
+| Green, "Improved Alpha-Tested Magnification" (SIGGRAPH 2007) | a mask kept as the distance to its edge | the display's cut-out, at half its size |
+
+The people in the shops are Microsoft Rocketbox avatars (MIT, as the rest of the cast). Everything else is modelled in the
+script, and every name, price and poster is invented.
+
 ### The trees, the camera in them and the crowd in a close frame (issue 19)
 
 Seen in the stills of episode one: the cherries in Hachiko Square's planters carried their leaves down to

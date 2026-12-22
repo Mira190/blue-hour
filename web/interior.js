@@ -227,5 +227,62 @@ vec3 ofRoom(vec3 p, vec3 d, float Hc, float D, float rowP, vec3 floorC, vec3 wal
     totalEmissiveRadiance += ofE;
   }
 `;
-  return { apply, offices };
+  // ---------------------------------------------------------------------------------------------------------------
+  // A shop drawn once, seen from anywhere (docs/HERO.md, "The shops behind the glass"; blender/build_shops.py). The
+  // picture's frame is the shop's opening exactly, so every point of the room lies in it: the eye's ray is taken to the
+  // room's box, and that point's colour is read where it was drawn, on the line from it to the eye the picture was drawn
+  // for. The walls, the ceiling and the aisles then turn as a room's do when you walk past. In front of it stands what is
+  // set out behind the glass, square on, on its own plane, cut out by a mask of the distance to its edge. The rest of the picture the
+  // material reads (signs, boards) is read as ever.
+  // spec (the material's "rooms", cities/shibuya/hero.py): atlas [w, h], at [x, y] of the first room and show_at of the
+  // first display (px, from the top), cell and show (px), pitch and show_pitch, cols, depth [m, ...] a shop, opening [w, h],
+  // eye [across, up, out], show_m [height, how far behind the glass], mask_at, mask_pitch, mask_cols, mask (px), reach (the px
+  // of the display its distance runs over, either side of the edge)
+  function pictures(mat, S) {
+    const f = v => { const t = String(+(+v).toFixed(5)); return /[.e]/.test(t) ? t : `${t}.0`; }, v2 = a => `vec2(${f(a[0])}, ${f(a[1])})`;
+    const rows = Math.ceil(S.depth.length / S.cols);
+    const own = mat.onBeforeCompile;
+    mat.onBeforeCompile = function (sh, r) {
+      if (own) own.call(this, sh, r);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPrW; varying vec3 vPrN;')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+  vPrW = (modelMatrix * vec4(transformed, 1.0)).xyz; vPrN = mat3(modelMatrix) * objectNormal;`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPrW; varying vec3 vPrN;')
+        .replace('#include <emissivemap_fragment>', `#ifdef USE_EMISSIVEMAP
+  { vec2 prX = dFdx(vEmissiveMapUv), prY = dFdy(vEmissiveMapUv), prA = ${v2(S.atlas)}, prP = vEmissiveMapUv * prA - ${v2(S.at)};
+    vec2 prC = floor(prP / ${v2(S.pitch)});
+    vec3 prE;
+    if (min(prC.x, prC.y) < 0.0 || prC.x > ${f(S.cols - 0.5)} || prC.y > ${f(rows - 0.5)}) prE = textureGrad(emissiveMap, vEmissiveMapUv, prX, prY).rgb;
+    else {
+      const float prD[${S.depth.length}] = float[${S.depth.length}](${S.depth.map(f).join(', ')});
+      vec2 prO = ${v2(S.opening)}, prCell = ${v2(S.cell)}, prShow = ${v2(S.show)};
+      vec3 prEye = vec3(${S.eye.map(f).join(', ')}), N = normalize(vPrN), V = normalize(vPrW - cameraPosition);
+      vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N) + vec3(1e-5));
+      vec2 p = (prP - prC * ${v2(S.pitch)}) / prCell; p = vec2(p.x, 1.0 - p.y) * prO;   // metres across the opening, and up
+      vec3 d = vec3(dot(V, T), V.y, max(-dot(V, N), 0.03));                              // the ray, into the shop
+      float id = prC.y * ${f(S.cols)} + prC.x, prF = clamp(max(length(prX * prA), length(prY * prA)), 1.0, 16.0); // (the pixel, in the picture's)
+      float D = prD[int(prC.y * ${f(S.cols)} + prC.x + 0.5)];
+      vec2 e = (mix(vec2(0.0), prO, step(0.0, d.xy)) - p) / (sign(d.xy + 1e-6) * max(abs(d.xy), vec2(1e-4)));
+      vec3 h = vec3(p, 0.0) + d * max(min(min(e.x, e.y), D / d.z), 0.0);                  // where it meets the room
+      float k = prEye.z / (prEye.z + h.z);
+      vec2 q = clamp((prEye.xy + (h.xy - prEye.xy) * k) / prO, 0.0, 1.0);
+      vec2 at = ${v2(S.at)} + prC * ${v2(S.pitch)} + clamp(vec2(q.x, 1.0 - q.y) * prCell, vec2(prF), prCell - prF);
+      prE = textureGrad(emissiveMap, at / prA, prX * k, prY * k).rgb;
+      vec2 s = p + d.xy * (${f(S.show_m[1])} / d.z);                                      // and the display's plane
+      if (s.x > 0.0 && s.x < prO.x && s.y > 0.0 && s.y < ${f(S.show_m[0])}) {
+        vec2 u = vec2(s.x / prO.x, 1.0 - s.y / ${f(S.show_m[0])}), prMask = ${v2(S.mask)}, mc = vec2(mod(id, ${f(S.mask_cols)}), floor(id / ${f(S.mask_cols)}));
+        at = ${v2(S.mask_at)} + mc * ${v2(S.mask_pitch)} + clamp(u * prMask, vec2(0.5 + 0.5 * prF), prMask - 0.5 - 0.5 * prF);
+        float m = sRGBTransferOETF(vec4(textureGrad(emissiveMap, at / prA, prX * 0.5, prY * 0.5).ggg, 1.0)).g; // (the picture is read as light: back to what was written)
+        m = clamp((m - 0.5) * ${f(2 * S.reach)} / prF + 0.5, 0.0, 1.0);
+        at = ${v2(S.show_at)} + prC * ${v2(S.show_pitch)} + clamp(u * prShow, vec2(prF), prShow - prF);
+        prE = mix(prE, textureGrad(emissiveMap, at / prA, prX, prY).rgb, m);
+      }
+    }
+    totalEmissiveRadiance *= prE; }
+#endif`);
+    };
+    const was = mat.customProgramCacheKey && mat.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
+    mat.customProgramCacheKey = () => `pr|${was ? was() : ''}`;
+  }
+  return { apply, offices, pictures };
 })();

@@ -2870,5 +2870,37 @@
     "new": "mesh.renderOrder = -2;"
    }
   ]
+ },
+ {
+  "name": "mem.shop_rooms",
+  "check": "mem",
+  "why": "a shop's picture stuck flat on its glass: the walls stay where they were painted as you walk past, as every shop front did until 22 December 2026 (L130)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/shop_rooms_check.js",
+  "expect": "FAIL shop rooms along the street, one way",
+  "edits": [
+   {
+    "file": "web/interior.js",
+    "old": "      float k = prEye.z / (prEye.z + h.z);",
+    "new": "      h = vec3(p, 0.0);\n      float k = prEye.z / (prEye.z + h.z);"
+   }
+  ]
+ },
+ {
+  "name": "mem.shop_rooms_show",
+  "check": "mem",
+  "why": "what stands at a shop's window drawn on the glass itself: it no longer comes away from the back wall as you pass",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/shop_rooms_check.js",
+  "expect": "FAIL shop rooms .*post",
+  "edits": [
+   {
+    "file": "web/interior.js",
+    "old": "      vec2 s = p + d.xy * (${f(S.show_m[1])} / d.z);",
+    "new": "      vec2 s = p;"
+   }
+  ]
  }
 ]

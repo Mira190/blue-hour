@@ -131,24 +131,6 @@ def materials():
     return M
 
 
-def place_free(A, key, w, h, draw):
-    """A cell where the atlas's shelves left room (a shelf is as tall as its tallest cell, and the short ones leave the
-    rest of it empty): the first free place of that size, so that the atlas grows no bigger for it."""
-    used = np.zeros((A.height, A.size), bool)
-    for x, y, cw, ch in A.cells.values():
-        used[max(0, y - 2):y + ch + 2, max(0, x - 2):x + cw + 2] = True
-    for y in range(0, A.height - h + 1, 2):
-        for x in range(0, A.size - w + 1, 2):
-            if not used[y:y + h, x:x + w].any():
-                r = (x, y, w, h)
-                draw(A.img, r)
-                A.cells[key] = r
-                a = np.asarray(A.img.crop((x, y, x + w, y + h)), float) / 255.0
-                A.mean[key] = (a ** 2.2).reshape(-1, 3).mean(0)
-                return r
-    raise ValueError(f"atlas: no free place of {w} x {h} for {key}")
-
-
 def east_cells():
     """The level's own printed and lit faces, each a small cell laid where the atlas's shelves left room: three hung
     signs' faces, the tower's name in lit letters, and the boards on the works' hoarding. {key: (w, h, draw)}. The words
@@ -261,17 +243,9 @@ class Level(H.Level):
 
     def build(self):
         A = self.A
-        for k in range(3):
-            A.cell(f"manhole{k}", 124, 124, H.draw_manhole(k))
-        A.cell("grate", 124, 100, H.draw_grate)
-        A.cell("tree_grate", 248, 248, H.draw_tree_grate)
-        for k in range(H.ROOMS):
-            A.cell(f"room{k}", 124, 160, H.draw_room(700 + k, k % 5 != 0 and k % 3 != 0))
-        for k in range(H.SHOPS):
-            A.cell(f"shop{k}", 480, 256, H.draw_shop(k))
-        self.sign_cells()                  # (the street's signs, issue 57: hero.py)
+        self.atlas_cells(A)
         for key, (w, h, draw) in east_cells().items():   # (the hung signs, the tower's name and the works' boards)
-            place_free(A, key, w, h, draw)
+            A.free(key, w, h, draw)
         # (no carriageway where this level and SKY's hall lay floors of their own: the survey's carriageway here is the
         # east exit's bus apron as it was mapped, and runs on under the forecourt's planks and the hall's stone, which
         # were built since. Laid there at the ground's height the asphalt stood over the hall's level floor, and the guide
@@ -475,15 +449,14 @@ class Level(H.Level):
         rep = self.K.TEXTURES[materials()["wall_clad"]["tex"]][1]
         gz = lambda u: self.T(*(F.a + F.t * u + F.n * 0.6)) + H.LIFT
         zt = head - 0.8                                     # the glass's head, under the fascia
-        kinds = (2, 1, 6, 3, 5, 2)                          # the shops, two bays each: the warm ones, their counters and shelves (one white among them)
+        kinds = [H.SHOP["shops"].index(k) for k in ("cafe", "books", "conveni", "fashion", "ramen", "cafe")]   # the shops, two bays each: the warm ones, one white among them
         for j in range(nb):
             u0, u1 = j * bw + 0.28, (j + 1) * bw - 0.28
             g = gz((u0 + u1) / 2)
             z0 = g + 0.15
             key = f"shop{kinds[(j // 2) % len(kinds)]}"
-            (ua, va), (ub, _), (_, vb), _ = A.uv(key)
             half = j % 2
-            uv = [(ua + (ub - ua) * (half + s_) / 2, v_) for s_, v_ in ((0, va), (1, va), (1, vb), (0, vb))]
+            uv = H.shop_uv(A, key, half / 2, (half + 1) / 2, z0 - g, zt - g, zt - g)
             G.quad("glow_shop", F.P(u0, 0.03, z0), F.P(u1, 0.03, z0), F.P(u1, 0.03, zt), F.P(u0, 0.03, zt), uv=uv, n=F.N, emit=(A.mean[key], 1.3))
             door = j % 3 == 1
             if door:
