@@ -2697,18 +2697,78 @@
  {
   "name": "launch.drop_late",
   "check": "launch",
-  "why": "the office's call back on the line does not tell the story it has passed: the story's name waits for its fallback, long after the line has gone (hud.js show replacing a call, launch on train-5)",
+  "why": "the story's name waits after time runs again, and the second frame's goal behind it: the street with nothing to do on it, 44 s of it while the name waited for the office's call (tools/first_photo.js, 22 December 2026; L100)",
   "edits": [
    {
     "file": "web/game/story.js",
-    "old": "ctx.say(officeOf(P0), back, () => { if (dropDue) soon(0.5, dropNow); }, { free: true })",
-    "new": "ctx.say(officeOf(P0), back, () => {}, { free: true })"
+    "old": "st.dropBy = st.t + 1.4; st.wait = 60; }",
+    "new": "st.dropBy = st.t + 14; st.wait = 60; }"
    }
   ],
   "serve": true,
   "timeout": 2400,
   "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 390x844",
-  "expect": "after the office's line had passed"
+  "expect": "s after time ran again",
+  "env": {
+   "DRAW": "20"
+  }
+ },
+ {
+  "name": "launch.first_photo",
+  "check": "launch",
+  "why": "the world stops by itself once the kerb is in the lines, before the player has taken anything: the first act is not theirs, and the office has no picture (docs/STORY.md, \"The first photograph\")",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "      finder.classList.toggle('ready', on); shutter.classList.toggle('ready', on);\n      // (framed and not taken",
+    "new": "      if (st.jobT >= 0.8) return stop();\n      finder.classList.toggle('ready', on); shutter.classList.toggle('ready', on);\n      // (framed and not taken"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 390x844",
+  "expect": "no picture taken",
+  "env": {
+   "DRAW": "20"
+  }
+ },
+ {
+  "name": "launch.office_deaf",
+  "check": "launch",
+  "why": "what the player says they will tell the office is not kept, so nobody answers it: a choice with nothing after it (docs/STORY.md, \"The first photograph\")",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "          if (o.set) st.flags[o.set] = true;",
+    "new": "          if (o.set && st.fi) st.flags[o.set] = true;"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 390x844",
+  "expect": "was not asked, or not kept",
+  "env": {
+   "DRAW": "20"
+  }
+ },
+ {
+  "name": "launch.job_subject",
+  "check": "launch",
+  "why": "the finder names the frame's next picture while the office's is framed: the planetarium's board given away to a phone on its side (L102)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "st.phase === 'go' && st.beat === 'job' ? st.fr.job : st.fr && st.fr.task",
+    "new": "st.fr && st.fr.task"
+   }
+  ],
+  "env": {
+   "DRAW": "20"
+  },
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 844x390",
+  "expect": "the finder's subject reads"
  },
  {
   "name": "game.cam_going",

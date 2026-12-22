@@ -34,7 +34,7 @@ window.OEEdges = (function () {
   // the camera's lesson on a phone held sideways (the review of issue 270). Held by tools/ui_fit.js: a world label over
   // the screen's words is a fault unless it has faded (data-yield)
   const WORLD = '#g-story-mark, .g-walk-mark, .g-walk-bark, .g-air-sight, .g-bubble'; // (a bubble too: places.js chatter, faded where it meets the screen's words, never moved onto its speaker)
-  const HUD = '#g-story-goal.on, #g-story-teach.on, #g-walk-where.on, #g-toasts .g-toast, .g-dialog:not([hidden]), #g-story-keys.on, #g-walk-keys.on, #g-story-chip.on, #g-walk-told.on';
+  const HUD = '#g-story-goal.on, #g-walk-where.on, #g-toasts .g-toast, .g-dialog:not([hidden]), #g-story-keys.on, #g-walk-keys.on, #g-story-chip.on, #g-walk-told.on';
   // The screen as it is drawn now, against which a notice is placed (hud.js lane()) and a label said in the world gives
   // way (the sweep, meets): every element of the stage that draws something, read through a bare container to what is
   // in it, less the picture itself, the labels pinned to the world and a sheet that fills the screen (the ground, not a

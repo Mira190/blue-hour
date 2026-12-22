@@ -78,6 +78,9 @@ const [,, out = '/tmp/pad-check', size = '1440x900'] = process.argv;
   await p.evaluate(() => { const g = window.__game, J = g.story.state.fr.job, pl = g.player; if (J) { g.cam.yaw = Math.atan2(J.at[0] - pl.x, J.at[1] - pl.y); g.cam.pitch = 0.3; } });
   await p.waitForTimeout(800); await set('LT', 1); await frames(4);
   if (!(await p.evaluate(() => !!window.__game.story.state.cam || window.__game.story.state.phase === 'stop'))) fail('the left trigger did not raise your camera to her corner');
+  // (framed, the right trigger takes the picture, and the world stops on it)
+  await p.waitForFunction(() => { const s = window.__game.story.state; return s.phase === 'stop' || s.jobT > 0; }, null, { timeout: 120000, polling: 100 }).catch(() => {});
+  await set('RT', 1); await frames(4); await set('RT', 0);
   await until(async s => s.phase === 'stop', 600, 'the world to stop in the finder'); await set('LT', 0);
   await until(async s => s.phase === 'stop' && s.beat === 'seek', 1500, 'the first Stop');
   console.log('the first Stop; rumbles so far:', await p.evaluate(() => window.__vpad.rumbles.length));

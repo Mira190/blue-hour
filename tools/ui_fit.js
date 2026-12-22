@@ -31,7 +31,7 @@ const WORDS = process.env.WORDS != null ? process.env.WORDS.split(',').map(Numbe
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 const BLANK = process.env.BLANK === '1', STILLS = BLANK ? 'none' : process.env.STILLS || 'some';
 // (the screens put in front of a person at every size: one of each kind)
-const SHOW = /^(title-.*|fail-card|1-order|1-teach-in-the-light|1-raised|1-print|.*-met|.*-show-a-print|.*-seen-through|.*-hint-place|roll-file|roll-versus|log|end|end-worked|end-back|walk-2-step|walk-4-out|walk-6-menu|walk-6-menu-open|walk-7-photo|walk-7-photo-adjust)$/;
+const SHOW = /^(title-.*|fail-card|1-order|1-in-the-light|1-raised|1-print|.*-met|.*-show-a-print|.*-seen-through|.*-hint-place|roll-file|roll-versus|log|end|end-worked|end-back|walk-2-step|walk-4-out|walk-6-menu|walk-6-menu-open|walk-7-photo|walk-7-photo-adjust)$/;
 const PORT = process.env.PORT || 8800;
 
 // The audit, in the page: what does not fit, at this size. Only what is seen counts (shown, not transparent, not
