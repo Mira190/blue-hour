@@ -170,17 +170,18 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
       // (its way off, the straight line to where it is sent, never through a standing car's box grown by the room the step
       // keeps from it, 0.3 m: that way it can only walk on the spot against the car)
       const inCar = (px, py) => g.cars.live.find(c => (c.v || 0) < 0.3 && Math.hypot(c.x - px, c.y - py) < 8 && Math.abs((px - c.x) * Math.sin(c.h) + (py - c.y) * Math.cos(c.h)) < c.half + 0.3 && Math.abs(-(px - c.x) * Math.cos(c.h) + (py - c.y) * Math.sin(c.h)) < (c.hw || 0.9) + 0.3);
-      let fxWas = null;
+      // (where it stood as each place was given, kept as it is written: read at the step's end, or its start, it was up to 0.3 m
+      // off, the whole of the room kept from a car, and a way past a car's corner was one through it: a runner, 22 December 2026)
+      let gx = w.x, gy = w.y;
+      if (w.T) for (const k of ['x', 'y']) { let v = w.T[k]; Object.defineProperty(w.T, k, { get: () => v, set: n => { if (n !== v) { gx = w.x; gy = w.y; } v = n; }, configurable: true, enumerable: true }); }
       for (; t < 40; t += 0.25) {
-        const wx0 = w.x, wy0 = w.y;
         g.advance(0.25);
         // (judged as it is given, once a way: a car moving when the way was given, that then stood for the walker in it, is the
         // walker's to wait on, not a way given through a standing car; judged every step, train-4's arm 3 at 90 and 180 degrees
         // failed so on a runner)
         const Tk = w.T ? `${w.T.x.toFixed(2)},${w.T.y.toFixed(2)}` : '', fresh = Tk !== lastT; lastT = Tk;
         if (banKept == null && w.roadOut) banKept = w.outBad ? w.outBad.length / 2 : 0; // (the ways still refused as its first way off is given)
-        const given = w.outFx != null && `${w.outFx},${w.outFy}` !== fxWas; if (w.outFx != null) fxWas = `${w.outFx},${w.outFy}`;
-        const fx0 = given ? w.outFx : wx0, fy0 = given ? w.outFy : wy0; // (from where the way was given, not where the step's end finds the walker: actors.js outFx. And one that takes another place on its way goes there from where it is: read from where its first way was given, beside the car, a place away from the car was a way through it)
+        const fx0 = gx, fy0 = gy;
         if (fresh && w.roadOut && w.T && Math.hypot(w.T.x - w.x, w.T.y - w.y) > 0.3 && !inCar(fx0, fy0)) { // (a place set where it stands already is no way given: it has got there)
           const e = Math.hypot(w.T.x - fx0, w.T.y - fy0), n = Math.ceil(e / 0.2); for (let k = 1; k <= n; k++) { const c = inCar(fx0 + (w.T.x - fx0) * k / n, fy0 + (w.T.y - fy0) * k / n); if (c) { through++; if (!thru) thru = `at ${t}s from ${w.x.toFixed(1)},${w.y.toFixed(1)} to ${w.T.x.toFixed(1)},${w.T.y.toFixed(1)} through a car at ${c.x.toFixed(1)},${c.y.toFixed(1)} (${c.why})`; break; } } }
         if (TRACE && t % 1 === 0) tr.push(`${t}s ${group.map(m => `${m.ph}${m.lead >= 0 ? '(mate)' : ''} ${m.x.toFixed(1)},${m.y.toFixed(1)} v${(m.v || 0).toFixed(2)}${m.roadOut ? ' out' : ''}${m !== w && m.T ? ` T${m.T.x.toFixed(1)},${m.T.y.toFixed(1)}${m.outBad ? ' bad' + m.outBad.length / 2 : ''} st${(m.outStill || 0).toFixed(1)} rT${(m.roadT || 0).toFixed(1)} ck${(m.roadCk || 0).toFixed(2)} lead${m.lead}` : ''}`).join(' | ')} :: ${(() => { let b = null, bd = 6; for (const c of g.cars.live) { const e = Math.hypot(c.x - w.x, c.y - w.y); if (e < bd) { bd = e; b = c; } } return b ? `car ${bd.toFixed(1)} m v${b.v.toFixed(1)} ${b.why || ''} h${b.h.toFixed(2)}` : 'no car'; })()} :: ${w.ph} ${w.x.toFixed(1)},${w.y.toFixed(1)} v${(w.v || 0).toFixed(2)} T${w.T ? w.T.x.toFixed(1) + ',' + w.T.y.toFixed(1) : '-'} rT${(w.roadT || 0).toFixed(1)}${w.roadOut ? ` out(${w.outHow})` : ''} sq${w.squeeze || 0} ck${(w.roadCk || 0).toFixed(2)} pz${w.pz === pz ? 1 : 0} st${w.state} ln${w.line} reg${w.reg ? 1 : 0} pause${(w.pause || 0).toFixed(1)} jam${(w.jam || 0).toFixed(1)} road${road(w.x, w.y) ? 1 : 0} pzroad${pz.road(w.x, w.y) ? 1 : 0}`);

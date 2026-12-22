@@ -74,9 +74,10 @@ function take(at, line, s, dir, pose, park) {
   if (no) { console.log(`FAIL pilot_knot: ${no}`); await b.close(); process.exit(1); }
   const bad = [], oks = [];
   if (process.env.TRACE) await p.evaluate(() => { window.__trace = []; });
+  if (process.env.LOSE) await p.evaluate(n => { window.__lose = n; }, +process.env.LOSE);
 
   for (const side of [1, -1]) if (!ONLY || ONLY === 'across') {
-    const r = await p.evaluate(({ TO, side, put: putS, take: takeS }) => {
+    const stage = () => p.evaluate(({ TO, side, put: putS, take: takeS }) => {
       const put = eval(`(${putS})`), take = eval(`(${takeS})`), g = window.__game, A = g.cars;
       const P = [382.92, -1228.87, -0.56];
       const e = put([...P, 60]); if (e) return { no: e };
@@ -89,13 +90,18 @@ function take(at, line, s, dir, pose, park) {
       const near = g.roadNet.nearest(x, y, 12);
       const c = take([x, y], near ? near.line : 0, near ? near.s : 1, 1, [x, y, h], true);
       if (!c) return { no: 'no car of the traffic to take' };
-      const pin = () => { c.x = x; c.y = y; c.h = h; c.v = 0; };
+      // (and kept there: a parked car that holds one up 8 s out of sight leaves the traffic, actors.js. Taken off its line and held
+      // to its place by pin alone, it was a body your car stood against and nothing its look ahead could see: a runner, 22
+      // December 2026. One taken off all the same is no case: staged again)
+      const line0 = c.line, park0 = c.park; let lost = '';
+      const pin = () => { if (c.line !== line0 || c.park !== park0) lost = lost || `the car stood across was taken off its line, ${line0} to ${c.line}`; park0.blockT = 0; c.x = x; c.y = y; c.h = h; c.v = 0; };
       pin(); g.advance(0.02); pin();
+      if (window.__lose) { const l = A.C.find(o => o !== c && o.line >= 0 && Math.hypot(o.x - x, o.y - y) > 200); A.putOn(c, l.line, l.s, l.dir); pin(); window.__lose--; } // (LOSE=n: taken off by hand n times, to see it noticed)
       const st = g.myCar().D.st, half = g.myCar().C.half, hw = g.myCar().C.hw;
       let most = 0, t = 0, wedgedBlind = 0, past = false, held = '', stop = 'time';
       for (; t < 40; t += 0.1) {
         if (!g.pilot()) { stop = 'ended'; break; }
-        g.advance(0.1); pin();
+        g.advance(0.1); pin(); if (lost) break;
         most = Math.max(most, A.footprint(st.x, st.y, st.z, st.h, half, hw, 0) * (A.footBy === c ? 1 : 0));
         const d = g.pilot() && g.pilot().drv.st;
         if (!d) { stop = 'no driver'; break; }
@@ -105,10 +111,12 @@ function take(at, line, s, dir, pose, park) {
         if ((st.x - q.x) * q.hx + (st.y - q.y) * q.hy > 10) { past = true; stop = 'past'; break; }
         if (t > 30 && d.v < 0.3) held = d.why || '';
       }
+      if (lost) return { lost };
       return { most: +most.toFixed(2), t: +t.toFixed(1), past, wedgedBlind: +wedgedBlind.toFixed(1), held, why: g.pilot() ? g.pilot().drv.st.why : 'off', stuck: [+x.toFixed(1), +y.toFixed(1)], s: g.pilot() ? +g.pilot().drv.st.s.toFixed(1) : null, AT: +AT.toFixed(1), at: [+st.x.toFixed(1), +st.y.toFixed(1)], end: g.pilotEnd ? g.pilotEnd() : '', stop };
     }, { TO, side, put: put.toString(), take: take.toString() });
+    let r = null; for (let k = 0; k < 3 && (!r || r.lost); k++) { r = await stage(); if (r.lost) console.log(`  staged again: ${r.lost}`); }
     const name = `across (${side > 0 ? 'one side' : 'the other side'})`;
-    if (r.no) bad.push(`${name}: set-up: ${r.no}`);
+    if (r.no || r.lost) bad.push(`${name}: set-up: ${r.no || r.lost + ', three times'}`);
     else if (r.stop === 'wedged') bad.push(`${name}: your car on the autopilot stood ${r.wedgedBlind} s against a car stood across its way at ${r.stuck} (its nose 0.5 m into the lane), held by its body while its way read clear (why: ${r.why})`);
     else if (r.most > 0.15) bad.push(`${name}: your car on the autopilot went ${r.most} m into a car stood across its way at ${r.stuck}`);
     else if (!r.past && !r.held) bad.push(`${name}: your car on the autopilot neither went by a car stood across its way at ${r.stuck} nor waited on it (why: ${r.why}; at ${r.t} s along ${r.s} of the way, the car at ${r.AT}; your car at ${r.at}; ${r.end}; ${r.stop})`);
