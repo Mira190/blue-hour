@@ -415,5 +415,9 @@
  "dog_play.js": {
   "kind": "manual",
   "why": "plays the toy behind ?dog=1 (web/game/dog.js, docs/DOG.md), which no player is given: run by hand on a change to it, until the owner keeps the toy or not"
+ },
+ "foot_slip.js": {
+  "kind": "manual",
+  "why": "a measure: how far a planted foot of the puppy, of those after him and of the walkers slides in a step of ?dog=1, two minutes on the still page; run by hand on a change to a gait or a clip"
  }
 }

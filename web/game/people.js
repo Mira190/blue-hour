@@ -486,7 +486,7 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     // they are a dictionary from the start, one shape however many names come. As plain objects each name was a new
     // shape, and the renderer's begin, which asks lib.tpl for the loaded stand-ins, was thrown out of its optimised code
     // 51 times a minute on a desktop's walk: tools/deopt_survey.js, issue 220)
-    const lib = { info, clips: { M: aM.animations, W: aW.animations }, lod: {}, far: {}, tpl: Object.create(null), loading: Object.create(null), warming: Object.create(null), hurried: Object.create(null) };
+    const lib = { info, clips: { M: close(aM.animations), W: close(aW.animations) }, lod: {}, far: {}, tpl: Object.create(null), loading: Object.create(null), warming: Object.create(null), hurried: Object.create(null) };
     // (lib.setWarm(fn): the game's warm-up, given once its loader has compiled what the first frame shows; lib.warmed
     // resolves with it, for an NPC's character that came before it to wait on: below, ready)
     // (warmLater: the game says it will give one; a page that never does, tools/people_lineup.js, shows them as they come)
@@ -680,7 +680,7 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     // idle, and the man of the walk's incident slid at 4.5 m/s stood upright, as if on a board nobody could see. A file
     // that does not come leaves the walk and the gestures as they were)
     const clipsOf = sex => lib.loading[`clips:${sex}`] || (lib.loading[`clips:${sex}`] = Promise.all([get(NP.clips[sex].file),
-      NP.field && NP.field[sex] ? get(NP.field[sex].file).catch(() => null) : null]).then(([g, f]) => (f ? g.animations.concat(f.animations.filter(a => a.name === 'Run')) : g.animations)));
+      NP.field && NP.field[sex] ? get(NP.field[sex].file).catch(() => null) : null]).then(([g, f]) => close(f ? g.animations.concat(f.animations.filter(a => a.name === 'Run')) : g.animations)));
     const speedsOf = sex => Object.assign({}, NP.field && NP.field[sex] ? NP.field[sex].ground_speed : null, NP.clips[sex].ground_speed);
     // (the NPCs' clips of a sex, for a gesture the main characters' own file lacks: the walk's can from a machine, drunk
     // with the NPCs' Drink on the same skeleton, rig.borrow; sex 'f' or 'm')
@@ -770,7 +770,7 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
       }
       if (!h) return plain(name);
       return lib.loading[name] || (lib.loading[name] = get(fresh(name, h.file), hear(name)).then(g =>
-        ready(name, { scene: g.scene, textured: true, clips: g.animations, speeds: h.ground_speed, bones: H.bones || {} })));
+        ready(name, { scene: g.scene, textured: true, clips: close(g.animations), speeds: h.ground_speed, bones: H.bones || {} })));
     };
     return lib;
   }
@@ -1401,6 +1401,23 @@ ${PAT_GLSL}`)
       o.bind(k, o.bindMatrix);
       s.dispose();
     });
+  }
+  // A cycle as it came from the capture stops a frame short of its own beginning: gone round, the pose jumped a whole frame at once, and with it
+  // the planted foot, 19 cm at a run and 8 at a walk, once a cycle, of everybody in the street (tools/foot_slip.js). It is given that frame, the first
+  // pose again one key on from the last: pace and stride are what the clip had, and only its length was short. Found by what the keys do and
+  // not by name (tools/clip_close.js): from the last pose to the first is a jump one can see (OPEN_DEG: a turn as the files are packed is out by a
+  // degree by itself), and no more than a frame of it moves there. A cycle that closes has no jump; what goes one way (down on their heels) has a far greater one
+  const OPEN_DEG = 2, A_FRAME = [0.3, 2.5];
+  function close(clips) {
+    for (const c of clips) {
+      let jump = 0, all = 0, frame = 0, step = 0; const deg = (v, a, b) => { let d = 0; for (let i = 0; i < 4; i++) d += v[a + i] * v[b + i]; return 2 * Math.acos(Math.min(1, Math.abs(d))) * 57.2958; };
+      for (const t of c.tracks) { const v = t.values, k = t.times.length, e = (k - 1) * 4; if (t.getValueSize() !== 4 || k < 3 || c.duration - t.times[k - 1] > 1e-3) continue; const j = deg(v, 0, e); jump = Math.max(jump, j); all += j; frame += (deg(v, 0, 4) + deg(v, e - 4, e)) / 2; step = t.times[k - 1] - t.times[k - 2]; }
+      if (jump < OPEN_DEG || all < frame * A_FRAME[0] || all > frame * A_FRAME[1]) continue;
+      const end = c.duration + step;
+      for (const t of c.tracks) { const n = t.getValueSize(), k = t.times.length; if (k < 3 || c.duration - t.times[k - 1] > 1e-3) continue; const T = new t.times.constructor(k + 1), V = new t.values.constructor(t.values.length + n); T.set(t.times); T[k] = end; V.set(t.values); V.set(t.values.subarray(0, n), t.values.length); t.times = T; t.values = V; }
+      c.resetDuration();
+    }
+    return clips;
   }
   function person(lib, look) {
     if (!up) {
@@ -3319,5 +3336,5 @@ transformed = crowdPose(transformed, false);`);
     return api;
   }
 
-  return { load, person, randomLook, pickCharacter, crowdRenderer, farFigure, colours, setStyle, setLight, uncovered, exposure, oldCamera, opts: OPT }; // (oldCamera: the camera of 1964, its materials shared by every copy hung on a rig, warmed ahead: game.js)
+  return { load, close, person, randomLook, pickCharacter, crowdRenderer, farFigure, colours, setStyle, setLight, uncovered, exposure, oldCamera, opts: OPT }; // (oldCamera: the camera of 1964, its materials shared by every copy hung on a rig, warmed ahead: game.js)
 })();

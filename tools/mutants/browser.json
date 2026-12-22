@@ -292,6 +292,54 @@
   "expect": "FAIL edges_unit"
  },
  {
+  "name": "look.close",
+  "check": "look",
+  "why": "the walk and the run left as the capture gave them, a frame short of their own beginning: the pose jumps once a cycle and the planted foot 19 cm with it (tools/foot_slip.js, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "=> close(f ? g.animations.concat",
+    "new": "=> (f ? g.animations.concat"
+   }
+  ],
+  "serve": true,
+  "timeout": 120,
+  "run": "node tools/clip_close.js",
+  "expect": "FAIL clip_close"
+ },
+ {
+  "name": "look.close_oneway",
+  "check": "look",
+  "why": "a clip that goes one way taken for a cycle: down on their heels, and up again in the last frame of it",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "A_FRAME = [0.3, 2.5]",
+    "new": "A_FRAME = [0.3, 1e9]"
+   }
+  ],
+  "serve": true,
+  "timeout": 120,
+  "run": "node tools/clip_close.js",
+  "expect": "FAIL clip_close"
+ },
+ {
+  "name": "look.close_length",
+  "check": "look",
+  "why": "the last frame given no time of its own: the cycle keeps its short length, and the stride is quicker than the ground",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "const end = c.duration + step;",
+    "new": "const end = c.duration + step * 0.1;"
+   }
+  ],
+  "serve": true,
+  "timeout": 120,
+  "run": "node tools/clip_close.js",
+  "expect": "FAIL clip_close"
+ },
+ {
   "name": "look.body_friction",
   "check": "look",
   "why": "a friction limit given to cannon-es as the force it is, where its solver takes an impulse: a slide from 4 m/s ends in 7 cm",

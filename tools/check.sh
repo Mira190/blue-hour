@@ -592,11 +592,12 @@ else
       web/game/stopfx.js|tools/stop_near.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       # (a far tower's night: a lit body banded by floor, tools/far_bands.js; the page's own checks besides)
       web/game/body.js|tools/body_play.js|tools/body_stage.html) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
+      tools/clip_close.js) static=1; add look ;;
       web/game/edges.js|tools/edges_unit.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       web/farcity.js|tools/far_bands.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       # (the trains' saloons lit after dark against their cars' steel: tools/saloon_window.sh, a few minutes of a runner's)
       web/game/trains.js|tools/saloon_window.sh|tools/saloon_window.js|tools/saloon_halt.js|tools/views/shibuya-saloon.json) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
-      web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold ;;   # (the arms out of the body over the clips)
+      web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold look ;;   # (the arms out of the body over the clips)
       # (the far copies against the whole people: how the crowd's far copies are built, the weather that wets both, and the
       # street's light on both, night.js: soffit-light's facing parted them at night and no hold ran, December 2026)
       web/game/weather.js|web/night.js|tools/far_tone.js|tools/crowd_colour.js|pipeline/crowd_cast.py|pipeline/crowd_cast.mjs) static=1; [ "${f#web}" != "$f" ] && page; add hold; [ "$f" = web/night.js ] && add night ;;
@@ -1564,6 +1565,9 @@ run_look() {   # the models, pictures and sounds changed, loaded as the page loa
     if timeout 300 $X node tools/stop_near.js $sz >"$OUT/stop_near_$sz.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/stop_near_$sz.log" | sed 's/^ok   //')"
     else echo "FAIL look   $(grep '^FAIL' "$OUT/stop_near_$sz.log" | head -1 | cut -c1-200)   (see $OUT/stop_near_$sz.log)"; fi
   done
+  # (and every cycle closes: a walk or a run whose last pose is a frame short of its first jumps once a cycle, tools/clip_close.js; two seconds)
+  if timeout 120 $X node tools/clip_close.js >"$OUT/clip_close.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/clip_close.log" | sed 's/^ok   //' | cut -c1-110)"
+  else echo "FAIL look   $(grep '^FAIL' "$OUT/clip_close.log" | head -1 | cut -c1-200)   (see $OUT/clip_close.log)"; fi
   # (and a bubble said in the world kept out of the screen's own words and buttons: a visitor's line lay over the walk's menu on a
   # phone, walk2, December 2026; seconds)
   if timeout 120 node tools/edges_unit.js >"$OUT/edges_unit.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/edges_unit.log" | sed 's/^ok   //')"
