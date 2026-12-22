@@ -7,7 +7,10 @@ is changed, and nothing here is published. The owner decides after playing it.
 people should meet and do not. You may never move a person; you may move one thing a hand could shift. Then you let it run,
 and photograph them together.
 
-**Verdict: go, for one more prototype and not yet for the game.** The machine works, and it surprised its maker. But the
+**Verdict: stopped by the owner, 22 December 2026, after being given the three pairs to play.** Nothing further is built, and the
+branch is not merged. What follows is as it was written before that.
+
+**The maker's verdict, before it was played: go, for one more prototype and not yet for the game.** The machine works, and it surprised its maker. But the
 idea as first written, with every trail bending live to its end, is no puzzle: rubbing a thing over the ground solves all
 three in under a minute. Showing the end only from where no hand can reach mends most of that. And the parts go far:
 **eleven causes and thirty people give twenty-three pairs that pass for puzzles by a script's measure, at most three of them laid out
