@@ -155,9 +155,22 @@ def head_mass():
     mass = sk.smooth_union(0.022, skull, forehead, cheeks, jowls, throat)
     mass = sk.smooth_union(0.026, mass, muzzle)
     mass = sk.smooth_union(0.010, mass, bridge, lips, chin)
+    # (the cheek runs on into the muzzle, full under the eye: without it a groove of 7 mm stood there, which a soft light hides and one that grazes his face shows as a hollow cheek)
+    mass = sk.smooth_union(0.012, mass, P(sk.capsule((0.024, 0.0510, -0.0120), (0.0540, 0.0225, -0.0140), 0.0165, 0.0090)))   # (above the lips: lower, it drags the mouth's corners)
     lids = lambda x, y, z: np.sqrt((x - EYE[0]) ** 2 + (np.abs(y) - EYE[1]) ** 2 + (z - EYE[2]) ** 2) - EYE_R - 0.0019
     mass = sk.smooth_union(0.013, mass, lids)
     return sk.smooth_union(0.013, mass, ear)
+
+
+def hollow():
+    """How far the face falls in between the cheek and the muzzle, under the eye: below the straight line from one to the other, the
+    deepest of three heights, in widths of the head."""
+    F, xs, ys = head_mass(), np.arange(0.031, 0.0645, 0.003), np.linspace(0, 0.1, 1001)
+    deep = 0
+    for z in (-0.012, -0.016, -0.020):
+        y = np.array([ys[F(np.full(1001, x), ys, np.full(1001, z)) < 0].max() for x in xs])
+        deep = max(deep, float((np.interp(xs, xs[[0, -1]], y[[0, -1]]) - y).max()))
+    return deep / 0.170
 
 
 def head_field():
@@ -907,7 +920,8 @@ def build():
     across = lambda y, x: 2 * float(seen(y, x)) / wide
     g.j["asset"]["extras"] = {"measures": {k: round(float(q), 3) for k, q in {
         "eyes apart / head width": across(eye_y, eye_x), "nose width / head width": across(np.ptp(nv[:, 1]) / 2, nv[:, 0].mean()),
-        "mouth corner / eye's outer corner": LIP_SIDE / (EYE[1] + LID_W * ACROSS[1])}.items()}}
+        "mouth corner / eye's outer corner": LIP_SIDE / (EYE[1] + LID_W * ACROSS[1]),
+        "hollow of the cheek / head width": hollow()}.items()}}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     g.write(OUT)
     raw = os.path.getsize(OUT)

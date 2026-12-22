@@ -2,7 +2,7 @@
 // (web/gltf.js), drawn as companion.js draws an animal, on a street's grey. Not the street's own light: for that, the
 // game with him in the adult's place (PUP=1 of tools/pup_street.js).
 //   node tools/pup_shot.js [out.png]        (serve web/ on PORT, 8800)
-//   VIEWS=front,three,side,back,above,face,...  LIGHT=dusk|night|day  CLIP=idle AT=0.3  MODEL=akita  SIZE=520  LEAN=1 (a phone's index)
+//   VIEWS=front,three,side,back,above,face,...  LIGHT=dusk|night|day|graze  CLIP=idle AT=0.3  MODEL=akita  SIZE=520  LEAN=1 (a phone's index)
 //   MARK=Mouth: what is of that material is drawn magenta, and how many pixels of it each view shows is printed (a shut mouth: none)
 //   EYES=0.3 (looks aside), JAW=0.4, LID=1.2, EAR=0.3: a bone turned by hand
 const { chromium } = require('playwright');
@@ -28,10 +28,11 @@ m.traverse(o => { if (o.isBone) B[o.name] = o; if (!o.isMesh) return; o.frustumC
 const seen = {};
 if (O.lean) { const L = await (await fetch('./assets/animals/' + O.model + '.lod.json')).json(); for (const p of Object.values(L.parts)) m.traverse(o => { if (o.isMesh && o.geometry.attributes.position.count === p.vertices) { const b = Uint8Array.from(atob(p.index), c => c.charCodeAt(0)).buffer; o.geometry.setIndex(new THREE.BufferAttribute(p.bits === 16 ? new Uint16Array(b) : new Uint32Array(b), 1)); } }); }
 const scene = new THREE.Scene(); scene.add(m);
-const L = { dusk: [0x3a3f4c, 0x8fa3c8, 0x4a3a34, 1.1, 0xffe2c0, 1.6], night: [0x14161f, 0x5a6a94, 0x2a2226, 0.8, 0xffc890, 1.0], day: [0xa9b6c4, 0xdfe9f5, 0x8a8074, 1.7, 0xfff2df, 2.6] }[O.light];
+const L = { graze: [0x2c4078, 0x6a70a8, 0x3a2430, 0.5, 0xffe6c8, 2.8], dusk: [0x3a3f4c, 0x8fa3c8, 0x4a3a34, 1.1, 0xffe2c0, 1.6], night: [0x14161f, 0x5a6a94, 0x2a2226, 0.8, 0xffc890, 1.0], day: [0xa9b6c4, 0xdfe9f5, 0x8a8074, 1.7, 0xfff2df, 2.6] }[O.light];
 scene.background = new THREE.Color(L[0]); scene.add(new THREE.HemisphereLight(L[1], L[2], L[3]));
-const key = new THREE.DirectionalLight(L[4], L[5]); key.position.set(1.5, 3, 2.2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.002;
+const key = new THREE.DirectionalLight(L[4], L[5]); key.position.set(...(O.light === 'graze' ? [2.2, 2.4, 1.9] : [1.5, 3, 2.2])); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.002;
 Object.assign(key.shadow.camera, { left: -0.7, right: 0.7, top: 0.7, bottom: -0.7, near: 0.1, far: 10 }); scene.add(key);
+if (O.light === 'graze') { const q = new THREE.DirectionalLight(0xff3050, 2.2); q.position.set(-2.5, 1.4, -1.6); scene.add(q); }   // (a hard light from ahead and a red one behind: between them every hollow of the face shows)
 if (O.light === 'night') { const p = new THREE.DirectionalLight(0xff4fa0, 0.9); p.position.set(-2, 1, -2); scene.add(p); }
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: 0x6d6a66, roughness: 0.92 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const K = O.model === 'akita' ? 1.9 : 1;

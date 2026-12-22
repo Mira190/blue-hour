@@ -43,7 +43,7 @@ What makes it a toy, and what a living one has:
 | pink under the nose with the mouth shut | the lips are shut in the bound shape; the tongue and teeth marked, and none of them counted from nine sides |
 | a pink or grey patch on the lip, in some lights only | the lips' outside takes the normals of the head uncut; no dark band finer than the coat's vertices. Look under every colour the screens go through |
 | a tongue the lip comes up through | look at every clip that opens the mouth at four moments, close |
-| cheeks cut back to make room for the mouth | full below the eye, in one line from the temple to the jaw |
+| cheeks cut back to make room for the mouth | full below the eye, in one line from the temple to the jaw. A soft light hides a hollow: it is measured, and looked at under one that grazes the face (`LIGHT=graze`) |
 | a pale or dark patch for a shut eye | the lid is the hair it comes down from, with one dark line at its edge |
 
 ## 3. The coat

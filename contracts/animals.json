@@ -10,7 +10,8 @@
     "measures": {
       "eyes apart / head width": [0.30, 0.37, "across the picture, four photographs of red pups at two months: 0.30, 0.35, 0.37, 0.37"],
       "nose width / head width": [0.15, 0.20, "three of the same: 0.16, 0.18, 0.19"],
-      "mouth corner / eye's outer corner": [0.80, 1.20, "judged by eye, from in front: the corner lies under the eye's outer corner"]
+      "mouth corner / eye's outer corner": [0.80, 1.20, "judged by eye, from in front: the corner lies under the eye's outer corner"],
+      "hollow of the cheek / head width": [0.0, 0.025, "judged by eye under a light that grazes the face: at 0.040 the cheek read as hollow"]
     }
   }
 }
