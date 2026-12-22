@@ -170,9 +170,22 @@ const ok = m => console.log('ok  ', m);
   // (under the west lane's name board at its north end, a step at a time: ONLY=gate, this alone. The lens went out through it)
   const underGate = async () => {
     const a = west.line[0], z = west.line[west.line.length - 1];
-    for (const k of [0.82, 0.86, 0.94]) {
+    for (const k of [0.82, 0.86, 0.9, 0.94]) {
       await G(([x, y]) => { const g = window.__game, me = g.player, f = g.nav.floorAt(x, y, g.nav.terrain(x, y) + 1); Object.assign(me, { x, y, z: f ? f.z : g.nav.terrain(x, y), mode: 'foot', speed: 0, auto: null }); for (let i = 0; i < 4; i++) g.frame(0.05); }, [a[0] + (z[0] - a[0]) * k, a[1] + (z[1] - a[1]) * k]);
       await camCheck(`west ${k}, by the board`);
+      // (and wherever the lens may be lifted to there, past a crowd or a wall: whatever of the bar's lane a line from the head meets,
+      // the lens's own walls stop it there or before. How high it is lifted turns on who is about, and one play in many met it)
+      camBad.push(...await G(k => {
+        const g = window.__game, T = window.THREE, me = g.player, lane = g.world.getObjectByName('bar_lane'), rc = new T.Raycaster(), bad = [], head = new T.Vector3(me.x, me.z + 1.6, -me.y);
+        lane.updateMatrixWorld(true);
+        for (let a = 0; a < 48; a++) for (const up of [0.1, 0.2, 0.3, 0.4, 0.5]) {
+          const d = new T.Vector3(Math.sin(a * Math.PI / 24), up, -Math.cos(a * Math.PI / 24)).normalize(); rc.set(head, d); rc.far = 5.5;
+          const h = rc.intersectObject(lane, true)[0]; if (!h) continue;
+          const free = g.nav.clearFraction(head, head.clone().addScaledVector(d, 5.5)) * 5.5;
+          if (free > h.distance + 0.05) bad.push({ at: `west ${k}, a line ${a * 7.5} up ${up}`, why: 'past a thing of the lane that is no wall to the lens', d: +h.distance.toFixed(2), free: +free.toFixed(2), hit: [+h.point.x.toFixed(2), +(-h.point.z).toFixed(2), +(h.point.y - me.z).toFixed(2)] });
+        }
+        return bad;
+      }, k));
     }
   };
   if (ONLY === 'gate') {
