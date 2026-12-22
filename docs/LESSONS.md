@@ -647,3 +647,21 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   (story2, 5.1 to 5.3 s) read alike and was another cause, mended before: its goal was cleared before its film began.
 - **Enforced by:** `tools/story_blank.js` times every line by the story's clock, and `tools/story_play.js` fails one gone before it
   could be read. Counterexample: `story.line_short`.
+
+### L104 A turn on a bone has a sign, and an eye that expects a stoop sees one
+- **Cause:** the bend of the story's old people was written minus about the bone's own axis, which on these skeletons is backwards. It
+  was looked at in stills from the front, where a lean back and a stoop are the same picture. A turn at the neck had been tried and "threw
+  her head back": the sign was wrong there too, and the neck was blamed.
+- **Bit:** Hayase Sumiko and Mr Tanaka leant back 5 to 6 cm at the head from their first day until 22 December 2026; found by another
+  session, whose own figure was bent by the same line.
+- **Enforced by:** `tools/story_posture.js` (target `launch`) measures each head ahead of its hips with the bend and without.
+  Counterexample: `launch.lean_back`. The rule: a pose is judged side-on, or measured.
+
+### L105 The words say she is there, and the check asked whether her point was in the frame
+- **Cause:** the first photograph's check held the old woman's middle inside the picture and a ray to it clear of walls. A ray does not
+  meet the crowd, and a point has no size: she was 20 to 50 pixels tall with people a step from her, enlarged 2.6 times from
+  the same pixels, and the last card, which rests on the player seeing her, ended on strangers in jeans.
+- **Bit:** the still sent for review on 22 December 2026, looked at by the session that made it and not seen.
+- **Enforced by:** `tools/office_picture.js` (target `launch`): nobody over her or within half her width, a third of the last picture's
+  height, 90 pixels of it. Counterexamples: `launch.her_hidden`, `launch.her_small`. The rule: what a line tells the player to see is
+  measured as they see it, its size, its ground and what stands by it.

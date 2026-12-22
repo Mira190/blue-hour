@@ -23,7 +23,7 @@ BACK = 'back'   # the third field is code, in the same file, that puts the pose 
 ADDS = 'adds'   # the third field is why it may add up
 LIST = [
     ('web/game/companion.js', 'bone.quaternion.premultiply(q0)', BACK, 'b.quaternion.equals(b.userData.over)) b.quaternion.copy(b.userData.raw);\n'),
-    ('web/game/game.js', 'b.rotation.z -= 0.09', BACK, 'b.quaternion.equals(b.userData.bent)) b.quaternion.copy(b.userData.raw)'),
+    ('web/game/game.js', 'b.rotation.z += b.userData.bow', BACK, 'b.quaternion.equals(b.userData.bent)) b.quaternion.copy(b.userData.raw)'),
     ('web/game/ramen.js', 'head.quaternion.multiply(', BACK, 'if (head && c._headQ) head.quaternion.copy(c._headQ)'),
     ('web/game/arcade.js', 'h.rotateX(POSES[n][1]', BACK, 'h.quaternion.copy(q0); h.rotateX('),
     ('web/game/people.js', 'bone.quaternion.premultiply(sq.copy(cpq)', BACK, '      armBack();\n      bendBack();\n      headBack();\n      mixer.update(dt);'),

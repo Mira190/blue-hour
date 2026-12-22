@@ -2940,7 +2940,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   };
   const storyFigure = (a, at, exact = false) => {
     // (someone old, a.age: a head shorter than the model was made, and bent a little at the back and the neck)
-    const old = a.alive && a.age >= 70, bend = [], look = [];
+    const old = a.alive && a.age >= 70, bend = [], look = [], STOOP = 0.1 + Math.max(0, Math.min(0.06, ((a.age || 70) - 76) * 0.0075)); // (76: a little; 84: seen from across the road)
     let rig = makeRig(Object.assign({ character: a.character, scale: old ? 0.93 : 1 }, a.look || {})), gone = false; // (a.look: what they do with their hands while they wait, a clip and its thing held: the street's regulars, locals.js)
     // (an afterimage: a person in an old exposure laid over tonight's street, people.js exposure; and the one thing
     // that tells them from the held crowd is that they move: the head turns to the player, the body follows only
@@ -2948,8 +2948,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const dress = r => {
       bend.length = 0; look.length = 0;
       r.faceLater = true; // (its eyes after the head's turn: faceAfter at the end of animate)
-      // (the back only: the same turn at the neck threw her head back)
-      if (old) r.root.traverse(o => { if (o.isBone && /Spine1$|Spine2$/.test(o.name)) bend.push(o); });
+      // (forward at the back, and most of it given back at the neck, so that the eyes stay on the street: the bend was minus on
+      // these bones for a month, which leant them back, the head 5 to 7 cm behind the hips. A bone's sign is measured, never
+      // taken by eye: tools/story_posture.js, L104)
+      if (old) r.root.traverse(o => { if (o.isBone && /Spine1$|Spine2$|Neck$/.test(o.name)) { o.userData.bow = /Neck$/.test(o.name) ? -1.1 * STOOP : STOOP; bend.push(o); } });
       if (!a.alive) {
         if (OEPeople.exposure) OEPeople.exposure(r.root);
         r.root.traverse(o => { if (o.isBone && /Neck$/.test(o.name)) look[0] = o; else if (o.isBone && /Head$/.test(o.name)) look[1] = o; });
@@ -3031,7 +3033,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // (one living, talked with: talks while their line is said, listens for your answer; no wave, the scene is under way)
       rig.noWave = true;
       rig.animate(dt, v, f.talking && a.alive && dlg.open ? (dlg.hasChoices ? 'listen' : 'talk') : 'ground', t);
-      for (const b of bend) { b.userData.raw = (b.userData.raw || new THREE.Quaternion()).copy(b.quaternion); b.rotation.z -= 0.09; b.userData.bent = (b.userData.bent || new THREE.Quaternion()).copy(b.quaternion); }
+      for (const b of bend) { b.userData.raw = (b.userData.raw || new THREE.Quaternion()).copy(b.quaternion); b.rotation.z += b.userData.bow; b.userData.bent = (b.userData.bent || new THREE.Quaternion()).copy(b.quaternion); }
       // the head to the player: laid over the clip's pose after the mixer, as the bend is, and taken off before it.
       // The neck takes two fifths of the turn and the head the rest, up to 70 degrees each way; past that the body
       // comes round, at a walker's pace. Eased, so that it is seen to turn (in a Stop the clip runs, dt is real)
@@ -3207,7 +3209,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (ghosts: the afterimages come up in the print as the thing of 1964 does, not in tonight's first image: the last
     // frame is of them, and the print develops the crossing first and then the two of them in the middle of it)
     // (plain: a frame spent from the wrong place, only tonight in it, whatever was in the finder's lines)
-    snap: ({ ghosts = false, plain = false, done = null } = {}) => {
+    // (near: [x0, y0, x1, y1], a part of the print, taken again through the lens closed on it: an enlargement with the grain of
+    // the picture's own size, for one that will be looked into. Then tonight only, and no first image: two draws, as a print's)
+    snap: ({ ghosts = false, plain = false, near = null, done = null } = {}) => {
       // (what the camera in your hands sees: not yourself, and not the goal's light, nor the light you stand in)
       const me = player.rig.root.visible, bc = storyBeacon && storyBeacon.visible, gl = gold.mesh.visible, hc = storyHere && storyHere.visible;
       player.rig.root.visible = false; if (storyBeacon) storyBeacon.visible = false; gold.mesh.visible = false; if (storyHere) storyHere.visible = false; // (nor the way's band on the ground)
@@ -3225,14 +3229,17 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // (tonight alone first, smaller: the print comes up as tonight, and the other year comes up in it, story.js showPrint)
       let base = null;
       const later = ghosts ? [...storyFigs].filter(f => f.ghost && f.rig && f.rig.root.visible) : [];
-      if (past || later.length) { if (past) past.none(); for (const f of later) f.rig.root.visible = false; try { base = take(0.7); } catch (e) { base = null; } for (const f of later) f.rig.root.visible = true; }
-      if (past && !plain) past.whole(true); // (the photograph is the finder's picture, edge to edge; a frame spent from the wrong place has only tonight in it)
+      if (near) { if (past) past.none(); for (const f of storyFigs) if (f.ghost && f.rig && f.rig.root.visible) { f.rig.root.visible = false; later.push(f); } }
+      else if (past || later.length) { if (past) past.none(); for (const f of later) f.rig.root.visible = false; try { base = take(0.7); } catch (e) { base = null; } for (const f of later) f.rig.root.visible = true; }
+      if (past && !plain && !near) past.whole(true); // (the photograph is the finder's picture, edge to edge; a frame spent from the wrong place has only tonight in it)
       const src = take(0.86);
+      let close = null;
+      if (near) { const k = near[2] - near[0], W0 = canvas.width, H0 = canvas.height; try { camera.setViewOffset(W0, H0, sx + near[0] * sw - sx * k, sy + near[1] * sh - sy * k, W0 * k, H0 * k); close = take(0.86); } finally { camera.clearViewOffset(); for (const f of later) f.rig.root.visible = true; } }
       if (past) past.whole(false);
       player.rig.root.visible = me; if (storyBeacon) storyBeacon.visible = bc; gold.mesh.visible = gl; if (storyHere) storyHere.visible = hc;
-      if (!lag) { storySnapBase = base; return src; }
+      if (!lag) { storySnapBase = base; if (near) { done && done(src, null, close); return null; } return src; }
       storySnapBase = null;
-      Promise.all([base, src]).then(([b, r]) => { let bs = null, ss = null; try { bs = develop(b, 0.7); ss = develop(r, 0.86); } catch (e) { /* the context went: no print */ } storySnapBase = bs; done(ss, bs); }, () => done(null, null));
+      Promise.all([base, src, close]).then(([b, r, c]) => { let bs = null, ss = null, cs = null; try { bs = develop(b, 0.7); ss = develop(r, 0.86); cs = develop(c, 0.86); } catch (e) { /* the context went: no print */ } storySnapBase = bs; done(ss, bs, cs); }, () => done(null, null));
       return null;
     },
     snapBase: () => storySnapBase,

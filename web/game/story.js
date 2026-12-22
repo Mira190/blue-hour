@@ -92,7 +92,7 @@ window.OEStory = (function () {
   function save(key, o) {
     const put = v => { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } };
     if (put(o)) return 'full';
-    const bare = p => { const c = Object.assign({}, p); delete c.src; return c; };
+    const bare = p => { const c = Object.assign({}, p); delete c.src; delete c.near; return c; };
     if (put(Object.assign({}, o, { prints: (o.prints || []).map(bare), job: o.job ? bare(o.job) : null, lean: true }))) return 'lean';
     try { localStorage.removeItem(key); } catch (e) { /* storage blocked */ } // (not an older state of the case, to be taken up as if it were this one)
     return 'none';
@@ -362,13 +362,17 @@ window.OEStory = (function () {
     // her kerb all evening, named to nobody). The held crowd steps out from between under the flash, as it does for the
     // lane to her afterimage; the picture is read a moment into the Stop, so that the crowd is drawn where it now stands. It is
     // never on the roll of seven: the office has it as time runs (resume), the album keeps it, and the last card looks at it again
+    const NEAR = 0.45;
     function jobPrint() {
       const J = st.fr.job, h = st.cast[J.her], P = printRect(), at = h && [h.x, h.y, (h.z || 0) + 1.1], q = at && ctx.screen(at);
       const x = q ? (q.x - P[0]) / (P[2] - P[0]) : 0, y = q ? (q.y - P[1]) / (P[3] - P[1]) : 0, lady = !!q && q.front && x > 0.04 && x < 0.96 && y > 0.04 && y < 0.96 && (!ctx.seen || ctx.seen(at));
       const shot = st.jobShot = { src: null, stamp: st.fr.stamp || '', cap: J.cap || '', her: lady ? [+x.toFixed(3), +y.toFixed(3)] : null };
       if (lady) st.flags.lady = true;
-      const got = (src, base) => { shot.src = base || src || null; keep(); }; // (base: without the afterimage, where she has come up already)
-      try { const now = ctx.snap({ ghosts: true, done: got }); if (now) got(now, ctx.snapBase ? ctx.snapBase() : null); } catch (e) { /* no picture: the case goes on without it */ }
+      // (and taken again through the lens closed on her, NEAR of the frame's height hers, for the last card: enlarged from the first
+      // she was 20 to 50 pixels tall, a smudge among the crowd, and the card's *she is in it* was not to be seen)
+      if (lady) { const a = ctx.screen([h.x, h.y, h.z || 0]), b = ctx.screen([h.x, h.y, (h.z || 0) + 1.6]), tall = Math.abs(a.y - b.y) / (P[3] - P[1]), k = Math.min(1, tall / NEAR), cy = ((a.y + b.y) / 2 - P[1]) / (P[3] - P[1]), in1 = v => Math.max(0, Math.min(1 - k, v - k / 2)), x0 = in1(x), y0 = in1(cy); shot.at = [x0, y0, x0 + k, y0 + k].map(v => +v.toFixed(4)); }
+      const got = (src, base, near) => { shot.src = src || null; shot.near = near || null; keep(); };
+      try { ctx.snap({ near: shot.at || [0, 0, 1, 1], done: got }); } catch (e) { /* no picture: the case goes on without it */ }
     }
     // a print's postmark: struck on it when it is taken, as a letter's stamp is cancelled; the place round the top,
     // the hour in the middle, the frame under it, and the wavy lines of the cancel running off to the side
@@ -1096,7 +1100,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       // the dog leads down it. In the first Stop players looked for her for four minutes: she was thirty metres off across
       // the crossing behind a hundred people standing as still as she did)
       if (st.ghost && (a.lines || []).length && ctx.clear) ctx.clear([ctx.player.x, ctx.player.y], [st.ghost.x, st.ghost.y], 1.3);
-      if (lens && ctx.clear) { const h = st.cast[fr.job.her]; if (h) ctx.clear([ctx.player.x, ctx.player.y], [h.x, h.y], 0.9); } // (and from whoever stands in the office's picture: after the lane, which parts the crowd to its sides, one of them across her)
+      if (lens && ctx.clear) { const h = st.cast[fr.job.her]; if (h) { const p = ctx.player, dx = h.x - p.x, dy = h.y - p.y, l = Math.hypot(dx, dy) || 1; ctx.clear([p.x, p.y], [h.x + dx / l * 9, h.y + dy / l * 9], 1.5); if (ctx.clearRound) ctx.clearRound(h.x, h.y, 2.2); } } // (and from whoever stands in the office's picture: after the lane, which parts the crowd to its sides, one of them across her)
       if (fr.afterimage2 && !st.ghost2) { st.ghost2 = ctx.figure(fr.afterimage2, fr.afterimage2.at); st.ghost2.face(ctx.player.x, ctx.player.y); }
       // the world holds a breath, and then the one thing to do (nothing written over the turn round you: the story's name
       // falls once, as the first frame resolves, resume)
@@ -1642,7 +1646,7 @@ ${face(`<text x="115" y="78" text-anchor="middle" transform="rotate(-7 115 61)" 
 ${st.prints.length > 1 ? `<ol class="sheet">${st.prints.slice(0, -1).map((p, i) => `<li>${p.src ? `<img alt="${tr('story.frame_n', { n: i + 1 })}" src="${p.src}">` : ''}<span>${i + 1} · ${esc(p.stamp)}</span></li>`).join('')}</ol>` : ''}
 <small>${esc(S.title || '')}${ep.no ? ` · ${tr('story.ep.no', { no: ep.no })}` : ''}</small><h2>${esc(E.title || '')}</h2>
 ${E.found ? `<div class="found">${ticket(E.found.ticket || {})}<p>${esc(E.found.line || '')}</p></div>` : ''}
-${E.first && st.jobShot && st.jobShot.src && st.jobShot.her ? `<div class="first"><figure><span class="dev" style="--at:${(st.jobShot.her[0] * 100).toFixed(1)}% ${(st.jobShot.her[1] * 100).toFixed(1)}%"><img alt="${esc(st.jobShot.cap)}" src="${st.jobShot.src}"></span></figure><p>${esc(E.first.line || '')}</p></div>` : ''}
+${E.first && st.jobShot && st.jobShot.src && st.jobShot.her ? `<div class="first"><figure>${(() => { const J = st.jobShot, A = J.at || [0.3, 0.3, 0.7, 0.7], k = A[2] - A[0], o = i => (k > 0.99 ? 50 : A[i] / (1 - k) * 100).toFixed(2); return `<span class="dev" style="--at:${o(0)}% ${o(1)}%; --k:${k.toFixed(4)}; --in:${(1 / k).toFixed(4)}"><img alt="${esc(J.cap)}" src="${J.src}">${J.near ? `<img class="near" alt="" src="${J.near}">` : ''}</span>`; })()}</figure><p>${esc(E.first.line || '')}</p></div>` : ''}
 ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p class="last">${esc(E.last)}</p>` : ''}${goBack(closedNow())}
 <div class="row">${st.prints.some(p => p.src) ? `<button type="button" data-do="sheet">${tr('story.roll.save_sheet')}</button>` : ''}<button type="button" class="go" data-do="free">${esc(E.free || tr('story.end.free'))}</button><button type="button" data-do="again">${tr('story.play_again')}</button><button type="button" data-credits>${tr('story.end.credits')}</button></div></div>`;
       endEl.classList.add('on');
