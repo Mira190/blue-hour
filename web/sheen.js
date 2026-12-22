@@ -30,13 +30,9 @@ window.OESheen = (function () {
   // so seen low, where a rough street mirrors most, a window's gleam came out many times the window: a white burst on the
   // pavement before it. Each light's reflection comes up to a share of the light as it is drawn, softly: these, by kind
   const AS_DRAWN = [0.8, 0.6], LAMP_MOST = 0.7;
-  // Dry paving is drawn with this much more of both than its measured roughness and its normal map give: the map is a filtered
-  // picture of joints cut some millimetres deep, and its roughness a mean over stones worn smooth on top. Set on stills of
-  // Hachiko Square at 21:00 beside photographs of it; a wet film is what it is, and takes none
-  const DRY = 2.5;
-  // and a wet street's reflection is an image, near the strength its light is drawn at, not the light it throws: at that a
+  // A wet street's reflection is an image, near the strength its light is drawn at, not the light it throws: at that a
   // front's streak was one white slab to the frame's foot, all of it at the most above
-  const WET = 0.4;
+  const WET = 0.2;
   const N = () => COUNT[tier] || COUNT.low;
   let tier = 'low';
   const U = { uSheenP: { value: [] }, uSheenN: { value: [] }, uSheenC: { value: [] }, uSheenOn: { value: 0 } };
@@ -64,8 +60,7 @@ if (uSheenOn > 0.0) {
     float oeSM = oeSheenN(oeSW0.xz / 0.11) * 0.6 + oeSheenN(oeSW0.xz / 0.37 + 7.3) * 0.4;
     oeSB = mix(1.0, 0.35 + 2.6 * oeSM * oeSM, oeSF * smoothstep(0.08, 0.16, material.roughness) * (1.0 - smoothstep(16.0, 50.0, oeSZ))); // (a puddle is smooth)
   }
-  float oeSI = mix(${WET.toFixed(2)}, ${DRY.toFixed(1)}, smoothstep(0.2, 0.6, material.roughness)), oeSX = 2.5 * pow2(material.roughness) + 0.12;
-  float oeSG = mix(1.0, ${DRY.toFixed(1)}, smoothstep(0.3, 0.6, material.roughness));
+  float oeSI = mix(${WET.toFixed(2)}, 1.0, smoothstep(0.2, 0.6, material.roughness)), oeSX = 2.5 * pow2(material.roughness) + 0.12;
   if (oeSFlat > 0.0) for (int i = 0; i < ${n}; i++) {
     vec4 oeSC = uSheenC[i];
     if (oeSC.a <= 0.0) continue;
@@ -87,7 +82,7 @@ if (uSheenOn > 0.0) {
       vec3 oeSL = oeSW * (clamp(dot(oeSD, oeSW), -oeSw, oeSw) * 0.75) + oeSH * (clamp(dot(oeSD, oeSH), -oeSh, oeSh) * 0.75) - oeSD;
       float oeSl = dot(oeSL, oeSL); oeSL *= inversesqrt(oeSl);
       float oeSe = oeSA * saturate(-dot(oeSL, oeSN)) / (PI * oeSl + oeSA);
-      reflectedLight.directDiffuse += oeSC.rgb * material.diffuseContribution * (oeSe * oeSFlat * oeSG * (saturate(dot(geometryNormal, oeSL)) - saturate(dot(oeSUp, oeSL))));
+      reflectedLight.directDiffuse += oeSC.rgb * material.diffuseContribution * (oeSe * oeSFlat * (saturate(dot(geometryNormal, oeSL)) - saturate(dot(oeSUp, oeSL))));
     }
     #endif
     vec3 oeSR = reflect(-oeSVd, geometryNormal);
@@ -126,13 +121,16 @@ ${NOISE}`)
     list.forEach(ready);
     const slots = U.uSheenP.value.map(() => ({ e: null, w: 0, want: false })), fwd = new THREE.Vector3();
     const near = [], wants = new Set();
-    let tick = 0, cx = 1e9, cy = 1e9;
+    let tick = 0, cx = 1e9, cy = 1e9, cut = true;
+    const was = new THREE.Vector3(1e9, 0, 0);
     const api = {
       list, slots, uniforms: U,
       // night: how far on the street's lights are; hour: the clock's; screenLight(s): a screen's colour now, or null
       update(camera, dt, { night = 0, hour = 20, screenLight = null } = {}) {
         U.uSheenOn.value = night;
-        if (night <= 0) return;
+        if (night <= 0) { cut = true; return; }
+        if (was.distanceTo(camera.position) > 12) cut = true; // (a cut, or the lamps just on: the street's lights are there at once, not faded in under the eye)
+        was.copy(camera.position);
         if (lamps) { // (asked once the night has come: by then the game has stood the mapped lamps' posts)
           for (const [x, y, z, b, r, g, bl, height] of lamps()) {
             const L = inLevel(x, y), k = Math.PI * height * height * b * 1.1 * (L ? L.street ?? 1 : 1), e = { x, y, z, n: [0, -1, 0], w: 0.5, h: 0.5, c: [r * k, g * k, bl * k], most: LAMP_MOST }; // (the light that makes the pool night.js lays under it)
@@ -163,12 +161,13 @@ ${NOISE}`)
         near.sort((a, b) => b.score - a.score);
         wants.clear();
         for (let i = 0; i < near.length && wants.size < slots.length; i++) if (near[i].score > 0) wants.add(near[i]);
-        for (const s of slots) { s.want = !!s.e && wants.has(s.e); if (s.want) wants.delete(s.e); }
+        for (const s of slots) { if (cut) s.w = 0; s.want = !!s.e && wants.has(s.e); if (s.want) wants.delete(s.e); }
         const more = wants.values();
         for (let i = 0; i < slots.length; i++) {
           const s = slots[i];
           s.w = Math.min(1, Math.max(0, s.w + (s.want ? 1 : -1) * dt / 0.5)); // (in and out over half a second)
           if (!s.want && s.w <= 0) { s.e = more.next().value || null; s.want = !!s.e; }
+          if (cut) s.w = s.want ? 1 : 0;
           const e = s.e, C = U.uSheenC.value[i];
           if (!e || s.w <= 0) { C.w = 0; continue; }
           const k = s.w * e.fade * night * (e.shop ? OENight.shopsOpen(hour) : 1);
@@ -176,9 +175,8 @@ ${NOISE}`)
           U.uSheenN.value[i].set(e.n[0], e.n[1], e.n[2], e.h);
           C.set(e.c[0] * k, e.c[1] * k, e.c[2] * k, k > 0.002 ? e.most * Math.min(1, s.w * e.fade * 4) : 0);
         }
+        cut = false;
       },
-      // every light in at once (a cut, a still)
-      settle() { for (const s of slots) if (s.want) s.w = 1; },
     };
     return api;
   }

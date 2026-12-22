@@ -936,9 +936,9 @@ vec3 steepRock(vec3 c, float k) {
         // know a direction's height and not which way the sun went, and laid the same blue all round (docs/LOOK.md, "The blue
         // hour's west"). After them, so that the band stands over the haze it lights
         '\n if ( uArchK > 0.0 ) { float aE = max( direction.y, 0.0 );' +
-        '\n   float aTo = pow( clamp( 0.5 + 0.5 * dot( direction.xz / max( length( direction.xz ), 1e-4 ), vSunDirection.xz / max( length( vSunDirection.xz ), 1e-4 ) ), 0.0, 1.0 ), 3.0 );' +
-        '\n   vec3 aC = mix( mix( vec3( 1.0, 0.36, 0.1 ), vec3( 0.92, 0.58, 0.34 ), smoothstep( 0.0, 0.12, aE ) ), vec3( 0.3, 0.42, 0.62 ), smoothstep( 0.1, 0.34, aE ) );' +
-        '\n   gl_FragColor.rgb += uArchK * aTo * exp( -aE * 6.5 ) * aC; }' +
+        '\n   float aTo = pow( clamp( 0.5 + 0.5 * dot( direction.xz / max( length( direction.xz ), 1e-4 ), vSunDirection.xz / max( length( vSunDirection.xz ), 1e-4 ) ), 0.0, 1.0 ), 2.2 );' +
+        '\n   vec3 aC = mix( mix( vec3( 1.0, 0.36, 0.1 ), vec3( 0.92, 0.58, 0.34 ), smoothstep( 0.02, 0.24, aE ) ), vec3( 0.42, 0.44, 0.56 ), smoothstep( 0.22, 0.62, aE ) );' +
+        '\n   gl_FragColor.rgb += uArchK * aTo * exp( -aE * 3.0 ) * aC; }' +
         // from a height after dark, the air over the far city against the sky (AIR; setSun): the horizon is the palest
         // thing in a photograph from a tower at blue hour, and the far towers stand dark against it, where they stood
         // pale against a sky as deep at the horizon as overhead (issue 125). Not from the street, nor in the sky's light
@@ -2829,7 +2829,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         const tw = smooth(-11, -4, sp.altitude) * (1 - smooth(-2, 3, sp.altitude));
         su.twilight.value.copy(TWI_SKY).multiplyScalar(tw);
         // the arch over where the sun went down: in as it sets, a third of itself by 6 degrees down, gone by 12
-        su.uArchK.value = 0.5 * Math.pow(smooth(-12, -1, sp.altitude), 1.6) * (1 - smooth(-1.5, 1.5, sp.altitude));
+        su.uArchK.value = 0.85 * Math.pow(smooth(-12, -1, sp.altitude), 1.6) * (1 - smooth(-1.5, 1.5, sp.altitude));
         // golden hour: the sun from just under the horizon to about 12 degrees up (the sky shader's uGold)
         su.uGold.value = 0.88 * smooth(-3, 0.5, sp.altitude) * (1 - smooth(5, 13, sp.altitude));
         su.uGoldBeltK.value = 1 - smooth(-1, 3, sp.altitude);

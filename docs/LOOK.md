@@ -1277,8 +1277,9 @@ on low, where one well aside is passed over first), each with its place, size an
 there its reflection by the surface's own roughness, which the rain lowers, so the same term is a sheen on a dry street and a
 streak on a wet one; and the light already there is moved to the faces of the stone that look at it. A light counts by its
 strength over its distance squared where the camera looks, and only if the camera sees it; it comes and goes over half a
-second. No texture, pass or program is added, and by day the loop is one test. Dry paving is drawn with 2.5 times both
-(`DRY`), a figure set by eye on stills, not measured.
+second. No texture, pass or program is added, and by day the loop is one test. Dry paving is drawn at its own
+roughness and normal map, with nothing added: 2.5 times both was chosen first, on stills whose lights were a third of the way
+in, and in full it doubled the ground's light at 21:00 (`tools/night_ground.sh` failed). After a cut the lights are in at once.
 
 A reflection is never brighter than its light as it is drawn (`AS_DRAWN`): taken at the strength a front throws, a window's
 gleam on dry paving seen low was a white burst many times the window. On a wet street it is an image: at `WET` of that strength,
@@ -1294,3 +1295,13 @@ lamps alone, since only the Scramble lists its lit faces.
 Held by `tools/sheen_check.js`, seconds on a page with no map: a gleam on the way to a lamp and not beside it, a wet one
 brighter and less than half as wide, the joints lit unevenly, and nothing by day, from behind a wall, from the back of a front
 or after the shops shut.
+
+## The blue hour's west
+
+A quarter of an hour after sunset the west still holds a warm band under a deep blue, and the city's lights have just come up to
+it. The page's sky was one blue all round: as the lamps come on it is mixed to two colours, a zenith's and a horizon's, by height
+alone, and the haze goes over its foot in one tone, so which way the sun had gone was lost with the first of them. The arch
+(`world.js` `uArchK`) is added after both, towards the sun: orange at the horizon, a pale cream, then the blue, its strength
+falling with the sun and gone at 12 degrees down. It is in the sky's light too, so glass and the street take it. Its height is
+set for a street: ten degrees up is where the roofs end, and a band as low as a sea horizon's was behind them. Its colours and
+strength are by eye, on stills of the Scramble 6 and 15 minutes after sunset, not from a measured sky.
