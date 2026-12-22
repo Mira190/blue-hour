@@ -39,7 +39,7 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft,pet').split(','), FILM = !!p
   if (!await p.evaluate(() => !!window.__game)) { console.log('FAIL the page did not start'); process.exit(1); }
   await p.waitForFunction('window.__game && window.__game.dogPlay && window.__game.dogPlay.on && window.__game.dogPlay.dog.ready', null, { timeout: 900000, polling: 500 });
   await p.waitForFunction(() => window.__game.peopleLib.tpl.R_Business_Female_04_f003, null, { timeout: 300000, polling: 500 }).catch(() => fail('her model did not come'));
-  await p.waitForFunction(() => window.__game.dogPlay.state.upMs, null, { timeout: 60000, polling: 100 }); say(`on the street, the dark lifted after ${await p.evaluate(() => window.__game.dogPlay.state.upMs)} ms`);
+  await p.waitForFunction(() => window.__game.dogPlay.state.upMs, null, { timeout: 300000, polling: 100 }); say(`on the street, the dark lifted after ${await p.evaluate(() => window.__game.dogPlay.state.upMs)} ms`);
   await p.evaluate(() => {
     if (!window.__frames) { window.__frames = { cbs: [], t: performance.now() }; window.requestAnimationFrame = cb => { window.__frames.cbs.push(cb); return window.__frames.cbs.length; }; }
     // one frame of the page, 1/30 s; hand: { to: [x, y], push } or { dir (from the way he faces), push }
@@ -64,7 +64,7 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft,pet').split(','), FILM = !!p
     for (let i = 0; i < n; i++) { const e = await p.evaluate(([i, arg]) => { const q = window.__way(window.__last, i / 30, window.__game, arg, window.__mem); if (q === false) return null; window.__hand = q; return (window.__last = window.__step(window.__hand, i % 2 === 0)); }, [i, arg]); if (!e) break; L.push(e); if (i % 2 === 0) await p.screenshot({ path: path.join(out, `f${String(film++).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 82, timeout: 300000 }); }
     return L;
   };
-  await play(1.2, () => null); await still('start');
+  await play(5, () => null); await still('start'); // (the opening first: he faces the lens, and it swings round behind him)
   if (ONLY.includes('turn')) {
     const L = await play(1.6, (l, t, g, a, m) => { if (m.h == null) m.h = g.dogPlay.state.h; return { dir: m.h + (t < 0.8 ? 0 : Math.PI / 2), push: 1 }; });
     const h0 = L[23].h, i = L.slice(24).findIndex(q => Math.abs(Math.atan2(Math.sin(q.h - h0 - Math.PI / 2), Math.cos(q.h - h0 - Math.PI / 2))) < 0.17), first = L.slice(24).findIndex(q => Math.abs(q.h - h0) > 0.02);
