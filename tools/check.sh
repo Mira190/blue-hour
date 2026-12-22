@@ -203,7 +203,7 @@ blank_screens() {   # the screens the last plays wrote down, laid out as the she
   grep '^note' "$OUT/pre-screens.log" >&2; grep '^ok' "$OUT/pre-screens.log"
 }
 DRAW_FILES='^tools/draw_skip'   # (a picture on a page that skips its draws: three seconds)
-CAST_FILES='^web/game/people\.js$|^web/assets/people/|^tools/cast_check\.js$'   # (whom the crowd is dealt as: ten seconds)
+CAST_FILES='^web/game/people\.js$|^web/assets/people/|^tools/(cast_check|hold_check|hold_depth)\.js$'   # (whom the crowd is dealt as, ten seconds; and every arm out of every body and bag through every clip, forty: L82)
 STREET_FILES='^web/game/(actors|cars|junctions|nav|pilot|autopilot|rides|trips|people|collision|route)\.js$|^cities/[a-z]+/(road|bus)_|^tools/(still_|side_step|box_lanes|bus_lane_hold|lane_strand|lanes_on|pole_lanes)'   # (the street on its own, three at a time: tools/still_page.js)
 STREET_JS="still_check side_step box_lanes bus_lane_hold lane_strand lanes_on pole_lanes"
 street_unit() {   # one of them, on the server at PORT: the same street every time
@@ -222,7 +222,7 @@ preflight() {
   { git diff --name-only "${mb:-HEAD}"; git ls-files --others --exclude-standard; } >"$OUT/preflight-files.txt" 2>/dev/null
   grep -qE "$SOUND_FILES" "$OUT/preflight-files.txt" && js="$SOUND_JS"
   grep -qE "$GROUND_FILES" "$OUT/preflight-files.txt" && js="$js grounding_check"
-  grep -qE "$CAST_FILES" "$OUT/preflight-files.txt" && js="$js cast_check"
+  grep -qE "$CAST_FILES" "$OUT/preflight-files.txt" && js="$js cast_check hold_check"
   grep -qE "$DRAW_FILES" "$OUT/preflight-files.txt" && js="$js draw_skip_check"
   grep -qE "$SCREEN_FILES" "$OUT/preflight-files.txt" && screens=1
   grep -qE "$STREET_FILES" "$OUT/preflight-files.txt" && street="$STREET_JS"

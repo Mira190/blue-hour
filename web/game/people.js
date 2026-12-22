@@ -1805,12 +1805,18 @@ ${PAT_GLSL}`)
       let h0 = Infinity, h1 = -Infinity;
       // (every part of the body: the loader makes a mesh of each of its materials, the skin, the jacket, the sleeves; each
       // brought into the largest one's space, its bones found in that one's skeleton)
+      // (but not a bag, told by the two weights its corners have, blender/build_people.py CARRIED: the build puts it where no
+      // arm of any clip comes, and with it in the outline the slices' middles lay behind the back and a chest stood out to
+      // meet the hands: arms pushed off a pack nowhere near them, with a jerk, L82)
+      // (asked only of those the index says carry one: a few corners of any body's own skin have the same two weights)
+      const bags = ((lib.npcs && lib.npcs[look.character] || {}).tags || []).some(t => t === 'daypack' || t === 'shoulderbag');
+      const bagAt = (sw, i) => { let a = 0, b = 0, c = 0; for (let k = 0; k < 4; k++) { const x = sw.getComponent(i, k); if (x > a) { c = b; b = a; a = x; } else if (x > b) { c = b; b = x; } else if (x > c) c = x; } return c === 0 && Math.abs(a - 179 / 255) < 0.003 && Math.abs(b - 76 / 255) < 0.003; };
       for (const m of body) {
         const g = m.geometry, P = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, map = m.skeleton.bones.map(x => bones.indexOf(x));
         into.multiplyMatrices(bi, m.bindMatrix);
         for (let i = 0; i < P.count; i++) {
           let b = 0, w = -1; for (let k = 0; k < 4; k++) { const x = sw.getComponent(i, k); if (x > w) { w = x; b = si.getComponent(i, k); } }
-          b = map[b]; const k = b >= 0 && kinds[b]; if (!k) continue;
+          b = map[b]; const k = b >= 0 && kinds[b]; if (!k || (bags && k === 'T' && bagAt(sw, i))) continue;
           v.fromBufferAttribute(P, i); if (m !== o) v.applyMatrix4(into);
           if (k === 'T') { const h = v.dot(upG); tv.push(b, h, v.dot(rtG), v.dot(fwG)); h0 = Math.min(h0, h); h1 = Math.max(h1, h); } else pts[k].push(b, v.x, v.y, v.z);
         }
