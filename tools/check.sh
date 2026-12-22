@@ -387,6 +387,7 @@ statics() {   # every static check, the longest first
     st minify minify - '^FAIL|Error' node tools/minify_site.js unit   # (a deploy's scripts: less, and the same words)
     st storage storage - '^FAIL|Error' node tools/storage_keys_check.js   # (a storage key in web/ is the page's own)
     st poseover poseover - '^FAIL|Error' python3 tools/pose_over_check.py   # (a turn laid over a pose is put back first)
+    st pup pup - '^FAIL|Error' python3 tools/pup_contract.py   # (the puppy's bones, clips and budget)
     wait
 }
 # main's passes, for the checks this clone has no pass of (tools/check_cache.py passes): asked for once a run, and gone without when the remote does not answer
