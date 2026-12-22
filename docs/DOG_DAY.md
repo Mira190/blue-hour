@@ -280,5 +280,62 @@ On a session's machine, WebGL in software, each the whole five minutes by a hand
 ![Phone: the man who waits](images/dog_day_phone.jpg)
 
 **Not yet:** the pictures people take of him are noted (who, from where, when) and not
-kept as pictures. The man who waits carries no flowers. What a frame costs on a phone against its budget is not measured, nor is
-anything on a real phone or a real GPU.
+kept as pictures. The man who waits carries no flowers. A frame's cost on a phone is under "For the next hand"; nothing
+was measured on a real phone or a real GPU.
+
+## For the next hand (22 December 2026)
+
+The work stopped here on the owner's word: the dog's camera and smoothness come first (branch `claude/who-with-whom`). This branch
+is `claude/dog-day`; it has that branch in it up to 7763d97e, and what came after is to be merged before anything else.
+
+### The beats and their timing
+
+Written from `web/data/shibuya/dogday.json`, which is the source. The five minutes are 300 s of play over 40 street minutes, so a
+street minute is 7.5 s. Every event is shown at 0 s, tries again at 8 s and ends by itself at 16 s (`other`); once he has done
+something, the seconds below count from there. Standing by it for 2.5 s is `stay` (5 s where there is something to take), and
+taking it after that still counts. After an ending: 4 s at the least, 8 s after a big one; after 11 s of silence an echo or somebody
+noticing him is brought on.
+
+| Event | Who and where | Street hour | Noticed by; how near to act | What he does | Its beats |
+|---|---|---|---|---|---|
+| pigeons | kuze, [366, -1058] | 17:00 to 17:40 | sight, 4.5 m | bark/dash → up; stay → sat | up: 0.4 s pigeons.up, 4 s kuze.bow, 11 s pigeons.back (echo from 45 s after); sat: 0.8 s kuze.crumb, 7 s pigeons.round, 13 s a word (echo from 45 s after); other: 0 s a word (echo from 60 s after) |
+| statue | visitors, [374.8, -1046.5] | 17:00 to 17:40 | sight, 6 m | sit/stay → same; bark → spoke | same: 0.8 s visitors.turn, 6 s visitors.photo, 13 s visitors.bow (echo from 50 s after); spoke: 0.4 s visitors.jump, 6 s visitors.photo, 12 s a word (echo from 50 s after); other: 0 s visitors.photo_tail (echo from 60 s after) |
+| song | haru, [392, -1034] | 17:00 to 17:40 | sound, 7 m | bark → bark; sit/stay → sat | bark: 0.5 s haru.laugh, 3 s a word, 11 s haru.line_dog (echo from 50 s after); sat: 1 s a word, 8 s haru.line_soft, 14 s haru.nod (echo from 50 s after); other: 0 s haru.line (echo from 60 s after) |
+| chicken | rie, [363.6, -971.6] | 17:00 to 17:09 | smell, 3.5 m | take → took; sit/stay → asked; bark → told | took: 0.4 s rie.hand, 6 s a word, 12 s rie.empty_bag (echo from 70 s after); asked: 2 s rie.not_looking, 7 s rie.half, 14 s a word (echo from 70 s after); told: 0.6 s a word, 8 s rie.half (echo from 70 s after); other: 0 s rie.eats (echo from 70 s after) |
+| film | saki, [334, -1008] | 17:00 to 17:40 | sound, 5 m | come/sit/stay → in; bark → loud | in: 0.5 s saki.shriek, 5 s saki.photo, 12 s saki.send (echo from 45 s after); loud: 0.4 s saki.shriek, 6 s a word, 12 s saki.send (echo from 45 s after); other: 0 s saki.lower (echo from 55 s after) |
+| tissue | tissue, [362.5, -984] | 17:00 to 17:40 | sight, 3.5 m | take → took; bark/sit/stay → asked | took: 0.4 s tissue.chase, 6 s tissue.laugh, 12 s stranger.takes_tissue (echo from 40 s after); asked: 1 s tissue.holds_out, 8 s tissue.laugh (echo from 40 s after); other: 0 s tissue.picks_up (echo from 60 s after) |
+| board | shop, [338.7, -982.9] | 17:00 to 17:40 | sound, 2.5 m | knock/dash → fell; bark → barked | fell: 0.2 s board.fall, 4.5 s shop.out, 12 s shop.rights (echo from 40 s after); barked: 1.5 s shop.out, 8 s shop.in (echo from 40 s after); other: 0 s shop.sweeps (echo from 60 s after) |
+| pass | passer, near him | 17:00 to 17:40 | sound, 3 m | take → took; bark → called; sit → sat | took: 0.6 s passer.sees, 6 s passer.kneeless_hand, 13 s passer.takes (echo from 45 s after); called: 0.6 s passer.turns, 5 s passer.takes (echo from 45 s after); sat: 1 s passer.turns, 6 s passer.takes (echo from 45 s after); other: 0 s passer.takes (echo from 60 s after) |
+| can | student, near him | 17:00 to 17:40 | sound, 2.5 m | dash/knock → chased; take → kept; bark → barked | chased: 1 s can.under_shoe, 5 s student.kick, 12 s can.bin (echo from 40 s after); kept: 0.8 s student.hand, 7 s student.laugh, 13 s can.bin (echo from 40 s after); barked: 1 s student.kick, 8 s can.bin (echo from 40 s after); other: 0 s can.stops (echo from 60 s after) |
+| calico | calico, near him | 17:00 to 17:40 | smell, 7 m | stay/sit → still; dash/bark → ran | still: 1 s calico.sits, 7 s calico.washes, 14 s calico.passes_close (echo from 45 s after); ran: 0.3 s calico.up, 6 s calico.looks_down, 13 s calico.goes (echo from 45 s after); other: 0 s calico.goes (echo from 60 s after) |
+| glove | sumiko, [359.4, -983] | 17:10 to 17:26 | smell, 4 m | take → took; sit/stay → sat; bark → told | took: 0.6 s sumiko.steps_off, 6 s sumiko.hand, 13 s sumiko.back (echo from 50 s after); sat: 2 s sumiko.looks, 9 s sumiko.lets_smell (echo from 50 s after); told: 0.8 s sumiko.looks, 8 s sumiko.east (echo from 50 s after); other: 0 s sumiko.east (echo from 60 s after) |
+| sentence | waits, [384, -1033] | 17:30 to 17:40 | sound, 4 m | sit/stay/come → heard; bark → barked | heard: 1 s waits.stops, 5 s waits.says, 12 s waits.breath (echo from 600 s after); barked: 0.4 s waits.stops, 7 s waits.says (echo from 600 s after); other: 0 s waits.says (echo from 600 s after) |
+
+### State of each thing
+
+| Thing | State | Where |
+|---|---|---|
+| Cars stopping 3 m from him | Written and played: over runs with three seeds no car faster than a walk (1.3 m/s) within 2.5 m, no braking over 4.5 m/s², and one car waited 54 s of a minute without turning or going on. The counterexample failed as it should when last run whole; two earlier runs of it ended at once with an error that was not traced. **The drivers' rule belongs to `claude/yielding-core`**: it is to take `passWary` in `actors.js` over or replace it. What the day asks of it is `room` (3 m), his velocity, no clock that lets a waiting car go, and `c.q` for those behind | `actors.js` `passWary`, `game.js` `blockers`, `tools/dog_road.js` in `ride1` |
+| The smells | Drawn, and seen in stills on the crossing on a desktop. Not looked at since the threads were made softer, nor on a phone | `dogscent.js` |
+| What he can take | Nothing offered was ever drawn before b7fd57fd. The chicken's bag has been seen by Rie since; the glove, the pass and the tissues have not been looked at in a still | `dogstage.js` `MAKE` |
+| The board | Seen lying on the paving. Lies away from a wall | `loose.js` `tip` |
+| The old man | Seen across the road, taking a step. That he reaches the kerb and puts a foot over it was written after that still | `dogstage.js` `sumiko.steps_off` |
+| Somebody crouching to him | The dog's side; `bus.busy` asks it to send nobody while an event is on, and that branch had not read it yet | `dogbus.js` |
+| Drivers' words | Written, never seen or heard | `dogstage.js` `drivers` |
+| The pictures people take of him | Noted (who, from where, when), not kept as pictures | `dogstage.js` `pictures` |
+| The man who waits | Carries no flowers | |
+| Anything heard | Not listened to by anybody | |
+
+**A phone's budgets.** A frame counted in the dog's page at 390x844 on the low tier, the second heaviest, beside what the story's heaviest
+beat is allowed (`COUNT=1 tools/dogday_play.js`): draws 482 of 618, triangles 1.16 M of 1.346 M, passes 9 of 10, textures 151 MB
+of 186, all held 231 MB of 279 (twenty frames over the five minutes; one frame, at 9 s, had 1.51 M triangles). **Pixels shaded: 5.48
+canvases of 3.47, over by more than half** (six frames of the first 70 s). Why is not traced; it is as high with his nose up as
+down, so it is not the smells. To be found before a phone is given this.
+
+**The dark stills.** The exposure is worked out from the sun's height alone (`world.js`) and the grade from the hour, with nothing
+that adapts from frame to frame, so few drawn frames do not make a still darker: by the code it is the hour. A still of the walk
+from the same place at the same minute was meant to settle it and was not got: two tries ran out of time.
+
+**Ways to look.** `KEEP=1` and `PAGE=1` of `tools/dogday_play.js` keep a page open and play in it again; `DO=glove:take` plays one
+event. A change to `dogday.js`, `dogstage.js` or `dogscent.js` is taken up by the next play, any other needs the page again. A thing
+first shown needs a few drawn frames before it is in a still.
