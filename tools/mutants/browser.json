@@ -132,6 +132,32 @@
   ]
  },
  {
+  "name": "story.stand_unlit",
+  "check": "story",
+  "part": "story1",
+  "why": "the goal says to step into the light on the ground, and while the dog sits by it no light is lit",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "!(st.hint >= 3) && st.kind !== 'stand')",
+    "new": "!(st.hint >= 3))"
+   }
+  ],
+  "expect": "raised off the light",
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/story_play.js /tmp/mut-story 390x844",
+  "env": {
+   "UPTO": "1",
+   "AFTER": "1",
+   "PHONE": "1",
+   "TIER": "low",
+   "DRAW": "60",
+   "STILLS": "0",
+   "LIMIT": "1200"
+  }
+ },
+ {
   "name": "storyl.again",
   "check": "storyl",
   "why": "a lost frame always sent back to the start instead of the frame it was lost on",
@@ -723,7 +749,19 @@
     "new": "(c - c0) * 1000 < stay * 0.3 &&"
    }
   ],
-  "expect": "a line went after"
+  "expect": "a line went after",
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/story_play.js /tmp/mut-story 390x844",
+  "env": {
+   "UPTO": "1",
+   "AFTER": "1",
+   "PHONE": "1",
+   "TIER": "low",
+   "DRAW": "60",
+   "STILLS": "0",
+   "LIMIT": "1200"
+  }
  },
  {
   "name": "story.step_help",

@@ -629,7 +629,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       // reached the seek spent 104 s there and left for the title, docs/PLAYERS.md "Frame 1 up close")
       if (SEEK_GROW && st.lost && st.beat === 'seek' && !st.seekTurned && ctx.look) { st.seekTurned = true; ctx.look(to); }
       st.guided = led && !st.lost;
-      light((st.guided && !(st.hint >= 3)) || st.kind === 'frame' ? null : to, via ? 'go' : st.kind); // (the third hint is the light, his lead or not)
+      light((st.guided && !(st.hint >= 3) && st.kind !== 'stand') || st.kind === 'frame' ? null : to, via ? 'go' : st.kind); // (the third hint is the light, his lead or not; and a place to stand in, which the goal calls a light: he sits by it, and it was not lit)
       let k = via || (person && !talk) ? 'go' : st.kind;
       // Where the signs show the way (he is not leading), the mark is of the way, not of the goal as the crow flies: on
       // the paving by the Shibuchika stair the arrow pointed up and right at the lift "127 m" off, over the station's
