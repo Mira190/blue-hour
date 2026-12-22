@@ -32,7 +32,8 @@ window.OESheen = (function () {
   const AS_DRAWN = [0.8, 0.6], LAMP_MOST = 0.7;
   // A wet street's reflection is an image, near the strength its light is drawn at, not the light it throws: at that a
   // front's streak was one white slab to the frame's foot, all of it at the most above
-  const WET = 0.2;
+  // (below the high tier no mirror draws the street a second time, web/mirror.js, and this is all of its reflections)
+  const WET = { high: 0.3, medium: 0.45, low: 0.45 };
   const N = () => COUNT[tier] || COUNT.low;
   let tier = 'low';
   const U = { uSheenP: { value: [] }, uSheenN: { value: [] }, uSheenC: { value: [] }, uSheenOn: { value: 0 } };
@@ -57,10 +58,12 @@ if (uSheenOn > 0.0) {
   if (oeSFlat > 0.0 && oeSF > 0.0) {
     vec3 oeSW0 = transpose(oeSV) * (-vViewPosition - viewMatrix[3].xyz);
     float oeSZ = length(vViewPosition);
-    float oeSM = oeSheenN(oeSW0.xz / 0.11) * 0.6 + oeSheenN(oeSW0.xz / 0.37 + 7.3) * 0.4;
+    float oeSM = oeSheenN(oeSW0.xz / 0.06) * 0.6 + oeSheenN(oeSW0.xz / 0.17 + 7.3) * 0.4;
     oeSB = mix(1.0, 0.35 + 2.6 * oeSM * oeSM, oeSF * smoothstep(0.08, 0.16, material.roughness) * (1.0 - smoothstep(16.0, 50.0, oeSZ))); // (a puddle is smooth)
   }
-  float oeSI = mix(${WET.toFixed(2)}, 1.0, smoothstep(0.2, 0.6, material.roughness)), oeSX = 2.5 * pow2(material.roughness) + 0.12;
+  float oeSI = mix(${WET[tier].toFixed(2)}, 1.0, smoothstep(0.2, 0.6, material.roughness)), oeSX = 2.5 * pow2(material.roughness) + 0.12;
+  // (and the film's facets blur an image across as well as along: a big screen's was a rectangle with an edge, stuck on the street)
+  PhysicalMaterial oeSMat = material; oeSMat.roughness = mix(material.roughness, max(material.roughness, 0.3), smoothstep(0.08, 0.16, material.roughness));
   if (oeSFlat > 0.0) for (int i = 0; i < ${n}; i++) {
     vec4 oeSC = uSheenC[i];
     if (oeSC.a <= 0.0) continue;
@@ -91,8 +94,8 @@ if (uSheenOn > 0.0) {
     vec3 oeSP = oeSW * clamp(dot(oeSO, oeSW), -oeSw, oeSw) + oeSH * clamp(dot(oeSO, oeSH), -oeSh, oeSh) - oeSD;
     float oeS2 = dot(oeSP, oeSP); oeSP *= inversesqrt(oeS2);
     float oeSq = oeSA * saturate(-dot(oeSP, oeSN)) / (PI * oeS2 + oeSA);
-    float oeSa = pow2(pow2(material.roughness)), oeSk = oeSa / (oeSa + 0.25 * oeSq); // (the lobe widened by the light's size, its energy kept)
-    vec3 oeSs = oeSC.rgb * (PI * oeSq * oeSk * oeSFlat * oeSI * saturate(dot(geometryNormal, oeSP))) * BRDF_GGX(oeSP, geometryViewDir, geometryNormal, material);
+    float oeSa = pow2(pow2(oeSMat.roughness)), oeSk = oeSa / (oeSa + 0.25 * oeSq); // (the lobe widened by the light's size, its energy kept)
+    vec3 oeSs = oeSC.rgb * (PI * oeSq * oeSk * oeSFlat * oeSI * saturate(dot(geometryNormal, oeSP))) * BRDF_GGX(oeSP, geometryViewDir, geometryNormal, oeSMat);
     oeSs *= oeSB;
     reflectedLight.directSpecular += oeSs / (1.0 + max(oeSs.r, max(oeSs.g, oeSs.b)) / oeSC.a); // (up to oeSC.a, as the light is drawn)
   }
@@ -143,6 +146,7 @@ ${NOISE}`)
         camera.getWorldDirection(fwd);
         const fl = Math.hypot(fwd.x, fwd.z) || 1, fx = fwd.x / fl, fy = -fwd.z / fl, down = Math.max(0, -fwd.y);
         const foot = Math.asin(Math.min(1, Math.max(-1, -fwd.y))) + (camera.fov || 50) * Math.PI / 360;
+        const side = Math.atan(Math.tan((camera.fov || 50) * Math.PI / 360) * (camera.aspect || 1));
         tick++;
         for (const e of near) {
           const dx = e.x - x, dy = e.y - y, dz = e.z - z, d2 = dx * dx + dy * dy, d = Math.sqrt(d2) || 1e-3;
@@ -150,7 +154,11 @@ ${NOISE}`)
           if (e.screen) { const c = screenLight && screenLight(e.screen); e.c = c || [0, 0, 0]; e.lum = 0.2126 * e.c[0] + 0.7152 * e.c[1] + 0.0722 * e.c[2]; }
           // how far it faces the ground before the eye, and whether that ground is in the frame (all round where one looks down)
           const face = e.n[1] < 0 ? 0.6 : Math.max(0, -(e.n[0] * dx - e.n[2] * dy) / d);
-          const ahead = Math.min(1, Math.max(0, ((dx * fx + dy * fy) / d - 0.35 + 1.2 * down) / 0.35));
+          // (a light's image lies on the way to it: past the frame's own side by more than the lobe's width, it is not in the
+          // picture. Taken by one wide angle for every lens, a phone's tall frame, 27 degrees across, gave six of its eight
+          // places to lights far out of it, and a wet street showed none)
+          const off = Math.acos(Math.min(1, Math.max(-1, (dx * fx + dy * fy) / d))) - Math.atan2(e.w, d) - side - down;
+          const ahead = Math.max(0.04, 1 - Math.max(0, off) / 0.3);
           // its mirror image lies as far under the horizon as it stands over it: under the frame's foot, it is not in the picture
           const shown = 1 - 0.8 * Math.min(1, Math.max(0, (Math.atan2(dz, d) - foot) / 0.3));
           e.score = e.lum * e.area * face * shown * Math.max(ahead, d < 6 ? 1 : 0) * e.fade / (d2 + dz * dz + 60);

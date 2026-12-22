@@ -1276,13 +1276,13 @@ list was made of what light does there in a photograph, and what in the code dra
 on low, where one well aside is passed over first), each with its place, size and colour: the lamps, the lit faces the level lists and, on a phone, the screens. Each puts
 there its reflection by the surface's own roughness, which the rain lowers, so the same term is a sheen on a dry street and a
 streak on a wet one; and the light already there is moved to the faces of the stone that look at it. A light counts by its
-strength over its distance squared where the camera looks, and only if the camera sees it; it comes and goes over half a
+strength over its distance squared, if its image can fall in the frame (the lens's own width: a phone's tall one is 27 degrees), and only if the camera sees it; it comes and goes over half a
 second. No texture, pass or program is added, and by day the loop is one test. Dry paving is drawn at its own
 roughness and normal map, with nothing added: 2.5 times both was chosen first, on stills whose lights were a third of the way
 in, and in full it doubled the ground's light at 21:00 (`tools/night_ground.sh` failed). After a cut the lights are in at once.
 
 A reflection is never brighter than its light as it is drawn (`AS_DRAWN`): taken at the strength a front throws, a window's
-gleam on dry paving seen low was a white burst many times the window. On a wet street it is an image: at `WET` of that strength,
+gleam on dry paving seen low was a white burst many times the window. On a wet street it is an image: at a share of that strength (`WET`; more below the high tier, where no mirror draws the rest),
 and broken by the stone's grain except in a puddle, which is smooth.
 
 **The rain on a level's own paving.** The Scramble's paving was wetted as a wall is, two fifths of the gloss and no puddles, and

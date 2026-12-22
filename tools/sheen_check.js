@@ -5,6 +5,7 @@
 //   - a wet floor whose gleam is not brighter and narrower than the dry one's;
 //   - a joint's two sides lit alike by a low light (no relief);
 //   - anything at all by day, from a light behind a wall, or from a front that faces away;
+//   - a phone's places given to lights out of its frame;
 //   - a level's paving or its paint wetted as a wall is, or left dry (weather.js dressOf);
 //   - a reflection brighter than its light as drawn; a shader that asks for a texture of its own.
 //   PORT=8800 node tools/sheen_check.js        [OUT=dir: the stills, for the eye]
@@ -69,6 +70,13 @@ const HTML = `<!doctype html><meta charset="utf-8"><body><script type="importmap
   check(bump.hi - bump.lo > 0.002, `a low light picks out the joints (${f(bump.lo)} to ${f(bump.hi)})`);
   const none = [['by day', await run({ night: 0 })], ['from a light behind a wall', await run({ hide: true })], ['from a front that faces away', await run({}, '[0, 34, 1.9, 0, 1, 5, 1.6, 0.45, 0.42, 0.36, 1]')]];
   for (const [w, r] of none) check(r.max === 0, `nothing ${w} (${f(r.max)})`);
+  // a tall frame keeps its places for the lights whose image can be in it, though brighter ones stand to its side
+  const kept = await p.evaluate(() => {
+    OESheen.setTier('low'); const cam = new THREE.PerspectiveCamera(55, 390 / 844, 0.1, 500); cam.position.set(0, 1.65, 0); cam.lookAt(0, 1, -12); cam.updateMatrixWorld(true);
+    const shop = (x, y, k) => [x, y, 1.9, 0, -1, 2, 1.6, k, k, k, 1], G = OESheen.create({ levels: [{ at: [0, 0], r: 500, lights: [...Array.from({ length: 12 }, (_, i) => shop(-24 - i, 18, 0.9)), ...Array.from({ length: 5 }, (_, i) => shop(-8 + 4 * i, 40, 0.3))] }] });
+    G.update(cam, 0.1, { night: 1, hour: 19 }); return G.slots.filter(s => s.e && Math.abs(s.e.x) < 9).length;
+  });
+  check(kept === 5, `a phone's tall frame has the lights before it among its own (${kept} of 5)`);
   const late = await run({ hour: 23.9 }, 'SHOP');
   check(late.on < shop.on * 0.3, `the shop fronts' gleam goes as they shut (${f(late.on)} at 23:54, ${f(shop.on)} at 19:00)`);
   check(shop.samplers === 0, `no texture of its own (${shop.samplers})`);
