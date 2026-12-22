@@ -1077,7 +1077,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       { const k = job && ctx.cut ? ctx.cut() : false; // (the office, cut off with the world)
         if (k) { st.cutCall = true; const R = st.callRest || []; st.callLeft = (k.i != null && R.length ? R.slice(k.i + 1) : []).filter(l => !(st.callPush || []).includes(l)); st.callRest = null; } } // (what it had still to say, but its ask for the picture, which the Stop has answered)
       st.phase = 'stop'; st.t = 0; st.beat = 'still'; st.lensHold = lens; st.jobDue = lens;
-      if (lens) { sfx('shutter'); shutter.classList.remove('on', 'ready', 'nudge'); finder.classList.remove('ready'); }
+      if (lens) { sfx('shutter'); sting('release'); shutter.classList.remove('on', 'ready', 'nudge'); finder.classList.remove('ready'); }
       // (once the street has braked to nothing, the camera comes down: in the story's own time, in the stop's tick, so that a
       // slow frame does not take the lens down before the street has stopped in it)
       if (job && !lens) { camBtn.classList.remove('on', 'up'); finder.classList.remove('on'); st.cam = false; }
@@ -1531,6 +1531,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       shutter.classList.remove('on'); finder.classList.remove('on'); camBtn.classList.remove('on', 'up'); st.cam = false; keysHint(false); aimAt(null); goal(''); if (ctx.here) ctx.here(null);
       ctx.hush(false); ctx.hold(false); st.orbit = 0; // (the street comes back alone: the score stays out over what is said now, and the next frame brings its own cue in, frame(); after the last, the last card does)
       if (!late && fr.turn) later(1500, () => sting(fr.turn)); // (the case turned over, or the false solution: under the first line said after)
+      if (!late && fr.finale && ctx.coda) ctx.coda(true); // (the last card's piece, got ready)
       say(tr('story.say.runs')); sfx('run'); if (ctx.held) ctx.held(false);
       pulse();
       for (const k of ['ghost', 'ghost2', 'relic']) if (st[k]) { st[k].remove(); st[k] = null; }
@@ -1615,6 +1616,8 @@ ${face(`<text x="115" y="78" text-anchor="middle" transform="rotate(-7 115 61)" 
       } catch (e) { /* storage blocked */ }
       ctx.again();
     }
+    // (seconds into the last card's piece: where its phrases end and its bars begin; tools/coda_render.js --check)
+    const CODA = { ends: [8.6, 21, 33.4, 45.8, 58.6, 70.5, 83.1], bars: [4.3, 8.6, 12.7, 16.9, 21, 25.2, 29.3, 33.4, 37.6, 41.7, 45.8, 50, 54.6, 58.6, 62.5, 66.5, 70.5, 74.5, 79, 83.1, 87.2, 91.4, 96.2, 101.6] };
     // the last card: the whole roll, what it was, and two ways on
     function end() {
       const ep = st.ep, E = typeof ep.end === 'string' ? { title: ep.end } : ep.end || {};
@@ -1631,10 +1634,19 @@ ${E.first && st.jobShot && st.jobShot.src && st.jobShot.her ? `<div class="first
 ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p class="last">${esc(E.last)}</p>` : ''}${goBack(closedNow())}
 <div class="row">${st.prints.some(p => p.src) ? `<button type="button" data-do="sheet">${tr('story.roll.save_sheet')}</button>` : ''}<button type="button" class="go" data-do="free">${esc(E.free || tr('story.end.free'))}</button><button type="button" data-do="again">${tr('story.play_again')}</button><button type="button" data-credits>${tr('story.end.credits')}</button></div></div>`;
       endEl.classList.add('on');
-      later(2400, () => { if (!(ctx.coda && ctx.coda()) && E.found) sting('found'); }); // (as the ticket comes up: the piece the evening ends on, once; without it, two notes of it)
+      // the piece the evening ends on, once (without it, two notes of its tune). It begins with the look into the first
+      // photograph, whose lens comes to rest on her on the last note of the first phrase (story.css g-story-look); with no such
+      // picture on the screen by then, a little after the ticket comes up. A picture come to later (on a phone it is under the
+      // ticket) waits its lens so that it rests on the end of a phrase, or on a bar line where that is far off
+      let played = false; const play = () => { if (played || st.phase !== 'done') return; played = true; if (!(ctx.coda && ctx.coda()) && E.found) sting('found'); };
+      later(endEl.querySelector('.first figure') ? 4000 : 2400, play);
       requestAnimationFrame(() => endEl.classList.add('in'));
       // (the first photograph is looked into once it is on the screen: further down the card, it was over before it was seen)
-      { const f = endEl.querySelector('.first figure'); if (f) { if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(q => q.isIntersecting)) { io.disconnect(); f.classList.add('look'); } }, { threshold: 0.7 }); io.observe(f); } else f.classList.add('look'); } }
+      { const f = endEl.querySelector('.first figure'), look = () => {
+          const x = ctx.codaAt ? ctx.codaAt() : null, LOOK = 7;
+          if (x != null) { const from = x + LOOK + 0.6, end = CODA.ends.find(t => t >= from), bar = CODA.bars.find(t => t >= from), P = end != null && end - from < 5 ? end : bar; if (P != null) f.querySelector('img').style.animationDelay = `${(P - x - LOOK).toFixed(2)}s`; }
+          f.classList.add('look'); play();
+        }; if (f) { if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(q => q.isIntersecting)) { io.disconnect(); look(); } }, { threshold: 0.7 }); io.observe(f); } else look(); } }
       const go = endEl.querySelector('button.go');
       if (go) go.focus({ preventScroll: true });
     }

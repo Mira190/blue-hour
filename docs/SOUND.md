@@ -894,16 +894,17 @@ The key is C♯ minor throughout.
 |---|---|
 | A frame begins | Its cue from the first bar: 0.4 s after the goal comes when time has run on, on the next bar line out of another cue |
 | Someone speaks | The tune is not begun. The rain's broken chord stops under a voice, and while a question waits for its answer the piano waits too: the pad and the bass hold the chord |
+| The first picture taken, which stops the world (frame 1's job) | `release`: the bar line the frame's two notes stop before, struck at last and by the player's hand. An open fifth, low, no note of the tune, damped: gone in 1.1 s, as time is, and the Stop's glass comes in where it was |
 | A Stop | Nothing: the score is out within half a second (The Stop, "What is heard in a Stop") |
 | A print taken | `note`, 1.5 s after the shutter, under the postmark |
 | A print that answers a question (frames 5, 6) | `turn` |
 | Time runs on | The street comes back alone, and the score stays out over what is said: after frames 4 and 5 `turn` under the first line, after frame 3 `doubt`, after frame 1 `title` |
 | Frame 5's flight | Its own score with its own bed, and nothing under it; the frame's cue begins as you land |
 | They meet | `meet`: both lines in the tune's rhythm to one note, then the major chord, 5.9 s in; the Stop holds until it has sounded |
-| The last card | `end`, and as the ticket comes up the coda |
+| The last card | `end`, then the coda, with the look into the first photograph: it begins as the picture is on the screen, and the lens comes to rest on her, 8.6 s in, on the last note of the first phrase (static `score_coda` holds the piece to the sheet's seconds). With no such picture, as the ticket comes up; a picture never scrolled to is waited for 12 s |
 
 **The coda** (`tools/coda_render.js`, `web/assets/story/late/coda.mp3`; `game.js` `coda`): 1 min 52 s, 58 bpm, -28.4 LUFS,
-true peak -12.3 dBTP, 1.3 MB, fetched at the last card. The tune said whole for the first time, on a felt piano, strings, a cello
+true peak -12.2 dBTP, 1.3 MB, fetched as the last frame resolves. The tune said whole for the first time, on a felt piano, strings, a cello
 and a bell from a synthesiser of its own (no sample): hers alone; his under it on the cello; then the same five notes
 with E major under them; and last the two notes the loading screen began with, with the chord they were waiting for. It
 ends, and the card has the rain. It is a file so that on a phone it is a media element's, by itself, and the live score writes
