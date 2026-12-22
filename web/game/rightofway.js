@@ -44,5 +44,29 @@ window.OERight = (function () {
   // for it on its way or is held by its body as it steps: the second was read by some and not by others, so a car held
   // against your car's flank was a wait nobody saw (issue 286)
   const forYours = (c, id = null) => (c.why === 'you' ? !id || (c.youBy || '').startsWith(id + ' ') : c.why === 'held' && !!c.front && typeof c.front.id === 'string' && (!id || c.front.id === id));
-  return { first, parts, forYours };
+  // the room between a walker's middle and a vehicle's body: STEP_ROOM, the least a step ever leaves (its body, 0.25 m round,
+  // just clear), and EASY_ROOM, what it keeps where there is room. A way is looked for with the second, then with the
+  // first, and walked with the one it was found with
+  const STEP_ROOM = 0.3, EASY_ROOM = 0.7;
+  // how deep (x, y) is in the cars' boxes grown by m all round, together
+  function depthIn(cars, x, y, m) {
+    let deep = 0;
+    for (const o of cars) {
+      const fx = Math.sin(o.h), fy = Math.cos(o.h), dx = x - o.x, dy = y - o.y, ea = o.half + m - Math.abs(dx * fx + dy * fy), eb = (o.hw || 0.9) + m - Math.abs(-dx * fy + dy * fx);
+      if (ea > 0 && eb > 0) deep += Math.min(ea, eb);
+    }
+    return deep;
+  }
+  // the side of car o that a step from (x, y) to (nx, ny) goes deeper into (grown by m): its normal, outward, or null
+  function faceOf(o, x, y, nx, ny, m) {
+    const fx = Math.sin(o.h), fy = Math.cos(o.h), hl = o.half + m, hw = (o.hw || 0.9) + m, at = (px, py) => { const dx = px - o.x, dy = py - o.y; return [dx * fx + dy * fy, -dx * fy + dy * fx]; };
+    const [a, b] = at(nx, ny), ea = hl - Math.abs(a), eb = hw - Math.abs(b);
+    if (ea <= 0 || eb <= 0) return null;
+    const [a0, b0] = at(x, y), e0 = Math.min(hl - Math.abs(a0), hw - Math.abs(b0));
+    if (Math.min(ea, eb) <= Math.max(0, e0)) return null;
+    // (the side it came in by: the one it was outside of, or the nearer)
+    const end = Math.abs(a0) >= hl !== Math.abs(b0) >= hw ? Math.abs(a0) >= hl : ea < eb;
+    return end ? [fx * Math.sign(a0 || a || 1), fy * Math.sign(a0 || a || 1)] : [-fy * Math.sign(b0 || b || 1), fx * Math.sign(b0 || b || 1)];
+  }
+  return { first, parts, forYours, faceOf, STEP_ROOM, EASY_ROOM, depthIn };
 })();

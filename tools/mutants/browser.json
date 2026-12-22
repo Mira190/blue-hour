@@ -946,8 +946,8 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "|| g3(px, py) > g0 + 1e-3) hit = true;",
-    "new": "|| false) hit = true;"
+    "old": "if (g > g0 + 1e-3) return true;",
+    "new": "if (false) return true;"
    }
   ],
   "serve": true,
@@ -978,7 +978,7 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, 0.3, false) : carsOn(x0, y0, ox, oy, q.z))",
+    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, STEP_ROOM, false) : carsOn(x0, y0, ox, oy, q.z))",
     "new": "!(pass ? false : carsOn(x0, y0, ox, oy, q.z))"
    }
   ],
@@ -2851,6 +2851,22 @@
     "file": "web/game/actors.js",
     "old": "if (!keepIt && !back && Math.abs(lo1 - c.lo) > 1e-4) {",
     "new": "if (c.mv && !keepIt && !back && Math.abs(lo1 - c.lo) > 1e-4) {"
+   }
+  ]
+ },
+ {
+  "name": "roads.stray_bus",
+  "check": "roads",
+  "why": "a walker's step that leans into a car refused whole: sent out along the 0.76 m between a bus and a car standing side by side at the Scramble's arm 0, its way clear, it stood there 40 s (issue 336)",
+  "serve": true,
+  "timeout": 900,
+  "run": "ONLY='0 bus' REPEAT=2 xvfb-run -a node tools/stray_clear.js",
+  "expect": "FAIL arm 0 between a bus and a car",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "if (was <= 0.02 && nearCars.length && carDepth(nx, ny, M) > was + 1e-4) {",
+    "new": "if (false) {"
    }
   ]
  }

@@ -735,6 +735,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
                        // two passing at this keep a hand's width between them rather than show inside each other
   const HALF = 0.3;    // a walker's own half-width, for the room it gives a bench or a post
   const KERB = 0.45;   // how far a walker keeps from a car's side or bumper (m, centre to body)
+  const { STEP_ROOM, EASY_ROOM, depthIn } = OERight; // (the least room a walker's step leaves a car, and the room it keeps where it has it)
   // People under umbrellas take an umbrella's room (issue 165). A canopy is a metre across: while two walkers'
   // umbrellas are up (p.umbR, the canopy's radius as it is now, which the crowd's renderer writes: people.js) they
   // keep the two radii between them and a little more, so that canopies touch at most at their rims (where they are
@@ -802,7 +803,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // and the engine reads a field quickly only where the objects it meets there are laid out in one way or a few.
       // Nothing reads a walker's keys; a field not yet given is undefined here as it was when it was absent)
       pz: undefined, g: undefined, gc: undefined, ph: undefined, lst: undefined, react: undefined, T: undefined,
-      cars: undefined, posts: undefined, hashed: undefined, roadCk: undefined, roadT: undefined, roadOut: undefined, outStill: undefined, outX: undefined, outY: undefined, outBad: undefined, outBadAt: undefined, outWhy: undefined, outHow: undefined, outFx: undefined, outFy: undefined, outLeg: undefined,
+      cars: undefined, posts: undefined, hashed: undefined, roadCk: undefined, roadT: undefined, roadOut: undefined, outRoom: undefined, outStill: undefined, outX: undefined, outY: undefined, outBad: undefined, outBadAt: undefined, outWhy: undefined, outHow: undefined, outFx: undefined, outFy: undefined, outLeg: undefined,
       stuck: undefined, umbPush: undefined, jam: undefined, tight: undefined, ejected: undefined, kerbT: undefined,
       held: undefined, umbSlot: undefined, umbChk: undefined, lh: undefined, fx: undefined, fy: undefined,
       gzS: undefined, gzT: undefined, gz: undefined, landT: undefined, gx: undefined, gy: undefined, av: undefined,
@@ -1874,15 +1875,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return false;
     }
     const ZAT = { z: 0, deck: 0 };
-    function carDepth(x, y, m = 0.3) { // how deep (x, y) is in the cars near (gathered): each its box, grown m all round (the corners too)
-      let deep = 0;
-      for (const o of nearCars) {
-        const fx = Math.sin(o.h), fy = Math.cos(o.h), dx = x - o.x, dy = y - o.y;
-        const ea = o.half + m - Math.abs(dx * fx + dy * fy), eb = o.hw + m - Math.abs(-dx * fy + dy * fx);
-        if (ea > 0 && eb > 0) deep += Math.min(ea, eb);
-      }
-      return deep;
-    }
+    // how deep (x, y) is in the cars near (gathered): each its box, grown m all round, the corners too (rightofway.js depthIn,
+    // which the way off the road is judged by too: a step refused here is a way never given there)
+    const carDepth = (x, y, m = STEP_ROOM) => depthIn(nearCars, x, y, m);
     // how far the nearest other walker is from (x, y), up to 1 m (the neighbour hash as this step began)
     // (whether a step from (x0, y0) to (x, y) brings no other body's middle within r nearer: bodies only, not the room an
     // umbrella asks, plazaStep's step apart. One already nearer than r is no bar to a step away from it, or along it: in a
@@ -2119,10 +2114,26 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // where it is given, whatever the room asked. With a twelfth of a metre's slack in the wider room, one standing off a car's
             // rear corner at arm 1's line was sent across behind its bumper 0.27 m off: deeper by 0.04 m in the room of KERB and a
             // quarter, into the step's 0.3 m, and it stood against the car 40 s, train-5's roads on a runner)
-            const carsOn = (x0, y0, x1, y1, z, m = KERB + 0.25, ahead = true) => { let hit = false; const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(len / 0.2)); api.cars.near(x0, y0, Math.max(14, len + 8), o => { if (hit) return; const fx = Math.sin(o.h), fy = Math.cos(o.h), reach = ahead ? (o.v || 0) * 2 : 0, hw = (o.hw || 0.9) + m; const deep = (px, py) => { const dx = px - o.x, dy = py - o.y, a = dx * fx + dy * fy, ea = Math.min(a + o.half + m, o.half + m + reach - a), eb = hw - Math.abs(-dx * fy + dy * fx); return ea > 0 && eb > 0 ? Math.min(ea, eb) : 0; }; const g3 = (px, py) => { const dx = px - o.x, dy = py - o.y, ea = o.half + 0.3 - Math.abs(dx * fx + dy * fy), eb = (o.hw || 0.9) + 0.3 - Math.abs(-dx * fy + dy * fx); return ea > 0 && eb > 0 ? Math.min(ea, eb) : 0; }; const d0 = deep(x0, y0), g0 = g3(x0, y0); for (let k = 1; k <= n && !hit; k++) { const px = x0 + (x1 - x0) * k / n, py = y0 + (y1 - y0) * k / n, e = deep(px, py); if (e > d0 + (d0 > 0 ? 0.08 : 1e-3) || (e > d0 + 1e-3 && e > m - 0.1) || g3(px, py) > g0 + 1e-3) hit = true; } }, z); return hit; };
+            // (the step's own gate is asked as the step asks it: the depth in all the cars near together, from place to place along
+            // the way, and never from one place to a deeper one)
+            const carsOn = (x0, y0, x1, y1, z, m = EASY_ROOM, ahead = true) => {
+              const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(len / 0.2)), by = [];
+              api.cars.near(x0, y0, Math.max(14, len + 8), o => by.push(o), z);
+              if (!by.length) return false;
+              const deep = (o, px, py) => { const fx = Math.sin(o.h), fy = Math.cos(o.h), dx = px - o.x, dy = py - o.y, a = dx * fx + dy * fy, ea = Math.min(a + o.half + m, o.half + m + (ahead ? (o.v || 0) * 2 : 0) - a), eb = (o.hw || 0.9) + m - Math.abs(-dx * fy + dy * fx); return ea > 0 && eb > 0 ? Math.min(ea, eb) : 0; };
+              const d0 = by.map(o => deep(o, x0, y0));
+              let g0 = depthIn(by, x0, y0, STEP_ROOM);
+              for (let k = 1; k <= n; k++) {
+                const px = x0 + (x1 - x0) * k / n, py = y0 + (y1 - y0) * k / n, g = depthIn(by, px, py, STEP_ROOM);
+                if (g > g0 + 1e-3) return true;
+                g0 = g;
+                for (let i = 0; i < by.length; i++) { const e = deep(by[i], px, py); if (e > d0[i] + (d0[i] > 0 ? 0.08 : 1e-3) || (e > d0[i] + 1e-3 && e > m - 0.1)) return true; }
+              }
+              return false;
+            };
             // (the nearest pavement from (x0, y0) by a straight way, out to 8 m (r8): first a way no car stands or comes across, then
             // one through no car's room as the step keeps it; [x, y] or null)
-            const pave = (x0, y0, p0, r8, bad) => { for (let pass = p0; pass < 2; pass++) for (let r = 1; r <= r8; r++) for (let k = 0; k < 16; k++) { const ux = Math.cos(k * Math.PI / 8), uy = Math.sin(k * Math.PI / 8), ox = x0 + ux * (r + 0.6), oy = y0 + uy * (r + 0.6); if (!pz.road(x0 + ux * r, y0 + uy * r) && !pz.road(x0 + ux * (r + 0.8), y0 + uy * (r + 0.8)) && wayFree(x0, y0, ox, oy, q.z) && !(pass ? carsOn(x0, y0, ox, oy, q.z, 0.3, false) : carsOn(x0, y0, ox, oy, q.z)) && !(bad && q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7))) return [ox, oy]; } return null; };
+            const pave = (x0, y0, p0, r8, bad) => { for (let pass = p0; pass < 2; pass++) for (let r = 1; r <= r8; r++) for (let k = 0; k < 16; k++) { const ux = Math.cos(k * Math.PI / 8), uy = Math.sin(k * Math.PI / 8), ox = x0 + ux * (r + 0.6), oy = y0 + uy * (r + 0.6); if (!pz.road(x0 + ux * r, y0 + uy * r) && !pz.road(x0 + ux * (r + 0.8), y0 + uy * (r + 0.8)) && wayFree(x0, y0, ox, oy, q.z) && !(pass ? carsOn(x0, y0, ox, oy, q.z, STEP_ROOM, false) : carsOn(x0, y0, ox, oy, q.z)) && !(bad && q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7))) return [ox, oy]; } return null; };
             let to = pave(q.x, q.y, api.cars ? 0 : 1, 8, true); q.outHow = to ? 'pave' : null;
             // (the ways round: every 22.5 degrees, and along each car standing near, ahead and back. Between two cars side by side at
             // arm 4's line, the kerb's rail beside them, the fixed ways were up to 11 degrees off theirs and each ran into one of them
@@ -2130,7 +2141,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // "between the two cars")
             // (and from a step round, a crossing's kerb of the scramble by a way clear of cars and solids, as well as a pavement
             // within 8 m: on train-4's runner one by arm 4's kerb rail, a car 2.2 m off, stood 40 s given no way at all)
-            const kerbFrom = (x0, y0) => { let best = null, bd = 30; for (const g of gatesOf(pz)) { const e = Math.hypot(g.x - x0, g.y - y0); if (e < bd && wayFree(x0, y0, g.x, g.y, q.z) && !carsOn(x0, y0, g.x, g.y, q.z, 0.3, false)) { bd = e; best = [g.x, g.y]; } } return best; };
+            const kerbFrom = (x0, y0) => { let best = null, bd = 30; for (const g of gatesOf(pz)) { const e = Math.hypot(g.x - x0, g.y - y0); if (e < bd && wayFree(x0, y0, g.x, g.y, q.z) && !carsOn(x0, y0, g.x, g.y, q.z, STEP_ROOM, false)) { bd = e; best = [g.x, g.y]; } } return best; };
             const round = () => { const D = []; for (let k = 0; k < 16; k++) D.push([Math.cos(k * Math.PI / 8), Math.sin(k * Math.PI / 8)]); api.cars.near(q.x, q.y, 8, o => { if ((o.v || 0) < 0.3) { const fx = Math.sin(o.h), fy = Math.cos(o.h); D.push([fx, fy], [-fx, -fy]); } }, q.z); return D; };
             // (none: round the car first, a step of 1.5 or 3 m clear of cars and solids to a place a pavement is reached from. Behind
             // a car stood at the Scramble's northern stop line, the kerb's rail beside it, every straight way off went through the
@@ -2138,7 +2149,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // (a step across the way a car is coming, its next two seconds, only where no other will do: taken at the Scramble's
             // arm 3 across the lane out as a car came along it at 12 m/s, the car stood for the walker at its nose and the walker
             // stood against it, train-5's roads)
-            let stepN = 0, stepOk = 0, near = null; const stepNo = [0, 0, 0]; if (!to && api.cars) { let bd = Infinity; const D = round(), kd = (x, y) => gatesOf(pz).reduce((m, g) => Math.min(m, Math.hypot(g.x - x, g.y - y)), Infinity); let nd = kd(q.x, q.y) - 0.5; for (const r of [1.5, 3, 4.5]) for (const [ux, uy] of D) { const wx = q.x + ux * r, wy = q.y + uy * r; stepN++; if (!wayFree(q.x, q.y, wx, wy, q.z)) { stepNo[0]++; continue; } if (carsOn(q.x, q.y, wx, wy, q.z, 0.3, false)) { stepNo[1]++; continue; } if (q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7)) { stepNo[2]++; continue; } stepOk++; const late = carsOn(q.x, q.y, wx, wy, q.z, 0.3, true) ? 6 : 0; { const d = kd(wx, wy) + late; if (d < nd) { nd = d; near = [wx, wy]; } } const p2 = pave(wx, wy, 1, 8, false) || kerbFrom(wx, wy); if (p2) { const c = r + Math.hypot(p2[0] - wx, p2[1] - wy) + late; if (c < bd) { bd = c; to = [wx, wy]; } } } }
+            let stepN = 0, stepOk = 0, near = null; const stepNo = [0, 0, 0]; if (!to && api.cars) { let bd = Infinity; const D = round(), kd = (x, y) => gatesOf(pz).reduce((m, g) => Math.min(m, Math.hypot(g.x - x, g.y - y)), Infinity); let nd = kd(q.x, q.y) - 0.5; for (const r of [1.5, 3, 4.5]) for (const [ux, uy] of D) { const wx = q.x + ux * r, wy = q.y + uy * r; stepN++; if (!wayFree(q.x, q.y, wx, wy, q.z)) { stepNo[0]++; continue; } if (carsOn(q.x, q.y, wx, wy, q.z, STEP_ROOM, false)) { stepNo[1]++; continue; } if (q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7)) { stepNo[2]++; continue; } stepOk++; const late = carsOn(q.x, q.y, wx, wy, q.z, STEP_ROOM, true) ? 6 : 0; { const d = kd(wx, wy) + late; if (d < nd) { nd = d; near = [wx, wy]; } } const p2 = pave(wx, wy, 1, 8, false) || kerbFrom(wx, wy); if (p2) { const c = r + Math.hypot(p2[0] - wx, p2[1] - wy) + late; if (c < bd) { bd = c; to = [wx, wy]; } } } }
             if (to) { if (!q.outHow) q.outHow = 'step'; q.T.x = to[0]; q.T.y = to[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; }
             // (no pavement within 8 m: out in the box itself, to the nearest kerb its crossings land at, at a crosser's
             // pace through the press. Looked for only 4 m off, one stranded 4 m from the Scramble's middle strolled there
@@ -2153,13 +2164,16 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               Gs.sort((u, v) => u[0] - v[0]);
               // (and with none, never one through a car: it stands where it is and looks again in half a second, as the traffic moves.
               // Sent through the car beside it when a car going by shut its way round for a moment, one walked on the spot against it)
-              let G = null; for (const [, g] of Gs) { toGate(q, g); if (wayFree(q.x, q.y, q.T.x, q.T.y, q.z) && !(api.cars && carsOn(q.x, q.y, q.T.x, q.T.y, q.z, 0.3, false))) { G = g; break; } }
-              if (!G) for (const [, g] of Gs) { toGate(q, g); if (!(api.cars && carsOn(q.x, q.y, q.T.x, q.T.y, q.z, 0.3, false))) { G = g; break; } }
+              let G = null; for (const [, g] of Gs) { toGate(q, g); if (wayFree(q.x, q.y, q.T.x, q.T.y, q.z) && !(api.cars && carsOn(q.x, q.y, q.T.x, q.T.y, q.z, STEP_ROOM, false))) { G = g; break; } }
+              if (!G) for (const [, g] of Gs) { toGate(q, g); if (!(api.cars && carsOn(q.x, q.y, q.T.x, q.T.y, q.z, STEP_ROOM, false))) { G = g; break; } }
               // (and with none, the clear step round that brings it nearest a kerb of the scramble, and a look again from there: between
               // two cars at arm 4's line, the kerb's rail beside, 15 of 60 steps were clear but no pavement or kerb was in a straight line
               // from any, the queue behind and ahead in the way, and the walker stood in the lane 40 s, train-4's roads on a runner. Only
               // with no step clear, it stands and looks again; why is kept on the walker for a harness to read)
               if (G) { q.outHow = 'kerb'; q.sTries = 0; q.roadOut = true; q.squeeze = 4; q.outWhy = null; } else if (near) { q.outHow = 'near'; q.outWhy = null; q.T.x = near[0]; q.T.y = near[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; } else if (Gs.length) { q.outWhy = `no pavement by a straight way; ${stepOk} of ${stepN} steps round clear (${stepNo[0]} into a solid, ${stepNo[1]} through a car, ${stepNo[2]} a way held on), none reaching one or nearer a kerb; ${Gs.length} kerbs, none by a way clear of cars`; toGate(q, Gs[0][1]); q.ph = 'wait'; q.T.x = q.x; q.T.y = q.y; } }
+            // (the room the way was found with is the room it is walked with: a way down the gap between a bus and a car, 0.76 m, was
+            // found by the step's 0.3 m and walked with the push off a car at 0.7 m, and the walker stood at its mouth, issue 336)
+            if (q.roadOut) q.outRoom = api.cars && carsOn(q.x, q.y, q.T.x, q.T.y, q.z, EASY_ROOM, false) ? STEP_ROOM : EASY_ROOM;
             if (q.roadOut) { q.outFx = q.x; q.outFy = q.y; q.outLeg = true; } // (where the way off was given from: a harness judges it from there, tools/stray_clear.js)
             // (outLeg: on its way off the road, through every place on the way, until it is off: at a step round a car, roadOut is
             // dropped and its place there is still in the road, and junction_flow took it for a place to wait, 377,-1012 on train-5)
@@ -2224,7 +2238,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       for (const o of nearCars) {
         // (one on the move a second ahead too: out of its way before it gets there)
-        const ox = Math.sin(o.h), oy = Math.cos(o.h), ahead = Math.min(6, (o.v || 0) * 1.0), k = Math.max(1, Math.round((o.half + ahead / 2) / o.hw)), rr = o.hw + KERB + 0.25;
+        const ox = Math.sin(o.h), oy = Math.cos(o.h), ahead = Math.min(6, (o.v || 0) * 1.0), k = Math.max(1, Math.round((o.half + ahead / 2) / o.hw)), rr = o.hw + (q.roadOut ? q.outRoom || EASY_ROOM : EASY_ROOM);
         for (let m = 0; m < k; m++) {
           const u = k === 1 ? 0 : -o.half + o.hw + (2 * o.half + ahead - 2 * o.hw) * m / (k - 1), ex = q.x - (o.x + ox * u), ey = q.y - (o.y + oy * u), e = Math.hypot(ex, ey);
           if (e < rr + 0.6 && e > 1e-4) {
@@ -2248,7 +2262,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       q.tight = q.ph === 'cross' && (q.jam > 3 || (q.tight && q.jam > 0)); // (once close along a car's side, it stays close until it is through: no flipping back to the wide berth)
       // (close along it: its body, 0.25 m round its middle, just clear of the car's box. At 0.12 it was 0.13 m into the body,
       // a walker of the Scramble's square crossing past the corner of a car stood at its line with its bumper in their legs, #276)
-      const M = q.tight ? 0.27 : 0.3;
+      const M = q.tight ? 0.27 : STEP_ROOM;
       q.ejected = false;
       if (q.jam > (pz.walk() ? 6 : 3)) { // (and still stuck: off the road by the nearest kerb whose way is clear, the one it set out
         // from or any other of the scramble's; sooner once the walk is over, the traffic's turn waiting on it, #197)
@@ -2268,7 +2282,14 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // nose 150 s, neither stepping into the other)
       if (q.sideT > 0) { q.sideT -= dt; let o = null, bd = 7; for (const c of nearCars) { const e = Math.hypot(q.x - c.x, q.y - c.y); if (e < bd) { bd = e; o = c; } }
         if (o) { const sx = Math.cos(o.h), sy = -Math.sin(o.h), lat = (q.x - o.x) * sx + (q.y - o.y) * sy, sd = Math.abs(lat) > 0.05 ? Math.sign(lat) : 1; q.vx = sx * sd * 1.2; q.vy = sy * sd * 1.2; } }
-      const was = carDepth(q.x, q.y, M), nx = q.x + q.vx * dt, ny = q.y + q.vy * dt;
+      const was = carDepth(q.x, q.y, M);
+      let nx = q.x + q.vx * dt, ny = q.y + q.vy * dt;
+      // (a step that leans into a car goes on along its side: only what of it goes into the body is taken off. Refused whole, one
+      // sent out along the 0.76 m between a bus and a car stood there 40 s, 8 cm either side of it and its way clear, issue 336)
+      if (was <= 0.02 && nearCars.length && carDepth(nx, ny, M) > was + 1e-4) {
+        for (const o of nearCars) { const n = OERight.faceOf(o, q.x, q.y, nx, ny, M); if (n) { const k = q.vx * n[0] + q.vy * n[1]; if (k < 0) { q.vx -= k * n[0]; q.vy -= k * n[1]; } } }
+        nx = q.x + q.vx * dt; ny = q.y + q.vy * dt;
+      }
       if (was > 0.02) { // (caught by one, a car pulling up: straight out of it, the shortest way)
         const e = 0.05, gx = carDepth(q.x + e, q.y, M) - carDepth(q.x - e, q.y, M), gy = carDepth(q.x, q.y + e, M) - carDepth(q.x, q.y - e, M), gl = Math.hypot(gx, gy);
         let ux = -gx, uy = -gy, ul = gl;
