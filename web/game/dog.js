@@ -228,7 +228,7 @@ window.OEDog = (function () {
       if (stillT > 0.5) { clipsFor('f'); clipsFor('m'); }
       if (!st.sit && stillT > SIT) { st.sit = true; bus.did('sit'); }
       if (st.sit && !stillT) { st.sit = false; bus.did('up'); if (petter) leave(true); }
-      if (st.sit && !petter && petCool <= 0 && stillT > SIT + 0.7 && files.f.clips && files.m.clips) petter = come();
+      if (st.sit && !bus.busy && !petter && petCool <= 0 && stillT > SIT + 0.7 && files.f.clips && files.m.clips) petter = come();
       if (petter) pet(dt);
     }
     // someone to come: { x(), y(), rig(), go(x, y), face(), there(), done() }
