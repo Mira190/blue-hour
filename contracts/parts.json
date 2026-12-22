@@ -1042,6 +1042,7 @@
     "OEGameRegion": [],
     "OEHud": [
      "baseMap",
+     "clock",
      "dialogue",
      "length",
      "log",
