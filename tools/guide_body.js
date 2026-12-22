@@ -72,7 +72,7 @@ const [,, out = '/tmp/guide-body', size = '1440x900'] = process.argv;
   const set = (pl, dog) => p.evaluate(([pl, dog]) => {
     const g = window.__game, d = window.__dog, P = g.player, z = g.nav.terrain(pl[0], pl[1]);
     P.x = pl[0]; P.y = pl[1]; P.h = pl[2]; P.vz = 0; P.ground = true; g.cam.yaw = pl[2]; g.cam.pitch = 0.35; g.cam.dist = 4.5;
-    if (dog) { d.place(dog[0], dog[1], dog[2]); if (dog[3] === 'sit') d.go([dog[0], dog[1]], null, 1); else if (dog[3] === 'heel') d.heel(); }
+    if (dog) { d.place(dog[0], dog[1], dog[2]); if (dog[3] === 'sit') d.go([dog[0], dog[1]], dog[4] || null, 1); else if (dog[3] === 'heel') d.heel(); }
     for (let i = 0; i < 20; i++) { g.advance(1 / 30); d.tick(1 / 30); } // (settled: sitting, or at heel)
     return { pl: [P.x, P.y], dog: [d.x, d.y, d.state] };
   }, [pl, dog]);
@@ -128,7 +128,7 @@ const [,, out = '/tmp/guide-body', size = '1440x900'] = process.argv;
     if (ONLY === 'ledwall') await led(); // (ONLY=ledwall: each of them straight from leading, as the whole play comes to it)
     // he sits against it, side on, and the player walks into him straight at the wall
     const wx = S[0] + wall.ux * (wall.r - 0.3), wy = S[1] + wall.uy * (wall.r - 0.3), a = Math.atan2(wall.ux, wall.uy);
-    await set([wx - wall.ux * 3, wy - wall.uy * 3, a], [wx, wy, Math.atan2(wall.ux, -wall.uy) + n * WALL_TURN, 'sit']);
+    await set([wx - wall.ux * 3, wy - wall.uy * 3, a], [wx, wy, Math.atan2(wall.ux, -wall.uy) + n * WALL_TURN, 'sit', WALL_TURN ? [wx + Math.sin(n * WALL_TURN) * 3, wy + Math.cos(n * WALL_TURN) * 3, 17.5] : null]);
     await gaitIs('walk');
     const r = await run(90, ['KeyW'], a);
     judge(`sitting against a wall ${wall.r.toFixed(1)} m from the light, ${WALL_TURN ? `turned ${Math.round(n * WALL_TURN * 180 / Math.PI)}, ` : ''}pushed into it${WALL_N > 1 ? ` (${n + 1} of ${WALL_N})` : ''}`, r);

@@ -338,8 +338,9 @@ window.OECompanion = (function () {
     // head turned to look at them reached out of the capsule's side, and his nose went into their legs. Any skinned
     // model has bones, so this holds for whatever animal stands in for the Akita. True where a wall held him there)
     const v3 = new THREE.Vector3();
-    function bonesOff(px, py) {
-      if (!bones.length) return false;
+    // (how deep the deepest of them is, and which way he would go to be off them: [m, x, y], or null)
+    function boneIn(px, py) {
+      if (!bones.length) return null;
       const re = root.matrixWorld.elements, flesh = Math.max(0.08, Math.min(0.15, body.flank * 0.6)), need = PLAYER_R + flesh;
       let worst = 0, wx = 0, wy = 0;
       for (const b of bones) {
@@ -348,7 +349,12 @@ window.OECompanion = (function () {
         const dx = s.x + ox - px, dy = s.y + oy - py, d = Math.hypot(dx, dy) || 1e-3;
         if (need - d > worst) { worst = need - d; wx = dx / d; wy = dy / d; }
       }
-      if (worst <= 0) return false;
+      return worst > 0 ? [worst, wx, wy] : null;
+    }
+    function bonesOff(px, py) {
+      const B = boneIn(px, py);
+      if (!B) return false;
+      const [worst, wx, wy] = B;
       const mx = wx * (worst + 0.01), my = wy * (worst + 0.01), x0 = s.x, y0 = s.y;
       if (slide) { const m = slide(s.x, s.y, s.z, mx, my); s.x = m.x; s.y = m.y; } else { s.x += mx; s.y += my; }
       return Math.hypot(s.x - x0, s.y - y0) < 0.5 * Math.hypot(mx, my);
@@ -874,7 +880,7 @@ window.OECompanion = (function () {
       met() { s.greeted = true; if (s.state === 'greet') { s.state = 'lead'; s.t = 0; } return api; },
       get speed() { return s.speed; }, get h() { return s.h; }, get detour() { return s.det ? s.det.pts : null; }, get way() { return s.path ? s.path.map(q => [q[0], q[1]]) : null; }, get wayAt() { return s.pi; }, // (the way he follows, and the point of it he makes for: tools/guide_way.js)
       // (makeWay: game.js, at once after the player has moved: off them, or jammed, in the same frame)
-      get jammed() { return !!s.jam; }, plant() { if (s.ready && root.visible && mixer) onSoles(); return api; }, posed(clip, k) { if (!mixer || !acts[clip]) return false; play(clip, 0); acts[clip].time = k * acts[clip].getClip().duration; root.position.copy(W(s.x, s.y, s.z)); mixer.update(0); onSoles(); return true; }, // (a harness's: a clip at a share of its length, posed and planted, tools/paw_floor.js)
+      get jammed() { return !!s.jam; }, boneIn: (x, y) => (root.visible ? boneIn(x, y) : null), plant() { if (s.ready && root.visible && mixer) onSoles(); return api; }, posed(clip, k) { if (!mixer || !acts[clip]) return false; play(clip, 0); acts[clip].time = k * acts[clip].getClip().duration; root.position.copy(W(s.x, s.y, s.z)); mixer.update(0); onSoles(); return true; }, // (a harness's: a clip at a share of its length, posed and planted, tools/paw_floor.js)
        // (his paws on the floor once more before a frame is measured and drawn: game.js, as your own soles)
        makeWay() { if (s.ready && s.state !== 'away') keepOff(0); return api; }, get clearance() { return PLAYER_R + body.flank; }, get reach() { return body.reach; }, get body() { return { spine: body.spine.slice(), flank: body.flank, reach: body.reach }; }, get yielded() { return s.yielded || 0; }, spineNear, // (game.js: the player stops at his flank where a wall holds him; tools/guide_body.js)
       get waits() { return { v: +(s.v || 0).toFixed(2), held: +(s.held || 0).toFixed(1), blk: s.blkT == null ? null : +(s.clock - s.blkT).toFixed(1), pass: !!s.pass, side: s.wideSd || 0, stand: s.standT || 0, lead: +lead().toFixed(2) }; }, // (why he stands: tools/guide_way.js)

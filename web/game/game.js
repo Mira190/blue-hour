@@ -5813,6 +5813,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (gd && gd.jammed && gd.spineNear && gd.root && gd.root.visible) {
       const [cx, cy] = gd.spineNear(player.x, player.y), dx = player.x - cx, dy = player.y - cy, d = Math.hypot(dx, dy) || 1e-3, need = gd.clearance;
       if (d < need) { const nx = cx + dx / d * need, ny = cy + dy / d * need; if (nav.walk(nx, ny, player.z, true).ok) { player.x = nx; player.y = ny; } else { player.x = x0; player.y = y0; } moved = Math.hypot(player.x - x0, player.y - y0); }
+      // (and at his head, a paw, whatever of him reaches past his flank: held by the wall he looked round at you, and the step that
+      // stopped at his flank stood you 2 to 6 cm in his head, tools/guide_body.js)
+      const B = gd.boneIn && gd.boneIn(player.x, player.y);
+      if (B) { const nx = player.x - B[1] * B[0], ny = player.y - B[2] * B[0]; if (nav.walk(nx, ny, player.z, true).ok) { player.x = nx; player.y = ny; moved = Math.hypot(player.x - x0, player.y - y0); } }
     } }
     // and someone who has come to stand where you are (one of the story's people set down or walked there, a map's NPC
     // back at its place): you step out of them at a walk, with or without a key held (issue 126)
