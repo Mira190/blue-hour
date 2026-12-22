@@ -277,14 +277,15 @@ def parts(v):
     return h, on_head, on_ear, (d, w, t, th), on_tail, (u, way, mid)
 
 
-LIP = np.array([0.062, 0.036, 0.031])
+LIP = np.array([0.030, 0.030, 0.032])      # (black, with no red in it: thinned over white hair a brown lip is a pink patch)
 
 
 def lip_shade(h):
     """How much of the lips' own dark skin shows at each point of the outside of the head: a band under the slit, a thread over it, faded."""
     over, deep, _ = mouth_frame(h)
     at = (1 - sstep(past_corner(h[:, 0], h[:, 1]), -0.0050, -0.0004)) * (h[:, 0] > 0.02) * (deep < 0.006)
-    return at * np.where(over > 0, 1 - sstep(over - 0.8 * lip_peak(h[:, 0], h[:, 1]), 0.0006, 0.0026), 1 - sstep(-over, 0.0014, 0.0040)), over, at
+    # the lower lip is white to the slit, and black from its edge in (the inside, below): a dark band on it falls between the coat's vertices, a row of stains
+    return at * np.where(over > 0, 1 - sstep(over - 0.8 * lip_peak(h[:, 0], h[:, 1]), 0.0006, 0.0026), 0.0 * over), over, at
 
 
 def coat_of(v, n):
@@ -713,6 +714,16 @@ class Glb:
 JAW_SHUT = math.radians(2.3)      # (the slit is cut a little open, to be a slit; he is bound with it shut)
 
 
+def lip_normals(v, n):
+    """The lips' outside faces as the head did before the mouth was cut. Averaged with the slit's walls the lower lip looked up, and
+    took the light of the screens overhead in patches the hair beside it did not."""
+    h, d, F = (v - HC) / HS, 0.0010, head_mass()
+    over, deep, _ = mouth_frame(h)
+    g = unit(np.stack([F(*(h + e).T) - F(*(h - e).T) for e in np.eye(3) * d], 1))
+    k = (h[:, 0] > 0.02) * (1 - sstep(np.abs(over), 0.0070, 0.0110)) * (1 - sstep(deep, 0.0016, 0.0036)) * (1 - sstep(past_corner(h[:, 0], h[:, 1]), 0.000, 0.006))
+    return unit(n + k[:, None] * (g - n))
+
+
 def shut(v, skin, lips=False):
     """His points with the jaw closed, each as far as it goes with it. At the corner both lips go half the way and the slit would stay
     as wide as it was cut: with `lips` each is brought half of what is missing there. Over a long way: brought up in a short one, the lip
@@ -799,6 +810,7 @@ def build():
 
     print("shade ...", flush=True)
     ao, cao = occlusion(hv, ht, n, v), occlusion(hv, ht, cn, cv)
+    n, cn = lip_normals(v, n), lip_normals(cv, cn)
 
     g = Glb()
     g.rig("AkitaRig")
@@ -827,8 +839,8 @@ def build():
     at = h[:, 0] > 0.004
     inside = at & (deep > 0.0026) & (np.abs(over) < 0.012)
     c[inside] = (np.where((over > 0)[:, None], (0.300, 0.105, 0.100), (0.230, 0.075, 0.075)) * (0.10 + 0.90 * sstep(h[:, 0], 0.012, 0.066))[:, None])[inside]   # (lit at the lips, dark down the throat)
-    edge = (inside * (1 - sstep(deep, 0.0040, 0.0075)))[:, None]
-    c = c * (1 - edge) + LIP * 0.5 * edge   # (the lips are as dark within as without: shut, nothing pale is between them)
+    edge = (inside * (1 - sstep(deep, 0.0080, 0.0140)))[:, None]
+    c = c * (1 - edge) + LIP * 0.5 * edge   # (the lips are as dark within as without: and far enough in that no face of the skin runs from the pink to the lip's edge)
     W = weights(v)
     v0, v = v, shut(v, W, lips=True)
     skin = [(v[vi], n[vi], T, c[vi], (W[0][vi], W[1][vi]), skin_m, uv)]

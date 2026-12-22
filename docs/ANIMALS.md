@@ -40,6 +40,7 @@ What makes it a toy, and what a living one has:
 | a jaw that opens as a box | the lips meet at the corner and each goes half the way: it opens as a V |
 | lips that curl up, or turn down at the ends | nearly level, falling a little as they go back, a peak under the nose |
 | pink under the nose with the mouth shut | the lips are shut in the bound shape; the tongue and teeth marked, and none of them counted from nine sides |
+| a pink or grey patch on the lip, in some lights only | the lips' outside takes the normals of the head uncut; no dark band finer than the coat's vertices. Look under every colour the screens go through |
 | a tongue the lip comes up through | look at every clip that opens the mouth at four moments, close |
 | cheeks cut back to make room for the mouth | full below the eye, in one line from the temple to the jaw |
 | a pale or dark patch for a shut eye | the lid is the hair it comes down from, with one dark line at its edge |
