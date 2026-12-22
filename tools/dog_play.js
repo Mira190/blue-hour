@@ -30,7 +30,8 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft,pet').split(','), FILM = !!p
     window.__n = { calls: 0, tris: 0 };
     for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = WebGL2RenderingContext.prototype[k]; WebGL2RenderingContext.prototype[k] = function (...a) { window.__n.calls++; window.__n.tris += (/Elements/.test(k) ? a[1] : a[2]) / 3 * (/Instanced/.test(k) ? a[a.length - 1] : 1); return f.apply(this, a); }; }
   }, process.env.TIER || (phone ? 'low' : 'medium'));
-  if (!at) await skip(p, 1e9); // (not a frame drawn but those kept, __step)
+  const plain = p.screenshot; if (!at) await skip(p, 1e9); p.screenshot = plain; // (whole() would wait for frames that stand still here)
+  // (not a frame drawn but those kept, __step)
   const t0 = Date.now(), say = m => console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s ${m}`);
   if (!at) await p.goto(`http://localhost:${process.env.PORT || 8800}/?dog=1&lang=${process.env.LANG_ || 'en'}${process.env.Q || ''}#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   const src = fs.readFileSync(path.join(__dirname, '..', 'web', 'game', 'dog.js'), 'utf8');
