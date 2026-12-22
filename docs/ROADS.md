@@ -1549,7 +1549,9 @@ and 331); the place fields that cost most bound cars nothing (issue 254).
 
 - **One order.** `first` for two whose ways meet, `parts` for two already stood against each other. Asked from either side
   exactly one of the two goes. No other file says who goes first.
-- **Along and across are asked apart.** Across gives way to whoever is beside (`BESIDE`), and along never waits for it. A
+- **Along and across are asked apart.** Across gives way to whoever is beside (`BESIDE`), and along never waits for it: not
+  in the step, not by the turn its way across gives its body (its tail swung into the one beside), and not in what it
+  looks for ahead. One stood `alongside` is beside a car, not ahead of it, though its nose is a little in front. A
   walker leaning into a car keeps what of its step runs along the car's side (`faceOf`).
 - **One room for a way and for the walking of it.** `EASY_ROOM` (0.7 m) where there is room, `STEP_ROOM` (0.3 m) where
   there is not; a way is walked with the one it was found with, and every way called clear (`wayClear`) is one the step
@@ -1574,8 +1576,9 @@ that part a knot (`faceT`, `bonnetT`, `xWaitT`, `waitOn`, `mutT`, `mutJ`), each 
   `roads` of one spot behind a bumper (`roads.stray_tail`): its counterexample passed on the train as it stood too, so
   it held nothing. The way-finder's own gate at the step's room, put in for that spot, is gone with it: the step along
   the car's side makes it good.
-- `roads`: `tools/side_step.js`, a car part way across with your car, then a car of the traffic, stood beside it. Before:
-  2.7 m in 12 s beside the traffic's. Now it goes on in 2.8 s, never into them. Counterexample `roads.side_step`.
+- `roads`: `tools/side_step.js`, a car part way across with your car, then the narrowest and the widest of the traffic,
+  stood 0.12 and 0.06 m beside it. Before: 2.7 m in 12 s beside the traffic's. Now it goes on in 2.8 to 5.4 s, never into
+  them. Counterexample `roads.side_step`.
 - `roads`: `tools/stray_clear.js` lays a bus beside a car at each two-lane arm. Before: 40 s, 28 s and 40 s at arm 0. Now
   about 7 s. Counterexample `roads.stray_bus`.
 

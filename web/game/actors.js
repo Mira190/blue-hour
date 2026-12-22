@@ -3244,6 +3244,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     return out;
   }
   const BUS_A = 1.6, BEND_B = 2.2, BEND_W = 6; // the sideways pull a bus takes a bend with (m/s²), how hard it brakes for one ahead, and how far either side it reads a bend (m)
+  const STEP_M = [0.15, 0.05];  // the room a car's step along its road keeps from another car, along and across (m)
   const BESIDE = [0.5, 0.25]; // the room a car moving across its road leaves whoever is beside it, along and across (m)
   const STUCK = 20;    // seconds stopped behind a car that won't move (not queueing at a junction) before turning round
   const LEVEL = 3;     // cars and people this far apart in height are on different levels: a deck over a street (m)
@@ -3277,7 +3278,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     const whole = c => Object.assign(c, {
       mv: undefined, mv0: undefined, trip: undefined, parking: undefined, park: undefined, wantPark: undefined,
       dodgeT: undefined, dodgeBrake: undefined, rev: undefined, vBend: undefined, nx: undefined, pv: undefined,
-      exA: undefined, ex2: undefined, ex: undefined, plan: undefined, halt: undefined, q: undefined, lcT: undefined,
+      beside: undefined, exA: undefined, ex2: undefined, ex: undefined, plan: undefined, halt: undefined, q: undefined, lcT: undefined,
       lnWait: undefined, zipTo: undefined, qArm: undefined, qFull: undefined, qLost: undefined, qA2: undefined, qLA: undefined, wallGap: undefined, wallT: undefined, atWall: undefined, narrow: undefined,
       narrowF: undefined, narrowIn: undefined, m4: undefined, m4At: undefined, inAhead: undefined, ps: undefined,
       pz: undefined, pst: undefined, np: undefined, xWaitT: undefined, bonnetT: undefined, waitOn: undefined,
@@ -4648,8 +4649,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         {
           const sb = Math.max(0, Math.min(l.len, c.s - c.dir * 2 * step)); // from two steps back (or the start of the line), for the direction
           let li = c.line, di = c.dir, si = sb, q = 0, nq = 0, ck = -1;
-          // (moving across to another lane: its way between the two, where it sees the cars in both)
-          const loT0 = side * JN.shiftOf(l, c.ln), lane = LANE * side + c.off + (Math.abs(c.lo - loT0) > 0.15 ? (c.lo + loT0) / 2 : c.lo), nxt = pathNext;
+          // (moving across to another lane: its way between the two, where it sees the cars in both; with somebody beside it
+          // whom its way across waits for, c.beside, straight on where it is)
+          const loT0 = side * JN.shiftOf(l, c.ln), lane = LANE * side + c.off + (Math.abs(c.lo - loT0) > 0.15 && !c.beside ? (c.lo + loT0) / 2 : c.lo), nxt = pathNext;
           nxt.length = 0;
           if (c.nx) { nxt.push(nl, nd); if (c.plan) for (const st of c.plan) nxt.push(st[0], st[1] === 0 ? 1 : -1); }
           const total = c.half + reach + 2 * step;
@@ -4720,7 +4722,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               const o = C[j];
               if (o.x < x0 - 8 || o.x > x1 + 8 || o.y < y0 - 8 || o.y > y1 + 8) continue;
               if (Math.abs(o.z - c.z) >= LEVEL && o.line !== c.line && !onWay(o.line)) continue; // over or under this road, on a deck (not on its own way, where heights can be out)
-              const d = hitAt(P, np, o, o.half + 0.6, o.hw + c.hw + 0.25, step);
+              // (one that stands alongside already, its tail behind this one's nose, is beside it and not ahead: in its way
+              // only where the two would touch, the step itself keeping STEP_M. By the room kept from one ahead, a car stood 12 s for one whose nose was 0.3 m past its own)
+              const al = OERight.alongside(c, o), d = hitAt(P, np, o, o.half + (al ? 0 : 0.6), o.hw + c.hw + (al ? 0 : 0.25), step);
               if (d < 0 || o === c.passBy) continue; // (not the car it squeezes past: below)
               // is it coming into my way as I come into its? Then whoever is in the junction first, or
               // nearer the place where the two ways meet, goes first, and the other waits
@@ -4795,8 +4799,8 @@ if (first(c, o, d, d2, i, j)) continue;
           // (and one stopped a while in a car's way, wherever either stands: measured by its own size too, after 4 s, so that a
           // ride stood beside the car's way, within the margins only, holds it no longer: Tokyo's car 94 stood 71 s in junction
           // 1465 for a ride on its way, and at Fushimi Inari a car stood for the taxi coming for you, which waited on it in turn, #283)
-          const waiting = !o.mv && o.v < 0.3 && ((c.mv && o.toLine != null && o.toLine >= 0 && o.toLine < 6) || c.xWaitT > 4);
-          const d = hitAt(P, np, o, o.half + (waiting ? 0.1 : 0.6), o.hw + c.hw + (waiting ? 0.05 : 0.25), step);
+          const waiting = !o.mv && o.v < 0.3 && ((c.mv && o.toLine != null && o.toLine >= 0 && o.toLine < 6) || c.xWaitT > 4), al = OERight.alongside(c, o);
+          const d = hitAt(P, np, o, o.half + (al ? 0 : waiting ? 0.1 : 0.6), o.hw + c.hw + (al ? 0 : waiting ? 0.05 : 0.25), step);
           if (d < 0) continue;
           (sawX || (sawX = new Set())).add(o.id);
           const d2 = o.np ? hitAt(o.ps, o.np, c, c.half + 0.6, c.hw + o.hw + 0.25, o.pst || STEP) : -1;
@@ -5439,22 +5443,25 @@ if (first(c, o, d, d2, i, j)) continue;
         // one step, refused whole: out of junction 1971 a car on its way to the near lane stood 165 s beside your car with the
         // street ahead of it empty, docs/ROADS.md "Who goes first", tools/side_step.js; and out of two lanes onto one, side by
         // side, the outer was eased into the inner, two buses inside each other for over 3 s by Miyashita Park, run 467)
+        c.beside = false;
         if (!keepIt && !back && Math.abs(lo1 - c.lo) > 1e-4) {
           const dIn = overlaps(c, tmp.x, tmp.y, tmp.hx, tmp.hy, BESIDE[0], BESIDE[1]);
           if (dIn > 0) {
             lanePos(line, s, dir, tmp, c.off + c.lo + sw, pvA, nxA);
-            if (dIn > overlaps(c, tmp.x, tmp.y, tmp.hx, tmp.hy, BESIDE[0], BESIDE[1]) + 1e-4) lo1 = c.lo;
+            if (dIn > overlaps(c, tmp.x, tmp.y, tmp.hx, tmp.hy, BESIDE[0], BESIDE[1]) + 1e-4) { lo1 = c.lo; c.beside = true; }
             else lanePos(line, s, dir, tmp, c.off + lo1 + sw, pvA, nxA);
           }
         }
         let dh = Math.atan2(tmp.hx, tmp.hy) - c.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-        const yaw = !back && dt > 0 ? Math.atan2((lo1 - c.lo) / dt, Math.max(c.v, 1.5)) : 0; // (a lane change: nosing across, left of the way it goes for a shift to the left)
-        const turn = line !== c.line || dir !== c.dir, h = c.h + (back ? dh : dh * Math.min(1, dt * 8)) - yaw * Math.min(1, dt * 8); // turning round: at once
+        let yaw = !back && dt > 0 ? Math.atan2((lo1 - c.lo) / dt, Math.max(c.v, 1.5)) : 0; // (a lane change: nosing across, left of the way it goes for a shift to the left)
+        const turn = line !== c.line || dir !== c.dir;
+        let h = c.h + (back ? dh : dh * Math.min(1, dt * 8)) - yaw * Math.min(1, dt * 8); // turning round: at once
         // never into another car: turning round puts the car in the other lane, and turning into
         // a road may meet a car coming into it from another, so those wait for the way to be
         // clear; any other step waits unless the car is already caught up with one
         let held = false, holder = null;
-        const hx1 = Math.sin(h), hy1 = Math.cos(h), hx0 = Math.sin(c.h), hy0 = Math.cos(c.h);
+        const hx0 = Math.sin(c.h), hy0 = Math.cos(c.h);
+        let hx1 = Math.sin(h), hy1 = Math.cos(h);
         const moves = s !== c.s || h !== c.h || tmp.x !== c.x || tmp.y !== c.y; // (a swing out moves it sideways where it stands)
         if (turn) { const d1 = overlaps(c, tmp.x, tmp.y, hx1, hy1, tangled > 0 ? 0 : 0.5, tangled > 0 ? 0 : 0.2, null, cg); held = d1 > 0 && (!(d1 < tangled) || fresh > 0); holder = mostCar; }
         else if (moves) { // (close beside one, or caught up with one, a move that gets no closer will do; caught up, never into a third)
@@ -5462,8 +5469,17 @@ if (first(c, o, d, d2, i, j)) continue;
           // that pose cut over the bus standing in the next berth, and held the one coming in until it gave up: berth_play)
           let px = tmp.x, py = tmp.y, qx = hx1, qy = hy1;
           if (c.half > LONG_V && !back && net.L[line].by) { const T = trailed(c, tmp.x, tmp.y, h, line, s, dir, c.off + lo1 + sw, pvA, null); px = T.x; py = T.y; qx = Math.sin(T.h); qy = Math.cos(T.h); }
-          const d1 = overlaps(c, px, py, qx, qy, 0.15, 0.05, null, cg), o = mostCar, f1 = fresh, d0 = d1 > 0 ? overlaps(c, c.x, c.y, hx0, hy0, 0.15, 0.05, null, cg) : 0;
+          const d1 = overlaps(c, px, py, qx, qy, STEP_M[0], STEP_M[1], null, cg), o = mostCar, f1 = fresh, d0 = d1 > 0 ? overlaps(c, c.x, c.y, hx0, hy0, STEP_M[0], STEP_M[1], null, cg) : 0;
           held = d1 > 0 && (tangled > 0 ? (d1 > d0 + 1e-4 && !free) || f1 > fresh + 1e-4 : d1 > d0 + 1e-3); holder = o;
+          // (nor by the turn its way across gives its body: easing away from the one beside it, its nose out, its tail swung
+          // into them. Held so, it goes straight on where it is, its body along the road, if that is clear)
+          if (held && !back && wayLo == null && Math.abs(lo1 - c.lo) > 1e-4 && !(tangled > 0)) {
+            const x1 = tmp.x, y1 = tmp.y, z1 = tmp.z, hS = c.h + dh * Math.min(1, dt * 8), sx = Math.sin(hS), sy = Math.cos(hS);
+            lanePos(line, s, dir, tmp, c.off + c.lo + sw, pvA, nxA);
+            const e1 = overlaps(c, tmp.x, tmp.y, sx, sy, STEP_M[0], STEP_M[1], null, cg);
+            if (e1 === 0 || e1 <= d0 + 1e-3) { held = false; holder = null; lo1 = c.lo; yaw = 0; h = hS; hx1 = sx; hy1 = sy; c.beside = true; }
+            else { tmp.x = x1; tmp.y = y1; tmp.z = z1; }
+          }
         }
         // in a junction and held there by a car waiting at its line (a bus swinging wide, say): that one backs off a little
         if (held && holder && c.mv && !holder.mv && holder.v < 0.3 && holder.toLine != null && holder.toLine - holder.half < 4) backOff(holder, 1.5);

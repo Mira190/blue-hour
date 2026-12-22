@@ -88,5 +88,12 @@ window.OERight = (function () {
     }
     return true;
   }
-  return { first, parts, forYours, faceOf, along, wayClear, STEP_ROOM, EASY_ROOM, depthIn };
+  // does o stand alongside c: going its way or against it, stood, its near end behind c's nose and its body to one side of
+  // c's? It is beside c, then, and not ahead of it
+  function alongside(c, o) {
+    if ((o.v || 0) >= 0.3) return false;
+    const fx = Math.sin(c.h), fy = Math.cos(c.h), dx = o.x - c.x, dy = o.y - c.y, a = dx * fx + dy * fy, w = Math.abs(-dx * fy + dy * fx);
+    return Math.abs(Math.sin(o.h) * fx + Math.cos(o.h) * fy) > 0.94 && a - o.half < c.half - 0.5 && a + o.half > -c.half && w >= c.hw + (o.hw || 0.9);
+  }
+  return { first, parts, forYours, alongside, faceOf, along, wayClear, STEP_ROOM, EASY_ROOM, depthIn };
 })();

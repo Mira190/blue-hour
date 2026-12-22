@@ -7,7 +7,7 @@
 // traffic, and the widest.
 // Fails when the car has not gone 12 m in 12 s of the game's time, or goes more than 0.05 m into the body beside it.
 //   JOB_LIGHT=1 tools/job.sh run serve -- python3 -m http.server 8800 --directory web
-//   GAME_TIME=17:57 xvfb-run -a node tools/side_step.js [yours|traffic]          (TRACE=1: each second of it; ROOM=0.03: metres between them)
+//   GAME_TIME=17:57 xvfb-run -a node tools/side_step.js [yours|traffic]          (TRACE=1: each second of it; ROOM=0.03: metres between them, 0.12 and 0.06 unless given)
 const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock');
@@ -22,8 +22,10 @@ function stage({ who, trace, ROOM }) {
   if (JN.lanesOf(l) < 2) return { no: `line ${n.line} has one lane` };
   const s = dir > 0 ? Math.min(l.len * 0.35, l.len - 30) : Math.max(l.len * 0.65, 30);
   for (const c of A.C) if (c.line >= 0 && Math.hypot(c.x - n.x, c.y - n.y) < 120) A.take(c); // (the street to themselves)
-  const free = A.C.filter(c => c.line < 0 && !c.bus && c.half < 2.6);
-  const free0 = free.length >= 2 ? free : A.C.filter(c => !c.bus && c.half < 2.6);
+  // (of the cars that are on now, A.active: one past them is not stepped, and no car sees it)
+  const on = A.C.slice(0, A.active).filter(c => !c.bus && c.half < 2.6), free0 = on.filter(c => c.line < 0);
+  if (free0.length < 3) free0.push(...on.filter(c => c.line >= 0 && !c.park && Math.hypot(c.x - n.x, c.y - n.y) > 150).slice(0, 6));
+  if (free0.length < 2) return { no: 'no cars of the traffic to take' };
   // (beside it the narrowest car there is, then the widest: drawn by chance, a fault of one width came and went)
   free0.sort((u, v) => u.hw - v.hw);
   const o = who === 'wide' ? free0.pop() : free0.shift(), c = free0[0];
@@ -43,11 +45,11 @@ function stage({ who, trace, ROOM }) {
   for (; t < 12; t += 0.1) {
     g.advance(0.1);
     if (who === 'yours') { X.x = at.x; X.y = at.y; X.h = at.h; X.v = X.vx = X.vy = X.speed = 0; } else { o.x = at.x; o.y = at.y; o.h = at.h; o.s = s; o.v = 0; o.stuck = o.still = 0; o.rev = null; }
-    if (c.line < 0) return { no: 'the car left the traffic' };
+    if (c.line < 0) return { no: `the car left the traffic at ${t.toFixed(1)} s (${c.why} ${c.heldBy}, hw ${c.hw} half ${c.half} ${c.bus ? 'bus' : ''} ${c.taxi ? 'taxi' : ''})`, out };
     const d = A.footprint(at.x, at.y, at.z, at.h, half, hw, 0);
     if (A.footBy === c || who === 'yours') deep = Math.max(deep, d);
     gone = c.line === n.line ? (c.s - s0) * dir : 99;
-    if (trace && Math.abs(t * 10 % 10) < 0.5) out.push(`${t.toFixed(1)} s: gone ${gone.toFixed(1)} v ${c.v.toFixed(1)} lo ${c.lo.toFixed(2)} (from ${near.toFixed(1)} to ${far.toFixed(1)}) ln ${c.ln} why ${c.why} ${c.heldBy} mv ${!!c.mv}`);
+    if (trace && Math.abs(t * 10 % 10) < 0.5) out.push(`${t.toFixed(1)} s: gone ${gone.toFixed(1)} v ${c.v.toFixed(1)} lo ${c.lo.toFixed(2)} (from ${near.toFixed(1)} to ${far.toFixed(1)}) ln ${c.ln} why ${c.why} ${c.heldBy} mv ${!!c.mv}; ${d.toFixed(2)} m in by ${A.footBy === c ? 'it' : A.footBy === o ? 'the one beside' : A.C.indexOf(A.footBy)}; front ${c.front === o ? 'the one beside' : c.front ? `${c.front.id || 'car ' + A.C.indexOf(c.front)} at ${(c.front.x - c.x).toFixed(1)},${(c.front.y - c.y).toFixed(1)}` : '-'}; caught ${c.caught ? c.caught.size : 0} tangle ${(+c.tangleT || 0).toFixed(1)}; still ${(c.still || 0).toFixed(1)} rev ${!!c.rev} squeeze ${!!c.squeezing} pass ${!!c.passBy} dodge ${(+c.dodgeT || 0).toFixed(1)}`);
     if (gone > 12) break;
   }
   const m = g.myCar().D.st;
@@ -70,9 +72,9 @@ function stage({ who, trace, ROOM }) {
   // (your car near enough for the traffic to be stepped whole there)
   await p.evaluate(() => { const g = window.__game, q = g.roadNet.nearest(539, -970, 30); g.hopTo(q.x + 12, q.y, q.z, 'the street'); for (let t = 0; t < 10 && (g.arriving() || g.cine.active); t += 0.25) g.advance(0.25); g.advance(1); });
   let bad = 0;
-  for (const who of ['yours', 'traffic', 'wide']) {
+  for (const ROOM of process.env.ROOM ? [+process.env.ROOM] : [0.12, 0.06]) for (const who of ['yours', 'traffic', 'wide']) {
     if (ONLY && ONLY !== (who === 'wide' ? 'traffic' : who)) continue;
-    const r = await p.evaluate(stage, { who, trace: !!process.env.TRACE, ROOM: +(process.env.ROOM || 0.12) }), name = who === 'yours' ? 'your car stood beside it' : `the ${who === 'wide' ? 'widest' : 'narrowest'} car of the traffic stood beside it`;
+    const r = await p.evaluate(stage, { who, trace: !!process.env.TRACE, ROOM }), name = who === 'yours' ? 'your car stood beside it' : `the ${who === 'wide' ? 'widest' : 'narrowest'} car of the traffic stood ${ROOM} m beside it`;
     for (const l of r.out || []) console.log(`   ${l}`);
     if (r.no) { bad++; console.log(`FAIL side_step: ${name}: set-up: ${r.no}`); }
     else if (r.gone <= 12) { bad++; console.log(`FAIL side_step: part way across to its lane, ${name}, its way ahead clear: gone ${r.gone} m in ${r.t} s (${r.why})`); }
