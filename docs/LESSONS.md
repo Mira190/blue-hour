@@ -617,6 +617,15 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   frame plays, how much of the tune it knows, its rest, the Stop, the bar a cue begins on, and what is left unsaid under a
   voice. Counterexamples: `static.score_cues`, `static.score_voice`, `static.score_after_stop`.
 
+### L92 Two clocks laid on one line, and the drift read as a fault
+- **Cause:** `tools/sound_rec.js` wrote its recording by the sound card's clock and what the story did by the page's, from one
+  start. They drift: 0.07 s in four minutes, 0.16 s in nine. A mechanism's own transient is known by standing within
+  0.15 s before its cue.
+- **Bit:** 22 December 2026: "one click by frame 5's shutter", reported as a fault of the game. It was the shutter's
+  mirror, the same three strikes (0, 31 and 58 ms) as frames 4 and 7's; the report had it after the shutter, and it stood before.
+- **Enforced by:** `tools/sound_rec.js` places each moment by the blocks played round it; static `rec_clock`
+  (`--unit`). Counterexample: `static.rec_clock`. Before a sound is called a fault, its waveform is set beside the same cue's elsewhere.
+
 ### L100 A beat that waits for a voice waits for the longest thing that voice can say
 - **Cause:** the story's name waited for the office's call to pass, and the next goal for the name. Each wait was right for the
   call as it was when written (one line); the call then carried what the Stop had cut off, up to four lines more, and nobody

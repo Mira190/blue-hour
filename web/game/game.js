@@ -3695,16 +3695,26 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // at the Scramble's red the nearest moving car is 40 to 90 m off), each kept on its own voice
   // while it stays among them (audio.js traffic), panned to its side, quieter and duller with its distance through the
   // air. A sound with a source: the street at a red signal is its traffic (docs/SOUND.md "No bed without a source")
-  const tSlot = [null, null, null], tPick = [], tL = [];
+  // One that stands is heard too, while its engine runs: at a light. Not a taxi nor every second car (a hybrid's engine is
+  // off at a stand), and nothing after a minute and a half: what stands that long is parked, and Tokyo has a parked engine off.
+  const tSlot = [null, null, null], tPick = [], tL = [], tCar = new WeakMap();
+  let tAt = 0;
   function trafficSound() {
     if (!A.traffic || !A.on) return; // (nothing to hear before the sound is made: a phone's opening has no context)
     const cx = camera.position.x, cy = -camera.position.z, cz = camera.position.y, e = camera.matrixWorld.elements, rl = Math.hypot(e[0], e[2]) || 1, rx = e[0] / rl, ry = -e[2] / rl;
+    const dt = Math.min(0.5, Math.max(0.001, clockT - tAt)); tAt = clockT;
     tPick.length = 0;
     for (const c of cars.live) {
-      if (c.line < 0 || !(c.v > 1)) continue;
+      if (c.line < 0) continue;
       const dx = c.x - cx, dy = c.y - cy; if (Math.abs(dx) > 90 || Math.abs(dy) > 90) continue;
       const d = Math.hypot(dx, dy, (c.z || 0) + 0.6 - cz); if (d > 90) continue;
-      tPick.push([d, c]);
+      let k = tCar.get(c); if (!k) tCar.set(c, k = { v: c.v, a: 0, still: c.v > 1 ? 0 : 1e9, runs: !c.taxi && (c.bus || Math.random() < 0.5), n: 0.86 + Math.random() * 0.34 });
+      k.a += ((c.v - k.v) / dt - k.a) * Math.min(1, dt * 3); k.v = c.v; // (how hard it pulls away)
+      k.still = c.v > 1 ? 0 : k.still + dt; k.top = Math.max(k.top || 0, c.v);
+      const stops = k.still && k.top > 3; if (k.still) k.top = 0; // (come to rest from driving, not a creep in the queue)
+      if (c.bus && stops && A.airBrake) A.airBrake(Math.min(1, 10 / Math.max(5, d)) * Math.min(1, (90 - d) / 20), (dx * rx + dy * ry) / Math.max(1, d), 9000 * Math.exp(-0.02 * d) + 500);
+      if (k.still && (!k.runs || k.still > 90)) continue;
+      tPick.push([k.still ? d + 1000 : d, c, d]); // (what moves before what stands)
     }
     tPick.sort((a, b) => a[0] - b[0]); if (tPick.length > 3) tPick.length = 3;
     for (let i = 0; i < 3; i++) if (tSlot[i] && !tPick.some(p => p[1] === tSlot[i])) tSlot[i] = null;
@@ -3712,8 +3722,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     for (let i = 0; i < 3; i++) {
       const c = tSlot[i], p = c && tPick.find(q => q[1] === c);
       if (!p) { tL[i] = null; continue; }
-      const d = p[0];
-      tL[i] = { g: Math.min(1, 8 / Math.max(4, d)) * Math.min(1, (90 - d) / 20), v: c.v, pan: ((c.x - cx) * rx + (c.y - cy) * ry) / Math.max(1, d), fc: 9000 * Math.exp(-0.02 * d) + 500, bus: c.half > 4 };
+      const d = p[2];
+      tL[i] = { a: tCar.get(c).a, n: tCar.get(c).n, g: Math.min(1, 8 / Math.max(4, d)) * Math.min(1, (90 - d) / 20), v: c.v, pan: ((c.x - cx) * rx + (c.y - cy) * ry) / Math.max(1, d), fc: 9000 * Math.exp(-0.02 * d) + 500, bus: c.half > 4 };
     }
     A.traffic(tL);
   }

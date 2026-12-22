@@ -1235,5 +1235,17 @@
     "new": "if (false) nextBar = now + 0.4;"
    }
   ]
+ },
+ {
+  "name": "static.rec_clock",
+  "check": "static/rec_clock",
+  "why": "what the story did laid on the recording by the page's clock alone: nine minutes in, a shutter's mirror stood 0.16 s before its shutter and was taken for a click",
+  "edits": [
+   {
+    "file": "tools/sound_rec.js",
+    "old": "return near.length ? t + near.map(d => d[1]).sort((a, b) => a - b)[near.length >> 1] : t;",
+    "new": "return t;"
+   }
+  ]
  }
 ]

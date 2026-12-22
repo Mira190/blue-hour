@@ -361,6 +361,7 @@ statics() {   # every static check, the longest first
     st audio score_files - '^FAIL' node tools/score_files.js --check
     st audio radio_files - '^FAIL' node tools/radio_files.js
     st audio score_cues - '^FAIL' node tools/music_check.js --static
+    st audio rec_clock - '^FAIL' node tools/sound_rec.js --unit
     st credits credits - '^FAIL' python3 tools/credits_check.py "$MAP"
     st first first - '^FAIL' python3 tools/first_check.py
     st type type_floor - '^FAIL' python3 tools/type_floor.py
