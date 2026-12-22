@@ -96,6 +96,10 @@ The theft goes in rounds: she keeps up for some ten seconds, tires, stops with h
 him, and is off again when he comes near. Where he stands with it she reaches for it and misses. Let go of, it is not picked up until
 the lens has come round and he has looked back at her (four seconds at most).
 
+**The theft falls on the walkers' green.** Everybody waits at the kerbs till he has the glove (25 s at the most), the walk goes green as he takes it, and
+it is held while he is chased: he runs through the whole crossing on its feet. Four fifths of the crowd are the scramble's own here
+(`actors.js` plazaShare). Those after him come from behind and beside, a hand out; ahead of him are the people he startles.
+
 Stood still with it he is not safe: her third reach has it (after some seven seconds). Then she is the one with something: she runs off a few
 steps, turns, and calls him to come and get it, and calls again whenever nothing has happened for a while. So there is always a next thing to do.
 
