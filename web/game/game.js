@@ -3251,7 +3251,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // last card's look into the first photograph is laid to it)
     coda: ready => {
       if (!coda && A.tunes) { if (ready) { fetch(CODA).then(r => r.arrayBuffer()).catch(() => {}); return true; } coda = A.tune(CODA); }
-      else if (!coda && window.OEMusic && A.ctx) coda = OEMusic.loop(A.ctx, A.musicBus(), CODA, 0, 0, 3, true);
+      else if (!coda && window.OEMusic && A.ctx) coda = OEMusic.loop(A.ctx, A.musicBus(), CODA, 0, 0, 3 / A.LOUD, true);
       if (coda && coda.go && !ready) coda.go();
       return !!coda;
     },

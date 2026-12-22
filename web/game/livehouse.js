@@ -271,7 +271,7 @@ window.OELive = (function () {
         if (bufs && A.tunes && A.tune && A.tuneWav) { const b = bufs[0]; S.tune = A.tune(A.tuneWav([b.getChannelData(0), b.getChannelData(1)], b.sampleRate, 0.9)); }
         else if (bufs && A.ctx && A.musicBus) {
           const c = A.ctx; S.t0 = c.currentTime + 0.12; S.T = -0.12;
-          bufs.forEach((b, i) => { const g = c.createGain(); g.gain.value = i ? 0.3 : 0.9; const src = c.createBufferSource(); src.buffer = b; src.connect(g); g.connect(A.musicBus()); src.start(S.t0); S.src.push({ src, g }); if (i) S.lead = g; });
+          bufs.forEach((b, i) => { const g = c.createGain(); g.gain.value = (i ? 0.3 : 0.9) * A.RECORD; const src = c.createBufferSource(); src.buffer = b; src.connect(g); g.connect(A.musicBus()); src.start(S.t0); S.src.push({ src, g }); if (i) S.lead = g; });
         }
       } catch (e) { console.warn('live: the song could not be played', e); }
       uiMake(); ui.el.hidden = false; ui.$('gl-song').textContent = titled(s); ui.lane.set(S.notes);
@@ -292,7 +292,7 @@ window.OELive = (function () {
       j.n.got = j.k; S.credit += j.k; S.hits++; S.lastHit = S.T; S.pulse = Math.max(S.pulse, j.k);
       on.warm = Math.min(1, on.warm + 0.03 * j.k); b.lean = P.learn(b.lean, j.dt);
       ui.lane.hit(j.k, j.n);
-      if (S.lead && A.ctx) S.lead.gain.setTargetAtTime(j.k === 1 ? 1 : 0.75, A.ctx.currentTime, 0.015);
+      if (S.lead && A.ctx) S.lead.gain.setTargetAtTime((j.k === 1 ? 1 : 0.75) * A.RECORD, A.ctx.currentTime, 0.015);
       return { dt: j.dt, k: j.k };
     }
     function songEnd() {
@@ -356,7 +356,7 @@ window.OELive = (function () {
         if (li !== S.line) { S.line = li; words(); if ((on.i === 0 && li === 2) || (on.i === 2 && li === 4) || (on.i === 1 && li === 5)) on.wantShot = true; }
         ui.lane.draw(S.T); ui.$('gl-time').style.transform = `scaleX(${clamp(S.T / S.end, 0, 1)})`;
         S.pulse = Math.max(0, S.pulse - dt * 2.5);
-        if (S.lead && A.ctx && S.T - S.lastHit > 0.7) S.lead.gain.setTargetAtTime(0.3, A.ctx.currentTime, 0.25);
+        if (S.lead && A.ctx && S.T - S.lastHit > 0.7) S.lead.gain.setTargetAtTime(0.3 * A.RECORD, A.ctx.currentTime, 0.25);
         const lastBar = S.T > S.lines[S.lines.length - 1].t1;
         move = lastBar ? 'wave' : S.line < 0 ? 'step' : ['step', 'step', 'point', 'point', 'heart', 'wave'][S.line] || 'step';
         energy = clamp(0.45 + on.i * 0.2 + on.warm * 0.5, 0, 1);

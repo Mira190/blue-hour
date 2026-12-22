@@ -11,7 +11,7 @@
 //   node tools/score_files.js --check                           (static: every overture's file there and up to date)
 const fs = require('fs');
 const path = require('path');
-const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'web/assets/story/late'), RATE = 24000, GAIN = 0.8; // (the rate a desktop renders at, overture.js prepareScore: the same render, resampled to 44.1 kHz by the encoder)
+const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'web/assets/story/late'), RATE = 24000, GAIN = 0.8 * 2.82; // (times audio.js LOUD) // (the rate a desktop renders at, overture.js prepareScore: the same render, resampled to 44.1 kHz by the encoder)
 // (overture.js scoreKey: FNV-1a of the score's spec and its shots, the same string in node and the page)
 const scoreKey = (score, shots) => { const s = JSON.stringify([score, shots.map(q => [q.id, q.dur])]); let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
 function overtures() { // the overtures a story plays, as game.js makes them: the first episode's over the map's, and the walk's

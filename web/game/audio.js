@@ -11,6 +11,12 @@ window.OEAudio = (function () {
   // tape (the Stop's brake, below) into `duck` (lowered under dialogue, with the score) and `main` (the Sound switch);
   // a send from the tape's output rings in the place's room (a convolver, place()). The story's own sound is a bus of
   // its own (storyBus), never braked or ducked.
+  // How loud the whole is (docs/SOUND.md): one figure, over the two gains that meet the speakers. 9 dB (December 2026): the
+  // evening stood at -32 to -36 LUFS, 10 dB under the page's own target, by no one's decision. There is no limiter behind
+  // it: the loudest the game can be is held under -1 dBTP by tools/loud_peaks.js. What plays outside these gains moves with it: a
+  // phone's files (tools/load_cue.js, score_files.js, coda_render.js) and overture.js; the radio and the songs, whose level
+  // is a record's, do not (radioLevel; busk.js, livehouse.js, karaoke.js)
+  const LOUD = 2.82, MAIN = 0.55 * LOUD, STORY = 0.5 * LOUD;
   let ctx = null, master = null, noise = null, muted = false, main = null, duck = null, verbIn = null, tape = null, deck = null, ready = Promise.resolve();
   const ch = {};
   const UA = navigator.userAgent, TOUCH = navigator.maxTouchPoints > 0, HRTF = !TOUCH;
@@ -98,7 +104,7 @@ window.OEAudio = (function () {
     if (!allowed() || quietOn || streetOff || holdOn) { want = true; return; } // (quietOn: a phone's opening, below "music outside the context"; streetOff, holdOn: the guard's)
     want = false;
     ctx = new AC();
-    main = ctx.createGain(); main.gain.value = muted ? 0 : 0.55; main.connect(ctx.destination);
+    main = ctx.createGain(); main.gain.value = muted ? 0 : MAIN; main.connect(ctx.destination);
     duck = ctx.createGain(); duck.connect(main);
     verbIn = ctx.createGain();
     master = ctx.createGain(); master.connect(duck); master.connect(verbIn);
@@ -1462,7 +1468,7 @@ window.OEAudio = (function () {
   function setMuted(m) {
     if (!m && muted) guardAgain(); // (the Sound switch turned on: the street asked again, whatever the guard decided)
     muted = m; tuneSync();
-    if (main) ramp(main.gain, m ? 0 : 0.55, 0.05); if (sbus) ramp(sbus.gain, m ? 0 : 0.5, 0.05);
+    if (main) ramp(main.gain, m ? 0 : MAIN, 0.05); if (sbus) ramp(sbus.gain, m ? 0 : STORY, 0.05);
     if (m) held(false); if (m && window.speechSynthesis) window.speechSynthesis.cancel();
     const c = ctx;
     if (c && c.suspend) { if (m) setTimeout(() => { if (muted && ctx === c) c.suspend(); }, 150); else if (!holdOn) c.resume(); }
@@ -1682,7 +1688,7 @@ window.OEAudio = (function () {
       setTimeout(() => { if (holdOn && ctx === c && c.state === 'running') c.suspend().catch(() => {}); }, 60);
       probeNote(`street held ${spotNow() || 'load'}`);
     } else if (!document.hidden) {
-      c.resume().then(() => { if (!holdOn && !gaveUp && !muted && ctx === c) ramp(main.gain, 0.55, 0.1); }, () => {});
+      c.resume().then(() => { if (!holdOn && !gaveUp && !muted && ctx === c) ramp(main.gain, MAIN, 0.1); }, () => {});
       probeNote('street let go');
     }
   }
@@ -1905,7 +1911,7 @@ window.OEAudio = (function () {
     if (!ctx) return;
     const t = ctx.currentTime;
     if (master && Math.abs(street - rStreet) > 0.01) { rStreet = street; master.gain.setTargetAtTime(street, t, 0.3); }
-    if (rbus && rbus.context === ctx) { rbus.gain.setTargetAtTime(level, t, 0.1); rlp.frequency.setTargetAtTime(cutoff, t, 0.1); }
+    if (rbus && rbus.context === ctx) { rbus.gain.setTargetAtTime(level / LOUD, t, 0.1); rlp.frequency.setTargetAtTime(cutoff, t, 0.1); }
     if (mduck && mduck.context === ctx) mduck.gain.setTargetAtTime(score, t, 0.5);
   }
   // ------------------------------------------------------------ the story's own sound (story.js)
@@ -1914,7 +1920,7 @@ window.OEAudio = (function () {
   let sbus = null, pad = null;
   function storyBus() {
     if (!ctx) return null;
-    if (!sbus || sbus.context !== ctx) { sbus = ctx.createGain(); sbus.gain.value = muted ? 0 : 0.5; sbus.connect(ctx.destination); pad = null; }
+    if (!sbus || sbus.context !== ctx) { sbus = ctx.createGain(); sbus.gain.value = muted ? 0 : STORY; sbus.connect(ctx.destination); pad = null; }
     return sbus;
   }
   const sTone = (at, dur, type, f0, f1, vol, attack = 0.006) => { const b = storyBus(); if (b && !muted) tone(b, ctx.currentTime + LEAD + at, dur, type, f0, f1, vol * lv, attack); };
@@ -2149,5 +2155,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, airBrake, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, canopy, crack, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, fall, glass, click, latch, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { LOUD, RECORD: 1 / MAIN, ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, airBrake, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, canopy, crack, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, fall, glass, click, latch, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();

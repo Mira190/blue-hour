@@ -923,6 +923,7 @@
    ],
    "offers": {
     "OEAudio": [
+     "LOUD",
      "airBrake",
      "announce",
      "car",

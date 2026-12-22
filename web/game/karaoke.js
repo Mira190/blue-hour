@@ -534,7 +534,7 @@ window.OEKaraoke = (function () {
       if (buf) {
         try {
           if (A.tunes && A.tune && A.tuneWav) { S.tune = A.tune(A.tuneWav([buf.getChannelData(0), buf.getChannelData(1)], buf.sampleRate, 0.85)); }
-          else if (A.ctx && A.musicBus) { const c = A.ctx, g = c.createGain(); g.gain.value = 0.85; const src = c.createBufferSource(); src.buffer = buf; src.connect(g); g.connect(A.musicBus()); S.t0 = c.currentTime + 0.12; src.start(S.t0); S.src = src; S.gain = g; S.T = -0.12; }
+          else if (A.ctx && A.musicBus) { const c = A.ctx, g = c.createGain(); g.gain.value = 0.85 * A.RECORD; const src = c.createBufferSource(); src.buffer = buf; src.connect(g); g.connect(A.musicBus()); S.t0 = c.currentTime + 0.12; src.start(S.t0); S.src = src; S.gain = g; S.T = -0.12; }
         } catch (e) { console.warn('karaoke: the song could not be played', e); }
       }
       uiMake(); ui.el.hidden = false; ui.$('gk-score').hidden = true; ui.marks.innerHTML = '';

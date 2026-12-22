@@ -3026,5 +3026,21 @@
     "new": "const now = performance.now(), ex = '';"
    }
   ]
+ },
+ {
+  "name": "audio.headroom",
+  "check": "audio",
+  "why": "the whole made 3 dB louder with no limiter behind it: a storm's thunder clips at the speaker",
+  "serve": false,
+  "timeout": 120,
+  "run": "node tools/loud_peaks.js",
+  "expect": "true peak",
+  "edits": [
+   {
+    "file": "web/game/audio.js",
+    "old": "const LOUD = 2.82,",
+    "new": "const LOUD = 4,"
+   }
+  ]
  }
 ]

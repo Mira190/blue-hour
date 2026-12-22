@@ -10,7 +10,7 @@ const { execFileSync, spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const ROOT = path.join(__dirname, '..'), RATE = 44100, HEARD = 0.6 * 0.55; // (the score's own volume, and the mix's: audio.js main)
+const ROOT = path.join(__dirname, '..'), RATE = 44100, HEARD = 0.6 * 0.55 * (process.env.LOUD || 2.82); // (the score's own volume, and the mix's: audio.js main)
 // what story.js frame(i) asks of the score, and the sting each beat plays
 const FRAMES = [['1-job', 0], ['2-pitch', 1], ['3-police-box', 2], ['4-roof', 3], ['5-brother', 4], ['6-his-kerb', 5], ['7-rain', 6]]
   .map(([name, i]) => [name, { palette: 'bluehour', slot: i < 3 ? 'evening' : 'night', hour: 17.3 + i * 0.55, rain: i === 6 ? 0.8 : 0, mode: i === 3 ? 'heli' : 'foot', theme: i }]);

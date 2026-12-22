@@ -59,7 +59,7 @@ function analyse(dir, opts = {}) {
   for (let k = 33; k < nb - 3; k++) {
     let now = 0, before = 0; for (let j = 0; j < 3; j++) now += blk[k + j]; now /= 3; for (let j = k - 30; j < k; j++) before += blk[j]; before /= 30;
     const rise = pw(now) - pw(before), lvl = pw(now);
-    if (rise > 20 && lvl > -42) { const t = k * B / rate; if (!strikes.length || t - strikes[strikes.length - 1].t > 0.15) strikes.push({ t: +t.toFixed(3), rise: +rise.toFixed(1), dbfs: +lvl.toFixed(1) }); else if (rise > strikes[strikes.length - 1].rise) Object.assign(strikes[strikes.length - 1], { rise: +rise.toFixed(1), dbfs: +lvl.toFixed(1) }); }
+    if (rise > 20 && lvl > -33) { const t = k * B / rate; if (!strikes.length || t - strikes[strikes.length - 1].t > 0.15) strikes.push({ t: +t.toFixed(3), rise: +rise.toFixed(1), dbfs: +lvl.toFixed(1) }); else if (rise > strikes[strikes.length - 1].rise) Object.assign(strikes[strikes.length - 1], { rise: +rise.toFixed(1), dbfs: +lvl.toFixed(1) }); }
   }
   // clicks: a lone step in the second difference, against its neighbourhood (±10 ms, leaving out ±1 ms round it)
   const clicks = [];

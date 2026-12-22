@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Blue Hour: how loud</title>
+<style>
+:root{--bg:#0e1626;--ink:#e9e6dd;--dim:#9aa6bd;--line:#26324a;--amber:#ffcf8a;--off:#33415e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:40px 16px 80px}h1{font-size:30px;line-height:1.2;margin:0 0 12px}h2{font-size:19px;margin:0}
+main>p{color:var(--dim);max-width:62ch}section{border-top:1px solid var(--line);padding:24px 0}
+header{display:flex;gap:18px;align-items:center}header svg{width:104px;flex:none}rect{fill:var(--off)}rect.on{fill:var(--amber)}
+header p{margin:2px 0 0;color:var(--dim)}.hear{margin:12px 0;max-width:66ch}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{margin:0;min-width:0}audio{width:100%;display:block}
+figcaption{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}figcaption span{color:var(--dim);font-variant-numeric:tabular-nums}
+@media(max-width:560px){.two{grid-template-columns:1fr}header{align-items:flex-start}}
+</style><main><h1>How loud the game is</h1>
+<p>The same 40 seconds at the level the game really plays: frame 7, in the rain, with the score, her lines and two right answers. Set your phone or computer to the volume you use for other games and leave it there while you compare.</p>
+<section><h2>The whole game, 9 dB up</h2><p class="hear">Nothing is changed but the level. Can you hear the rain and her lines on the phone's own speaker? Is anything too loud at night, with headphones?</p><div class="two"><figure><figcaption><b>As it is</b><span>-38.2 LUFS</span></figcaption><audio controls preload="none" src="level-before.mp3"></audio></figure><figure><figcaption><b>Proposed</b><span>-29.2 LUFS</span></figcaption><audio controls preload="none" src="level-after.mp3"></audio></figure></div></section>
+<section><h2>The radio, for comparison</h2><p class="hear">A station as a phone plays it. It does not change.</p><div class="two"><figure><figcaption><b>Radio</b><span>-19.0 LUFS</span></figcaption><audio controls preload="none" src="level-radio.mp3"></audio></figure></div></section>
+<p>The recording is of the page in a phone's shape, on a computer. The second clip is the first one made louder by the same figure the game uses.</p>
+</main><script>document.addEventListener('play', e => { for (const a of document.querySelectorAll('audio')) if (a !== e.target) a.pause(); }, true);</script></html>

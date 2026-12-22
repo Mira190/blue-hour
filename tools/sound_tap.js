@@ -89,7 +89,7 @@
   AudioNode.prototype.connect = function (dst, ...rest) {
     const c = this.context;
     if (c && c.__tap && dst === c.__tap.tap && this !== c.__tap.tap) {
-      if (window.OEAudio && window.OEAudio.ctx === c) stem(c, this.gain && this.gain.value > 0.52 ? 1 : 2, this); // (main is 0.55, the story bus 0.5)
+      if (window.OEAudio && window.OEAudio.ctx === c) stem(c, this.gain && this.gain.value > 0.52 * (window.OEAudio.LOUD || 1) ? 1 : 2, this); // (main is 0.55, the story bus 0.5, times LOUD)
     }
     return conn.call(this, dst, ...rest);
   };

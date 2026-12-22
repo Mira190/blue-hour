@@ -47,6 +47,27 @@ story cues, dialogue ticks ─► storyBus ────────────�
   `OEAudio.made(fn)` runs fn when the context is made (the loading cue waits on it). Elsewhere it is made with the
   page and resumed by the touch.
 
+### How loud the whole is
+
+(22 December 2026. Offered for the owner's ear; every level elsewhere on this page was read before it, and stands 9 dB higher at
+the speaker.) Nobody had decided it. The gain that meets the speakers was 0.55 when this repository began, and no commit, document
+or issue says why. What the owner has said of loudness was each time of one sound: the crowd's murmur and the
+screens' song too loud and always there, the rain and the wind grating. The page's own target is ASWG-R001's, -24 LUFS at home and
+-18 on a phone, and the cues were set against each other and the street, never against it.
+
+As heard at the speakers, whole recordings of play (`tools/sound_rec.js`): frame 1 -34.5 LUFS, frames 4 and 5 with the flight
+-32.1, frame 7 to the walk -35.3 on a desktop's page and -35.5 on a phone's; range 17 to 22 LU, true peak at most -11.1 dBTP.
+Beside them: the opening's scores -27 to -28, the loading cue -35, the radio -18.
+
+So the whole is 9 dB up, by one figure (`audio.js` `LOUD`) in the two gains that were there: about -23 to -26.5 LUFS. No node
+is added, on a phone or anywhere. No limiter is needed either: the loudest the game can be, a storm with thunder overhead, a horn
+beside you and a train, is -2.3 dBTP, and `tools/loud_peaks.js` (target `audio`) fails over -1; it does not add the score to
+these. What plays past the two gains is moved by the same 9 dB in its file: the loading cue, the three film scores, the coda. What is a
+record keeps a record's level: the radio, the karaoke box's songs, the busker's and the live house's (with a mouse they now stand
+where a phone's stood, 0.9 of the file, 5 dB over what they were). The browser's own voices
+(a platform's announcement) are the system's and do not move. A phone's -18 is 5 dB further up and would need a limiter on its audio thread; it
+was not taken.
+
 ## The Stop
 
 `hush(true)` (story.js, as time is held) sets the tape's one parameter, `held`, at a time; `hush(false)`
