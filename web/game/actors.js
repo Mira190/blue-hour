@@ -3243,6 +3243,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     return out;
   }
   const BUS_A = 1.6, BEND_B = 2.2, BEND_W = 6; // the sideways pull a bus takes a bend with (m/s²), how hard it brakes for one ahead, and how far either side it reads a bend (m)
+  const BESIDE = [0.5, 0.25]; // the room a car moving across its road leaves whoever is beside it, along and across (m)
   const STUCK = 20;    // seconds stopped behind a car that won't move (not queueing at a junction) before turning round
   const LEVEL = 3;     // cars and people this far apart in height are on different levels: a deck over a street (m)
   const STEP = 1.5, NPATH = 32; // a car's way ahead, in points this far apart (m), and at most this many
@@ -4120,7 +4121,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (knotLog.length < 40) knotLog.push(`undone: ring of ${ring.length} (${ring.map(x => x.why + (x.why === 'room' && x.lineArm ? '@' + x.lineArm.j.id + ':' + x.lineArm.i : '')).join(' ')}), the car stood ${(go.still || 0).toFixed(0)} s goes`);
       }
       // a knot through your car on the autopilot, or a ride: stood KNOT_T * 2 and more, not queued at a line, with a car of the
-      // traffic stood KNOT_T waiting on it (on its way, across its bonnet) a car's length off. Your car waits on that car in
+      // traffic stood KNOT_T waiting on it (on its way, across its bonnet, or held by its body as it steps) a car's length off. Your car waits on that car in
       // turn, wedged against it or braked for it, and never goes through a car; the traffic never backs out for you, which
       // will move on. So the car of the traffic stood longest gets a fresh backing off (boSpent) and backs a metre or two,
       // never into a car, a person or you (backOff, and its step below), in a junction's box too. Your car on the autopilot
@@ -4134,13 +4135,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (now < KNOT_T * 2) continue;
         let go = null;
         for (const c of live) {
-          if (c.line < 0 || c.why !== 'you' || !c.youBy || !c.youBy.startsWith(k + ' ') || c.v >= 0.3 || (c.still || 0) < KNOT_T || knotClock - (c.youKnotAt ?? -99) < WAIVE_T) continue;
+          if (c.line < 0 || !forYours(c, k) || c.v >= 0.3 || (c.still || 0) < KNOT_T || knotClock - (c.youKnotAt ?? -99) < WAIVE_T) continue;
           if (Math.hypot(c.x - o.x, c.y - o.y) > c.half + o.half + 3) continue;
           if (!go || (c.still || 0) > (go.still || 0)) go = c;
         }
         if (!go) continue;
         go.boSpent = 0; go.youKnotAt = knotClock; // (once a while: not asked again for WAIVE_T s, while it has its go)
-        if (backOff(go, 2)) { knotsUndone++; if (knotLog.length < 40) knotLog.push(`undone: ring through ${k} (${go.youBy}), the car stood ${(go.still || 0).toFixed(0)} s backs off`); }
+        if (backOff(go, 2)) { knotsUndone++; if (knotLog.length < 40) knotLog.push(`undone: ring through ${k} (${go.youBy || 'held by it'}), the car stood ${(go.still || 0).toFixed(0)} s backs off`); }
       }
     }
     const redLog = []; // (the last few cars over a crossing's line on red, how: tools/traffic_why.js)
@@ -4153,27 +4154,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     const VIEW = ['line', 's', 'dir', 'x', 'y', 'z', 'h', 'v', 'half', 'hw', 'top', 'taxi', 'hex', 'why', 'youBy', 'heldBy', 'still', 'stuck', 'q', 'toLine', 'lineArm', 'lineEx', 'mv', 'front', 'rev'];
     const api = { mesh, fleet, C, live, VIEW, slots: C.length, active: n, near, pushOut, junctions: JN, netL: net.L, extra: [], honks: [], stop: c => { c.v = 0; } };
     const centreAt = [0, 0]; // (where the traffic was last centred: unjam's respawn)
-    // who goes first where two cars' ways meet (car c's way comes into o's box d metres ahead of its
-    // bumper, and o's into c's d2 ahead): read the same way by both, so that one goes and the other
-    // waits and never both. A car that can no longer stop short of the place goes; then the one in
-    // the junction (of two in it, the one in first); then the one nearer the place; at a dead heat,
-    // the one first in the list (ic, io: the traffic's index, or -1 for a ride or your car). This is
-    // what a ride's driver (cars.js chauffeur) reads too, as the traffic reads it of a ride.
-    function first(c, o, d, d2, ic, io) {
-      const cs = (c.v || 0) * (c.v || 0) / 8 > d + 0.3, os = (o.v || 0) * (o.v || 0) / 8 > d2 + 0.3; // (braking at 4 m/s²)
-      if (cs !== os) return cs;
-      // (in one junction's box, at a signalled one in the same turn: a turn across the oncoming traffic gives way to it,
-      // whoever went in first, junctions.js yields; one that can no longer stop went first, above, #224)
-      if (c.mv && o.mv && c.mv.j === o.mv.j && c.mv.j.sig && c.mv.e && o.mv.e && !!c.mv.e.across !== !!o.mv.e.across && c.mv.a.phase === o.mv.a.phase) return !c.mv.e.across;
-      if (c.mv && o.mv && c.mv.j === o.mv.j) return c.mvT < o.mvT || (c.mvT === o.mvT && ic < io);
-      if (c.mv && !o.mv && o.toLine > 0) return true;
-      if (!c.mv && o.mv && c.toLine > 0) return false;
-      // (already touching, each in the other's way at once: the one in front goes on and the one behind waits,
-      // as the one behind can't drive through it; at a dead heat the ride's driver, which never steps
-      // further into a car it can see, and the car that gave it way would both stand for good)
-      if (d < 0.5 && d2 < 0.5) { const a = (o.x - c.x) * Math.sin(c.h) + (o.y - c.y) * Math.cos(c.h); if (Math.abs(a) > 0.3) return a < 0; }
-      return d < d2 - 0.5 || (Math.abs(d - d2) <= 0.5 && ic < io);
-    }
+    // (who goes first where two ways meet, and what of yours a car stands for: rightofway.js, which every driver asks)
+    const { first, forYours } = OERight;
     JN.first = first;
     // the Intelligent Driver Model's interaction term: the acceleration a car at speed v takes for
     // something gap metres ahead (bumper to it) moving at vl along its way; s0 the gap it stops at, T its
@@ -4235,20 +4217,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // already backed off a good while without moving on since): whether it will
     // has it room on its piece to back off into (not at the very start of it)?
     const canBack = o => o.line >= 0 && (o.dir > 0 ? o.s > 0.5 : o.s < net.L[o.line].len - 0.5);
-    // of two cars of the traffic each stopped with the other as the one in front (braked for along its way, or
-    // held by it as it steps), which goes on: one rule, read the same way by both and by every place that parts
-    // such a pair (the face-off, the backing off, the squeeze below), so that the one each waits on is never the
-    // one that waits on it. The one that can't back off goes; then the one in a junction; of two in one, the one
-    // in first; then the one first in the traffic. (Read one way by the face-off, with the backing off a car
-    // could do, and another by the squeeze, without it, two in Sydney's junction 461 each waited on the other
-    // through every cycle, #312.)
-    const goesFirst = (c, o) => {
-      const cb = canBack(c), ob = canBack(o);
-      if (cb !== ob) return ob;
-      if (!!c.mv !== !!o.mv) return !!c.mv;
-      if (c.mv && c.mvT !== o.mvT) return c.mvT < o.mvT;
-      return C.indexOf(c) < C.indexOf(o);
-    };
+    // of two of the traffic each stopped with the other as the one in front, which goes on (rightofway.js parts)
+    const goesFirst = (c, o) => OERight.parts(c, o, canBack(c), canBack(o), C.indexOf(c), C.indexOf(o));
     function backOff(o, t) {
       if (o.stuck === undefined || o.line < 0 || o.boSpent > 6 || (o.dwell > 0 && net.L[o.line].by)) return false; // (nor a bus in its bay: above)
       // (not with your car or a ride close behind it: it would back into a car that cannot be asked to move, be held by it,
@@ -4778,8 +4748,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
                 continue;
               }
               if (d2 >= 0) {
-                const first = c.mv && o.mv && c.mv.j === o.mv.j ? c.mvT < o.mvT || (c.mvT === o.mvT && i < j) : c.mv && !o.mv && o.toLine > 0 ? true : !c.mv && o.mv && c.toLine > 0 ? false : d < d2 - 0.5 || (Math.abs(d - d2) <= 0.5 && i < j);
-                if (first) continue;
+if (first(c, o, d, d2, i, j)) continue;
               }
               const g = d + 0.6;
               if (g < gap) { gap = g; byCar = true; front = o; why = 'car'; }
@@ -5464,14 +5433,18 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const pvA = onto ? [c.line, c.dir] : dir === c.dir ? c.pv : null, nxA = onto ? nx2 : dir === c.dir && c.nx ? [nl, nd] : null;
         const sw = c.half > LONG_V && !back ? swingAt(line, s, dir, pvA, nxA) : 0; // (a bus at a tight corner: wide)
         lanePos(line, s, dir, tmp, c.off + lo1 + sw, pvA, nxA);
-        // (just out of a junction's box, still holding its movement, a car easing across to the piece's lane waits while that
-        // would put it deeper into one beside it: out of two lanes onto one, side by side, the outer was eased into the inner,
-        // two buses inside each other for over 3 s by Miyashita Park, main's roads check, run 467)
-        if (c.mv && !keepIt && !back && Math.abs(lo1 - c.lo) > 1e-4) {
-          const dIn = overlaps(c, tmp.x, tmp.y, tmp.hx, tmp.hy, 0.2, 0.15);
-          lanePos(line, s, dir, tmp, c.off + c.lo + sw, pvA, nxA);
-          if (dIn > overlaps(c, tmp.x, tmp.y, tmp.hx, tmp.hy, 0.2, 0.15) + 1e-3) lo1 = c.lo;
-          else lanePos(line, s, dir, tmp, c.off + lo1 + sw, pvA, nxA);
+        // (its way across gives way to whoever is beside it, and its way along never waits for that: a step across that would
+        // put it nearer one than BESIDE is left out, and it goes straight on where it is, across once it is by. The two were
+        // one step, refused whole: out of junction 1971 a car on its way to the near lane stood 165 s beside your car with the
+        // street ahead of it empty, docs/ROADS.md "Who goes first", tools/side_step.js; and out of two lanes onto one, side by
+        // side, the outer was eased into the inner, two buses inside each other for over 3 s by Miyashita Park, run 467)
+        if (!keepIt && !back && Math.abs(lo1 - c.lo) > 1e-4) {
+          const dIn = overlaps(c, tmp.x, tmp.y, tmp.hx, tmp.hy, BESIDE[0], BESIDE[1]);
+          if (dIn > 0) {
+            lanePos(line, s, dir, tmp, c.off + c.lo + sw, pvA, nxA);
+            if (dIn > overlaps(c, tmp.x, tmp.y, tmp.hx, tmp.hy, BESIDE[0], BESIDE[1]) + 1e-4) lo1 = c.lo;
+            else lanePos(line, s, dir, tmp, c.off + lo1 + sw, pvA, nxA);
+          }
         }
         let dh = Math.atan2(tmp.hx, tmp.hy) - c.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
         const yaw = !back && dt > 0 ? Math.atan2((lo1 - c.lo) / dt, Math.max(c.v, 1.5)) : 0; // (a lane change: nosing across, left of the way it goes for a shift to the left)

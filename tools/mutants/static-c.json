@@ -991,5 +991,17 @@
     "new": "      net.at(p.line, p.s, tmp); p.hand = null;"
    }
   ]
+ },
+ {
+  "name": "static.right_of_way",
+  "check": "static/right_of_way",
+  "why": "of two touching, the one in front read by the asker's own heading: nose to nose each read the other as ahead of it, both waited, and stood until a clock let one through the other (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/rightofway.js",
+    "old": "return dx * (Math.sin(c.h) + Math.sin(o.h)) + dy * (Math.cos(c.h) + Math.cos(o.h)); };",
+    "new": "return dx * Math.sin(c.h) + dy * Math.cos(c.h); };"
+   }
+  ]
  }
 ]

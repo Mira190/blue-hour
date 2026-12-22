@@ -2834,5 +2834,24 @@
     "new": "fill: [{ at: [368.7, -1000.6], z: 12, w: 60, h: 56, colour: '#fff0e2', k: 0.5 }, ...((G.look || {}).fill || [])],"
    }
   ]
+ },
+ {
+  "name": "roads.side_step",
+  "check": "roads",
+  "why": "a car's step along its road refused with its step across it: part way over to its lane with somebody beside it, it stood there with the street ahead of it empty, 165 s beside your car out of junction 1971 (the drives to 109, start 2, December 2026)",
+  "serve": true,
+  "timeout": 600,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/side_step.js traffic",
+  "expect": "FAIL side_step: part way across",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "if (!keepIt && !back && Math.abs(lo1 - c.lo) > 1e-4) {",
+    "new": "if (c.mv && !keepIt && !back && Math.abs(lo1 - c.lo) > 1e-4) {"
+   }
+  ]
  }
 ]

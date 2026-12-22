@@ -1186,7 +1186,7 @@ window.OEJunctions = (function () {
       // on the car coming up the side street; a car in the box behind the autopilot waited on it; and the side street's
       // car was refused the box for that one's movement, 275 s, which is how main's roads check failed after issue 196)
       // (or stands behind one that does)
-      const forYou = o => { if ((o.c.v || 0) >= 0.3) return false; for (let x = o.c, n = 0; x && n < 6; n++) { if (x.why === 'you' && (x.still || 0) > 6) return true; x = x.front; } return false; };
+      const forYou = o => { if ((o.c.v || 0) >= 0.3) return false; for (let x = o.c, n = 0; x && n < 6; n++) { if (OERight.forYours(x) && (x.still || 0) > 6) return true; x = x.front; } return false; };
       const waitsOnMe = o => { for (let x = o.c, n = 0; x && n < 8; n++) { const f = x.front || x.block; if (f === c) return (o.c.v || 0) < 0.3; if (!f || f.line == null) return false; x = f; } return false; };
       // (and for a ride, not a movement whose car has stood 6 s held by another car in the box: a knot in the junction that
       // its movement's way across can't clear; the ride's driver goes by in the room there is, its own eyes stopping it short
@@ -1218,7 +1218,7 @@ window.OEJunctions = (function () {
         if (o === mine || (mine && o.since >= mine.since) || t - o.since < WAITED || o.c.line < 0) continue;
         if (j.sig && light(j.arms[o.k], o.m) === 'r') continue; // (its light has turned red since)
         if (!j.sig && rankOf(a, c) > rankOf(j.arms[o.k]) + 2) continue; // (one waiting on another arm doesn't hold a piece too short to wait on clearing the box behind it: rankOf)
-        if (c.P && o.c.why === 'you') continue; // (a car of the traffic standing for a ride, or for you, doesn't hold a ride's turn: each waited on the other, half a minute in Shinjuku's game check)
+        if (c.P && OERight.forYours(o.c)) continue; // (a car of the traffic standing for a ride, or for you, doesn't hold a ride's turn: each waited on the other, half a minute in Shinjuku's game check)
         if (c.P && (o.c.why === 'cross' || o.c.why === 'room') && (o.c.still || 0) > 4) continue; // (nor one that has stood held by others for a while: its turn can't be taken, and the ride waited on it for 40 s under load)
         if (o.c.why === 'room' && (o.c.still || 0) > 4) continue;
         // (nor one that waits here only as the second of two junctions it crosses together, held at the first by its light:
