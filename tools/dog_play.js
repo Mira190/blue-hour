@@ -103,6 +103,10 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft').split(','), FILM = !!proce
     const loop = (l, t, g, j, m) => { const P = [[0, 0], [9, 4], [0, 9], [-9, 2], [-2, -7]]; m.i = m.i || 0; const to = [j[0] + P[m.i][0], j[1] + P[m.i][1]]; if (Math.hypot(to[0] - g.player.x, to[1] - g.player.y) < 2.2) m.i = (m.i + 1) % P.length; const gap = g.dogPlay.state.gap; return { to, push: gap > 7 ? 0.5 : 0.9 }; };
     const C = await play(5, loop, j); await still('chase'); C.push(...await play(5, loop, j));
     const T = await play(4, () => null); await still('tease');
+    // (her head goes towards what she bends for: it went back from it, in a film, with every number right)
+    const lean = () => p.evaluate(() => { const o = window.__game.dogPlay.owner, V = new THREE.Vector3(), at = {}; o.rig.root.updateMatrixWorld(true); o.rig.root.traverse(b => { if (b.isBone && /(_Head|_Pelvis)$/.test(b.name)) { b.getWorldPosition(V); at[b.name.slice(-4)] = [V.x, -V.z]; } }); const y = o.yaw || 0; return (at.Head[0] - at.lvis[0]) * Math.sin(y) + (at.Head[1] - at.lvis[1]) * Math.cos(y); });
+    let far = -9; for (let i = 0; i < 16; i++) { await play(0.2, () => null); const k = await lean(); if (k > far) { far = k; if (k > 0.3 && !lean.shot) { lean.shot = true; await still('reach'); } } }
+    console.log(`she bends ${far.toFixed(2)} m forward at the head`); if (far < 0.25) fail('she does not bend towards him');
     const gaps = C.map(q => q.gap), low = least(C.concat(T), 'gap');
     console.log(`chase: the gap ${gaps.slice().sort((a, b) => a - b)[gaps.length >> 1].toFixed(1)} m at the median, ${most(C, 'gap').toFixed(1)} at most; standing still, ${T[T.length - 1].gap.toFixed(1)} m after 4 s; never nearer than ${low.toFixed(2)}`);
     if (low < 0.6) fail('caught'); if (T[T.length - 1].gap > 3.5) fail('did not come to him where he stood');

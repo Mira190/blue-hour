@@ -48,6 +48,10 @@ threw people aside at up to 15 m/s, and the last guard hid them for a frame or s
 | 30 s run straight at people (phone) | held up 0 times; 0.1 s against a leg; 5.5 m/s on average |
 | a frame at his height | desktop 396 draws, 2.39 M triangles; phone 276 draws, 0.64 M |
 
+Known and open: as she bends for him her arms stay back with her shoulders, and do not reach (a clip of her own is
+owed); she has usually picked the glove up before the lens has come round to it; the model has no jaw and no ears that
+move, so he barks and carries with a closed mouth.
+
 Not measured: frames a second on any real device, Safari or iOS, how the bark sounds. Whether it is fun is for people to say.
 
 ## To play it
