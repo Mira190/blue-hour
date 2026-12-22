@@ -12,7 +12,9 @@ layer the hairs that reach it, and the page needs no shader for it. Far off, the
 the outer layers go and the inner ones close to a plain coat. A phone draws fewer layers (akita_pup.lod.json, an index over the
 same vertices, as pipeline/lod_index.mjs writes for the other animals).
 
-The jaw is a piece of its own that fits up into the lips, the eyes are balls behind real lids, and each has its bone.
+The mouth is a mouth: the head is one skin with a slit cut into it from under the nose back to below the outer corner of the
+eye, black-lipped, hollow behind, and what lies under the slit goes down with the jaw about a hinge at the back of the
+cheek. The eyes are balls behind real lids. Each has its bone.
 Every bone's rest is unturned (the model's own axes), so a clip's turn is read as it is written.
 
     pip install bpy==5.2.3
@@ -34,7 +36,7 @@ sys.path.insert(0, os.path.join(ROOT, "blender"))
 import sculptkit as sk  # noqa: E402
 
 OUT = os.environ.get("PUP_OUT") or os.path.join(ROOT, "web", "assets", "animals", "akita_pup.glb")
-CELL = 0.0021             # resolves the lids and the lips
+CELL = 0.0018             # resolves the lids and the lips
 SKIN_TRIS, COAT_TRIS = 13500, 4300
 SHELLS = 11
 SHELL_CUT = 0.2           # the coat's cut-out: a hair of height a shows on the layer at height h where a >= h
@@ -48,7 +50,7 @@ HC, HS = np.array([0.152, 0.0, 0.337]), 1.13        # the middle of his skull, a
 LEG_Y, HIND_Y = 0.050, 0.055
 JOINT = {
     "hips": (-0.088, 0, 0.215), "spine": (-0.01, 0, 0.225), "neck": (0.085, 0, 0.262), "head": (0.122, 0, 0.306),
-    "jaw": HC + np.array((0.004, 0, -0.036)) * HS, "tongue": HC + np.array((0.030, 0, -0.040)) * HS,
+    "jaw": HC + np.array((-0.014, 0, -0.018)) * HS, "tongue": HC + np.array((0.034, 0, -0.032)) * HS, "tongue_tip": HC + np.array((0.0575, 0, -0.0335)) * HS,
     "tail1": (-0.140, 0, 0.252), "tail2": (-0.176, 0.001, 0.304), "tail3": (-0.150, 0.012, 0.354),
 }
 for _s, _g in (("L", 1), ("R", -1)):
@@ -60,9 +62,10 @@ for _s, _g in (("L", 1), ("R", -1)):
 
 # ------------------------------------------------------------------ the eyes: balls behind the lids
 EYE_R = 0.0118
-GAZE_YAW, GAZE_PITCH = math.radians(24), math.radians(2)
-EYE = np.array([0.0440, 0.0350, 0.0005])     # the ball's middle (the head's frame, his left)
-LID_W, LID_UP, LID_DOWN, LID_SLANT = 0.0104, 0.0084, 0.0062, 0.07
+GAZE_YAW, GAZE_PITCH = math.radians(17), math.radians(2)
+EYE = np.array([0.0480, 0.0280, 0.0035])     # the ball's middle (the head's frame, his left): in photographs of red pups the
+#                                              eyes' middles are 0.30 to 0.37 of the head's width apart, his 0.36
+LID_W, LID_UP, LID_DOWN, LID_SLANT = 0.0106, 0.0079, 0.0054, 0.13
 GAZE = np.array([math.cos(GAZE_YAW) * math.cos(GAZE_PITCH), math.sin(GAZE_YAW) * math.cos(GAZE_PITCH), math.sin(GAZE_PITCH)])
 ACROSS = unit(np.cross([0, 0, 1.0], GAZE))    # (towards his outer corner)
 UPWARD = np.cross(GAZE, ACROSS)
@@ -111,42 +114,77 @@ def ear(x, y, z):
 
 
 # ------------------------------------------------------------------ the sculpt
-def head_field():
+LIP_FRONT, LIP_CORNER, LIP_SIDE = 0.084, 0.0345, 0.0365      # (how far forward the slit begins and how far back it runs: under the eye's outer corner)
+
+
+def lip_line(x):
+    """The height of the mouth's slit along the head: from under the nose it falls a little all the way back, never up into a smile."""
+    s = np.clip((LIP_FRONT - np.asarray(x, float)) / (LIP_FRONT - LIP_CORNER), 0, 1.3)
+    return -0.0322 - 0.0080 * s * (1 - s) - 0.0100 * s * s
+
+
+def lip_peak(x, y):
+    """How much higher the upper lip stands than the slit: it rises to a peak under the nose. The lower one is level (peaked
+    too, it came up through the tongue that hangs over it)."""
+    return 0.0036 * np.exp(-(np.asarray(y, float) / 0.0090) ** 2) * sstep(x, 0.050, 0.072)
+
+
+def past_corner(x, y):
+    """How far a point is beyond the corner of the mouth, back along the head or out on the cheek (within it: less than nothing)."""
+    return np.maximum(LIP_CORNER - x, np.abs(y) - LIP_SIDE)
+
+
+def head_mass():
+    """The head before its mouth is cut: a broad skull, and a wedge of a muzzle that grows out of the cheeks."""
     P = sk.mirror_v
     skull = sk.ellipsoid((-0.012, 0, 0.008), (0.066, 0.074, 0.060))
     forehead = sk.ellipsoid((0.016, 0, 0.022), (0.043, 0.056, 0.038))
-    cheeks = P(sk.ellipsoid((0.002, 0.043, -0.018), (0.045, 0.042, 0.038)))
-    muzzle = sk.capsule((0.036, 0, -0.020), (0.070, 0, -0.0205), 0.036, 0.0245)
-    bridge = sk.capsule((0.044, 0, -0.002), (0.0765, 0, -0.0085), 0.017, 0.0125)
-    pads = P(sk.ellipsoid((0.0630, 0.0160, -0.0325), (0.0235, 0.0170, 0.0180)))
-    throat = sk.ellipsoid((-0.018, 0, -0.040), (0.042, 0.044, 0.028))
-    mass = sk.smooth_union(0.020, skull, forehead, cheeks, throat)
-    mass = sk.smooth_union(0.015, mass, muzzle, bridge, pads)
+    cheeks = P(sk.ellipsoid((-0.009, 0.043, -0.018), (0.043, 0.041, 0.038)))
+    jowls = P(sk.ellipsoid((-0.002, 0.036, -0.033), (0.040, 0.038, 0.030)))     # (full below the eyes too: without them his face fell in beside the mouth)
+    muzzle = sk.capsule((0.022, 0, -0.018), (0.0735, 0, -0.0170), 0.0365, 0.0200)
+    bridge = sk.capsule((0.044, 0, 0.000), (0.0775, 0, -0.0080), 0.0165, 0.0120)
+    lips = P(sk.capsule((0.067, 0.0085, -0.0235), (0.032, 0.0200, -0.0265), 0.0130, 0.0150))
+    chin = P(sk.capsule((0.0640, 0.0030, -0.0395), (0.008, 0.0180, -0.0430), 0.0095, 0.0175))
+    throat = sk.ellipsoid((-0.018, 0, -0.040), (0.044, 0.044, 0.028))
+    mass = sk.smooth_union(0.022, skull, forehead, cheeks, jowls, throat)
+    mass = sk.smooth_union(0.026, mass, muzzle)
+    mass = sk.smooth_union(0.010, mass, bridge, lips, chin)
     lids = lambda x, y, z: np.sqrt((x - EYE[0]) ** 2 + (np.abs(y) - EYE[1]) ** 2 + (z - EYE[2]) ** 2) - EYE_R - 0.0019
     mass = sk.smooth_union(0.013, mass, lids)
-    mass = sk.smooth_union(0.013, mass, ear)
+    return sk.smooth_union(0.013, mass, ear)
+
+
+def head_field():
+    mass = head_mass()
 
     def socket(x, y, z):
         g, a, u, r = eye_frame(x, y, z)
         ball = np.sqrt((x - EYE[0]) ** 2 + (np.abs(y) - EYE[1]) ** 2 + (z - EYE[2]) ** 2) - EYE_R - 0.0002
         return np.minimum(ball, np.where(r < 8, (r - 1) * 0.0085, 0.02))
     mass = sk.subtract(0.0012, mass, socket)
-    j = jaw_field()
-    room = lambda x, y, z: np.minimum(j(x, y, z) - 0.0009, sk.ellipsoid((0.036, 0, -0.0385), (0.030, 0.0125, 0.0075))(x, y, z))
-    return sk.subtract(0.0014, mass, room)
+
+    def mouth(x, y, z):
+        d = np.abs(z - lip_line(x) - lip_peak(x, y) / 2) - lip_peak(x, y) / 2
+        slit = np.maximum(d - 0.00155 * sstep(-past_corner(x, y), -0.004, 0.007), past_corner(x, y))
+        k = np.sqrt(((x - 0.040) / 0.033) ** 2 + (y / 0.0190) ** 2 + ((z - lip_line(x)) / 0.0085) ** 2)
+        return np.minimum(slit, (k - 1) * 0.0075)
+    return sk.subtract(0.0008, mass, mouth)
 
 
-def jaw_field():
-    """The lower jaw, closed: its rim just under the upper lips, its root inside the throat."""
-    chin = sk.capsule((-0.004, 0, -0.0470), (0.0590, 0, -0.0430), 0.0200, 0.0110)
-    wide = sk.mirror_v(sk.capsule((-0.004, 0.014, -0.0460), (0.0510, 0.0085, -0.0425), 0.0150, 0.0092))
-    body_ = sk.smooth_union(0.010, chin, wide)
-    return lambda x, y, z: np.maximum(body_(x, y, z), z - jaw_rim(x, y))
-
-
-def jaw_rim(x, y):
-    """The height of the jaw's top: it falls a little all the way back, with a shallow trough for the tongue."""
-    return -0.0390 - 0.03 * (0.07 - x) - 0.0030 * np.exp(-(y / 0.008) ** 2)
+def mouth_frame(h):
+    """Of points of the head: how far over (under: less than nothing) the mouth's slit, how deep under the skin of the head
+    uncut, and how much each is of the lower jaw (0..1)."""
+    x, y, z = h.T
+    over = z - lip_line(x)
+    over = np.where(over > 0, np.maximum(0, over - lip_peak(x, y)), over)
+    deep = -head_mass()(x, y, z)
+    # (at the corner the lips meet, and each goes half the way: the mouth opens as a V from there, and behind it the skin is whole)
+    pc = past_corner(x, y)
+    half = 0.5 * (1 - sstep(-pc, 0.0, 0.021))
+    low = 1 - half * (1 - sstep(-over, 0.0, 0.022))
+    high = half * (1 - sstep(over, 0.0, 0.022))
+    jaw = np.where(over < 0, low, high) * sstep(-pc, -0.052, 0.004)
+    return over, deep, jaw
 
 
 def nostrils():
@@ -166,14 +204,14 @@ def body_field():
     chest = sk.ellipsoid((0.058, 0, 0.212), (0.078, 0.074, 0.080))
     trunk = sk.capsule((0.045, 0, 0.222), (-0.080, 0, 0.217), 0.073, 0.071)
     belly = sk.ellipsoid((-0.022, 0, 0.183), (0.088, 0.079, 0.064))
-    rump = sk.ellipsoid((-0.095, 0, 0.212), (0.066, 0.076, 0.076))
+    rump = sk.ellipsoid((-0.094, 0, 0.210), (0.069, 0.081, 0.079))
     neck = sk.capsule((0.070, 0, 0.250), (0.130, 0, 0.315), 0.067, 0.060)
     shoulders = P(sk.ellipsoid((0.064, LEG_Y, 0.185), (0.042, 0.032, 0.062)))
-    thighs = P(sk.ellipsoid((-0.088, HIND_Y, 0.168), (0.056, 0.034, 0.066)))
+    thighs = P(sk.ellipsoid((-0.088, HIND_Y, 0.168), (0.060, 0.039, 0.070)))
     up_f = P(sk.capsule((0.068, LEG_Y, 0.185), (0.053, LEG_Y, 0.112), 0.032, 0.0265))
     lo_f = P(sk.capsule((0.053, LEG_Y, 0.112), (0.063, LEG_Y, 0.034), 0.0265, 0.0225))
-    shank = P(sk.capsule((-0.065, HIND_Y, 0.128), (-0.113, HIND_Y, 0.074), 0.034, 0.0235))
-    hock = P(sk.capsule((-0.113, HIND_Y, 0.074), (-0.105, HIND_Y, 0.030), 0.0235, 0.0215))
+    shank = P(sk.capsule((-0.065, HIND_Y, 0.128), (-0.113, HIND_Y, 0.074), 0.038, 0.0255))
+    hock = P(sk.capsule((-0.113, HIND_Y, 0.074), (-0.105, HIND_Y, 0.030), 0.0250, 0.0225))
 
     def paw(x, y):
         pad = sk.ellipsoid((x, y, 0.0195), (0.030, 0.0275, 0.0195))
@@ -259,12 +297,12 @@ def coat_of(v, n):
     # jaw and the throat, and a pale spot over each eye
     # (its upper edge level over the eyes, never falling to the nose, which reads as a frown; a pale streak runs up from it)
     blaze = sstep(hx + 0.10 * np.minimum(ay, 0.03), 0.052, 0.063) * (1 - sstep(hz + 0.25 * np.maximum(ay - 0.016, 0), 0.000, 0.010))
-    cheek = 1 - sstep(hz - 0.55 * (hx - 0.03), -0.034, -0.020)
+    cheek = 1 - sstep(hz - 0.55 * (hx - 0.03), -0.038, -0.010)
     g, ea, eu, er = eye_frame(hx, hy, hz)
     # his brows: over the inner half of each eye a clean white spot, the breed's own mark
-    q = ea + 0.0062
-    brow = (1 - sstep(np.hypot(q / 0.0074, (eu - 0.0182 + 0.45 * q) / 0.0056), 0.55, 1.20)) * (g > -0.012)
-    white = np.maximum(white, on_head * np.maximum.reduce([blaze, cheek, brow]) * (1 - on_ear))
+    q = ea + 0.0070
+    brow = (1 - sstep(np.hypot(q / 0.0072, (eu - 0.0172 + 0.25 * q) / 0.0082), 0.10, 1.40)) * (g > -0.012)
+    white = np.maximum(white, on_head * np.maximum.reduce([blaze, cheek, 0.80 * brow]) * (1 - on_ear))
     c = RED * (1 - white[:, None]) + CREAM * white[:, None]
     # deeper along the back and the crown, as a red coat is
     deep = np.maximum(trunk * sstep(z, 0.235, 0.300), on_head * sstep(hz, 0.030, 0.075)) * (1 - white)
@@ -287,6 +325,10 @@ def coat_of(v, n):
     L = L * (1 - on_head) + face * on_head
     L = L * (1 - on_ear) + on_ear * (0.0085 + 0.004 * front * sstep(lim, 0.3, 0.9) * (1 - sstep(et, 0.3, 0.8)))
     L = L * (1 - on_tail) + on_tail * (0.0390 - 0.008 * sstep(tu, 0.8, 1.0))
+
+    # (it gathers in locks a few centimetres across: long and short by a sixth, where it is long at all)
+    lock = np.sin(x * 118 + 2.1 * np.sin(z * 71)) * np.sin(y * 131 + 1.7 * np.sin(x * 83)) * np.sin(z * 109 + 1.9 * np.sin(y * 77))
+    L = L * (1 + 0.30 * np.clip(lock, -0.55, 0.55) * sstep(L, 0.010, 0.022))
 
     # the lie
     F = np.column_stack((-np.ones_like(x), 0.20 * np.sign(y), -0.35 - 1.3 * sstep(np.abs(n[:, 1]), 0.3, 0.9)))
@@ -369,7 +411,7 @@ def tile_uv(v, t):
     return vi, inv.reshape(-1, 3), uv + a[:, None] * 0.37
 
 
-def coat_tile(size=512, strands=3600, seed=7):
+def coat_tile(size=512, strands=2300, seed=7):
     """The coat's tile: how high the hair stands at each point (alpha) and its own tone. Hairs gather in small locks, as a
     pup's down does, and each lock's hairs are longest at its middle."""
     from PIL import Image
@@ -426,12 +468,12 @@ def sphere_cap(r, half, rings, segs, axis, side, up):
 
 
 # ------------------------------------------------------------------ the bones
-PARENT = {"hips": None, "spine": "hips", "neck": "spine", "head": "neck", "jaw": "head", "tongue": "jaw", "tail1": "hips", "tail2": "tail1", "tail3": "tail2"}
+PARENT = {"hips": None, "spine": "hips", "neck": "spine", "head": "neck", "jaw": "head", "tongue": "jaw", "tongue_tip": "tongue", "tail1": "hips", "tail2": "tail1", "tail3": "tail2"}
 for _s, _g in (("L", 1), ("R", -1)):
     PARENT.update({"upper_f." + _s: "spine", "lower_f." + _s: "upper_f." + _s, "paw_f." + _s: "lower_f." + _s, "thigh." + _s: "hips", "shank." + _s: "thigh." + _s, "foot." + _s: "shank." + _s,
                    "ear." + _s: "head", "eye." + _s: "head", "lid." + _s: "head", "brow." + _s: "head", "cheek." + _s: "head"})
     _m = np.array([1, _g, 1])
-    JOINT.update({"ear." + _s: HC + EAR_AT * _m * HS, "eye." + _s: HC + EYE * _m * HS, "lid." + _s: HC + EYE * _m * HS, "brow." + _s: HC + np.array([0.040, 0.026, 0.024]) * _m * HS, "cheek." + _s: HC + np.array([0.0, 0.045, -0.015]) * _m * HS})
+    JOINT.update({"ear." + _s: HC + EAR_AT * _m * HS, "eye." + _s: HC + EYE * _m * HS, "lid." + _s: HC + EYE * _m * HS, "brow." + _s: HC + np.array([0.044, 0.021, 0.028]) * _m * HS, "cheek." + _s: HC + np.array([0.0, 0.045, -0.015]) * _m * HS})
 BONES = list(PARENT)
 BI = {b: i for i, b in enumerate(BONES)}
 JOINT = {b: np.array(JOINT[b], float) for b in BONES}
@@ -465,8 +507,8 @@ def weights(v):
             A, B, C = JOINT[top + s], JOINT[mid + s], JOINT[end + s]
             tip = np.array([C[0] + 0.025, C[1], 0.010])
             dist = np.minimum.reduce([seg_dist(v, A, B), seg_dist(v, B, C), seg_dist(v, C, tip)])
-            on = mine * (1 - sstep(z, 0.135, 0.215)) * (1 - sstep(dist, 0.034, 0.075))
-            on = np.maximum(on, mine * (1 - sstep(z, 0.095, 0.125)) * (dist < 0.06))
+            on = (1 - sstep(z, 0.130, 0.225)) * (1 - sstep(dist, *((0.040, 0.082) if top == "upper_f." else (0.044, 0.092)))) * sstep(y * sg, 0.006, 0.034)
+            on = np.maximum(on, mine * (1 - sstep(z, 0.092, 0.120)) * (1 - sstep(dist, 0.046, 0.066)))
             ab, bc = unit(B - A), unit(C - B)
             k1 = sstep((v - B) @ unit(ab + bc), -0.016, 0.016)
             k2 = sstep((v - C) @ unit(bc + unit(tip - C)), -0.012, 0.012)
@@ -492,8 +534,8 @@ def weights(v):
         W[:, BI["cheek." + s]] += c
         W[:, BI["brow." + s]] += br
         free += e + c + br
-    # (the skin under the jaw goes down with it)
-    chin = on_head * sstep(h[:, 0], -0.012, 0.016) * sstep(-h[:, 2], 0.043, 0.052) * (1 - sstep(np.abs(h[:, 1]), 0.017, 0.036)) * np.clip(1 - free, 0, 1)
+    _, _, jaw = mouth_frame(h)
+    chin = on_head * jaw * np.clip(1 - free, 0, 1)
     W[:, BI["jaw"]] += chin
     free += chin
     W[:, BI["head"]] += np.clip(on_head - free, 0, 1)
@@ -587,6 +629,18 @@ class Glb:
         big = len(v) > 65535
         return {"attributes": A, "indices": self.acc(t.ravel(), "SCALAR", 5125 if big else 5123, target=34963), "material": mat}
 
+    def joined(self, stuff):
+        """Primitives of the same material as one draw, in the order the materials first come."""
+        out = []
+        for mat in dict.fromkeys(q[5] for q in stuff):
+            Q, o, T = [q for q in stuff if q[5] == mat], 0, []
+            for q in Q:
+                T.append(np.asarray(q[2]) + o)
+                o += len(q[0])
+            uv = None if all(len(q) < 7 or q[6] is None for q in Q) else np.concatenate([q[6] if len(q) > 6 and q[6] is not None else np.zeros((len(q[0]), 2)) for q in Q])
+            out.append(self.prim(*(np.concatenate([q[k] for q in Q]) for k in (0, 1)), np.concatenate(T), np.concatenate([q[3] for q in Q]), tuple(np.concatenate([q[4][k] for q in Q]) for k in (0, 1)), mat, uv))
+        return out
+
     def rig(self, name):
         N = self.j["nodes"]
         N.append({"name": name, "children": []})
@@ -634,6 +688,15 @@ class Glb:
 
 
 # ------------------------------------------------------------------ building him
+JAW_SHUT = math.radians(1.3)      # (the slit is cut a little open, to be a slit; he is bound with it shut)
+
+
+def shut(v, skin):
+    """His points with the jaw closed, each as far as it goes with it."""
+    k = np.where(np.isin(skin[0], [BI["jaw"], BI["tongue"], BI["tongue_tip"]]), skin[1], 0).sum(1)[:, None]
+    return v + k * (rotate(nod_(JAW_SHUT), v - JOINT["jaw"]) + JOINT["jaw"] - v)
+
+
 def shells(v, t, n, col, L, F, bare, ao):
     """The coat over the coarse skin: SHELLS layers, fewer where the hair is short. Returns the vertices' arrays, and the
     triangles of each layer."""
@@ -650,7 +713,7 @@ def shells(v, t, n, col, L, F, bare, ao):
         q = T[drawn]
         used, inv = np.unique(q, return_inverse=True)
         s = vi[used]
-        lean = 0.80 * h ** 1.45
+        lean = 0.60 * h ** 1.35   # (a layer steps aside less than a hair is wide: more, and each hair is a string of beads)
         P.append(v[s] + n[s] * (L[s] * h * 0.78)[:, None] + F[s] * (L[s] * lean)[:, None])
         N.append(unit(n[s] + F[s] * 0.30 * h))
         # the roots lie in the coat's own shade, the tips are the sun-bleached end of the same hair
@@ -665,6 +728,12 @@ def shells(v, t, n, col, L, F, bare, ao):
     return np.concatenate(P), np.concatenate(N), np.concatenate(C), np.concatenate(U), np.concatenate(I), tris
 
 
+def src_head(v):
+    """Which points are the skull's and the cheeks', the ears left out."""
+    _, on_head, on_ear, *_ = parts(v)
+    return (on_head > 0.9) & (on_ear < 0.1)
+
+
 def build():
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -677,29 +746,26 @@ def build():
     hn = normals(hv, ht)
     H = (hv - HC) / HS
     _, _, _, er = eye_frame(*H.T)
-    lips = np.exp(-((H[:, 2] + 0.040) / 0.007) ** 2) * (H[:, 0] > 0.02)
+    over, deep, _ = mouth_frame(H)
+    lips = np.exp(-(over / 0.0050) ** 2) * (past_corner(H[:, 0], H[:, 1]) < 0.006) * (deep < 0.0060)
     face = sstep(H[:, 0], 0.0, 0.05) * (np.abs(H[:, 2]) < 0.06)
     toes = 1 - sstep(hv[:, 2], 0.025, 0.045)
-    keep = np.maximum.reduce([0.93 * (np.abs(jaw_field()(*H.T)) < 0.0035) * (H[:, 0] > -0.02), 0.97 * (1 - sstep(er, 1.3, 2.4)), 0.85 * lips, 0.55 * face, 0.35 * toes, 0.45 * sstep(H[:, 2], 0.05, 0.06) * (H[:, 0] > -0.09)])
+    keep = np.maximum.reduce([0.97 * (1 - sstep(er, 1.3, 2.4)), 0.94 * lips, 0.70 * ((deep > 0.002) & (np.abs(over) < 0.012) & (H[:, 0] > 0.0)), 0.55 * face, 0.35 * toes, 0.45 * sstep(H[:, 2], 0.05, 0.06) * (H[:, 0] > -0.09)])
     v, t = decimate(bpy, hv, ht, SKIN_TRIS, keep)
     print(f"  the sculpt {len(ht)} triangles, the skin {len(t)}", flush=True)
     tree = cKDTree(hv)
     _, near = tree.query(v)
     n = hn[near]
-    ck = np.maximum.reduce([0.62 * face, 0.55 * (1 - sstep(er, 1.3, 2.8)), 0.40 * sstep(H[:, 2], 0.05, 0.06) * (H[:, 0] > -0.09), 0.25 * toes])
+    ck = np.maximum.reduce([0.80 * lips, 0.62 * face, 0.55 * (1 - sstep(er, 1.3, 2.8)), 0.40 * sstep(H[:, 2], 0.05, 0.06) * (H[:, 0] > -0.09), 0.25 * toes])
     cv, ct = decimate(bpy, hv, ht, COAT_TRIS, ck)
     cn = hn[tree.query(cv)[1]]
 
-    jv, jt = sk.mesh(jaw_field(), (-0.03, -0.04, -0.075), (0.085, 0.04, -0.030), 0.0018)
-    jv = sk.relax(jv, jt, 0.4, 1) * HS + HC
-    jv, jt = decimate(bpy, jv, jt, 900, np.zeros(len(jv)))
-    jn = normals(jv, jt)
     nv, nt = sk.mesh(nose_field(), (0.076, -0.020, -0.031), (0.108, 0.020, 0.006), 0.0009)
     nv, nt = decimate(bpy, sk.relax(nv, nt, 0.4, 1) * HS + HC, nt, 1000, np.zeros(len(nv)))
     nn = normals(nv, nt)
 
     print("shade ...", flush=True)
-    ao, cao, jao = occlusion(hv, ht, n, v), occlusion(hv, ht, cn, cv), occlusion(hv, ht, jn, jv)
+    ao, cao = occlusion(hv, ht, n, v), occlusion(hv, ht, cn, cv)
 
     g = Glb()
     g.rig("AkitaRig")
@@ -707,7 +773,7 @@ def build():
     tex = g.picture(tile, "Coat")
     skin_m = g.material("Coat", 0.88, tex, gain=gain)
     fur_m = g.material("Guard coat", 0.80, tex, cut=SHELL_CUT, gain=gain)
-    wet_m, eye_m = g.material("Nose", 0.42), g.material("Eyes", 0.05)
+    wet_m, eye_m = g.material("Nose", 0.5), g.material("Eyes", 0.05)
     glint_m = g.material("Glint", 0.4, emissiveFactor=[1.0, 1.0, 1.0])
     mouth_m = g.material("Mouth", 0.45)
 
@@ -715,8 +781,6 @@ def build():
     col, L, F, (er, front) = coat_of(v, n)
     vi, T, uv = tile_uv(v, t)
     h = (v - HC) / HS
-    near = np.minimum(np.abs(jaw_field()(*h.T)), np.abs(sk.ellipsoid((0.036, 0, -0.0385), (0.030, 0.0125, 0.0075))(*h.T)))
-    inside = (h[:, 0] > 0.004) & (near < 0.0019) & (n[:, 2] < 0.25) & (h[:, 2] > -0.0535) & (h[:, 2] < -0.026)
     pale = sstep(col[:, 2], 0.15, 0.55)[:, None]
     c = col * ((1 - pale) * (0.52, 0.42, 0.36) + pale * (0.84, 0.78, 0.70)) ** np.clip(L / 0.010, 0, 1)[:, None] * (1 - (1 - ao)[:, None] * (0.38, 0.44, 0.50))
     rim = (1 - sstep(er, 1.08, 1.36))[:, None]
@@ -725,44 +789,27 @@ def build():
     lid_hair = c[round_eye].mean(0)   # (a shut lid is the hair it comes down from)
     rim = rim * (1 - sstep(up, 0.0000, 0.0030))[:, None]   # (below only: above, the lid's own dark edge lines the eye, and goes down with it)
     c = c * (1 - rim) + DARK * rim
-    c[inside] = (0.055, 0.016, 0.016)
-    lip = (h[:, 0] > 0.036) & (h[:, 2] > jaw_rim(h[:, 0], 0.03) - 0.004) & ~inside & (n[:, 2] < 0.25) & (np.abs(jaw_field()(*h.T)) < 0.0017)
-    c[lip] = c[lip] * 0.35
+    # the mouth: black lips (the lower a band, the upper an edge under the hair), and behind them dark red going to pink on the roof
+    over, deep, _ = mouth_frame(h)
+    at = h[:, 0] > 0.004
+    inside = at & (deep > 0.0026) & (np.abs(over) < 0.012)
+    lip = (past_corner(h[:, 0], h[:, 1]) < 0.0002) & ~inside & (over > -0.0036) & (over < np.where(past_corner(h[:, 0], h[:, 1]) > -0.004, 0.0016, 0.0018))
+    c[inside] = np.where((over > 0)[:, None], (0.150, 0.045, 0.045), (0.060, 0.016, 0.017))[inside]
+    c[lip] = DARK * 1.8
     W = weights(v)
-    prims = [g.prim(v[vi], n[vi], T, c[vi], (W[0][vi], W[1][vi]), skin_m, uv)]
-    # the jaw
-    jh = (jv - HC) / HS
-    jc, jL, jF, _ = coat_of(jv, jn)
-    top = jn[:, 2] > 0.35
-    seam = (np.abs(jh[:, 2] - jaw_rim(jh[:, 0], 0.03)) < 0.0013) & ~top
-    jc = CREAM * 0.80 * np.ones((len(jv), 1))
-    jc[top] = (0.075, 0.020, 0.021)
-    jc[seam] = DARK * 1.6
-    vi, T, uv = tile_uv(jv, jt)
-    prims.append(g.prim(jv[vi], jn[vi], T, jc[vi], rigid(len(vi), "jaw"), skin_m, uv))
-    # (the mouth's lining: the jaw's bed, seen only from inside, when it drops)
-    bed = jt[(jh[jt][:, :, 0].min(1) > 0.002) & (jh[jt][:, :, 2].min(1) > -0.0535)][:, ::-1]
-    use, back = np.unique(bed, return_inverse=True)
-    lining = np.where((jn[use, 2] > 0.35)[:, None], (0.105, 0.030, 0.030), (0.040, 0.012, 0.012))
-    prims.append(g.prim(jv[use] - jn[use] * 0.0007, -jn[use], back.reshape(-1, 3), lining, rigid(len(use), "head"), mouth_m))
-    g.mesh("Akita", prims)
-
-    # the coat
+    v0, v = v, shut(v, W)
+    skin = [(v[vi], n[vi], T, c[vi], (W[0][vi], W[1][vi]), skin_m, uv)]
+    skin.append(tongue(mouth_m))
     ccol, cL, cF, (cer, _) = coat_of(cv, cn)
     ch = (cv - HC) / HS
-    bare = (cer < 1.10) | (jaw_field()(*ch.T) < 0.0010) & (ch[:, 0] > 0.030) & (ch[:, 2] > -0.047) & (cn[:, 2] < 0.1) | (cL < 0.0012) | (np.linalg.norm((ch - (0.0920, 0, -0.0110)) / (0.0098, 0.0150, 0.0110), axis=1) < 1)
+    cover, cdeep, _ = mouth_frame(ch)
+    bare = (cer < 1.10) | ((past_corner(ch[:, 0], ch[:, 1]) < 0.0) & ((cdeep > 0.0016) & (np.abs(cover) < 0.012) | (cover > -0.0030) & (cover < np.where(past_corner(ch[:, 0], ch[:, 1]) > -0.004, 0.0012, 0.0014)))) | (cL < 0.0012) | (np.linalg.norm((ch - (0.0920, 0, -0.0110)) / (0.0098, 0.0150, 0.0110), axis=1) < 1)
     bare |= (cv[:, 2] < 0.006) & (cn[:, 2] < -0.5)   # (the pads)
     P, N, C, U, src, tris = shells(cv, ct, cn, ccol, cL, cF, bare, cao)
     W = weights(cv)
     J, S = W[0][src], W[1][src]
-    # (and the jaw's, short, on its own bone)
-    jL, jF = np.full(len(jv), 0.0042), unit(np.array([-1.0, 0, -0.25]) - (jn @ np.array([-1.0, 0, -0.25]))[:, None] * jn)
-    q = shells(jv, jt, jn, np.tile(CREAM, (len(jv), 1)), jL, jF, top | seam | (jh[:, 0] < -0.002), jao)
-    tris += [(k, t_ + len(P)) for k, t_ in q[5]]
-    js = rigid(len(q[0]), "jaw")
-    P, N, C, U, J, S = (np.concatenate(z_) for z_ in ((P, q[0]), (N, q[1]), (C, q[2]), (U, q[3]), (J, js[0]), (S, js[1])))
     allt = np.concatenate([q_ for _, q_ in tris])
-    g.mesh("Guard hairs", [g.prim(P, N, allt, C, (J, S), fur_m, U)])
+    g.mesh("Guard hairs", [g.prim(shut(P, (J, S)), N, allt, C, (J, S), fur_m, U)])
 
     # the nose
     nh = ((nv - HC) / HS)[nt].mean(1)
@@ -783,24 +830,36 @@ def build():
         pupil, iris = 1 - sstep(a, 0.36, 0.44), 1 - sstep(a, 0.80, 0.88)
         k = (np.array([0.30, 0.27, 0.25])[None] * (1 - iris)[:, None] + iris[:, None] * (np.array([0.038, 0.014, 0.0055]) * (0.5 + 1.0 * sstep(a, 0.40, 0.62) * (1 - sstep(a, 0.62, 0.74)))[:, None])) * (1 - pupil)[:, None] + 0.004 * pupil[:, None]
         nrm = unit(p)
+        k = k * (1 - 0.80 * sstep(nrm @ up, 0.12, 0.62))[:, None]   # (in the shade of the upper lid)
         fl = np.einsum("ij,ij->i", np.cross(p[tt[:, 1]] - p[tt[:, 0]], p[tt[:, 2]] - p[tt[:, 0]]), p[tt[:, 0]]).mean() < 0
-        ep.append(g.prim(p + at, nrm, tt[:, ::-1] if fl else tt, k, rigid(len(p), "eye." + s), eye_m))
-        for ga, gu, gr in ((-0.22 * sg, 0.40, 0.115), (0.24 * sg, -0.30, 0.05)):   # (the sky's window above, a small one below: the same side of both eyes)
+        ep.append((p + at, nrm, tt[:, ::-1] if fl else tt, k, rigid(len(p), "eye." + s), eye_m))
+        for ga, gu, gr in ((-0.18 * sg, 0.30, 0.085),):   # (the sky's window above, a small one below: the same side of both eyes)
             d = unit(gz + ac * ga + up * gu)
             q, tq, _ = sphere_cap(EYE_R * HS + 0.00025, gr, 2, 12, d, ac, up)
             fl = np.einsum("ij,ij->i", np.cross(q[tq[:, 1]] - q[tq[:, 0]], q[tq[:, 2]] - q[tq[:, 0]]), q[tq[:, 0]]).mean() < 0
             gp.append((q + at, unit(q), tq[:, ::-1] if fl else tq, rigid(len(q), "head")))
         lp.append(lid(at, gz, ac, up, s, lid_hair))
-    g.mesh("Eyes", ep)
-    for name, stuff, mat in (("Glint", gp, glint_m), ("Lids", lp, skin_m)):
+    g.mesh("Eyes", g.joined(ep))
+    for name, stuff, mat in (("Glint", gp, glint_m),):
         o, V_, N_, T_, J_, W_, C_ = 0, [], [], [], [], [], []
         for q in stuff:
             V_.append(q[0]); N_.append(q[1]); T_.append(q[2] + o); J_.append(q[3][0]); W_.append(q[3][1]); C_.append(q[4] if len(q) > 4 else np.ones((len(q[0]), 3))); o += len(q[0])
         V_ = np.concatenate(V_)
-        g.mesh(name, [g.prim(V_, np.concatenate(N_), np.concatenate(T_), np.concatenate(C_), (np.concatenate(J_), np.concatenate(W_)), mat, np.zeros((len(V_), 2)) if mat == skin_m else None)])
-    tongue(g, mouth_m)
+        g.mesh(name, [g.prim(V_, np.concatenate(N_), np.concatenate(T_), np.concatenate(C_), (np.concatenate(J_), np.concatenate(W_)), mat)])
+    g.mesh("Lids", g.joined([(*q[:3], q[4], q[3], skin_m, np.zeros((len(q[0]), 2))) for q in lp]))   # (apart: simplified for a phone, a shut lid lets the eye through)
+    g.mesh("Akita", g.joined(skin))
     whiskers(g, hv, ht)
     add_clips(g)
+    # (what contracts/animals.json holds against the photographs, measured off what was built: tools/animal.py)
+    # (as a lens 0.8 m before him sees them, as the photographs were taken: what is nearer it looks larger, and the eyes are nearer than the cheeks)
+    seen = lambda y, x: np.abs(y) / (0.8 + HC[0] - x)
+    q = P[(np.abs(P[:, 2] - HC[2]) < 0.045 * HS) & src_head(P)]
+    wide = 2 * float(np.percentile(seen(q[:, 1], q[:, 0]), 98))
+    eye_x, eye_y = HC[0] + EYE[0] * HS, EYE[1] * HS
+    across = lambda y, x: 2 * float(seen(y, x)) / wide
+    g.j["asset"]["extras"] = {"measures": {k: round(float(q), 3) for k, q in {
+        "eyes apart / head width": across(eye_y, eye_x), "nose width / head width": across(np.ptp(nv[:, 1]) / 2, nv[:, 0].mean()),
+        "mouth corner / eye's outer corner": LIP_SIDE / (EYE[1] + LID_W * ACROSS[1])}.items()}}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     g.write(OUT)
     raw = os.path.getsize(OUT)
@@ -822,9 +881,7 @@ def mouth_line(g, hv, ht):
         d = np.array([math.cos(yaw) * math.cos(pitch), math.sin(yaw) * math.cos(pitch), math.sin(pitch)])
         p = bvh.ray_cast(Vector(HC + O * HS + d * 0.12), Vector(-d))
         return np.array(p[0]), np.array(p[1])
-    lines = [([at(0, math.radians(a)) for a in np.linspace(4, -19, 7)], 0.00070, 0.00060)]
-    for s in (-1, 1):
-        lines.append(([at(s * math.radians(68) * u, math.radians(-19 - 24 * u ** 1.5)) for u in np.linspace(0, 1, 13)], 0.00070, 0.00025))
+    lines = [([at(0, math.radians(a)) for a in np.linspace(10, 2.5, 5)], 0.00095, 0.00080)]
     V, N, T = [], [], []
     for pts, w0, w1 in lines:
         P, m = np.array([q[0] for q in pts]), unit(np.array([q[1] for q in pts]))
@@ -855,7 +912,7 @@ def lid(at, gz, ac, up, s, hair):
             lon = math.radians(-64 + 128 * k / (cols - 1))
             lt = lat * (1 - 0.35 * (lon / math.radians(64)) ** 2) if i == 0 else lat
             P.append(r * (math.cos(lt) * (gz * math.cos(lon) + ac * math.sin(lon)) + up * math.sin(lt)))
-            C.append(DARK if i < 2 else hair * (1.22, 1.10, 1.0) * (0.80, 1.0, 1.0, 1.0, 1.0)[i - 2])
+            C.append(DARK if i < 2 else hair * (0.74, 0.70, 0.66) * (0.80, 1.0, 1.0, 1.0, 1.0)[i - 2])
     P = np.array(P)
     n = unit(unit(P) + gz * 1.6)   # (flatter to the light than the ball it slides on)
     T = []
@@ -876,16 +933,26 @@ def lid(at, gz, ac, up, s, hair):
 LID_OPEN = math.radians(70)
 
 
-def tongue(g, mat):
-    rows, cols = 9, 7
+def tongue_skin(v):
+    """Its root lies in the jaw; from the middle on it bends."""
+    x = (v[:, 0] - HC[0]) / HS
+    a, b = sstep(x, 0.026, 0.042), sstep(x, 0.0530, 0.0620)
+    idx, w = np.zeros((len(v), 4), int), np.zeros((len(v), 4))
+    idx[:, :3] = BI["jaw"], BI["tongue"], BI["tongue_tip"]
+    w[:, 0], w[:, 1], w[:, 2] = 1 - a, a * (1 - b), a * b
+    return idx, w
+
+
+def tongue(mat):
+    rows, cols = 15, 7
     P, C = [], []
     for i in range(rows):
         u = i / (rows - 1)
-        w = 0.0098 * (1 - max(0, u - 0.62) ** 2 * 5.2)
+        x, w = 0.012 + 0.0580 * u, 0.0150 * (0.86 + 0.14 * u) * math.sqrt(max(0.02, 1 - max(0, (u - 0.72) / 0.29) ** 2.4))
         for k in range(cols):
-            s = 2 * k / (cols - 1) - 1
-            P.append((0.022 + 0.044 * u, s * w, -0.0405 - 0.0022 * (1 - s * s) * -1 - 0.0012 * (abs(s) < 0.2) - 0.0016 * u))
-            C.append(np.array([0.62, 0.17, 0.19]) * (0.72 + 0.28 * u) * (1 - 0.18 * (abs(s) < 0.2)))
+            q = 2 * k / (cols - 1) - 1
+            P.append((x, q * w, float(lip_line(x)) - 0.0014 + 0.0058 * math.sin(math.pi * min(1, u * 1.12)) + 0.0012 * q * q - 0.0009 * math.exp(-(q / 0.22) ** 2)))   # (a groove down its middle, its edges a little up)
+            C.append(np.array([0.74, 0.27, 0.285]) * (0.60 + 0.40 * u) * (1 - 0.16 * math.exp(-(q / 0.2) ** 2)))
     P = np.array(P) * HS + HC
     T = []
     for i in range(rows - 1):
@@ -902,7 +969,8 @@ def tongue(g, mat):
     edge = [i * cols for i in range(rows)] + [(rows - 1) * cols + q for q in range(1, cols)] + [i * cols + cols - 1 for i in range(rows - 2, -1, -1)]
     rim = [x for a, b in zip(edge, edge[1:]) for x in ((a, a + k, b + k), (a, b + k, b))]
     TT = np.concatenate([T, T[:, ::-1] + k, np.array(rim)[:, ::-1]])
-    g.mesh("Tongue", [g.prim(V, normals(V, TT), TT, np.concatenate([np.array(C), np.array(C) * 0.8]), rigid(len(V), "tongue"), mat)])
+    V = shut(V, tongue_skin(V))
+    return V, normals(V, TT), TT, np.concatenate([np.array(C), np.array(C) * 0.8]), tongue_skin(V), mat
 
 
 def whiskers(g, hv, ht):
@@ -1196,7 +1264,7 @@ def a_yawn(t, T=3.0):
     o = hump(t, 0.35, 1.05, 1.55, 1.95)
     p = hump(t, 0.10, 0.8, 1.6, 2.3)
     smack = 7 * blink(t, 2.22, 2.24) + 5 * blink(t, 2.5)
-    return dict(root=(-0.004 * p, 0, -0.010 - 0.004 * p), neck=(0, 7 * p, 0), head=(0, 15 * o - 3 * p, 4 * o), jaw=34 * o + smack, tongue=-3 * o, lids=max(0.95 * hump(t, 0.5, 0.95, 1.75, 2.15), blink(t, 2.6)), ears=(-26 * p, -26 * p), ear_out=(8 * p, 8 * p), brow=0.7 * o,
+    return dict(root=(-0.004 * p, 0, -0.010 - 0.004 * p), neck=(0, 7 * p, 0), head=(0, 15 * o - 3 * p, 4 * o), jaw=31 * o + smack, tongue=-3 * o, lids=max(0.95 * hump(t, 0.5, 0.95, 1.75, 2.15), blink(t, 2.6)), ears=(-17 * p, -17 * p), ear_out=(8 * p, 8 * p), brow=0.7 * o,
                 cheek=0.5 * o, wag=4 * math.sin(TAU * t * 2 / T), spine=(0, 1.5 * p, 0))
 
 
@@ -1226,12 +1294,13 @@ def a_sniff(t, T=1.6):
 def mouth_clip(T, f):
     n = int(round(T * FPS)) + 1
     q = [f(i / FPS) for i in range(n)]
-    return {"jaw": np.array([nod_(rad(-a)) for a, _ in q]), "tongue": np.array([nod_(rad(-b)) for _, b in q])}, T
+    q = [(*a, 0.0, 0.0)[:4] for a in q]
+    return {"jaw": np.array([nod_(rad(-a[0])) for a in q]), "tongue": np.array([nod_(rad(-a[1])) for a in q]), "tongue_tip": np.array([nod_(rad(-a[2])) for a in q])}, T, np.array([(a[3], 0, 0.50 * a[3]) for a in q])
 
 
 MOUTHS = {
-    "bark": lambda: mouth_clip(0.3, lambda t: (27 * hump(t, 0.0, 0.07, 0.11, 0.25), -6 * hump(t, 0.0, 0.07, 0.11, 0.25))),
-    "pant": lambda: mouth_clip(0.4, lambda t: (17 + 3.5 * math.sin(TAU * t / 0.2), 8 + 5 * math.sin(TAU * t / 0.2 - 0.6))),
+    "bark": lambda: mouth_clip(0.3, lambda t: (21 * hump(t, 0.0, 0.07, 0.11, 0.25), -6 * hump(t, 0.0, 0.07, 0.11, 0.25))),
+    "pant": lambda: mouth_clip(0.4, lambda t: (16 + 2.5 * math.sin(TAU * t / 0.2), 0.0, 44 + 6 * math.sin(TAU * t / 0.2 - 0.6), 0.0255 + 0.002 * math.sin(TAU * t / 0.2 - 0.6))),
     "carry": lambda: mouth_clip(0.5, lambda t: (14.0, 0.0)),
 }
 
@@ -1266,8 +1335,8 @@ def add_clips(g):
         moves = {b: np.array([f[1][b] for f in frames]) for b in frames[0][1]}
         g.clip(name, times, turns, moves)
     for name, make in MOUTHS.items():
-        turns, T = make()
-        g.clip(name, np.linspace(0, T, len(turns["jaw"])), turns, {})
+        turns, T, out = make()
+        g.clip(name, np.linspace(0, T, len(turns["jaw"])), turns, {"tongue": out})
     n = 7
     q = [pose(lids=1 - abs(i / 3 - 1)) [0] for i in range(n)]
     g.clip("blink", np.linspace(0, 0.2, n), {b: np.array([f[b] for f in q]) for b in ("lid.L", "lid.R")}, {})

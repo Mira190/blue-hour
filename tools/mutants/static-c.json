@@ -1038,6 +1038,18 @@
   ]
  },
  {
+  "name": "static.pup",
+  "check": "static/pup",
+  "why": "the puppy built again without a phone's lighter skin in his index: a phone draws him whole, over its budget",
+  "edits": [
+   {
+    "file": "web/assets/animals/akita_pup.lod.json",
+    "old": "\"Akita:0\"",
+    "new": "\"Akita_0\""
+   }
+  ]
+ },
+ {
   "name": "static.poseover",
   "check": "static/poseover",
   "why": "the old woman's bent back laid over her clip and never taken off: with time held she wound round and round (L05)",

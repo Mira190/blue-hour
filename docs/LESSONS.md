@@ -640,3 +640,12 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** static `score_cues` (`tools/music_check.js --static`), which reads the notes and not the samples: what each
   frame plays, how much of the tune it knows, its rest, the Stop, the bar a cue begins on, and what is left unsaid under a
   voice. Counterexamples: `static.score_cues`, `static.score_voice`, `static.score_after_stop`.
+
+### L160 What the last model taught was in its script's comments
+- **Cause:** the guide's Akita was brought right by photographs, round after round, and each finding was written beside the number it
+  changed: the lips never up into a smile, the eyes three-cornered, the muzzle drawn out to the photographs' measure. The next
+  model has a script of its own, and nothing told whoever wrote it to read the comments of another.
+- **Bit:** the puppy, 22 December 2026: round eyes too far apart, a drawn-on mouth, hollow cheeks and a dirty coat, each named by the
+  owner and none by us, and three heads made for one.
+- **Enforced by:** docs/ANIMALS.md, read first by AGENTS.md ("Shared assets"): the order of the work and the table of what makes a toy.
+  No check sees a likeness; the rule is that a finding about how a thing of a kind is made goes into that kind's page, not the script.
