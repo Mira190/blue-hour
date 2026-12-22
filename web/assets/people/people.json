@@ -2154,7 +2154,7 @@
      "shoulderbag"
     ],
     "height_m": 1.73,
-    "triangles": 8784,
+    "triangles": 8806,
     "cities": [
      "shibuya"
     ],
@@ -2439,7 +2439,7 @@
      "shoulderbag"
     ],
     "height_m": 1.735,
-    "triangles": 8868,
+    "triangles": 8892,
     "cities": [
      "shibuya"
     ],
@@ -2536,7 +2536,7 @@
      "shoulderbag"
     ],
     "height_m": 1.822,
-    "triangles": 7504,
+    "triangles": 7530,
     "cities": [
      "shibuya"
     ],
@@ -2927,16 +2927,16 @@
     ],
     "mask": 0.0532
    },
-   "R_Male_Adult_18_m027_daypack": {
-    "file": "R_Male_Adult_18_m027_daypack.glb",
+   "R_Male_Adult_18_daypack": {
+    "file": "R_Male_Adult_18_daypack.glb",
     "sex": "m",
     "avatar": "Adults/Male_Adult_18",
-    "head": "Adults/Male_Adult_20",
+    "head": null,
     "tags": [
      "daypack"
     ],
     "height_m": 1.813,
-    "triangles": 7718,
+    "triangles": 6706,
     "cities": [
      "shibuya"
     ],
@@ -3414,8 +3414,8 @@
     }
    },
    "R_Female_Adult_05_f020_shoulderbag": {
-    "triangles": 1610,
-    "coarse_triangles": 303,
+    "triangles": 1632,
+    "coarse_triangles": 305,
     "height_m": 1.727,
     "wound_against": 0.0,
     "shape_error": 0.0199,
@@ -3534,7 +3534,7 @@
     }
    },
    "R_Female_Adult_15_f008_shoulderbag": {
-    "triangles": 1728,
+    "triangles": 1746,
     "coarse_triangles": 360,
     "height_m": 1.734,
     "wound_against": 0.0,
@@ -3564,8 +3564,8 @@
     }
    },
    "R_Male_Adult_02_shoulderbag": {
-    "triangles": 1458,
-    "coarse_triangles": 355,
+    "triangles": 1486,
+    "coarse_triangles": 357,
     "height_m": 1.809,
     "wound_against": 0.0,
     "shape_error": 0.0199,
@@ -3713,35 +3713,36 @@
      ]
     }
    },
-   "R_Male_Adult_18_m027_daypack": {
-    "triangles": 1320,
-    "coarse_triangles": 274,
+   "R_Male_Adult_18_daypack": {
+    "triangles": 1180,
+    "coarse_triangles": 326,
     "height_m": 1.81,
     "wound_against": 0.0,
-    "shape_error": 0.0198,
+    "shape_error": 0.0199,
     "hair": [
-     0.211,
-     0.09,
-     0.09,
-     0.0
+     0.241,
+     0.012,
+     0.079,
+     0.078
     ],
     "tone": {
      "skin": [
-      0.4072,
-      0.1946,
-      0.1274
+      0.0685,
+      0.0252,
+      0.0137
      ],
      "hair": [
-      0.0222,
-      0.008,
-      0.0052
+      0.0212,
+      0.0086,
+      0.0056
      ],
      "face": [
-      0.4287,
-      0.2016,
-      0.1274
+      0.0802,
+      0.0296,
+      0.0168
      ]
-    }
+    },
+    "hood": true
    }
   }
  }

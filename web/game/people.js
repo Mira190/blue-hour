@@ -2479,7 +2479,7 @@ transformed = crowdPose(transformed, false);`);
     iq += dye * neutral * (0.5 + Y * 3.0);
     // (a white shirt is white, a pale blue or a pale grey: with every white left white, a kerb's office shirts were one shirt)
     float wh = smoothstep(0.42, 0.7, Yt) * (1.0 - smoothstep(0.3, 0.62, sat));
-    Y *= mix(1.0, clamp(dress.z, 0.55, 1.0), 0.6 * wh); iq += dye * wh * 1.3;
+    Y *= mix(1.0, clamp(dress.z, 0.45, 1.0), 0.85 * wh); iq += dye * wh * 2.2;
     vec3 d = max(vec3(0.0), vec3(Y + 0.956 * iq.x + 0.621 * iq.y, Y - 0.272 * iq.x - 0.647 * iq.y, Y - 1.106 * iq.x + 1.703 * iq.y));
     diffuseColor.rgb = mix(d, c * skinK, skin); // (skinK: the skin taken to the face worn over it, rig.wear)
   }`;
@@ -2675,6 +2675,7 @@ transformed = crowdPose(transformed, false);`);
     const headsFor = {};
     const headsOf = rn => headsFor[rn] || (headsFor[rn] = [rn].concat(cast.filter(h => {
       const a = CI[rn], b = CI[h];
+      if (a && a.hood) return false; // (a hood that is up fits the head it was built over)
       return h !== rn && lib.npcs[h].sex === lib.npcs[rn].sex && a && b && a.hair && b.hair && a.tone && b.tone && a.tone.face && b.tone.face && a.tone.hair && b.tone.hair
         && Math.abs(a.hair[0] - b.hair[0]) < 0.08 && Math.abs(a.hair[1] - b.hair[1]) < 0.045 && Math.abs(a.hair[2] - b.hair[2]) < 0.04 && Math.abs(a.hair[3] - b.hair[3]) < 0.03 && near2(a.tone.hair, b.tone.hair, 3.5) && near2(a.tone.face, b.tone.face, 1.7);
     })));

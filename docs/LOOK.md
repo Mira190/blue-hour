@@ -732,10 +732,10 @@ one suit under one face. The cast is the same seventeen bodies (eight on a phone
   taken to the face it wears.
 - *a person over that*: a shade of skin and of hair, the skull a few hundredths longer or broader, a height and a build.
 
-Measured: a phone's cast 2.67 MB to 2.38 and 63,600 triangles to 63,400, a desktop's 5.69 to 5.48 MB and 136,200 to
-137,400; the far copies of the cast 12,300 triangles to 11,200 (phone) and 27,100 to 25,300, the coarse ones 2,700 to 2,500
-and 5,700 to 5,400. On a phone two women with a ponytail, two with a bob and four men with short hair make 24 people of
-eight.
+Measured: a phone's cast 2.67 MB to 2.32 and 63,600 triangles to 62,400, a desktop's 5.69 to 5.42 MB and 136,200 to
+136,400; the far copies of the cast 12,300 triangles to 11,000 (phone) and 27,100 to 25,200, the coarse ones 2,700 to 2,550
+and 5,700 to 5,400. On a phone two women with a ponytail, two with a bob and three men with short hair make 18 people of
+eight; the man in the hood keeps the head it was built over.
 
 **An evening in October** (22 December 2026). About 20 degrees after sunset: the man in shorts and the woman in a T-shirt
 gave way to a waistcoat over a shirt (`R_Business_Male_04_m002_black`) and a belted jacket, jeans and boots

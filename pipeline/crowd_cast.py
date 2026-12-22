@@ -258,6 +258,7 @@ def far_copy(name, sex, coarse=False):
     cell = Image.new("RGBA", CELL, (0, 0, 0, 255))
     # (rect: x, y, w, h in the cell's pixels)
     rects = {"body": (0, 0, BODY, BODY), "head": (0, BODY, HEAD, HEAD), "hair": (HEAD, BODY, HEAD, HEAD)}
+    top = {}
     pos, nrm, uv, part, pw, idx, worn, moved, hairy = [], [], [], [], [], [], [], [], []
     # a body whose picture marks its skin in its alpha (build_people.py skin_mask: KEEP, cloth 255) carries the mark into
     # the cell, where the head and the hair are marked too: the crowd's change of clothes leaves all three as they are
@@ -319,10 +320,11 @@ def far_copy(name, sex, coarse=False):
         base = sum(len(q) for q in pos)
         if kind != "body":
             hairy.append(P if kind == "hair" else P[lum(sample(src, U)[:, :3]) < 0.2 if lum(sample(src, U)[:, :3]).min() < 0.1 else ~skin_like(sample(src, U)[:, :3])])
+        top[kind] = float(P[:, 1].max())
         pos.append(P); nrm.append(N); part.append(np.array(p["part"], np.uint8)); pw.append(np.array(p["pw"], np.float32).reshape(-1, 2)); idx.append(I + base)
         uv.append(np.stack([(x0 + np.clip(U[:, 0], 0, 1) * w) / CELL[0], (y0 + np.clip(U[:, 1], 0, 1) * h) / CELL[1]], 1))
     return {"pos": np.concatenate(pos), "nrm": np.concatenate(nrm), "uv": np.concatenate(uv), "part": np.concatenate(part), "pw": np.concatenate(pw),
-            "head": hair_shape(np.concatenate(hairy)), "tone": tones(ims),
+            "head": hair_shape(np.concatenate(hairy)), "hood": bool(top["body"] > max(top.get("head", 0), top.get("hair", 0)) - 0.05), "tone": tones(ims),
             "idx": np.concatenate(idx), "pivots": {**g["pivots"], **({"mask": 1} if masked else {})}, "cell": cell,
             "against": max(worn or [0]), "moved": max(moved or [0])}
 
@@ -427,7 +429,7 @@ def main():
             nodes.append({"name": mesh_name, "mesh": len(meshes) - 1, "extras": {**f["pivots"], "height_m": round(h, 3)}})
         chars[name] = {"triangles": len(f["idx"]), "coarse_triangles": len(g["idx"]), "height_m": round(h, 3),
                        "wound_against": round(max(f["against"], g["against"]), 4), "shape_error": round(f["moved"], 4),
-                       "hair": f["head"], "tone": f["tone"]}
+                       "hair": f["head"], "tone": f["tone"], **({"hood": True} if f["hood"] else {})}
         print(f"{name:34s} {c['triangles']:6d} -> {len(f['idx']):5d} triangles, {len(g['idx']):4d} coarse, {h:.2f} m")
     out = os.path.join(PEOPLE, "crowd_cast.glb")
     glb.write(out, {"asset": {"version": "2.0", "generator": "open-earth-3d pipeline/crowd_cast.py"},

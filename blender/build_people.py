@@ -1791,6 +1791,21 @@ def shoulderbag(arm, mesh):
             q = tree.ray_cast(Vector((p.x * 0.35, mid_y, p.z - 0.10 * max(0, u - 0.8) / 0.2)) + dr * 0.55, -dr)
             if q[0] is not None:
                 line.append(q[0] + q[1] * 0.005); out.append(q[1])
+        # (over the top of the shoulder, where front and back meet)
+        for t in (35, 60, 90):
+            dr = F * (g * math.cos(math.radians(t))) + Z * math.sin(math.radians(t))
+            q = tree.ray_cast(shoulder - Z * 0.04 + dr * 0.4, -dr)
+            if q[0] is not None and (not line or (q[0] - line[-1]).length > 0.012):
+                line.append(q[0] + q[1] * 0.006); out.append(q[1])
+        k = 0
+        while k < len(line) - 1 and len(line) < 40:   # (a long step cuts the shoulder's curve: its middle laid on the cloth too)
+            if (line[k + 1] - line[k]).length > 0.045:
+                m, n = (line[k] + line[k + 1]) / 2, (out[k] + out[k + 1]).normalized()
+                q = tree.ray_cast(m + n * 0.2, -n)
+                if q[0] is not None and (q[0] - m).length < 0.08 and (q[0] - m).length > 0.004:
+                    line.insert(k + 1, q[0] + q[1] * 0.007); out.insert(k + 1, q[1])
+                    k += 1
+            k += 1
         if len(line) > 3:
             ribbon(verts, faces, line, out, 0.032, 0.006)
     faces = outward(faces, verts)

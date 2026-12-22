@@ -6,7 +6,7 @@
 //   - draws and triangles, whole and far, and that nothing was compiled for a head's change.
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/cast_check.js [out_dir] [phone|desktop] [people, 24]
-// Fails on two neighbours of one body, on fewer than FACES (1.4) people a body over the row, or on a page error.
+// Fails on two neighbours of one body, on fewer than FACES (1.3) people a body over the row, or on a page error.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [,, out = '/tmp/cast-check', tier = 'phone', count = '24'] = process.argv;
@@ -62,7 +62,7 @@ const [,, out = '/tmp/cast-check', tier = 'phone', count = '24'] = process.argv;
   for (const q of W.slice(0, +(process.env.LIST || 0))) console.log(' ', JSON.stringify(q));
   const bad = [];
   if (next.length) bad.push(`${next.length} neighbours of one body (people.js realOf, the deal)`);
-  if (people < (+process.env.FACES || 1.4) * body) bad.push(`${people} people of ${body} bodies: heads are not worn in turn (people.js headsOf, wear)`);
+  if (people < (+process.env.FACES || 1.3) * body) bad.push(`${people} people of ${body} bodies: heads are not worn in turn (people.js headsOf, wear)`);
   if (errors.length) bad.push(`page errors: ${errors.slice(0, 3).join(' | ')}`);
   for (const q of bad) console.log(`FAIL cast ${q}`);
   if (!bad.length) console.log('ok   cast the crowd\'s cast: no two neighbours of one body, heads worn in turn');
