@@ -107,7 +107,10 @@ function take(at, line, s, dir, pose, park) {
         if (!d) { stop = 'no driver'; break; }
         // (stood wedged against it while its way reads clear: what the drive at 938 did)
         wedgedBlind = d.v < 0.3 && d.wedged > 0.5 && / ahead$/.test(d.why || '') ? wedgedBlind + 0.1 : 0;
-        if (wedgedBlind > 3) { stop = 'wedged'; break; }
+        if (wedgedBlind > 3) { // (against what, and how the two stand: the runner's log is all there is of it)
+          stop = 'wedged'; const n2 = v => +(+v).toFixed(2), deep = A.footprint(st.x + Math.sin(st.h) * 0.3, st.y + Math.cos(st.h) * 0.3, st.z, st.h, half, hw, 0), f = A.footBy;
+          held = `${f === c ? 'the staged car' : f ? `another, ${[f.x, f.y, f.z, f.h, f.half, f.hw].map(n2)} ${f.why} on ${f.line}${f.park ? ' parked' : ''}` : 'no car'} ${n2(deep)} m in; it ${[c.z, c.h, c.half, c.hw].map(n2)} on ${c.line}; yours ${[st.x, st.y, st.z, st.h, half, hw].map(n2)}, ${n2(d.s)} of the way, lat ${n2(d.lat)}, gap ${n2(d.gap)}, pass ${n2(d.pass)}, sees ${d.block ? (d.block === c || d.block.of === c ? 'it' : 'another') : 'none'}`;
+          break; }
         if ((st.x - q.x) * q.hx + (st.y - q.y) * q.hy > 10) { past = true; stop = 'past'; break; }
         if (t > 30 && d.v < 0.3) held = d.why || '';
       }
@@ -117,7 +120,7 @@ function take(at, line, s, dir, pose, park) {
     let r = null; for (let k = 0; k < 3 && (!r || r.lost); k++) { r = await stage(); if (r.lost) console.log(`  staged again: ${r.lost}`); }
     const name = `across (${side > 0 ? 'one side' : 'the other side'})`;
     if (r.no || r.lost) bad.push(`${name}: set-up: ${r.no || r.lost + ', three times'}`);
-    else if (r.stop === 'wedged') bad.push(`${name}: your car on the autopilot stood ${r.wedgedBlind} s against a car stood across its way at ${r.stuck} (its nose 0.5 m into the lane), held by its body while its way read clear (why: ${r.why})`);
+    else if (r.stop === 'wedged') bad.push(`${name}: your car on the autopilot stood ${r.wedgedBlind} s against a car stood across its way at ${r.stuck} (its nose 0.5 m into the lane), held by its body while its way read clear (why: ${r.why}): ${r.held}`);
     else if (r.most > 0.15) bad.push(`${name}: your car on the autopilot went ${r.most} m into a car stood across its way at ${r.stuck}`);
     else if (!r.past && !r.held) bad.push(`${name}: your car on the autopilot neither went by a car stood across its way at ${r.stuck} nor waited on it (why: ${r.why}; at ${r.t} s along ${r.s} of the way, the car at ${r.AT}; your car at ${r.at}; ${r.end}; ${r.stop})`);
     else oks.push(`${name}: ${r.past ? `went by a car stood across its way in ${r.t} s` : `waited on a car stood across its way (${r.held})`}, never more than ${r.most} m into it`);
