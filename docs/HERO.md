@@ -485,6 +485,11 @@ ceiling, so its 60 cm tiles and its luminaires in perspective are what say that 
 - **No picture, no slab** (`neon.js`, `OE_PANE_ROUGH`): a screen's light is one colour. Mirrored in glass of roughness 0.05
   it was a hard blue shape on two panes; on a window it is a soft glow. The screens' own images in the glass are still owed.
 
+19:30, before on the left (the shops as finished, `tools/views/street-faces.json`):
+
+![The rooms upstairs, desktop](images/hero/upstairs-desktop.jpg)
+![The rooms upstairs, phone](images/hero/upstairs-phone.jpg)
+
 ### The trees, the camera in them and the crowd in a close frame (issue 19)
 
 Seen in the stills of episode one: the cherries in Hachiko Square's planters carried their leaves down to
