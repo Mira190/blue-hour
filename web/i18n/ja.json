@@ -3379,5 +3379,10 @@
   "dyn.dogday.glance.phone": "犬のところ。ううん、別の犬。",
   "dyn.dogday.glance.twin": "柴だよ。――秋田。――柴だって！",
   "dyn.dogday.glance.delivery": "お先にどうぞ。",
-  "dyn.dogday.glance.name": "もち！ ちがう？ 太郎！ ちがう？"
+  "dyn.dogday.glance.name": "もち！ ちがう？ 太郎！ ちがう？",
+  "dyn.dogday.driver.1": "どうぞ、お先に。",
+  "dyn.dogday.driver.2": "ごゆっくり。もう全部遅刻ですから。",
+  "dyn.dogday.driver.3": "あれ……座った？",
+  "dyn.dogday.driver.4": "今日いちばんのお客さんなのに、乗ってくれない。",
+  "dyn.dogday.ui.sniff": "かぐ"
 }

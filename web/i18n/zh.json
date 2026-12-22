@@ -3379,5 +3379,10 @@
   "dyn.dogday.glance.phone": "我在狗这儿。不是，另一只狗。",
   "dyn.dogday.glance.twin": "柴犬。——秋田。——柴犬！",
   "dyn.dogday.glance.delivery": "您先请。",
-  "dyn.dogday.glance.name": "麻薯！不是？太郎！也不是？"
+  "dyn.dogday.glance.name": "麻薯！不是？太郎！也不是？",
+  "dyn.dogday.driver.1": "您先走，先生。",
+  "dyn.dogday.driver.2": "慢慢来，我反正什么都迟到了。",
+  "dyn.dogday.driver.3": "它这是……坐下了？",
+  "dyn.dogday.driver.4": "今天最好的客人，可惜不上车。",
+  "dyn.dogday.ui.sniff": "闻"
 }

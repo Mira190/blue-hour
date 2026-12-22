@@ -38,7 +38,7 @@ const SHOTS = (E.SHOTS || '').split(',').filter(Boolean), DO = Object.fromEntrie
     await p.waitForFunction(() => window.__frames.cbs.length, null, { timeout: 60000, polling: 100 });
     if (KEEP) { console.log('ok   the page is in and kept: PAGE=1 plays in it'); await new Promise(() => {}); }
   }
-  for (const f of ['dogday', 'dogstage']) await p.addScriptTag({ url: `game/${f}.js?${Date.now()}` });
+  for (const f of ['dogday', 'dogstage', 'dogscent']) await p.addScriptTag({ url: `game/${f}.js?${Date.now()}` });
   await p.evaluate(async ([seed, from, DO]) => {
     const g = window.__game, P = g.dogPlay, Y = g.dogDay, only = Object.keys(DO), D = window.__dd = { t: 0, beats: [], most: 0, said: 0, unseen: [], hidden: 0 };
     await Y.again({ from, only: only.length ? only : null });

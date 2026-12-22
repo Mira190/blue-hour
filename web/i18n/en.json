@@ -3408,5 +3408,10 @@
   "dyn.dogday.glance.phone": "I'm by the dog. No, the other dog.",
   "dyn.dogday.glance.twin": "Shiba. - Akita. - Shiba!",
   "dyn.dogday.glance.delivery": "After you.",
-  "dyn.dogday.glance.name": "Mochi! No? Taro! No?"
+  "dyn.dogday.glance.name": "Mochi! No? Taro! No?",
+  "dyn.dogday.driver.1": "After you, sir.",
+  "dyn.dogday.driver.2": "Take your time. I'm only late for everything.",
+  "dyn.dogday.driver.3": "Is he... is he sitting down?",
+  "dyn.dogday.driver.4": "Best passenger all day, and he won't get in.",
+  "dyn.dogday.ui.sniff": "sniff"
 }

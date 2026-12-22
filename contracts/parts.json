@@ -46,6 +46,7 @@
     "web/game/dogbus.js",
     "web/game/dogday.js",
     "web/game/dogstage.js",
+    "web/game/dogscent.js",
     "web/game/dogwire.js",
     "web/game/places.js",
     "web/game/modeltext.js",
@@ -66,6 +67,7 @@
     ],
     "OEDogBus": [],
     "OEDogDay": [],
+    "OEDogScent": [],
     "OEDogStage": [],
     "OEFares": [
      "fare"

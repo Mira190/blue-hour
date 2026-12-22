@@ -23,6 +23,8 @@ const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 const lines = new Set(), said = e => { for (const b of [e.catch, e.call, ...Object.values(e.out).flatMap(o => [...o.beats, ...(o.echo ? [o.echo.beat] : [])])]) if (b.line) lines.add(`dyn.dogday.${e.id}.${b.line}`); };
 data.events.forEach(said);
 for (const g of data.glances) if (g.line) lines.add(`dyn.dogday.glance.${g.line}`);
+for (let i = 1; i <= 4; i++) lines.add(`dyn.dogday.driver.${i}`); // (dogstage.js drivers)
+lines.add('dyn.dogday.ui.sniff');
 const D = Object.fromEntries(['en', 'zh', 'ja'].map(l => [l, JSON.parse(fs.readFileSync(path.join(R, `web/i18n/${l}.json`), 'utf8'))]));
 for (const k of lines) for (const l of ['en', 'zh', 'ja']) if (!(D[l][k] || '').trim()) fail(`${l}: ${k} has no words`); else if (l !== 'en' && D[l][k] === D.en[k]) fail(`${l}: ${k} is the English unchanged`);
 for (const k of Object.keys(D.en)) if (k.startsWith('dyn.dogday.') && !lines.has(k)) fail(`${k} is said by nothing`);

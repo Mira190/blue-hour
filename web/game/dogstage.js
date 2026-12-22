@@ -21,6 +21,7 @@ window.OEDogStage = (function () {
   };
   const FIND = 24;                     // m round a place its person is looked for in the crowd; they walk up to it
   const HOLD = 13, NEAR = [3.5, 15];   // s one of the crowd is kept after their last beat; m from him they are taken at
+  const DRIVERS = 4;                   // words drivers have for him in a day (dyn.dogday.driver.1 to 4)
   const HEARD = 26;                    // m a word carries to him
   const TOP = 64;                      // px kept clear at the top of the picture
   const SAY = 4.2;                     // s a word stands
@@ -115,6 +116,14 @@ window.OEDogStage = (function () {
     }
     function sound(mat, level, at) { const A = ctx.A(); if (A && A.strike) A.strike(mat, level * Math.min(1, 6 / Math.max(3, dist(at))), Math.max(-1, Math.min(1, Math.sin(towards(dog, at) - dog.h))), 0); }
 
+    // ---- a driver who has stopped for him and waited a while says so, one in a good while: a joke, he has all the time he wants
+    let driverT = 6, driverN = 0;
+    function drivers(dt) {
+      driverT -= dt; if (driverT > 0 || bubbleT > 0 || driverN >= DRIVERS || !ctx.cars) return;
+      let best = null, bd = 13; for (const c of ctx.cars()) if (c.line >= 0 && c.why === 'wary' && c.v < 0.2 && (c.still || 0) > 1.6) { const d = dist(c); if (d < bd) { bd = d; best = c; } }
+      if (!best) return;
+      driverN++; driverT = 24; say({ q: best, kind: 'car' }, `dyn.dogday.driver.${driverN}`); if (driverN === 2 && ctx.honk) ctx.honk(best);
+    }
     // ---- the cues. Each is told who (a body, or null) and the beat. One that is not here is somebody turning to him
     const step = (who, to, pace, wait) => { const f = made.get(who); if (!f) return; const go = () => { f.to = null; f.walkTo(to[0], to[1], pace); }; if (wait) later.push({ at: t + wait, fn: go }); else go(); };
     const CUE = {
@@ -181,10 +190,10 @@ window.OEDogStage = (function () {
       for (let i = later.length - 1; i >= 0; i--) if (later[i].at <= t) later.splice(i, 1)[0].fn();
       // (a thing no longer offered: put away; carried, it is the dog's side that holds it)
       for (const [id, g] of props) if (!bus.things.some(q => q.id === id)) { if (g.parent) g.parent.remove(g); g.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); props.delete(id); }
-      watch();
+      watch(); drivers(dt);
       if (bubbleT > 0) {
         bubbleT -= dt;
-        const q = by && by.q, p = q && !hide ? ctx.see(q.x, q.y, (q.z || dog.z) + (by.kind === 'cat' ? 0.6 : 2.05), { pad: 40, key: 'dogday' }) : null;
+        const q = by && by.q, p = q && !hide ? ctx.see(q.x, q.y, (q.z || dog.z) + (by.kind === 'cat' ? 0.6 : by.kind === 'car' ? 1.7 : 2.05), { pad: 40, key: 'dogday' }) : null;
         if (p && bubbleT > 0) {
           // (from a dog's height most heads are over the top of the picture, and half of them behind him: a word is kept on the
           // picture, under the top of it, or at the side it comes from)
