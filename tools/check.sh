@@ -591,6 +591,7 @@ else
       # (what hangs in the stopped air, never filling a camera's frame however near it comes: tools/stop_near.js)
       web/game/stopfx.js|tools/stop_near.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       # (a far tower's night: a lit body banded by floor, tools/far_bands.js; the page's own checks besides)
+      web/game/body.js|tools/body_play.js|tools/body_stage.html) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       web/game/edges.js|tools/edges_unit.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       web/farcity.js|tools/far_bands.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       # (the trains' saloons lit after dark against their cars' steel: tools/saloon_window.sh, a few minutes of a runner's)
@@ -1567,6 +1568,10 @@ run_look() {   # the models, pictures and sounds changed, loaded as the page loa
   # phone, walk2, December 2026; seconds)
   if timeout 120 node tools/edges_unit.js >"$OUT/edges_unit.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/edges_unit.log" | sed 's/^ok   //')"
   else echo "FAIL look   $(grep '^FAIL' "$OUT/edges_unit.log" | head -1 | cut -c1-200)   (see $OUT/edges_unit.log)"; fi
+  # (and a body that falls: on the ground and not in it or over it, into a kerb, a post, a car, people and the puppy, and what a push gives
+  # taken by the other, tools/body_play.js; a quarter of a minute)
+  if timeout 180 $X node tools/body_play.js stage >"$OUT/body.log" 2>&1; then echo "ok   look   $(grep '^ok the cost' "$OUT/body.log" | cut -c4-90)"
+  else echo "FAIL look   $(grep '^FAIL' "$OUT/body.log" | head -1 | cut -c1-200)   (see $OUT/body.log)"; fi
   # (and a far tower at night a lit body banded by floor, never a checkerboard of pixel squares, from the helicopter's
   # height on a desktop and a phone: every far tower read as one grey-blue mosaic, December 2026; issue 281; seconds)
   for sz in 1440x900 390x844; do

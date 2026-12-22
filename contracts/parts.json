@@ -24,6 +24,9 @@
     "web/game/story.js",
     "web/game/dog.js",
     "web/game/dogbus.js",
+    "web/game/dogfirst.js",
+    "web/game/dogfirst_worker.js",
+    "web/game/body.js",
     "web/game/walkwire.js",
     "web/game/log.js",
     "web/game/goals.js",
@@ -58,10 +61,17 @@
     "guide"
    ],
    "offers": {
+    "OEBody": [],
     "OEDog": [
      "create"
     ],
     "OEDogBus": [],
+    "OEDogFirst": [
+     "out",
+     "stop",
+     "x",
+     "y"
+    ],
     "OEFares": [
      "fare"
     ],
