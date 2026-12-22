@@ -1362,5 +1362,19 @@
     "new": "tools/still_check.js"
    }
   ]
+ },
+ {
+  "name": "static.st_browser",
+  "check": "static/rec_clock",
+  "why": "a static check that loads the browser's library, which the runner of the static checks does not have",
+  "run": "sh -c 'ST_ONLY=rec_clock tools/check.sh --quick'",
+  "expect": "FAIL audio",
+  "edits": [
+   {
+    "file": "tools/sound_rec.js",
+    "old": "const pw = process.argv.includes('--unit') ? null : require('playwright');",
+    "new": "const pw = require('playwright');"
+   }
+  ]
  }
 ]

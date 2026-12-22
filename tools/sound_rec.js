@@ -16,7 +16,7 @@ const path = require('path');
 const fs = require('fs');
 const net = require('net');
 const { spawn } = require('child_process');
-const pw = require('playwright');
+const pw = process.argv.includes('--unit') ? null : require('playwright'); // (its unit is a static check, played where there is no browser)
 const [,, out = '/tmp/sound-rec', size = '1440x900'] = process.argv;
 if (!process.argv.includes('--unit')) fs.mkdirSync(out, { recursive: true });
 const tapSrc = fs.readFileSync(path.join(__dirname, 'sound_tap.js'), 'utf8');

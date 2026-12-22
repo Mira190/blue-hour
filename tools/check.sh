@@ -241,7 +241,8 @@ st() {   # (ST_LANES of them side by side, each its line as it ends; ST_ONLY: th
   case " ${ST_ONLY:-$2} " in *" $2 "*) ;; *) return 0 ;; esac; case " ${ST_NOT:-} " in *" $2 "*) return 0 ;; esac
   if [ "${ST_LANES:-1}" -gt 1 ]; then st_room "$ST_LANES"; st_one "$@" & else st_one "$@"; fi
 }
-st_one() {
+st_one() {   # (without the browser's library in reach, as on the runner that plays these: L172)
+  local NODE_PATH=; export NODE_PATH
   local name=$1 log="$OUT/$2.log" ok=$3 pat=$4 key=$2 t0; shift 4
   if [ -n "${ST_TIMES:-}" ]; then t0=$(date +%s%N); "$@" >"$log" 2>&1; echo "$(( ($(date +%s%N) - t0) / 1000000 )) ms $key$(case " $LATER " in *" $key "*) echo ' (later)' ;; esac)"; return 0; fi
   if "$@" >"$log" 2>&1; then [ "$ok" = - ] && tail -1 "$log" || printf 'ok   %-8s %s\n' "$name" "$ok"

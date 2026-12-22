@@ -768,3 +768,9 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   by the frames, decides who may come out where. So no fault could be made again, and a rerun that passed looked like a fix.
 - **Bit:** `roads` failed 201 of 516 shards and `pursuit` 118 of 314 (docs/FAILURES.md); `pilot_knot`'s was called one in four plays.
 - **Enforced by:** `tools/still_page.js`, held by `tools/still_check.js` before the push (`street.still_frames`).
+
+### L172 A check that passes here because this machine has more than the runner
+- **Cause:** a session's machine finds the browser's library from any folder; the runner of the static checks has none. A check that
+  loads it, even for a part that opens no page, passes here and fails there.
+- **Bit:** `rec_clock`, green in two preflights and red on the runner, with no reason in its line (run 50979162096, 22 December 2026).
+- **Enforced by:** the static checks are played here without the library in reach too (`st_one`; `static.st_browser`).
