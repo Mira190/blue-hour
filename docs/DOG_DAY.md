@@ -211,3 +211,34 @@ one thing every visitor knows about this square and gives it the other ending, a
 
 17:00 to 17:40 on the street's clock in five minutes of play, so that the sun goes down (17:13) while he is there and the
 man with the flowers comes at 17:30. The twelve marked **17**, and their echoes.
+
+### The director
+
+`web/game/dogday.js` with `web/data/shibuya/dogday.json`. An event is data: where and when, what it is noticed by, what he can do
+about it and how each of those goes, the lines, and the echo each ending leaves. Another ending, or another line, is a
+change to the data.
+
+- **The next event** is the one nearest his way, not of the person just met; what belongs to an hour comes before what can wait;
+  what can be staged anywhere is kept for where there is nothing else.
+- **Walked away from**, an event he had not yet done anything about waits as it is, and goes on from there if he comes back.
+- **Tempo.** The breath after an ending is the time left shared among the beats left where he is, so that a dog who
+  does everything at once does not come to an empty street.
+- **Somebody notices him.** Sixteen people of the crowd look round at him, once each; most take his picture. They fill the
+  silences between events. Without them twelve events do not fill five minutes.
+
+### The stage
+
+`web/game/dogstage.js` turns a beat into someone doing something. Whoever is there already plays it (`locals.js`, `regulars.js`,
+`stray.js`, `loose.js`); everyone else is one of the crowd already walking there, stopped where they are and let go again.
+Two figures are made: the old woman, and the man across the road. Added to other scripts for it, a line or a few each:
+`locals.js` `birdsUp` and `look`, `loose.js` `toss`, `stray.js` `pass`.
+
+### How it is checked
+
+`tools/dogday_unit.js` (static `dogday`, four counterexamples): eighty days of five minutes by a dog who wanders, one who goes by
+greed, one who lies still and one who never stops. It fails on fifteen seconds without anything new he could notice, on
+three things at once, on anything played twice, and on fewer than three things within fifteen metres of him. A trail of scent
+that passes there counts as one of the three. He walks straight between places: walls are not in it.
+
+`tools/dogday_play.js` walks a stand-in through the page on the walk's own ways, and counts the beats nobody was there to play.
+It is run by hand until the playable dog is in.

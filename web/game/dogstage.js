@@ -19,13 +19,14 @@ window.OEDogStage = (function () {
     sumiko: { character: 'R_Female_Adult_09_f011_grey_handbag', age: 84, at: [359.4, -983.0], look: [390, -1000], from: '17:00', to: '17:36' },
     oldman: { character: 'R_Male_Adult_03_m008_grey', age: 86, at: [378.0, -1015.0], look: [359.4, -983.0], from: '17:08', to: '17:32' },
   };
+  const FIND = 24;                     // m round a place its person is looked for in the crowd; they walk up to it
   const HOLD = 13, NEAR = [3.5, 15];   // s one of the crowd is kept after their last beat; m from him they are taken at
   const SAY = 4.2;                     // s a word stands
   const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 
   function create(ctx) {
     const { THREE, bus, crowd } = ctx, dog = bus.dog, W = ctx.W;
-    let t = 0, bubbleT = 0, by = null, shown = '';
+    let t = 0, look = 0, turnK = 0, bubbleT = 0, by = null, shown = '';
     const lent = new Map(), made = new Map(), props = new Map(), did = [], missed = [], later = [];
     const layer = document.createElement('div'); layer.className = 'g-walk-marks g-dogday'; layer.setAttribute('aria-live', 'polite'); ctx.el.appendChild(layer);
     const bubble = document.createElement('div'); bubble.className = 'g-walk-bark'; bubble.style.opacity = '0'; layer.appendChild(bubble);
@@ -51,11 +52,13 @@ window.OEDogStage = (function () {
       return true;
     }
     // one of the crowd, stopped where they are; the shoulder nearest the dog's own height of place, on the pavement
-    function lend(who, x, y, r0, r1) {
+    function lend(who, x, y, r0, r1, to = null) {
       const reg = { goal: { x, y, face: null, pace: 0.9 }, there: false };
       const p = crowd.enlist(q => { const d = Math.hypot(q.x - x, q.y - y); return d >= r0 && d <= r1 && Math.abs(q.z - dog.z) < 1.2 && ctx.walkable(q.x, q.y) != null; }, x, y, dog.z, 0, reg, true);
       if (!p) return null;
       reg.goal.x = p.x; reg.goal.y = p.y; reg.goal.face = towards(p, dog);
+      // (asked for at a place: up to three metres of it, on the side they come from, if that is pavement)
+      if (to) { const d = Math.hypot(p.x - to[0], p.y - to[1]); if (d > 3.4) { const gx = to[0] + (p.x - to[0]) / d * 3.2, gy = to[1] + (p.y - to[1]) / d * 3.2; if (ctx.walkable(gx, gy) != null) { reg.goal.x = gx; reg.goal.y = gy; reg.goal.pace = 1.4; } } }
       const old = lent.get(who); if (old) crowd.dismiss(old.p);
       const l = { p, reg, until: t + HOLD }; lent.set(who, l);
       return l;
@@ -146,7 +149,7 @@ window.OEDogStage = (function () {
     function play(e) {
       let b = body(e.who);
       // (someone of the crowd whose place is their event's: the two with a camera by the bronze, whoever stops for him)
-      if (!b && !LOCAL.includes(e.who) && !REGULAR.includes(e.who) && !MADE[e.who] && e.who !== 'calico' && e.who !== 'shop' && lend(e.who, e.at[0], e.at[1], 0, 7)) b = body(e.who);
+      if (!b && !LOCAL.includes(e.who) && !REGULAR.includes(e.who) && !MADE[e.who] && e.who !== 'calico' && e.who !== 'shop' && lend(e.who, e.at[0], e.at[1], 0, FIND, e.at)) b = body(e.who);
       if (b) did.push(e); else if (e.who !== 'shop') missed.push(e);
       const c = e.cue && CUE[e.cue]; let said = false;
       if (e.cue && e.cue.startsWith('glance.')) { const k = LOOKS[e.cue.slice(7)]; if (b) { b.face(); if (k) b.act(k); if (k === 'Photo') picture(e.part, b); } } else if (c) said = c(b, e) === true; else if (b) b.face();
@@ -167,7 +170,7 @@ window.OEDogStage = (function () {
 
     function tick(dt, hide) {
       t += dt;
-      keep('sumiko'); keep('oldman');
+      if ((look -= dt) <= 0) { look = 0.5; keep(++turnK % 2 ? 'sumiko' : 'oldman'); } // (one of them twice a second: each look is a ray and a step of the walking grid)
       for (const f of made.values()) f.animate(dt);
       for (const [k, l] of lent) if (t > l.until || l.p.reg !== l.reg) { if (l.p.reg === l.reg) crowd.dismiss(l.p); lent.delete(k); }
       for (let i = later.length - 1; i >= 0; i--) if (later[i].at <= t) later.splice(i, 1)[0].fn();

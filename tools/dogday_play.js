@@ -51,6 +51,8 @@ const SHOTS = (process.env.SHOTS || '').split(',').filter(Boolean), SECS = +(pro
     const day = D.day = OEDogDay.create({ bus, data, clock: () => g.clock.min, near: stage.near, here: stage.here, play: b => { const m = stage.state().missed.length; stage.play(b); D.beats.push(Object.assign({ missed: stage.state().missed.length > m, d: Math.hypot(b.at[0] - dog.x, b.at[1] - dog.y) }, b)); if (b.line || b.part === 'catch') D.shots.push(D.beats.length - 1); } });
     const gd = g.G.story.episodes.map(e => e.guide).find(q => q && q.model), akita = D.akita = g.makeGuide(gd);
     const loop = [[378, -1044], [392, -1036], [402, -1030], [390, -1022], [364, -986], [364, -974], [346, -976], [338, -1006], [368, -1056]];
+    // (stepped here and nowhere else, and drawn only for a still: a drawn frame costs ten steps on a software renderer)
+    g.hold(true); if (!g.renderer.__draw) g.renderer.__draw = g.renderer.render; D.draw = on => { g.renderer.render = on ? g.renderer.__draw : () => {}; }; D.draw(false);
     g.spawn([378, -1044]); dog.x = 378; dog.y = -1044; let to = null, way = [], wait = 0, acted = '', pace = 1.6;
     const go = q => { const r = g.ways.walk({ x: dog.x, y: dog.y, z: dog.z }, { x: q[0], y: q[1] }); way = r && r.pts.length > 1 ? r.pts.slice(1).map(k => [k[0], k[1]]) : []; to = way.length ? q : null; if (!to) wait = 1; };
     const RATE = (hm(data.clock.end) - hm(data.clock.start)) / data.clock.secs; // minutes of the street a second
@@ -82,12 +84,12 @@ const SHOTS = (process.env.SHOTS || '').split(',').filter(Boolean), SECS = +(pro
     end = r.end; seen = r.n;
     for (const q of r.b) { const name = `${q.e}-${q.p}`; if (SHOTS.length ? SHOTS.includes(name) : q.line && n < 8) {
       n++;
-      await p.evaluate(() => { const D = window.__dd; for (let i = 0; i < 6; i++) D.step(0.1); const b = D.beats[D.beats.length - 1]; window.__game.hold(true); D.look(b.at); D.stage.tick(0.001, false); });
+      await p.evaluate(() => { const D = window.__dd; for (let i = 0; i < 6; i++) D.step(0.1); const b = D.beats[D.beats.length - 1]; D.draw(true); D.look(b.at); D.stage.tick(0.001, false); });
       await p.waitForTimeout(700); await p.screenshot({ path: `${OUT}/${tag}-${name}-${seen}.png`, timeout: 120000 }).catch(() => console.log(`(no still ${name})`));
-      await p.evaluate(() => window.__game.hold(false));
+      await p.evaluate(() => window.__dd.draw(false));
     } }
   }
-  const R = await p.evaluate(() => { const D = window.__dd; const o = { t: D.t, beats: D.beats, most: D.most, state: D.day.state(), stage: D.stage.state(), all: D.data.events.map(e => e.id) }; D.day.end(); D.stage.end(); D.akita.remove(); const left = []; window.__game.world.traverse(q => { if (/^dogday/.test(q.name || '')) left.push(q.name); }); o.left = left; o.after = D.stage.state(); return o; });
+  const R = await p.evaluate(() => { const D = window.__dd; const o = { t: D.t, beats: D.beats, most: D.most, state: D.day.state(), stage: D.stage.state(), all: D.data.events.map(e => e.id) }; D.day.end(); D.stage.end(); D.akita.remove(); D.draw(true); window.__game.hold(false); const left = []; window.__game.world.traverse(q => { if (/^dogday/.test(q.name || '')) left.push(q.name); }); o.left = left; o.after = D.stage.state(); return o; });
   const got = R.beats.filter(b => !b.missed); let gap = 0, at = 0, prev = 0; for (const s of [...got.map(b => b.t), R.t]) { if (s - prev > gap) { gap = s - prev; at = prev; } prev = s; }
   for (const b of R.beats) console.log(`     ${b.t.toFixed(1).padStart(6)}  ${b.event}.${b.part}  ${b.cue || ''}${b.missed ? '  NOBODY' : ''}  ${b.d.toFixed(0)} m`);
   (gap > 15 ? fail : ok)(`${tag}: the longest silence ${gap.toFixed(1)} s, from ${at.toFixed(0)} s (${got.length} beats played in ${R.t.toFixed(0)} s; ${Math.round((Date.now() - t0) / 1000)} s of the wall's)`);
