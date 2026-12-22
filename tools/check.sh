@@ -858,7 +858,7 @@ X=; command -v xvfb-run >/dev/null && X="xvfb-run -a"
 # The checks that read where the cars, the crowd and the signals are, and no picture: played on tools/still_page.js, whose
 # page draws nothing and deals its clock and its dice from SEED (docs/CHECKS.md, "The street on its own"). STILL=0 plays
 # them on the drawn page as before.
-STILL_JS=" $(for k in junction_flow road_traffic_watch street_watch box_way walk_crawl box_full box_lanes lane_strand follow_slot pole_lanes lanes_on trips_probe bus_lane_hold berth_play pilot_knot side_step hero_barred car_rail deck_drive; do printf "tools/%s.js " $k; done)"
+STILL_JS=" $(for k in junction_flow road_traffic_watch street_watch box_way walk_crawl box_full box_lanes lane_strand follow_slot next_place pole_lanes lanes_on trips_probe bus_lane_hold berth_play pilot_knot side_step hero_barred car_rail deck_drive; do printf "tools/%s.js " $k; done)"
 if [ -z "${CHECK_SLOW:-}" ]; then CHECK_SLOW=1.6; grep -qm1 '6975P' /proc/cpuinfo 2>/dev/null && CHECK_SLOW=1; fi
 timeout() {
   local lim=$1; shift
@@ -1142,6 +1142,8 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   st_room "$RL"; if ! timeout 900 $X node tools/box_lanes.js 4 25 >"$OUT/roads-boxlanes.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a car held out of a short way out for room its own lane had: $(grep '^FAIL\|pageerror' "$OUT/roads-boxlanes.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxlanes.log)"; fi &
   # (and no way into a short stretch lands its cars in a lane with no way on at its next line: issue 306, tools/lane_strand.js)
   st_room "$RL"; if ! timeout 600 $X node tools/lane_strand.js >"$OUT/roads-strand.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a way in that lands its cars in a lane with no way on: $(grep '^FAIL\|pageerror' "$OUT/roads-strand.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-strand.log)"; fi &
+  # (the next place on a way out is the longest waiting's, across two close junctions too: tools/next_place.js, L68)
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/next_place.js >"$OUT/roads-place.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the next place on a way out: $(grep '^FAIL\|pageerror' "$OUT/roads-place.log" | head -2 | cut -c1-260 | paste -sd ';')   (see $OUT/roads-place.log)"; fi &
   # (and a junction run from a scramble lets its side roads' cars turn onto the road they share, toward it, through: its
   # early slot; and every scramble keeps its walk to the second: follow, tools/follow_slot.js)
   st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/follow_slot.js 360 >"$OUT/roads-follow.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a side road's turn into its scramble, or a scramble's plan: $(grep '^FAIL\|pageerror' "$OUT/roads-follow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-follow.log)"; fi &

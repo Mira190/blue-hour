@@ -798,6 +798,21 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `noseBy` in junctions.js, and `tools/pole_lanes.js` over every turn a bus takes, before the push too
   (`roads.pole_nose`).
 
+### L68 The longest waiting goes first, and nobody had counted the wait
+- **Cause:** a rule gave the next place to whoever had waited longest, and kept one wait for all of them, begun when the last
+  holder let go. Whoever came up first after that had it, and a car that waited one junction further back was never counted.
+- **Bit:** 804's head at 109's fork: the other arm's cars took each place on the 7.6 m to 800, up to 7 before it, 35 s of its
+  greens (22 December 2026; the likely cause of the six cars that stood 150 s there on two runners, which were not made again).
+- **Enforced by:** each car keeps since when it has waited (`theirs`, actors.js), and `tools/next_place.js` in roads stages the
+  fork (`roads.next_place`).
+
+### L69 The replay was of another hour
+- **Cause:** a script set the hour for all of its checks, and each check named another as its default, which never applied. The
+  command handed on to make a runner's fault again was read off the default.
+- **Bit:** `tools/road_traffic_watch.js` on the runners plays 10:00 and 170 cars, not 17:57 and 200 (`GAME_TIME`, exported by
+  `tools/check.sh`): a day of replays of one fault were of another street, and a fix was credited with it (22 December 2026).
+- **Enforced by:** practice: before a cause is claimed, the replay shows the runner's own car and place, to the digit.
+
 ### L172 A check that passes here because this machine has more than the runner
 - **Cause:** a session's machine finds the browser's library from any folder; the runner of the static checks has none. A check that
   loads it, even for a part that opens no page, passes here and fails there.
