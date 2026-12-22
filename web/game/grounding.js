@@ -61,7 +61,7 @@ void main() {
     const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, toneMapped: false });
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.name = 'grounding'; mesh.frustumCulled = false; mesh.renderOrder = -2; mesh.userData.noRefl = true;
+    mesh.name = 'grounding'; mesh.frustumCulled = false; mesh.renderOrder = -0.5; mesh.userData.noRefl = true; // (after the road's paint, see-through at -1, and before everything else that is)
     if (window.OEPeople && OEPeople.uncovered) OEPeople.uncovered.push(mesh); // (not a roof over anyone: the rain's cover map)
     geo.instanceCount = 0;
     scene.add(mesh);

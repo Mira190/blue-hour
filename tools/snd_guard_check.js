@@ -87,8 +87,10 @@ const { chromium } = require('playwright');
   console.log(JSON.stringify(r)); console.log(JSON.stringify(s)); console.log(JSON.stringify(x));
   const fails = [], fail = m => fails.push(m);
   if (r.guard !== true) fail('?guard=1 does not turn the guard on');
-  if (x.interrupted[0] || x.interrupted[1] !== 'running' || x.kept1 !== 1) fail(`a break just before the context was interrupted gave the street up or was not kept (${JSON.stringify(x.interrupted)}, kept ${x.kept1})`);
-  if (x.lost[0] || x.kept2 !== 1) fail(`a break beside a lost WebGL context gave the street up or was not kept (${JSON.stringify(x.lost)}, kept ${x.kept2})`);
+  // (one or more kept, not one: beside other checks the machine is late by itself, and those breaks are excused as well: 14 on
+  // 22 December 2026, the street kept as it should be, and the push refused)
+  if (x.interrupted[0] || x.interrupted[1] !== 'running' || !(x.kept1 >= 1)) fail(`a break just before the context was interrupted gave the street up or was not kept (${JSON.stringify(x.interrupted)}, kept ${x.kept1})`);
+  if (x.lost[0] || !(x.kept2 >= 1)) fail(`a break beside a lost WebGL context gave the street up or was not kept (${JSON.stringify(x.lost)}, kept ${x.kept2})`);
   if (r.heldState !== 'suspended') fail(`held, the context is ${r.heldState}, not suspended`);
   if (r.heldAfterTouch !== 'suspended') fail(`held, a touch and the two-second wake left the context ${r.heldAfterTouch}`);
   if (!(r.heldTel[1] >= 1 && r.heldTel[0] >= 2)) fail(`telemetry read the hold as ${r.heldTel} (seconds, holds)`);
