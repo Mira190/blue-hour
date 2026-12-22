@@ -37,7 +37,7 @@ window.OEStray = (function () {
   const inSpan = (m, [a, b]) => (a <= b ? m >= a && m < b : m >= a || m < b);
 
   function create(o) {
-    let book = load(), cat = null, placeAt = null, here = null, going = null, eatT = 0, dish = null, ledTo = null, said = {}, settleT = 0;
+    let book = load(), cat = null, placeAt = null, here = null, going = null, eatT = 0, dish = null, ledTo = null, said = {}, settleT = 0, kept = false;
     function load() {
       let s = null;
       try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* storage blocked */ }
@@ -80,7 +80,7 @@ window.OEStray = (function () {
       const H = haunt(), P = spot(H), me = o.player;
       if (!P) return;
       if (!cat) {
-        if (Math.hypot(P.x - me.x, P.y - me.y) > NEAR) return;
+        if (!kept && Math.hypot(P.x - me.x, P.y - me.y) > NEAR) return;
         cat = o.make();
         if (!cat) return;
         hideRing(); here = H.id; placeAt = P;
@@ -96,7 +96,7 @@ window.OEStray = (function () {
       // (on her way there and left behind, 40 m from you: she is there. Followed, she walks it; unwatched, a cat's walk of
       // 90 m to Nonbei Yokocho took two and a half minutes, and the notebook's night cat was away all that time)
       if (going) { if (Math.hypot(cat.x - me.x, cat.y - me.y) > 40 && !ledTo) { cat.place(going.x, going.y, yawOf(going.h), false); going = null; } else if (cat.state === 'sit' && Math.hypot(cat.x - going.x, cat.y - going.y) < 1.5) going = null; }
-      if (Math.hypot(cat.x - me.x, cat.y - me.y) > FAR && Math.hypot(P.x - me.x, P.y - me.y) > FAR) { letGo(); return; }
+      if (!kept && Math.hypot(cat.x - me.x, cat.y - me.y) > FAR && Math.hypot(P.x - me.x, P.y - me.y) > FAR) { letGo(); return; }
       // eating: held over the dish, then the pouch put away, and (sometimes) off to show you something
       if (eatT > 0 && (eatT -= dt) <= 0) {
         cat.hold && cat.hold(null);
@@ -171,13 +171,14 @@ window.OEStray = (function () {
 
     return {
       update, action, HAUNTS,
-      // (the dog's day, dogstage.js: she passes him on her way to her place of the hour; made here if she is not out yet)
-      pass(x, y) {
-        if (!o.isWalk() || ledTo || eatT > 0) return null;
-        const H = haunt(), P = spot(H); if (!P) return null;
-        if (!cat) { cat = o.make(); if (!cat) return null; hideRing(); here = H.id; placeAt = P; } else if (cat.ready && Math.hypot(cat.x - x, cat.y - y) < 20) return cat;
-        cat.place(x, y, Math.atan2(P.y - y, P.x - x), true); going = P;
-        return cat;
+      // (the dog's day, dogstage.js: she is made however far her place of the hour is, so that she is in before she is met,
+      // and passes him on her way there: from (x, y), across to (tx, ty))
+      keep: on => { kept = !!on; },
+      pass(x, y, tx, ty) {
+        if (!cat || !cat.ready || ledTo || eatT > 0) return false;
+        cat.place(x, y, Math.atan2(ty - y, tx - x), true); going = null; settleT = 90;
+        cat.go([tx, ty], null, 0.6);
+        return true;
       },
       haunt: () => { const H = haunt(), P = spot(H); return P ? { id: H.id, x: P.x, y: P.y, h: P.h } : { id: H.id }; },
       where: () => (cat && cat.ready && cat.root.visible ? [cat.x, cat.y, cat.z] : null),

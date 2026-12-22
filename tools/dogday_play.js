@@ -12,6 +12,7 @@
 // scripts as they are now: KEEP=1 leaves it open (its job goes on until it is stopped), and PAGE=1 plays in the one kept.
 //   JOB_LIGHT=1 tools/job.sh run dogpage -- env KEEP=1 xvfb-run -a node tools/dogday_play.js <out_dir> [WxH]
 //   PAGE=1 SECS=60 node tools/dogday_play.js <out_dir> [WxH] [seed]     (FROM=17:20 begins later)
+// DO=glove:take,pigeons:bark plays those events only, and that done about each.
 //   tools/job.sh run dogday -- xvfb-run -a node tools/dogday_play.js <out_dir> [WxH] [seed]
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -34,8 +35,10 @@ const SHOTS = (process.env.SHOTS || '').split(',').filter(Boolean), SECS = +(pro
   await p.waitForFunction(() => { const g = window.__game, S = g.junctions.scrambles; if (g.nav.carriageway && S.some(j => g.nav.carriageway(j.x, j.y) !== null)) return true; g.advance(0.5); return false; }, null, { timeout: 1200000, polling: 1000 }).catch(() => fail('the ground of the crossing never came'));
   if (KEEP) { console.log('ok   the page is in and kept: PAGE=1 plays in it'); await new Promise(() => {}); }
   for (const f of ['dogbus', 'dogday', 'dogstage']) await p.addScriptTag({ url: `game/${f}.js?${Date.now()}` });
-  await p.evaluate(async ([seed, secs, from]) => {
+  await p.evaluate(async ([seed, secs, from, only]) => {
+    if (window.__dd) { try { window.__dd.day.end(); window.__dd.stage.end(); } catch (e) { /* half made */ } window.__dd.akita.remove(); } // (one cut off before its end, in a page that is kept)
     const g = window.__game, THREE = window.THREE, data = await (await fetch(`data/shibuya/dogday.json?${Date.now()}`)).json();
+    const DO = Object.fromEntries(only.split(',').filter(Boolean).map(q => q.split(':'))); if (only) { data.events = data.events.filter(e => DO[e.id]); data.glances = []; }
     const W3 = (x, y, z) => new THREE.Vector3(x, z, -y), v = new THREE.Vector3();
     let s = seed * 7919; const rnd = () => { s = (s + 0x6D2B79F5) | 0; let q = Math.imul(s ^ (s >>> 15), 1 | s); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
     const bus = OEDogBus.create(), dog = bus.dog, c = g.camera, floor = (x, y, z) => { const f = g.nav.floorAt(x, y, z + 0.6); return f ? f.z : g.nav.terrain(x, y); };
@@ -61,7 +64,9 @@ const SHOTS = (process.env.SHOTS || '').split(',').filter(Boolean), SECS = +(pro
       if (on && !on.out && acted !== on.id) {
         const d = Math.hypot(on.at[0] - dog.x, on.at[1] - dog.y);
         if (d > 1.7 && !(D.aim === on.id && !way.length && wait <= 0) && D.aim !== on.id) { D.aim = on.id; go(on.at); pace = 3; }
-        if (d < 2.4 || (D.aim === on.id && !way.length && d < 5)) { const e = data.events.find(q => q.id === on.id), k = Object.keys(e.does); let a = k[Math.floor(rnd() * k.length)]; way = []; if (a === 'knock') a = e.thing === 'board1' ? 'dash' : 'knock'; if (a === 'take') { if (!bus.take()) wait = 3; } else if (a === 'stay' || a === 'come') wait = 3.2; else { bus.did(a, { id: e.thing }); if (a === 'sit') wait = 4; } acted = on.id; }
+        const th = DO[on.id] === 'take' && bus.things.find(q => q.whose === data.events.find(e => e.id === on.id).who);
+        if (th && !way.length && Math.hypot(th.at[0] - dog.x, th.at[1] - dog.y) > 0.8) way = [[th.at[0], th.at[1]]]; // (right up to what he takes)
+        else if (d < 2.4 || (D.aim === on.id && !way.length && d < 5)) { const e = data.events.find(q => q.id === on.id), k = Object.keys(e.does); let a = DO[e.id] || k[Math.floor(rnd() * k.length)]; way = []; if (a === 'knock') a = e.thing === 'board1' ? 'dash' : 'knock'; if (a === 'take') { if (!bus.take()) wait = 3; } else if (a === 'stay' || a === 'come') wait = 3.2; else { bus.did(a, { id: e.thing }); if (a === 'sit') wait = 4; } acted = on.id; }
       } else if (!way.length && (wait -= dt) <= 0) { go(loop[Math.floor(rnd() * loop.length)]); pace = 1.6; }
       if (dog.mouth && rnd() < dt / 9) bus.drop();
       if (way.length) { const q = way[0], dx = q[0] - dog.x, dy = q[1] - dog.y, d = Math.hypot(dx, dy), st = pace * dt; dog.h = Math.atan2(dx, dy); if (d <= st) { dog.x = q[0]; dog.y = q[1]; way.shift(); } else { dog.x += dx / d * st; dog.y += dy / d * st; } dog.speed = pace; if (dog.sit) bus.did('up'); } else dog.speed = 0;
@@ -76,7 +81,7 @@ const SHOTS = (process.env.SHOTS || '').split(',').filter(Boolean), SECS = +(pro
     };
     // the camera at a dog's height behind him, turned to what is going on
     D.look = at => { const a = Math.atan2(at[0] - dog.x, at[1] - dog.y), e = [dog.x - Math.sin(a - 0.35) * 2.6, dog.y - Math.cos(a - 0.35) * 2.6]; c.position.copy(W3(e[0], e[1], dog.z + 1.05)); c.lookAt(W3(dog.x + (at[0] - dog.x) * 0.6, dog.y + (at[1] - dog.y) * 0.6, dog.z + 0.95)); c.updateMatrixWorld(); };
-  }, [+seed, SECS, process.env.FROM || '']);
+  }, [+seed, SECS, process.env.FROM || '', process.env.DO || '']);
   // walked in slices, a still where one is asked for
   let end = false, seen = 0, n = 0; const t0 = Date.now();
   while (!end) {
@@ -84,7 +89,7 @@ const SHOTS = (process.env.SHOTS || '').split(',').filter(Boolean), SECS = +(pro
     end = r.end; seen = r.n;
     for (const q of r.b) { const name = `${q.e}-${q.p}`; if (SHOTS.length ? SHOTS.includes(name) : q.line && n < 8) {
       n++;
-      await p.evaluate(() => { const D = window.__dd; for (let i = 0; i < 6; i++) D.step(0.1); const b = D.beats[D.beats.length - 1]; D.draw(true); D.look(b.at); D.stage.tick(0.001, false); });
+      await p.evaluate(() => { const D = window.__dd; for (let i = 0; i < 6; i++) D.step(0.1); const b = D.beats[D.beats.length - 1]; D.draw(true); const cat = b.event === 'calico' && window.__game.stray.cat; D.look(cat ? [cat.x, cat.y] : b.at); D.stage.tick(0.001, false); });
       await p.waitForTimeout(700); await p.screenshot({ path: `${OUT}/${tag}-${name}-${seen}.png`, timeout: 120000 }).catch(() => console.log(`(no still ${name})`));
       await p.evaluate(() => window.__dd.draw(false));
     } }
@@ -92,7 +97,7 @@ const SHOTS = (process.env.SHOTS || '').split(',').filter(Boolean), SECS = +(pro
   const R = await p.evaluate(() => { const D = window.__dd; const o = { t: D.t, beats: D.beats, most: D.most, state: D.day.state(), stage: D.stage.state(), all: D.data.events.map(e => e.id) }; D.day.end(); D.stage.end(); D.akita.remove(); D.draw(true); window.__game.hold(false); const left = []; window.__game.world.traverse(q => { if (/^dogday/.test(q.name || '')) left.push(q.name); }); o.left = left; o.after = D.stage.state(); return o; });
   const got = R.beats.filter(b => !b.missed); let gap = 0, at = 0, prev = 0; for (const s of [...got.map(b => b.t), R.t]) { if (s - prev > gap) { gap = s - prev; at = prev; } prev = s; }
   for (const b of R.beats) console.log(`     ${b.t.toFixed(1).padStart(6)}  ${b.event}.${b.part}  ${b.cue || ''}${b.missed ? '  NOBODY' : ''}  ${b.d.toFixed(0)} m`);
-  (gap > 15 ? fail : ok)(`${tag}: the longest silence ${gap.toFixed(1)} s, from ${at.toFixed(0)} s (${got.length} beats played in ${R.t.toFixed(0)} s; ${Math.round((Date.now() - t0) / 1000)} s of the wall's)`);
+  (gap > 15 && !process.env.DO ? fail : ok)(`${tag}: the longest silence ${gap.toFixed(1)} s, from ${at.toFixed(0)} s (${got.length} beats played in ${R.t.toFixed(0)} s; ${Math.round((Date.now() - t0) / 1000)} s of the wall's)`);
   const miss = R.beats.length - got.length; (miss > R.beats.length / 10 ? fail : ok)(`${tag}: ${miss} of ${R.beats.length} beats found nobody to play them`);
   const begun = new Set(R.beats.map(b => b.event)), not = R.all.filter(e => !begun.has(e)); console.log(`${not.length ? 'note' : 'ok  '} ${tag}: ${R.all.length - not.length} of ${R.all.length} events begun${not.length ? `; not: ${not.join(', ')}` : ''}`);
   (R.most > 10 ? fail : ok)(`${tag}: ${R.most} people held for it at the most, ${R.stage.pictures} pictures taken of him`);

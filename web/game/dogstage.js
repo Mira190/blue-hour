@@ -27,6 +27,7 @@ window.OEDogStage = (function () {
   function create(ctx) {
     const { THREE, bus, crowd } = ctx, dog = bus.dog, W = ctx.W;
     let t = 0, look = 0, turnK = 0, bubbleT = 0, by = null, shown = '';
+    if (ctx.stray()) ctx.stray().keep(true);
     const lent = new Map(), made = new Map(), props = new Map(), did = [], missed = [], later = [];
     const layer = document.createElement('div'); layer.className = 'g-walk-marks g-dogday'; layer.setAttribute('aria-live', 'polite'); ctx.el.appendChild(layer);
     const bubble = document.createElement('div'); bubble.className = 'g-walk-bark'; bubble.style.opacity = '0'; layer.appendChild(bubble);
@@ -47,7 +48,7 @@ window.OEDogStage = (function () {
     function clip(p, c, secs = 6) { const was = p.look, own = Object.assign({}, p.look, { clip: c }); p.look = own; later.push({ at: t + secs, fn: () => { if (p.look === own) p.look = was; } }); }
     function here(who) {
       if (LOCAL.includes(who) || REGULAR.includes(who) || MADE[who]) return !!body(who);
-      if (who === 'calico') return !!ctx.stray();
+      if (who === 'calico') { const S = ctx.stray(); return !!(S && S.cat && S.cat.ready); }
       if (who === 'shop' || who === 'student') return !!(ctx.loose() && ctx.loose().physics);
       return true;
     }
@@ -65,7 +66,7 @@ window.OEDogStage = (function () {
     }
     // a place by him for what has none of its own: where that person is
     function near(x, y, who) {
-      if (who === 'calico') { for (let k = 0; k < 16; k++) { const a = k * 2.399, r = 5 + (k % 4), X = x + Math.sin(a) * r, Y = y + Math.cos(a) * r, z = ctx.walkable(X, Y); if (z != null && Math.abs(z - dog.z) < 0.6 && !ctx.sees(X, Y, z + 0.2) && ctx.stray().pass(X, Y)) return [X, Y]; } return null; }
+      if (who === 'calico') { for (let k = 0; k < 16; k++) { const a = k * 2.399, r = 5 + (k % 4), X = x + Math.sin(a) * r, Y = y + Math.cos(a) * r, z = ctx.walkable(X, Y); if (z != null && Math.abs(z - dog.z) < 0.6 && !ctx.sees(X, Y, z + 0.2) && ctx.stray().pass(X, Y, x + Math.sin(a + 1.5) * 4.5, y + Math.cos(a + 1.5) * 4.5)) return [x + Math.sin(a + 0.8) * 4.5, y + Math.cos(a + 0.8) * 4.5]; } return null; }
       const l = lend(who, x, y, NEAR[0], NEAR[1]);
       return l ? [l.p.x, l.p.y] : null;
     }
@@ -129,6 +130,7 @@ window.OEDogStage = (function () {
       'passer.takes': b => { if (b) { b.face(); b.act('Nod'); } bus.withdraw('pass'); }, 'passer.cord': b => { if (b) { b.face(); b.act('Wave'); } },
       'can.roll': (b, e) => roll({ x: e.at[0], y: e.at[1] }, dog, 2.2), 'can.roll_again': () => can && roll(can.t, dog, 1.8),
       'student.kick': b => { if (b) { b.face(); b.act('Cheer'); } if (can) roll(can.t, dog, 3); },
+      'calico.cross': () => {}, 'calico.stops': () => { const c = ctx.stray().cat; if (c) c.go([c.x, c.y], [dog.x, dog.y, dog.z + 0.5], 0.5); },
       'calico.sits': () => { const c = ctx.stray().cat; if (c) c.go([c.x + 0.2, c.y], [dog.x, dog.y, dog.z + 0.5], 0.5); },
       'calico.passes_close': () => { const c = ctx.stray().cat; if (c) c.go([dog.x + 0.8, dog.y + 0.5], [dog.x, dog.y, dog.z + 0.4], 0.6); },
       'calico.beside': () => { const c = ctx.stray().cat; if (c) c.go([dog.x + 0.7, dog.y], null, 0.6); },
@@ -150,7 +152,7 @@ window.OEDogStage = (function () {
       let b = body(e.who);
       // (someone of the crowd whose place is their event's: the two with a camera by the bronze, whoever stops for him)
       if (!b && !LOCAL.includes(e.who) && !REGULAR.includes(e.who) && !MADE[e.who] && e.who !== 'calico' && e.who !== 'shop' && lend(e.who, e.at[0], e.at[1], 0, FIND, e.at)) b = body(e.who);
-      if (b) did.push(e); else if (e.who !== 'shop') missed.push(e);
+      if (b || (e.who === 'shop' && board())) did.push(e); else missed.push(e); // (the shop's people are loose.js's own: they come out for a board that fell)
       const c = e.cue && CUE[e.cue]; let said = false;
       if (e.cue && e.cue.startsWith('glance.')) { const k = LOOKS[e.cue.slice(7)]; if (b) { b.face(); if (k) b.act(k); if (k === 'Photo') picture(e.part, b); } } else if (c) said = c(b, e) === true; else if (b) b.face();
       if (e.line && !said) say(b || { q: { x: e.at[0], y: e.at[1], z: dog.z } }, e.line);
@@ -189,7 +191,7 @@ window.OEDogStage = (function () {
       play, near, here, tick, CUE,
       state: () => ({ lent: lent.size, made: [...made.keys()], props: [...props.keys()], did: did.length, missed: missed.map(e => `${e.event}.${e.part} (${e.who})`), pictures: pictures.length, line: bubbleT > 0 ? shown : '' }),
       get pictures() { return pictures; },
-      end() { back(); for (const l of lent.values()) if (l.p.reg === l.reg) crowd.dismiss(l.p); lent.clear(); for (const f of made.values()) { f.gone = true; f.remove(); } made.clear(); for (const g of props.values()) if (g.parent) g.parent.remove(g); props.clear(); layer.remove(); },
+      end() { back(); if (ctx.stray()) ctx.stray().keep(false); for (const l of lent.values()) if (l.p.reg === l.reg) crowd.dismiss(l.p); lent.clear(); for (const f of made.values()) { f.gone = true; f.remove(); } made.clear(); for (const g of props.values()) if (g.parent) g.parent.remove(g); props.clear(); layer.remove(); },
     };
   }
   return { create };
