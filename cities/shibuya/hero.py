@@ -266,30 +266,36 @@ FASCIA = {"conveni": ("ヒカリマート 24h", "rocknroll", "#f6f8f4", "#0f8a50
           "books": ("ほんの森", "mincho", "#24463a", "#f6ecd0"), "ramen": ("らーめん 宮益", "syuku", "#b0140e", "#fff0c8"),
           "phones": ("KUMO  ケータイ", "rocknroll", "#1468d0", "#ffffff"), "games": ("GAME PLAZA", "rocknroll", "#4a1690", "#ff7ad0")}
 FASCIA_PX = (404, 45)
-# the mean light of the eight rooms' pictures (linear). The four before them had 0.42; brought there, a ramen bar's lanterns and
-# a game centre's window went white, so the pictures stay under it and SHOP_THROW makes the difference up in the light
-# baked onto the street, which is as it was until the levels are set in one table with the lamps and the signs
-SHOP_LIGHT = 0.32
-SHOP_THROW = 1.3 * 0.42 / SHOP_LIGHT
+# how bright each shop and board is drawn: the one table of the street's light (docs/NIGHT.md "One table of light")
+LEVELS = json.load(open(os.path.join(ROOT, "pipeline", "light_levels.json"), encoding="utf8"))
+LUMA = np.array([0.2126, 0.7152, 0.0722])
+
+
+def shop_finished(room, show, mask):
+    """A shop as it is seen square on: its room with what stands at its window over it (all linear, 0..1)."""
+    from PIL import Image
+    h, w = room.shape[:2]
+    hh = int(round(h * SHOP["show_m"][0] / SHOP["opening"][1]))
+    size = lambda a: np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((w, hh)), float) / 255
+    a = np.clip((size(mask) - 0.5) * 2 * SHOP["reach"] + 0.5, 0, 1)[..., None]
+    out = room.copy()
+    out[h - hh:] = out[h - hh:] * (1 - a) + size(show ** (1 / 2.2)) ** 2.2 * a
+    return out
 
 
 def shop_sheet():
     from PIL import Image
     if not hasattr(shop_sheet, "im"):
         im = (np.asarray(Image.open(os.path.join(HERE, "shops.png")).convert("RGB"), float) / 255.0) ** 2.2
-        (w, h), (_, sh) = SHOP["cell"], SHOP["show"]
-        lum = lambda x: float((x @ np.array([0.2126, 0.7152, 0.0722])).mean())
-        rooms = [im[:h, k * w:(k + 1) * w] for k in range(SHOPS)]
-        want = np.array([lum(r) for r in rooms]) ** 0.75   # (a dim shop stays dimmer than a bright one, by three quarters of the stops)
-        want *= SHOP_LIGHT / want.mean()
-        for k, r in enumerate(rooms):
-            lo, hi = 0.2, 12.0                             # 1 - (1 - x)^g: brighter in the shadows, and never past white
+        (w, h), (_, sh), (mw, mh) = SHOP["cell"], SHOP["show"], SHOP["mask"]
+        for k, name in enumerate(SHOP["shops"]):
+            c = im[:h + sh, k * w:(k + 1) * w]
+            seen = shop_finished(c[:h], c[h:], im[h + sh:h + sh + mh, k * w:k * w + mw, 0] ** (1 / 2.2))
+            lo, hi = 0.1, 20.0                             # 1 - (1 - x)^g: brighter in the shadows, and never past white
             for _ in range(40):
                 g = math.sqrt(lo * hi)
-                lo, hi = (g, hi) if lum(1 - (1 - r) ** g) < want[k] else (lo, g)
-            im[:h, k * w:(k + 1) * w] = 1 - (1 - r) ** g
-            d = im[h:h + sh, k * w:(k + 1) * w]            # (what stands at the window has its own spots: hardly lifted)
-            im[h:h + sh, k * w:(k + 1) * w] = 1 - (1 - d) ** min(g, 1.4)
+                lo, hi = (g, hi) if float(((1 - (1 - seen) ** g) @ LUMA).mean()) < LEVELS["shop"]["drawn"][name] else (lo, g)
+            c[:] = 1 - (1 - c) ** g
         shop_sheet.im = Image.fromarray((im ** (1 / 2.2) * 255 + 0.5).astype(np.uint8))
     return shop_sheet.im
 
@@ -314,6 +320,9 @@ def draw_fascia(name):
         d.rectangle([x, y + h - 4, x + w - 1, y + h - 1], fill=fg)
         f, _ = C.fit_lines(d, [txt], face, w - 40, h - 8, max_size=int(h * 0.74))
         d.text((x + w / 2, y + h / 2 - 2), txt, font=f, fill=fg, anchor="mm")
+        a = (np.asarray(img.crop((x, y, x + w, y + h)), float) / 255.0) ** 2.2      # (as painted, under the table's ceiling for a sign)
+        k = min(1.0, LEVELS["sign"]["most"] / float((a @ LUMA).mean()))
+        _paste(img, r, (a * k) ** (1 / 2.2) * 255)
     return draw
 
 
@@ -984,7 +993,7 @@ class Level:
                 key = f"shop{SHOP['shops'].index(('cafe', 'books')[(n_bays // 2) % 2])}"
                 half = n_bays % 2
                 uv = shop_uv(A, key, half / 2, (half + 1) / 2, z0 - g, zs - g, zs - g)
-                G.quad("glow_shop", F.P(u0, 0.0, z0), F.P(u1, 0.0, z0), F.P(u1, 0.0, zs), F.P(u0, 0.0, zs), uv=uv, n=F.N, emit=(A.mean[key], SHOP_THROW))
+                G.quad("glow_shop", F.P(u0, 0.0, z0), F.P(u1, 0.0, z0), F.P(u1, 0.0, zs), F.P(u0, 0.0, zs), uv=uv, n=F.N, emit=(A.mean[key], 1.3))
                 PT.fbox(G, "wall_foot", F, u0, u1, 0.0, 0.05, g, z0, TEX["dark"][1], faces=("front", "top"))
                 PT.fbox(G, "metal_alu", F, u0 - 0.035, u0 + 0.035, 0.0, 0.08, z0, zs, faces=("front", "left", "right"))
                 PT.fbox(G, "metal_alu", F, u0, u1, 0.0, 0.07, g + 2.5, g + 2.56, faces=("front", "top", "bottom"))
@@ -1135,7 +1144,7 @@ class Level:
         k = lambda u: ua + (ub - ua) * (u - u0) / (u1 - u0)
         vf = va - (vb - va) * (z0 - g - 0.03) / (z1 - z0)
         G.quad("glow_shop", F.P(d0, 0.03, g + 0.03), F.P(d1, 0.03, g + 0.03), F.P(d1, 0.03, z0), F.P(d0, 0.03, z0),
-               uv=[(k(d0), vf), (k(d1), vf), (k(d1), va), (k(d0), va)], n=F.N, emit=(mean, SHOP_THROW))
+               uv=[(k(d0), vf), (k(d1), vf), (k(d1), va), (k(d0), va)], n=F.N, emit=(mean, 1.3))
         for x in (d0, d1):                                             # the door frame's jambs, to the ground
             PT.fbox(G, "metal_alu", F, x - 0.035, x + 0.035, 0.02, 0.09, g, z1, faces=("front", "left", "right"))
         PT.fbox(G, "metal_alu", F, d0, d1, 0.0, OUT + 0.05, g, g + 0.03, faces=("front", "top"))                     # the threshold
@@ -1175,7 +1184,7 @@ class Level:
             half = j % 2                                    # a shop's picture runs across two bays
             uv = shop_uv(A, key, half / 2, (half + 1) / 2, z0 - g, z1 - g, z1 - g)
             G.quad("glow_shop", F.P(u0, 0.03, z0), F.P(u1, 0.03, z0), F.P(u1, 0.03, z1), F.P(u0, 0.03, z1), uv=uv, n=F.N,
-                   emit=(A.mean[key], SHOP_THROW))
+                   emit=(A.mean[key], 1.3))
             door = j % 2 == 1 and u1 - u0 >= 2.3                      # every second bay is the shop's way in
             if door:
                 self.door(F, u0, u1, g, z0, z1, uv, A.mean[key])
