@@ -769,7 +769,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Cause:** the traffic's checks ran on the machine's clock, its dice and as many frames as it had time to draw; the camera, moved
   by the frames, decides who may come out where. So no fault could be made again, and a rerun that passed looked like a fix.
 - **Bit:** `roads` failed 201 of 516 shards and `pursuit` 118 of 314 (docs/FAILURES.md); `pilot_knot`'s was called one in four plays.
-- **Enforced by:** `tools/still_page.js`, held by `tools/still_check.js` before the push (`street.still_frames`).
+- **Enforced by:** `tools/still_page.js`, as far as it goes: the clock, the dice and the frames are the harness's, the moment a file comes is not
+  yet (`tools/still_check.js` parts under load). The belief that it was one street had been tried on a machine at rest alone.
 
 ### L172 A check that passes here because this machine has more than the runner
 - **Cause:** a session's machine finds the browser's library from any folder; the runner of the static checks has none. A check that

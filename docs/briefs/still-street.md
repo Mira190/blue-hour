@@ -6,4 +6,4 @@
 
 **Least sure:** that the frames a page draws between two steps change nothing in the world. It was not tried first: 18 checks were played for 36 minutes on that belief, and it was false.
 
-**Tried:** tools/still_check.js, two pages of one seed with 0 and 3 frames between the steps: they parted at second 2, the camera deciding who may come out where. With the frames drawn by the world's time they stay alike.
+**Tried:** tools/still_check.js, two pages of one seed with 0 and 3 frames between the steps: they parted at second 2, the camera deciding who may come out where. With the frames drawn by the world's time they stay alike on a machine at rest. On a loaded runner (run 50979162096) they parted at second 11: the first line above is not met.

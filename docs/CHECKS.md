@@ -957,8 +957,10 @@ that straddles its limit, and an owner named for each flag.
 ## The street on its own
 
 `tools/still_page.js`, put before a harness (`node -r ./tools/still_page.js tools/<x>.js`), gives it the page with every WebGL call
-answered and nothing drawn, and with the clock, the dice and the game's own frames dealt from `STILL_SEED`. The same seed is the same
-street to the millimetre (`tools/still_check.js`), so a fault once in fifty plays is made again by its command, on any machine, at any load.
+answered and nothing drawn, and with the clock, the dice and the game's own frames dealt from `STILL_SEED`. The same seed is
+the same street on a machine at rest, for twelve seconds of the world at least (`tools/still_check.js`), and not yet under load: on a runner the
+crowd of two streets of one seed parted at second 11, and with the people's files held back a second and a half, at second 2 here. What
+came when decides what stands where. So a fault is made again by its command often and not surely; try the seeds beside it.
 `STILL_JS` in `tools/check.sh` names the checks played so; `STILL=0` plays them on the drawn page. It asks that a harness step the world
 (`g.advance`, `g.frame`): `ride_rails`, `taxi_behind_unit` and `stray_clear`, which wait on the page's own frames or stop them, are not on it, and a
 harness that takes a still is told so.
