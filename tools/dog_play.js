@@ -106,7 +106,10 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft,pet').split(','), FILM = !!p
       console.log(`their head is ${low.toFixed(2)} m over the ground`); if (!(low < 1.25)) fail('whoever pets him has not crouched');
       await play(0.5, (l, t, g) => ({ dir: g.dogPlay.state.h, push: 0.4 })); await still('off-again'); await play(3, () => null);
     }
-    const acts = await p.evaluate(() => window.__acts.join(' ')); console.log(`said on the bus: ${acts}`); if (n && !/sit.*petted.*up.*shake/.test(acts)) fail('the bus did not hear him sit and be petted');
+    // (his nose down, by the key as a hand holds it, and up again as it is let go; at a walk meanwhile)
+    await p.keyboard.down('KeyQ'); const N = await play(1.2, (l, t, g) => ({ dir: g.dogPlay.state.h, push: 1 })); await still('sniff'); await p.keyboard.up('KeyQ');
+    const after = await p.evaluate(() => window.__game.dogPlay.bus.dog.sniff); if (N[N.length - 1].v > 1.8 || after) fail(`sniffing: ${N[N.length - 1].v.toFixed(1)} m/s with his nose down, ${after ? 'and it stayed down' : ''}`);
+    const acts = await p.evaluate(() => window.__acts.join(' ')); console.log(`said on the bus: ${acts}`); if (n && !/sit.*petted.*up.*shake.*sniff unsniff/.test(acts)) fail('the bus did not hear him sit and be petted');
   }
   if (ONLY.includes('theft')) {
     const toOwner = (l, t, g) => { const o = g.dogPlay.owner, d = Math.hypot(o.x - g.player.x, o.y - g.player.y); return d < 1.3 ? false : { to: [o.x, o.y], push: d < 3 ? 0.5 : 1 }; };
