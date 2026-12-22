@@ -77,6 +77,7 @@ window.OEDog = (function () {
 .dog-ui .bt button.can { border-color: var(--amber); color: var(--amber); }
 .dog-ui .bt button:active { transform: scale(0.94); }
 .dog-ui .hint { position: absolute; left: 0; top: 0; padding: 6px 10px; border-radius: 3px; background: rgba(4, 8, 18, 0.66); color: var(--amber); font: 400 13px/1 var(--f-body); opacity: 0; transition: opacity 0.2s; white-space: nowrap; }
+.dog-ui { --amber: #ffcf8a; } .dog-ui:has(> .shot) > :not(.shot) { visibility: hidden; }
 .dog-ui .shot { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; pointer-events: auto; background: rgba(4, 8, 18, 0); transition: background 0.8s; padding: 16px; }
 .dog-ui .shot.on { background: rgba(4, 8, 18, 0.55); }
 .dog-ui .shot i { position: absolute; inset: 0; background: #fff; opacity: 1; transition: opacity 0.7s ease-out; pointer-events: none; z-index: 2; } .dog-ui .shot.on i { opacity: 0; }
@@ -651,7 +652,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
       if (!still) facing = null;
       if (facing) camYaw = ang(camYaw + ang(facing.yaw - camYaw) * ease(2.6, dt));
       frontK += ((facing ? 1 : 0) - frontK) * ease(facing ? 2.6 : 5, dt);
-      steady = st.v > 3.6 && Math.abs(ang(st.h - camYaw)) < 0.35 ? steady + dt : 0; glT -= dt;
+      steady = st.v > 3.6 && Math.abs(ang(st.h - camYaw)) < (glance || many() >= 3 && many() >= seenN * 1.6 ? 0.9 : 0.35) ? steady + dt : 0; glT -= dt;
       // (when more have come after him it is shown: a longer look back at them, taken in a narrower gap)
       if (st.owner !== 'chase') seenN = 0; const more = many() >= 3 && many() >= seenN * 1.6; if (more && !glance) glT = Math.min(glT, 0);
       if (!glance && steady > (more ? 0.35 : 0.8) && glT <= 0 && st.owner === 'chase' && (band.length > 1 || st.gap < 6)) {

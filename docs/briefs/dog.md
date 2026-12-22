@@ -4,3 +4,10 @@
 **Tried:** the second theft with the street joining in (`SCENE=second`, `tools/dog_seen.js`): within 16 s of running people are after him, and when he stops they stand round him; it reads at once in stills, whether it is fun is for the owner's eyes and hands. The first film of the two showed an empty road: with the lens close behind him everybody after him was behind it too, so they run beside him now. The puppy with the grown dog's lens drawn in to half: seen all the time, and the street lost, a road and people cut off at the waist; near, low and wide instead (1.25 m back, 0.85 up, 58 degrees) the street is there again and he is seen in every picture (`web/game/dog.js` CAM). The chase on the walkers' green (`docs/images/dog_chase.mp4`): on a red man it was bare asphalt; at green there are 12 people or more within 15 m before him all the time (40 in the middle picture), bare ground is 28 % of the frame, and the frame costs what it did.
 
 **The ring, as a player will see it:** he stops, and within a second the lens has come round, low, to his face, him large on the near side and the street behind. They come up one by one and each does a thing of their own: one goes down on their heels with a hand out, one holds up a telephone and films him, one laughs and claps, one says something about him to the next. No two are alike. She stands with her hand out and says something she has not said this minute. He may bark, and they answer; go up to the hand, and be stroked with the glove still in his mouth; or be off between two of them, and the chase is on. Left too long, she has it.
+
+## The round, rough, on a desktop
+
+`docs/images/dog_round.mp4`: 68 s of the game's time, from the opening to the photograph. He takes the glove, the number
+after him goes 1, 3, 8, 15, 30, the lens looks back at them when it has grown, he stops, they close round him, she has her
+glove, and the picture says how many ran. A script played it, 50 s of running. Not looked at yet: a phone, the second round
+("Again"), what thirty of them cost a frame. The question it is for: is another round wanted after it?
