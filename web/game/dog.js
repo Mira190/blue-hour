@@ -473,7 +473,7 @@ window.OEDog = (function () {
         for (const b of B.arm) { turnBone(b, ax, (P[1] + w) * e); b.updateMatrixWorld(true); } for (const b of B.fore) turnBone(b, ax, P[2] * e); for (const b of B.head) turnBone(b, fx, -P[3] * e); }
     }
     const LOOK = { back: 1.05, up: 0.4, eye: 0.5, fov: 62, tall: 80, secs: 2.7 }, SHOT = { back: 1, up: 0.5, eye: 0.57, fov: 62, tall: 78 };
-    let end = null, stood = 0; const FLASH = 12; // (cd; its light falls off as 1/m here)
+    let end = null, stood = 0; const FLASH = 10; // (cd; its light falls off as 1/m here)
     function caught(dt) {
       if (!end) {
         stood = st.owner === 'chase' && st.mouth && st.v < 0.3 ? stood + dt : 0;
