@@ -194,7 +194,7 @@ window.OEDog = (function () {
       // off each leg by itself he went straight at two people, one push against the other)
       let sx = 0, sy = 0; const v1 = Math.hypot(st.vx, st.vy);
       if (v1 > 1.2) {
-        const P = []; around(3, (x, y) => { const dx = x - player.x, dy = y - player.y; if (dx * st.vx + dy * st.vy > 0) P.push([dx, dy]); });
+        const P = []; around(3, (x, y, p) => { if (prey(p)) return; const dx = x - player.x, dy = y - player.y; if (dx * st.vx + dy * st.vy > 0) P.push([dx, dy]); });
         let best = 0, bc = 1e9; if (P.length) for (let i = -4; i <= 4; i++) {
           const th = i * 0.19, c = Math.cos(th), s = Math.sin(th), ux = (st.vx * c + st.vy * s) / v1, uy = (st.vy * c - st.vx * s) / v1; let cost = Math.abs(th) * 0.5 + Math.abs(th - swerve) * 0.35;
           for (const [dx, dy] of P) { const u = dx * ux + dy * uy, w = Math.abs(dx * uy - dy * ux); if (u > 0.05 && u < 3 && w < 0.62) cost += (0.62 - w) / 0.62 * (1.15 - u / 3) * 2.2; }
@@ -206,7 +206,7 @@ window.OEDog = (function () {
       const go = (dx, dy) => { const q = nav.slide(player.x, player.y, player.z, dx, dy), w = nav.walk(q.x, q.y, player.z, true); if (!w.ok) return false; player.x = q.x; player.y = q.y; player.z = w.z < player.z - 0.02 ? Math.max(w.z, player.z - 5 * dt) : w.z; return true; };
       if (mx || my) { if (!go(mx, my) && !go(mx, 0)) go(0, my); }
       let touched = 0;
-      around(0.8, (x, y) => { const dx = player.x - x, dy = player.y - y, d = Math.hypot(dx, dy) || 1e-3; if (d >= LEG) return; touched++; const p = (LEG - d) * 0.7; go(dx / d * p, dy / d * p); });
+      around(0.8, (x, y, who) => { if (prey(who)) return; const dx = player.x - x, dy = player.y - y, d = Math.hypot(dx, dy) || 1e-3; if (d >= LEG) return; touched++; const p = (LEG - d) * 0.7; go(dx / d * p, dy / d * p); });
       if (touched) st.brushed += dt;
       const boxes = g.boxes(player.x, player.y);
       let o = boxes.length ? g.pushCars(player.x, player.y, player.z, 0.35, boxes) : null; if (o && o.hit) { player.x = o.x; player.y = o.y; }
@@ -347,10 +347,10 @@ window.OEDog = (function () {
     // behind her. He stops and they come up round him, on the far side of the lens; he barks and they answer; the glove gone, they go their ways
     // It grows: every theft brings more, and so does every GROW seconds he keeps it, up to the last of WAVES (she is the first of them). MOST of them
     // are after him in earnest; the rest are the crowd turned the same way (pack)
-    const WAVES = g.touch ? [1, 3, 6, 10, 14] : [1, 3, 8, 15, 30], GROW = 10; let kept = 0, herd = [], herdT = 0;
+    const WAVES = g.touch ? [1, 3, 5] : [1, 3, 5, 7], GROW = 5; let kept = 0, herd = [], herdT = 0;
     const level = () => Math.min(WAVES.length, Math.max(1, st.thefts) + Math.floor(kept / GROW)), want = () => WAVES[level() - 1];
-    const many = () => Math.min(WAVES[WAVES.length - 1], (st.owner === 'chase' || st.owner === 'start' || end ? 1 : 0) + band.length + herd.length + rowsOf.reduce((n, w) => n + w.m.filter(q => q.met).length, 0)); // (met: of them already)
-    let rowsOf = []; const MOST = g.touch ? 3 : 5, EVERY = 1.4; let band = [], joinT = 0;
+    const many = () => Math.min(WAVES[WAVES.length - 1], (st.owner === 'chase' || st.owner === 'start' || end ? 1 : 0) + band.length + herd.length);
+    const MOST = g.touch ? 3 : 4, EVERY = 1.4; let band = [], joinT = 0;
     // (m along his way and out to a side: at his shoulder and behind him, in at the frame's edges. Ahead of him they had their backs to the lens,
     // and he seemed to be after them)
     const AFTER = camera.aspect < 1 ? [[0.3, 0.6], [0.1, 0.62], [-1, 0.8]] : [[0.3, 1.45], [0.1, 1.5], [-0.5, 1.2], [-0.95, 1.4], [-1.6, 1.1]];
@@ -381,7 +381,7 @@ window.OEDog = (function () {
     let cut = null, cutT = 1;
     function cutOff(dt, on) {
       if (!cut) {
-        if (!on || want() < 2 || many() >= ROW.from || st.v < 2.5 || (cutT -= dt) > 0) return;
+        if (!on || want() < 2 || st.v < 2.5 || (cutT -= dt) > 0) return;
         const C = g.crowd, reg = newReg(), p = C.enlist(q => { const w = wayTo(q.x, q.y); if (w[0] < 8 || w[0] > 16 || Math.abs(w[1]) > w[0] * 0.25 || Math.abs(q.z - player.z) > 0.5) return false; const r = g.rigOf(C.P.indexOf(q)); return !!r && !twin(r); }, player.x, player.y, player.z, 0, reg, true);
         cutT = p ? 2 : 0.3; if (!p) return;
         const r = rigOf(p); cut = { p, reg, t: 0, ph: 'to', body: bodyOf(r), sex: sexOf(r.character), rig: () => rigOf(p) }; reg.goal.x = p.x; reg.goal.y = p.y; st.cuts = (st.cuts || 0) + 1;
@@ -398,7 +398,7 @@ window.OEDog = (function () {
     function pack(dt, on) {
       if (on && !end && !wedge && herd.length > WAVES[WAVES.length - 1] - 1 - MOST) { let b = -1, bd = -2; herd.forEach((h, i) => { const a = wayTo(h.p.x, h.p.y)[0]; if (a < bd) { bd = a; b = i; } }); if (b >= 0) { const h = herd.splice(b, 1)[0]; h.reg.goal.face = null; g.crowd.resume(h.p); } }
       const need = on || end ? Math.max(0, want() - 1 - MOST) : 0;
-      if (herd.length < need - (many() >= ROW.from ? 6 : 0) && (herdT -= dt) < 0) { // (from ROW.from on they are the rows he has met, and these only what is far short)
+      if (herd.length < need && (herdT -= dt) < 0) {
         const reg = newReg(), p = g.crowd.enlist(q => { const d = Math.hypot(q.x - player.x, q.y - player.y); return d > 1 && d < 18 && Math.abs(q.z - player.z) < 0.5 && wayTo(q.x, q.y)[0] < 5; }, player.x, player.y, player.z, 0, reg, true);
         herdT = p ? 0.16 : 0.4; if (p) { reg.goal.x = p.x; reg.goal.y = p.y; herd.push({ p, reg, off: 0 }); }
       }
@@ -410,49 +410,64 @@ window.OEDog = (function () {
         const e = Math.hypot(G.x - p.x, G.y - p.y); G.pace = clamp(e * 1.6, 0.8, 6) / Math.max(0.6, p.speed); return true;
       });
     }
-    // ---- they come at him: some of those across the crossing see him, turn and run towards him in a row, with a way left open in it, to one side of
-    // where he is going. They put themselves down and reach for him as he goes by, turn round, and are of those after him: so the number is of people he
-    // has met. A row goes by its own middle, which makes for him till it is LOCK metres off; past that it is for him to find the way through
-    const ROW = { from: g.touch ? 6 : 8, gap: g.touch ? 1.5 : 1.7, step: g.touch ? 0.5 : 0.85, pace: 3.4, lock: 4.5, ahead: g.touch ? 19 : 16 }, SIZE = 6, PAUSE = g.touch ? 0.8 : 1.1; let rowT = 0, side0 = 1, wide = false; // (wide: nobody was free where a phone looks, so from beside it)
-    function meet(dt, on) {
-      if (!on || end || bigK > 0.02 || wedge) { for (const w of rowsOf) for (const m of w.m) { m.lunge = 0; if (m.met && on) { herd.push(m); continue; } m.reg.goal.face = null; g.crowd.resume(m.p); } rowsOf = []; rowT = Math.max(rowT, 0.6); return; }
-      if ((rowT -= dt) < 0 && many() >= ROW.from && st.v > 3 && rowsOf.length < (g.touch ? 5 : 4)) {
-        const sn = Math.sin(st.h), cs = Math.cos(st.h), m = [], fx = player.x + sn * ROW.ahead, fy = player.y + cs * ROW.ahead;
-        for (let i = 0; i < SIZE; i++) { const reg = newReg(), p = g.crowd.enlist(q => { const w = wayTo(q.x, q.y); const D = Math.hypot(w[0], w[1]); return w[0] > 5 && D > 10 && D < 32 && Math.abs(w[1]) < w[0] * (wide ? 2.2 : g.touch ? 0.36 : m.length ? 2.2 : 1.1) && (!m.length || Math.hypot(q.x - m[0].p.x, q.y - m[0].p.y) < 9) && Math.abs(q.z - player.z) < 0.5; }, m.length ? m[0].p.x : fx, m.length ? m[0].p.y : fy, player.z, 0, reg, true); if (!p) break; reg.goal.x = p.x; reg.goal.y = p.y; m.push({ p, reg, off: 0 }); }
-        // (a phone's street has too few to spare, and its picture is narrow: some of those behind the lens have cut the corner, and come in from beside it)
-        if (g.touch && m.length < SIZE) { const s = m.length ? Math.sign(wayTo(m[0].p.x, m[0].p.y)[1]) || side0 : -side0, back = herd.filter(h => wayTo(h.p.x, h.p.y)[0] < -2);
-          for (const h of back) { if (m.length >= SIZE || herd.length < 4) break; const k = m.length, a = 7.5 + (k % 3) * 1.1, r = s * (spread() * (a + 1.2) * 1.15 + 0.8 + (k % 2) * 0.8), x = player.x + sn * a + cs * r, y = player.y + cs * a - sn * r; inV.copy(W(x, y, player.z + 1)).project(camera);
-            if (Math.abs(inV.x) < 1.12 && inV.z < 1 || !nav.walk(x, y, player.z, true).ok || posts.pushOut(x, y, 0.3, player.z).hit) continue; herd.splice(herd.indexOf(h), 1); h.p.x = x; h.p.y = y; h.p.rx = null; h.p.h = Math.atan2(player.x - x, player.y - y); h.lunge = 0; h.met = true; m.push(h); } }
-        rowT = m.length > 1 ? PAUSE : 0.15; wide = m.length < 2 && !wide;
-        if (m.length < 2) for (const q of m) g.crowd.resume(q.p);
-        else {
-          // (the places: in steps out from the way through, whose middle is off to one side, the next time to the other)
-          side0 = -side0; const c = side0 * 0.75, L = []; for (let i = 0; L.length < m.length; i++) for (const e of [side0 > 0 ? -1 : 1, side0 > 0 ? 1 : -1]) if (L.length < m.length) L.push(c + e * (ROW.gap / 2 + i * ROW.step));
-          const X = m.reduce((a, q) => a + q.p.x, 0) / m.length, Y = m.reduce((a, q) => a + q.p.y, 0) / m.length, a = Math.atan2(player.x - X, player.y - Y);
-          const across = q => (q.p.x - X) * Math.cos(a) - (q.p.y - Y) * Math.sin(a); m.sort((q, k) => across(q) - across(k)); L.sort((q, k) => q - k); m.forEach((q, i) => { q.r = L[i]; q.k = i; q.z = g.touch ? -1.3 * (i % 2) : 0; }); // (two deep on a phone: its picture is a pace and a half wide where they pass) // (each to the place on their own side: nobody crosses)
-          rowsOf.push({ m, x: X, y: Y, a, t: 0, c, locked: false }); st.rows = (st.rows || 0) + 1; say(pick(words().join), () => [m[0].p.rx ?? m[0].p.x, m[0].p.ry ?? m[0].p.y, player.z + 1.9], 1.6);
-        }
+    // ---- the danger. Now and then one person in the picture, ahead of him or to a side, goes for him: WIND seconds in which they turn to him, get down and
+    // put their arms out, turning with him; then they go, straight, at DASH m/s, for where he will be if he holds his way. Hands on him, he is caught, there and
+    // then. He gets out of it with the stick alone: turned or stopped after they have gone, he is not where they went. They never turn in the dash and never stop
+    // dead: past him they go on the way they went (missed: the one place where a lunge has failed). Nobody is caught by what was not seen: whoever
+    // is not in the picture for the first 0.3 s of it gives it up
+    const HUNT = { wind: 0.5, set: 0.15, dash: 6.6, reach: 0.6, first: 2.4, slow: 3.2, fast: 1.7, past: 0.75, near: 7.5 }; let hunts = [], huntT = 0, tries = 0;
+    const seen1 = (x, y, m = 0.94) => { inV.copy(W(x, y, player.z + 1)).applyMatrix4(camera.matrixWorldInverse); if (inV.z > -0.6) return false; inV.applyMatrix4(camera.projectionMatrix); return Math.abs(inV.x) < m && Math.abs(inV.y) < 1; };
+    const prey = p => hunts.some(h => h.p === p);
+    function letGo(h) { h.reg.goal.face = null; const p = h.p; if (h.from) h.from.push({ p, reg: h.reg, off: 0, n: h.n, body: h.body }); else g.crowd.resume(p); }
+    // who: of those ahead or beside him, at a distance from which half a second and a dash meet him
+    const inReach = (x, y, z) => { const run = st.v > 1.5, w = wayTo(x, y), D = Math.hypot(w[0], w[1]); if (Math.abs(z - player.z) > 0.5 || !(run ? w[0] > 2 && D > 4.6 && D < 10.5 : D > 1.4 && D < 6) || !seen1(x, y, 0.88)) return false;
+      const ax = player.x + Math.sin(st.h) * (run ? 2.5 : 0) - x, ay = player.y + Math.cos(st.h) * (run ? 2.5 : 0) - y, L = Math.hypot(ax, ay) || 1, k = Math.max(0, L - 1) / L; return clearWay(x, y, x + ax * k, y + ay * k, player.z); }; // (to a pace short of him: beside a post he was out of everybody's reach)
+    // (nobody there: somebody further off comes running to where one would be)
+    function hunter() {
+      const take = (want, near) => { const reg = newReg(), p = g.crowd.enlist(want, player.x + Math.sin(st.h) * near, player.y + Math.cos(st.h) * near, player.z, 0, reg, true); if (!p) return null; reg.goal.x = p.x; reg.goal.y = p.y; return { p, reg, t: 0, vx: 0, vy: 0, least: 9 }; };
+      let h = take(q => inReach(q.rx ?? q.x, q.ry ?? q.y, q.z) && !!rigOf(q), HUNT.near); if (h) { h.ph = 'wind'; return h; }
+      if (hunts.filter(o => o.ph === 'come').length > 2) return null;
+      h = take(q => { const w = wayTo(q.x, q.y), D = Math.hypot(w[0], w[1]); return D > 5 && D < 24 && (w[0] > 3 || st.v < 1.5) && Math.abs(q.z - player.z) < 0.5; }, 11); if (h) h.ph = 'come'; return h;
+    }
+    const winds = h => { h.ph = 'wind'; h.t = 0; st.lunges = (st.lunges || 0) + 1; tries++; huntT = mix(HUNT.slow, HUNT.fast, clamp(tries / 14, 0, 1)); say(pick(words().hey), headOf(h.p), 1); };
+    function hunt(dt, on) {
+      if (!on || end) { if (!end) { for (const h of hunts) letGo(h); hunts = []; huntT = HUNT.first; tries = 0; } return; }
+      if ((huntT -= dt) < 0 && hunts.filter(h => h.ph === 'wind' || h.ph === 'dash').length < (tries >= 9 ? 2 : 1)) {
+        const h = hunter(); huntT = 0.1; if (h) { hunts.push(h); if (h.ph === 'wind') winds(h); }
       }
-      rowsOf = rowsOf.filter(w => {
-        w.t += dt; const d = Math.hypot(player.x - w.x, player.y - w.y); if (!w.locked && (d < ROW.lock || w.t > 7)) w.locked = true;
-        if (!w.locked) w.a = ang(w.a + clamp(ang(Math.atan2(player.x - w.x, player.y - w.y) - w.a), -1.6 * dt, 1.6 * dt));
-        const sn = Math.sin(w.a), cs = Math.cos(w.a), v = w.locked ? 1.2 : ROW.pace; w.x += sn * v * dt; w.y += cs * v * dt; w.m = w.m.filter(q => q.p.state === 'reg');
-        for (const q of w.m) {
-          const p = q.p, G = q.reg.goal, x = w.x + cs * q.r + sn * q.z, y = w.y - sn * q.r + cs * q.z, e = Math.hypot(x - p.x, y - p.y), near = Math.hypot(player.x - p.x, player.y - p.y);
-          if (w.locked && near < 3.2 && !q.lunge) q.lunge = 1e-3;
-          if (q.lunge) { q.lunge += dt; G.x = p.x; G.y = p.y; G.face = Math.atan2(player.x - p.x, player.y - p.y); p.h += ang(G.face - p.h) * ease(8, dt); }
-          else { G.x = x + sn * 0.9; G.y = y + cs * 0.9; G.face = null; const along = (x - p.x) * sn + (y - p.y) * cs; G.pace = clamp(v + along * 1.5 + Math.max(0, e - 1) * 0.6, 0.8, 4.6) / Math.max(0.6, p.speed); }
-          look(p, 1);
+      hunts = hunts.filter(h => {
+        const p = h.p, G = h.reg.goal; h.t += dt; if (p.state !== 'reg') return false; const dx = player.x - p.x, dy = player.y - p.y, d = Math.hypot(dx, dy);
+        if (h.ph === 'come') { // (to a place before him, in the picture)
+          if (inReach(p.x, p.y, p.z) && !!rigOf(p) && huntT < 0.11) { winds(h); return true; } if (h.t > 5 || wayTo(p.x, p.y)[0] < (st.v > 1.5 ? 2 : -9)) { letGo(h); return false; }
+          const a = st.v > 1.5 ? 8.5 : 2.5, x = player.x + Math.sin(camYaw) * a, y = player.y + Math.cos(camYaw) * a; G.x = x; G.y = y; G.face = null; G.pace = 5.2 / Math.max(0.6, p.speed); look(p, 1); return true;
         }
-        const by = wayTo(w.x, w.y)[0]; if (w.m.length && !(w.locked && (by < -0.5 || w.t > 11)) && d < 40) return true;
-        if (w.locked && d < 8) { st.met = (st.met || 0) + 1; for (const q of w.m) { q.lunge = 0; if (q.met) { q.met = false; herd.push(q); } else if (many() < want()) { herd.push(q); st.joined = (st.joined || 0) + 1; } else { q.reg.goal.face = null; g.crowd.resume(q.p); } } } // (as many as there are to be; the rest give up as he is by. The number never falls: those before them gave up for them, and it went from 12 to 7)
-        else for (const q of w.m) { q.lunge = 0; if (q.met) { herd.push(q); continue; } q.reg.goal.face = null; g.crowd.resume(q.p); }
-        return false;
+        if (h.ph === 'wind') {
+          G.x = p.x; G.y = p.y; G.face = Math.atan2(dx, dy); p.h += ang(G.face - p.h) * ease(12, dt); look(p, 1);
+          if (h.t < 0.3 && !seen1(p.x, p.y, 1)) { st.shied = (st.shied || 0) + 1; huntT = Math.min(huntT, 0.5); letGo(h); return false; }
+          const W1 = Math.max(0.36, HUNT.wind - 0.006 * Math.max(0, tries - 12)); // (a little less warning, the longer he is free)
+          if (h.t < W1 - HUNT.set) { h.ax = st.vx; h.ay = st.vy; } if (h.t < W1) return true; // (his way as it was a blink before they go: a body going down for a leap has chosen already)
+          // (where he will be: the first moment at which a dash from here meets his way as it is now)
+          let T = 0; for (; T < 1.1; T += 0.02) if (Math.hypot(dx + h.ax * T, dy + h.ay * T) <= HUNT.dash * T + 0.3) break;
+          const ax = dx + h.ax * T, ay = dy + h.ay * T, L = Math.hypot(ax, ay) || 1; h.vx = ax / L * HUNT.dash; h.vy = ay / L * HUNT.dash; h.ph = 'dash'; h.t = 0; h.T = T;
+        }
+        if (h.ph === 'dash') {
+          h.least = Math.min(h.least, d);
+          if (d < HUNT.reach) { catches(h); return true; }
+          if (h.t > h.T + 0.12 || h.t > 0.1 && dx * h.vx + dy * h.vy < 0) missed(h);
+        }
+        const k = h.ph === 'past' ? Math.max(0, 1 - h.t / HUNT.past) : 1, v = Math.hypot(h.vx, h.vy) * k; G.face = null; G.x = p.x + h.vx * k * 0.5; G.y = p.y + h.vy * k * 0.5; p.h = Math.atan2(h.vx, h.vy); G.pace = Math.max(0.01, v) / Math.max(0.6, p.speed);
+        if (h.ph === 'past' && k <= 0) { letGo(h); return false; }
+        return true;
       });
+    }
+    // (a lunge that has failed: they are going at h.vx, h.vy, m/s)
+    function missed(h) { h.ph = 'past'; h.t = 0; st.missed = (st.missed || 0) + 1; st.close = h.least; }
+    function catches(h) {
+      g.stage.classList.add('dog-end'); end = { t: 0, n: st.missed || 0, by: h, yaw: facing ? facing.yaw : ang(st.h + TURNED) }; st.ended = (st.ended || 0) + 1; st.caughtAt = kept; for (const o of hunts) if (o !== h) letGo(o); hunts = []; st.vx *= 0.2; st.vy *= 0.2; wedge = null; glance = null;
     }
     // (nobody of them in anybody: two nearer than a body's width are put apart, a little each frame; the crowd's own keeping apart leaves whoever is lent alone)
     const crew = []; function apart(dt) {
-      crew.length = 0; for (const b of band) crew.push(b.p); for (const h of herd) crew.push(h.p); for (const w of rowsOf) for (const m of w.m) crew.push(m.p); if (cut) crew.push(cut.p);
+      crew.length = 0; for (const b of band) crew.push(b.p); for (const h of herd) crew.push(h.p); if (cut) crew.push(cut.p);
       const R = 0.7, k = Math.min(1, dt * 14), n = crew.length; for (let i = 0; i < n; i++) for (let j = i + 1; j <= n; j++) { const a = crew[i], b = j < n ? crew[j] : owner; if (!b) continue; let dx = b.x - a.x, dy = b.y - a.y; const d2 = dx * dx + dy * dy; if (d2 >= R * R) continue; let d = Math.sqrt(d2); if (d < 1e-3) { dx = Math.cos(i * 2.4); dy = Math.sin(i * 2.4); d = 1; } const f = (R - Math.min(d, R)) * 0.5 * k / d; a.x -= dx * f; a.y -= dy * f; if (j < n) { b.x += dx * f; b.y += dy * f; } }
     }
     // ---- the end: they have all caught him. He stands, they close round him with their hands out, she has her glove, somebody has a camera
@@ -480,7 +495,7 @@ window.OEDog = (function () {
     }
     // The picture is staged: from the moment he is caught each of them runs to a place in it and strikes a pose there; it is taken when they stand
     // and the last one is still on the way. A pose: [the back bent to him, the arms up from hanging, the forearms bent, the head up] (rad; a bone of the back takes a third)
-    const POSES = { knees: [1.45, 1.45, 0.1, 0.95], reach: [0.85, 1.75, 0.1, 0.55], laugh: [0.6, 0.95, 1.5, -0.1], wow: [-0.05, 2.25, 1.7, 0], up: [-0.08, 2.75, 0.15, 0.1] };
+    const POSES = { knees: [1.45, 1.45, 0.1, 0.95], reach: [0.85, 1.75, 0.1, 0.55], laugh: [0.6, 0.95, 1.5, -0.1], wow: [-0.05, 2.25, 1.7, 0], up: [-0.08, 2.75, 0.15, 0.1], wind: [0.75, 1.9, -0.2, 0.6], grab: [1.2, 2.5, -0.2, 0.9] };
     const CASTING = [['down'], ['down', 'knees', 'reach', 'down', 'laugh', 'knees'], ['wow', 'Photo', 'laugh', 'wow', 'up', 'laugh'], ['up', 'wow', 'up', 'Photo']];
     const posed = [], unseen = [];
     // (whoever has no place in it and strays before the lens is not drawn: it does not fade there, or those posing would too)
@@ -491,7 +506,7 @@ window.OEDog = (function () {
     function stage() {
       const slim = camera.aspect < 1, half = Math.tan((slim ? SHOT.tall : SHOT.fov) * Math.PI / 360) * camera.aspect, sx = Math.sin(end.yaw), sy = Math.cos(end.yaw), S = [];
       // (and whoever was standing about there is in it as well, though not of those who ran: left out they stood in it with their arms hanging)
-      end.more = []; for (let i = 0; i < (slim ? 4 : 10); i++) { const reg = newReg(), p = g.crowd.enlist(q => Math.hypot(q.x - player.x, q.y - player.y) < 6 && Math.abs(q.z - player.z) < 0.5, player.x, player.y, player.z, 0, reg, true); if (!p) break; reg.goal.x = p.x; reg.goal.y = p.y; end.more.push({ p, reg, off: 0 }); }
+      end.more = end.by && end.by.p.state === 'reg' ? [end.by] : []; for (let i = 0; i < (slim ? 4 : 10); i++) { const reg = newReg(), p = g.crowd.enlist(q => Math.hypot(q.x - player.x, q.y - player.y) < 6 && Math.abs(q.z - player.z) < 0.5, player.x, player.y, player.z, 0, reg, true); if (!p) break; reg.goal.x = p.x; reg.goal.y = p.y; end.more.push({ p, reg, off: 0 }); }
       const all = [...band, ...herd, ...end.more];
       const her = [slim ? 0.56 : 0.86, 1.5]; end.her = [player.x + sy * her[0] + sx * her[1], player.y - sx * her[0] + sy * her[1]];
       // (outrun, she is still down the street, and there is no picture without her: unseen, she comes in from beside it)
@@ -520,7 +535,7 @@ window.OEDog = (function () {
       end.share = n ? there / n : 1;
     }
     function strike() {
-      const S = end && end.at ? [...end.at] : []; for (const w of rowsOf) for (const q of w.m) if (q.lunge) S.push([q, { does: q.k % 2 ? 'reach' : 'knees', there: q.lunge, k: q.k }]);
+      const S = end && end.at ? [...end.at] : []; for (const h of hunts) if (!end || end.by !== h) { if (h.ph !== 'come') S.push([h, { does: h.ph === 'wind' ? 'wind' : 'grab', there: h.ph === 'wind' ? h.t : 1, k: 0 }]); }
       for (const [q, s] of S) { const P = POSES[s.does], r = s.there && P && rigOf(q.p); if (!r) continue; const p = q.p, B = bonesOf(r), e0 = clamp(s.there / 0.35, 0, 1), e = e0 * e0 * (3 - 2 * e0), h = p.h || 0, w = Math.sin(st.t * (s.does === 'laugh' ? 15 : 4 + s.k % 3) + s.k * 2) * (s.does === 'laugh' ? 0.05 : 0.08);
         fx.set(-Math.cos(h), 0, -Math.sin(h)); ax.set(Math.cos(h), 0, Math.sin(h)); r.root.updateMatrixWorld(true); posed.push(r);
         for (const b of B.back) { turnBone(b, fx, (P[0] + w * 0.5) / Math.max(1, B.back.length) * e); b.updateMatrixWorld(true); }
@@ -530,8 +545,6 @@ window.OEDog = (function () {
     let end = null, stood = 0; const FLASH = 10; // (cd; its light falls off as 1/m here)
     function caught(dt) {
       if (!end) {
-        stood = st.owner === 'chase' && st.mouth && st.v < 0.3 ? stood + dt : 0;
-        if (stood > 2 && want() >= WAVES[2] && many() >= WAVES[2] * 0.6 || kept > GROW * WAVES.length + 12) { g.stage.classList.add('dog-end'); wedge = null; end = { t: 0, n: st.most, yaw: facing ? facing.yaw : ang(st.h + TURNED) }; st.ended = (st.ended || 0) + 1; }
         return;
       }
       end.t += dt; end.n = Math.max(end.n, many());
@@ -554,7 +567,7 @@ window.OEDog = (function () {
       c.querySelector('[data-k=again]').onclick = again; c.addEventListener('pointerdown', e => e.stopPropagation()); ui.appendChild(c); end.card = c; g.whole(0); /* (what goes on behind the photograph is as it ever is) */ requestAnimationFrame(() => c.classList.add('on'));
     }
     function again() {
-      if (!end) return; g.stage.classList.remove('dog-end'); if (end.card) end.card.remove(); for (const h of end.more || []) { if (h.clip) wear(h, null); h.reg.goal.face = null; g.crowd.resume(h.p); } end = null; stood = 0; kept = 0; looks = 0; wedge = null; glance = null; seenN = 0; owner.rig.hold = null; owner.rig.holdW = 1; g.whole(0); hot = 0; for (const h of herd) if (h.clip) wear(h, null); for (const b of band) { grasp(b, 0); idleOf(b); g.crowd.resume(b.p); } for (const h of herd) g.crowd.resume(h.p); band = []; herd = []; for (const w of rowsOf) for (const m of w.m) { m.reg.goal.face = null; g.crowd.resume(m.p); } rowsOf = []; rowT = 0;
+      if (!end) return; g.stage.classList.remove('dog-end'); if (end.card) end.card.remove(); for (const h of end.more || []) { if (h.clip) wear(h, null); h.reg.goal.face = null; g.crowd.resume(h.p); } end = null; stood = 0; kept = 0; looks = 0; wedge = null; glance = null; seenN = 0; owner.rig.hold = null; owner.rig.holdW = 1; g.whole(0); hot = 0; for (const h of herd) if (h.clip) wear(h, null); for (const b of band) { grasp(b, 0); idleOf(b); g.crowd.resume(b.p); } for (const h of herd) g.crowd.resume(h.p); band = []; herd = []; for (const h of hunts) { h.reg.goal.face = null; g.crowd.resume(h.p); } hunts = []; huntT = HUNT.first; tries = 0; st.missed = 0;
       if (cut) { grasp(cut, 0); wear(cut, null); cut.reg.goal.face = null; g.crowd.resume(cut.p); cut = null; } for (const c of shots) { wear(c, null); c.reg.goal.face = null; g.crowd.resume(c.p); } shots.length = 0;
       Object.assign(player, first.me); Object.assign(st, { thefts: 0, many: 0, most: 0, owner: 'wait', ownT: 0, mouth: '', v: 0, vx: 0, vy: 0, h: first.me.h, sit: false }); trail.length = 0; owner.x = first.her[0]; owner.y = first.her[1]; owner.has = false; dare = null; nag = 99; petCool = 6; dareT = 0; tired = 0; reach = 0; let0 = false; heldT = 0; facing = null; frontK = 0; intro = 1.9; camAt = null; st.h0 = null;
       const j = g.scramble(); if (j) { g.walkIn(j, 4); g.clearBox(j); g.muster(); } g.clearRound(player.x, player.y, 4);
@@ -562,7 +575,7 @@ window.OEDog = (function () {
     function follow(dt) {
       if (wedge) { wedge.t += dt; wedge.h = camYaw; /* (across the picture, not across his way: he turned, and they were all to one side of it) */ if (st.owner !== 'chase' || st.v < 1 || wedge.t > LOOK.secs + 0.5) wedge = null; }
       const on = !!end || st.owner === 'chase' && !!st.mouth, at = p => [p.rx ?? p.x, p.ry ?? p.y];
-      if (on) kept += dt; meet(dt, on); pack(dt, on); if (on && !end) apart(dt); st.many = many(); st.most = Math.max(st.most || 0, st.many);
+      if (on) kept += dt; hunt(dt, on); pack(dt, on); if (on && !end) apart(dt); st.many = many(); st.most = Math.max(st.most || 0, st.many);
       if (on && st.v > 2.5 && band.length < Math.min(MOST, want() - 1) && (joinT -= dt) < 0) {
         // (one he has just gone by)
         const C = g.crowd, p = C.enlist(q => { const d = Math.hypot(q.x - player.x, q.y - player.y), r = d < 7 && g.rigOf(C.P.indexOf(q)); return d > 0.8 && !!r && Math.abs(q.z - player.z) < 0.5 && wayTo(q.x, q.y)[0] < 0.2 && !twin(r); }, player.x, player.y, player.z, 0, joinReg, true);
@@ -630,7 +643,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
         if (puffT) { puffT += dt; if (d < 6 || puffT > 5.4) { puffT = 0; farT = -3; clip(null); } else { to = null; v = 0; clip(puffT > 2.6 ? 'LookAround' : null); } }
         // (at his side while he stands there with it: a bend and a reach for it, and up again)
         reach = d < 1.9 && st.v < 0.5 ? reach + dt : 0;
-        if (reach > GRAB) grab();
+        // (nothing here takes it from him: whoever does goes for him, hunt)
         if (!puffT && st.v > 2 && d < 1.9) bow(Math.max(0, Math.sin(st.t * 2.6)) * 0.7, 0.9); // (a snatch at him, and another)
         else if (puffT) bow(puffT < 2.6 ? breath(puffT, 2.6) : 0, 0.1); else bow(reach > 0.4 ? Math.max(0.38 * clamp((reach - 0.4) * 2, 0, 1), Math.sin((reach - 0.4) * 2.1)) : 0, 0.75);
         if ((chaseSay -= dt) < 0) { chaseSay = 3.2 + Math.random() * 2.5; say(fresh(d < 2.4 ? words().tease : d > CHASE.far ? words().puff : words().chase), headOf(f)); }
@@ -788,9 +801,9 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
       steady = st.v > 3.6 && Math.abs(ang(st.h - camYaw)) < (glance || many() >= 3 && many() >= seenN * 1.6 ? 0.9 : 0.35) ? steady + dt : 0; glT -= dt;
       // (when more have come after him it is shown: a longer look back at them, taken in a narrower gap)
       if (st.owner !== 'chase') seenN = 0; const more = many() >= 3 && many() >= seenN * 1.6; if (more && !glance) glT = Math.min(glT, 0);
-      const due = st.owner === 'chase' && st.v > 3 && (looks < 1 && many() >= WAVES[WAVES.length - 1] * 0.95 || looks === 1 && kept > GROW * WAVES.length + 8.5);
+      const due = false && st.owner === 'chase' && st.v > 3 && (looks < 1 && many() >= WAVES[WAVES.length - 1] * 0.95 || looks === 1 && kept > GROW * WAVES.length + 8.5);
       if (due && !(glance && glance.big)) { dueT += dt; if (dueT > 2.5 || clearWay(player.x, player.y, player.x + Math.sin(st.h) * 11, player.y + Math.cos(st.h) * 11, player.z)) { looks++; dueT = 0; seenN = many(); muster(); glance = { t: 0, k: glance ? glance.k : 0, big: true, long: LOOK.secs - 0.5, s: 1 }; } }
-      if (!glance && steady > (more ? 0.35 : 0.8) && glT <= 0 && st.owner === 'chase' && (band.length > 1 || st.gap < 6)) {
+      if (false && !glance && steady > (more ? 0.35 : 0.8) && glT <= 0 && st.owner === 'chase' && (band.length > 1 || st.gap < 6)) {
         let free = clearWay(player.x, player.y, player.x + Math.sin(st.h) * 13, player.y + Math.cos(st.h) * 13, player.z); if (free) around(14, (x, y, p, i) => { const w = wayTo(x, y); if (w[0] > 0.6 && Math.abs(w[1]) < (more ? 0.7 : 1.4) && w[0] < (more ? 9 : 14)) free = false; });
         glT = free ? 8 : more ? 0.15 : 0.4; if (free) seenN = many(); if (free) glance = { t: 0, k: 0, long: more ? 2.6 : 1.7, s: st.gap < 6 && wayTo(owner.x, owner.y)[1] > 0 ? -1 : 1 };
       }
@@ -865,7 +878,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
     function swap(next) { if (owner) owner.remove(); if (glove) g.world.remove(glove); if (ui) ui.remove(); st.on = false; const n = next.create(Object.assign(Object.create(Object.getPrototypeOf(g), Object.getOwnPropertyDescriptors(g)), { guide: () => dog, bus: (bus.withdraw('glove'), bus) })); for (const k of ['begin', 'step', 'lens', 'key', 'on', 'state', 'bark', 'mouth', 'owner', 'petter', 'dog', 'glove', 'swap']) Object.defineProperty(me, k, { get: () => n[k], configurable: true }); n.home(home); }
     let home = null;
     const chasers = []; function after_() { chasers.length = 0; if (st.owner !== 'chase' || !st.mouth || !owner) return chasers; const s = Math.sin(st.h), c = Math.cos(st.h); chasers.push([owner.x, owner.y, s, c]); for (const b of band) chasers.push([b.p.x, b.p.y, s, c]); return chasers; }
-    return me = { after: after_, get ran() { return [...band, ...herd].map(q => q.p); }, get look() { return bigK; }, get rows() { return rowsOf; }, get caught() { return !!end; }, get photo() { return end && end.card ? end.card.querySelector('canvas') : null; }, bus, ready, peek, get room() { return intro < INTRO ? 1.6 : petter ? 0.15 : st.v < 2 ? 0.75 : 0.4; } /* (whoever comes to pet him has to reach him) */, get intro() { return intro; }, begin, home(h) { Object.assign(player, h); begin(); intro = INTRO; st.upMs = 1; still0 = false; ui.style.visibility = ''; g.stage.classList.remove('dog-wait', 'dog-end'); }, swap, step, lens, key, get on() { return st.on; }, state: st, bark, mouth, get owner() { return owner; }, get petter() { return petter; }, get dog() { return dog; }, get glove() { return glove; } };
+    return me = { after: after_, get ran() { return [...band, ...herd].map(q => q.p); }, get look() { return bigK; }, get hunts() { return hunts; }, get player() { return player; }, get caught() { return !!end; }, get photo() { return end && end.card ? end.card.querySelector('canvas') : null; }, bus, ready, peek, get room() { return intro < INTRO ? 1.6 : petter ? 0.15 : st.v < 2 ? 0.75 : 0.4; } /* (whoever comes to pet him has to reach him) */, get intro() { return intro; }, begin, home(h) { Object.assign(player, h); begin(); intro = INTRO; st.upMs = 1; still0 = false; ui.style.visibility = ''; g.stage.classList.remove('dog-wait', 'dog-end'); }, swap, step, lens, key, get on() { return st.on; }, state: st, bark, mouth, get owner() { return owner; }, get petter() { return petter; }, get dog() { return dog; }, get glove() { return glove; } };
   }
   return { create };
 })();
