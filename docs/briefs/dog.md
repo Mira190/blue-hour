@@ -12,3 +12,6 @@
 (a phone: 1, 3, 6, 10, 14). When the last have joined, and shortly before the end, the lens looks back at all of them: 23 to 29 of 29 in
 the picture on a desktop, 10 to 13 of 13 on a phone, the stick held straight as nobody aims by a lens that looks the other way. Then
 the photograph: everybody has a place and a pose in it, she holds the glove up, a flash lights it.
+
+The print: docs/images/dog_print_desktop.jpg and dog_print_phone.jpg. Heads to be seen (half of one or more, dog_seen): 20 to 22 over four
+rounds on a desktop, 9 to 10 over three on a phone. The film shows an earlier arrangement of it.

@@ -101,7 +101,7 @@ window.OECompanion = (function () {
   // (rim: how strong; asked of whoever makes him, not as this file loads, when nobody has said yet what he is for)
   const rimOf = k => (k > 0 ? `\n\t{ float rF = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); vec3 rU = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); totalEmissiveRadiance += diffuseColor.rgb * ${(0.22 * k).toFixed(3)} + vec3(1.0, 0.8, 0.56) * (rF * rF * rF * (0.35 + 0.65 * clamp(dot(normalize(normal), rU) * 0.5 + 0.5, 0.0, 1.0)) * ${(0.5 * k).toFixed(3)}); }` : '');
   function create({ url, world, W, ground, player, people = null, route = null, slide = null, stand = null, edge = null, wall = null, held = null, speeds = { walk: 0.95, trot: 2.3, run: 6 }, height = 1, lean = false, eye = null, warm = null, rim = 0, gaits = [1.5, 3.6], eyes = 0.8 }) { // (gaits: a walk under the first m/s, a trot under the second; eyes: how high his are, m)
-    const RIM = rimOf(rim), lift = { value: 0 }; // (lift: light on him alone and no other's, for as long as someone eases it: dog.js, out of the opening)
+    const RIM = rimOf(rim), lift = { value: 0 }, dim = { value: 1 }; // (lift: light on him alone and no other's, for as long as someone eases it: dog.js, out of the opening)
     const RUN = speeds.run || speeds.trot * 2.6;
     const root = new THREE.Group(); root.rotation.order = 'YXZ'; // (turned about the vertical alone, as a person's root: people.js)
     (root.userData || (root.userData = {})).whole = true; // (drawn whole or not at all: world.js gate, issue 241)
@@ -129,7 +129,7 @@ window.OECompanion = (function () {
         o.material.userData.noPeek = true; // (he is who the lens looks past things at: lens.js peek)
         // (it carries a little light of its own, as whoever moves in a stopped world does: a dark coat on a wet night
         // street is not lost among the people standing in it)
-        o.material.onBeforeCompile = sh => { sh.uniforms.uOeLift = lift; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uOeLift;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * (0.3 + vec3(1.0, 0.88, 0.78) * uOeLift);' + RIM); };
+        o.material.onBeforeCompile = sh => { sh.uniforms.uOeLift = lift; sh.uniforms.uOeDim = dim; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uOeLift, uOeDim;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tdiffuseColor.rgb *= uOeDim; totalEmissiveRadiance += diffuseColor.rgb * (0.3 + vec3(1.0, 0.88, 0.78) * uOeLift);' + RIM); };
         if (/whisker/i.test(o.material.name || '')) thin(o);
         mats.push(o.material);
       });
@@ -858,7 +858,7 @@ window.OECompanion = (function () {
       bone.quaternion.premultiply(q0).premultiply(q1).premultiply(q0.invert());
     }
     const api = {
-      lift(k) { lift.value = k; },
+      lift(k) { lift.value = k; }, dim(k) { dim.value = k; }, // (dim: his coat takes so much less of the light, near a flash)
       // his faded programs compiled ahead (fn: a synchronous gather of the root's programs, game.js compileFor0): his coat
       // is blended while he fades in (shade), a program of its own, two for a double-sided part, and they were linked in the
       // frame he first came, the Stop's on a phone (issue 118). False while his model is still loading
