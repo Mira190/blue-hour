@@ -132,8 +132,9 @@ window.OEDog = (function () {
     const wait = ms => new Promise(q => setTimeout(q, ms)), until = async (f, ms) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await wait(50); return f(); };
     // (a dog shown before the street is there, window.OEDogFirst, says when it has handed over: its `gone`. Without one he
     // begins at once, and so he does when something here has failed, or he would stand for good)
+    const LIT = 0.45; let lit = 0; // (the first dog stands in a warmer, brighter light: this one begins nearer to it and comes down to the street's in a second)
     function starts() {
-      const go = () => { still0 = false; setTimeout(() => { ui.style.visibility = ''; g.stage.classList.remove('dog-wait'); }, g.reduced ? 0 : 750); } /* (once the loader has faded, 0.7 s: game.js loaderOut) */, F = window.OEDogFirst;
+      const go = () => { still0 = false; if (F && F.first) lit = LIT; setTimeout(() => { ui.style.visibility = ''; g.stage.classList.remove('dog-wait'); }, g.reduced ? 0 : 750); } /* (once the loader has faded, 0.7 s: game.js loaderOut) */, F = window.OEDogFirst;
       if (F && F.gone) F.gone.then(go, go); else go();
     }
     async function ready(msg) { try { await behind(msg); } finally { starts(); } }
@@ -215,13 +216,14 @@ window.OEDog = (function () {
       st.held = m > 0.5 && gone < 0.5 ? (st.held || 0) + dt : 0;
       if (st.held > 0.3) { if (st.held - dt <= 0.3) st.stuck++; st.stuckT += dt; }
       if (gone > 4) st.ran += dt;
-      st.v = m < 0.08 && gone < 0.25 ? 0 : gone; player.speed = st.v; player.h = st.h;
+      st.v = m < 0.08 && Math.hypot(st.vx, st.vy) < 0.25 ? 0 : gone; /* (his own pace: stood in a crowd its legs push him a hand's breadth a frame, over 1 m/s at sixty frames a second, and he was never caught) */ player.speed = st.v; player.h = st.h;
       // his weight: into a turn, up as he drives off, down on his hands as he stops
       const acc = (a - a0) / dt;
       roll += (clamp(off * k * 0.42 + l * 0.05, -0.34, 0.34) - roll) * ease(9, dt);
       pitch += (clamp(acc * 0.0085, -0.2, 0.13) - pitch) * ease(10, dt);
       rest(dt, m);
       ask = dog0.sniff ? [player.x + Math.sin(st.h) * 1.1, player.y + Math.cos(st.h) * 1.1, player.z] : petter && petter.ph !== 'out' ? [petter.x(), petter.y(), player.z + (petter.ph === 'come' ? 1.5 : 0.95)] : end || bigK > 0.3 || frontK > 0.4 && st.t % 5 < 3.2 ? [camera.position.x, -camera.position.z, camera.position.y] : owner && st.owner !== 'wait' && !st.v ? [owner.x, owner.y, owner.z + 1.5] : null;
+      if (dog.lift) { if (!still0 && lit > 0) lit = Math.max(0, lit - dt * LIT / 1.1); dog.lift(still0 && window.OEDogFirst && OEDogFirst.first ? LIT : lit); }
       dog.drive(pose()); dog.tick(dt);
       dog.root.rotation.x = roll + (shakeT > 0 && st.v >= 0.3 ? Math.sin(shakeT * 44) * 0.24 * Math.sin(Math.min(1, shakeT / SHAKE) * Math.PI) : 0); dog.root.rotation.z = pitch;
       const last = trail[trail.length - 1]; if (!last || Math.hypot(last[0] - player.x, last[1] - player.y) > 0.6) { trail.push([player.x, player.y]); if (trail.length > 220) trail.shift(); }
@@ -322,7 +324,7 @@ window.OEDog = (function () {
     const nose = () => [player.x + Math.sin(st.h) * 0.6, player.y + Math.cos(st.h) * 0.6];
     const can = () => !!st.mouth || bus.things.some(t => Math.hypot(t.at[0] - player.x, t.at[1] - player.y) <= (t.reach || OEDogBus.REACH) && Math.abs((t.at[2] ?? player.z) - player.z) < 1);
     function mouth() {
-      if (!st.on || !can()) return;
+      if (!st.on || end || !can()) return; // (caught, he has had his turn: taken again there, there was no picture)
       if (st.mouth) { // let go: it lies where his mouth was
         const t = bus.drop(); st.mouth = '';
         if (t !== item) return; // (somebody else's: whoever offered it lays it down)
@@ -449,7 +451,7 @@ window.OEDog = (function () {
       end.at = new Map(); const left = all.slice(), worn = new Map(), faceOf = q => { const u = rigOf(q.p); return u ? u.character : ''; }; // (nobody twice at the front)
       S.forEach(([x, z, r], k) => { const X = player.x + sy * x + sx * z, Y = player.y - sx * x + sy * z; let b = 0, bd = 1e9; left.forEach((q, i) => { const d = Math.hypot(q.p.x - X, q.p.y - Y) + (r > 2 ? 0 : (faceOf(q) ? 0 : 6) + (worn.get(faceOf(q)) || 0) * 5); if (d < bd) { bd = d; b = i; } }); const q = left.splice(b, 1)[0], C = CASTING[Math.min(r, 3)]; if (q) worn.set(faceOf(q), (worn.get(faceOf(q)) || 0) + 1); if (q) end.at.set(q, { x: X, y: Y, r, does: C[k % C.length], k, there: 0 }); });
       const last = [...end.at.values()].filter(s => s.r === 1).pop(); if (last) { last.late = true; const o = Math.sign((last.x - player.x) * sy - (last.y - player.y) * sx) || 1; last.from = [last.x + sy * o * 2.4, last.y - sx * o * 2.4]; }
-      g.whole(Math.min(all.length + 4, g.touch ? 20 : 34));
+      g.whole(Math.min(all.length + 4, g.touch ? 20 : 27)); // (the rows behind these are heads and hands between them)
     }
     function gather(dt) {
       let n = 0, there = 0; for (const [q, s] of end.at) {
@@ -495,10 +497,11 @@ window.OEDog = (function () {
       c.innerHTML = '<i></i><div class="pic"></div><div class="go"><button data-k="save"></button><button data-k="again"></button></div>'; c.querySelector('.pic').appendChild(sheet);
       c.querySelector('[data-k=save]').textContent = OEI18n.t('dog.save'); c.querySelector('[data-k=again]').textContent = OEI18n.t('dog.again');
       c.querySelector('[data-k=save]').onclick = () => { try { const a = document.createElement('a'); a.href = sheet.toDataURL('image/png'); a.download = `hachi-${n}.png`; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { console.warn('the picture was not saved', e); } };
-      c.querySelector('[data-k=again]').onclick = again; c.addEventListener('pointerdown', e => e.stopPropagation()); ui.appendChild(c); end.card = c; requestAnimationFrame(() => c.classList.add('on'));
+      c.querySelector('[data-k=again]').onclick = again; c.addEventListener('pointerdown', e => e.stopPropagation()); ui.appendChild(c); end.card = c; g.whole(0); /* (what goes on behind the photograph is as it ever is) */ requestAnimationFrame(() => c.classList.add('on'));
     }
     function again() {
       if (!end) return; g.stage.classList.remove('dog-end'); if (end.card) end.card.remove(); for (const h of end.more || []) { if (h.clip) wear(h, null); h.reg.goal.face = null; g.crowd.resume(h.p); } end = null; stood = 0; kept = 0; looks = 0; wedge = null; glance = null; seenN = 0; owner.rig.hold = null; owner.rig.holdW = 1; g.whole(0); hot = 0; for (const h of herd) if (h.clip) wear(h, null); for (const b of band) { grasp(b, 0); idleOf(b); g.crowd.resume(b.p); } for (const h of herd) g.crowd.resume(h.p); band = []; herd = [];
+      if (cut) { grasp(cut, 0); wear(cut, null); cut.reg.goal.face = null; g.crowd.resume(cut.p); cut = null; } for (const c of shots) { wear(c, null); c.reg.goal.face = null; g.crowd.resume(c.p); } shots.length = 0;
       Object.assign(player, first.me); Object.assign(st, { thefts: 0, many: 0, most: 0, owner: 'wait', ownT: 0, mouth: '', v: 0, vx: 0, vy: 0, h: first.me.h, sit: false }); trail.length = 0; owner.x = first.her[0]; owner.y = first.her[1]; owner.has = false; dare = null; nag = 99; petCool = 6; dareT = 0; tired = 0; reach = 0; let0 = false; heldT = 0; facing = null; frontK = 0; intro = 1.9; camAt = null; st.h0 = null;
       const j = g.scramble(); if (j) { g.walkIn(j, 4); g.clearBox(j); g.muster(); } g.clearRound(player.x, player.y, 4);
     }

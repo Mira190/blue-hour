@@ -1610,6 +1610,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // the crowd on the footways and a scramble's own trade places at its kerbs: one walking up to it
     // joins those waiting there (they cross the scramble's way, free of the footways' single file),
     // and one of them, on the far side, walks off along the footway it stands by
+    let joined = -1; // (api.oneJoins: one a frame. A place at a kerb is up to eighty tried against everybody, and as the walk went green a dozen asked in one frame, 65 ms)
     function toPlaza(p, j, reach = 9) {
       const pz = j.plaza, G = pz && pz.gates;
       if (!G || !G.length || !api.plazas || !api.plazas.includes(pz)) return false;
@@ -2916,10 +2917,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // (at a scramble, only with the time to reach the far kerb before the traffic moves)
       let atKerb = false;
       // (out in a scramble's road when its walk is over: off it with its own crowd, to the nearest kerb they wait at)
-      if (X) for (const x of X) if (x.at && Math.abs(x.s - p.s) < x.kerb - 0.3 && !api.crossings.walk(x.a) && toPlaza(p, x.at, 30)) return;
+      if (X) for (const x of X) if (x.at && Math.abs(x.s - p.s) < x.kerb - 0.3 && !api.crossings.walk(x.a) && joined !== frame && toPlaza(p, x.at, 30)) { if (api.oneJoins) joined = frame; return; }
       if (X && !X.some(x => Math.abs(x.s - p.s) < x.kerb - 0.3)) for (const x of X) { // (not while out in a road: over a median, it crosses the other half too)
         const d = (x.s - p.s) * p.dir;
-        if (x.at && d > x.kerb - 0.4 && d < x.kerb + 1.5 && toPlaza(p, x.at)) return; // (to the scramble's own crowd)
+        if (x.at && d > x.kerb - 0.4 && d < x.kerb + 1.5 && joined !== frame && toPlaza(p, x.at)) { if (api.oneJoins) joined = frame; return; } // (to the scramble's own crowd)
         if (d > x.kerb - 0.4 && d < x.kerb + 3 && (!api.crossings.walk(x.a) || (x.scramble && api.crossings.walkLeft(x.a) < (d + x.kerb) / (p.speed * 0.65)))
           && !(G && G.line === p.line && api.crossings.walk(x.a) && Math.abs(x.s - G.s) < x.kerb)) { // (not while its leader is already out across it)
           atKerb = true; api.crossings.call(x.a); cap = Math.min(cap, Math.max(0, (d - x.kerb) * 1.5));

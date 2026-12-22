@@ -49,7 +49,7 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
   }, process.env.BREAK || '');
   await p.evaluate(() => window.OEDogFirst && OEDogFirst.gone); // (he stands still till the first dog has handed over)
   await p.waitForFunction(() => window.__fr.cbs.length, null, { polling: 50, timeout: 60000 });
-  const L = []; let shots = 0, worst = null, low = false, looked = 0, photo = 0, rounds = 1; const short = process.env.SCENE === 'short';
+  const L = []; let shots = 0, worst = null, low = false, looked = 0, photo = 0, rounds = 1, fresh = 0; const short = process.env.SCENE === 'short';
   const still = async n => { for (let k = 0; k < 4; k++) await p.evaluate(() => window.__step(window.__hand, true)); await p.screenshot({ path: path.join(out, `${String(++shots).padStart(2, '0')}-${n}.png`), timeout: 300000 }); };
   const FILM = !!process.env.FILM; let fn = 0;
   for (let i = 0; i < SECS * 5; i++) {
@@ -73,10 +73,14 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
     }, [i, FILM]);
     if (FILM && !photo && await p.evaluate(() => !!window.__game.dogPlay.photo)) photo = i; if (FILM && photo && i > photo + 18) break; // (three and a half seconds of the photograph)
     if (FILM) { for (let k = 0; k < 3; k++) { await p.evaluate(() => { window.__step(window.__hand, false); window.__step(window.__hand, true); }); await p.screenshot({ path: path.join(out, `f${String(fn++).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 300000 }); } if (i % 50 === 0) say(`${i / 5} s filmed`); continue; }
+    if (fresh && q.t > fresh) { fresh = 0; const o = await p.evaluate(() => { const g = window.__game, d = g.dogPlay, P = g.crowd.P.slice(0, g.crowd.active), s = d.state; return { lent: P.filter(x => x.state === 'reg').length, cards: document.querySelectorAll('.dog-ui .shot').length, caught: d.caught, ran: d.ran.length, thefts: s.thefts, mouth: s.mouth, many: s.many, held: !!d.owner.rig.hold, ended: document.querySelector('.dog-end') ? 1 : 0, wait: document.querySelector('.dog-wait') ? 1 : 0, goal: document.querySelector('.dog-ui #g-story-goal span').textContent }; });
+      console.log(`left of the last round 2.6 s after Again: ${JSON.stringify(o)}`); if (o.lent > 1 || o.cards || o.caught || o.ran || o.thefts || o.mouth || o.held || o.ended || o.wait || /\d/.test(o.goal)) fails.push('something left of the last round'); }
     if (q.look > 0.9) { if (!(q.inLook <= looked)) { looked = q.inLook; await still(`look-${q.inLook}`); } } else looked = 0;
     if (!photo) { const u = await p.evaluate(() => { const c = window.__game.dogPlay.photo; return c ? c.toDataURL('image/png') : null; }); if (u) { photo = q.t; fs.writeFileSync(path.join(out, `photo${rounds}.png`), Buffer.from(u.split(',')[1], 'base64')); await still('card'); } }
     else if (q.t > photo + 1 && rounds >= +(process.env.ROUNDS || 1) && short) break;
-    else if (rounds < +(process.env.ROUNDS || 1) && q.t > photo + 1) { rounds++; photo = 0; await p.click('.dog-ui .shot [data-k=again]'); await p.evaluate(t => { window.__m = { at0: t }; }, q.t); }
+    else if (rounds < +(process.env.ROUNDS || 1) && q.t > photo + 1) {
+      const down = p.waitForEvent('download', { timeout: 30000 }).catch(() => null); await p.click('.dog-ui .shot [data-k=save]'); const f = await down, size = f ? fs.statSync(await f.path()).size : 0; if (size < 50000) fails.push('Save saved nothing');
+      rounds++; photo = 0; await p.click('.dog-ui .shot [data-k=again]'); fresh = q.t + 2.6; console.log(`round ${rounds - 1}: the photograph saved, ${f && f.suggestedFilename()}, ${(size / 1024).toFixed(0)} kB`); await p.evaluate(t => { window.__m = { at0: t }; }, q.t); }
     L.push(q); if (!worst || q.share < worst.share) { worst = q; }
     if ((process.env.EVERY ? i % process.env.EVERY === 0 : [2, 9, 16, 24, 48, 75, 125, 160, 215, 280].includes(i)) || q.share < 0.35 && !low && (low = true)) await still(`${q.t.toFixed(0)}s-${Math.round(q.share * 100)}`);
   }

@@ -553,6 +553,14 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `tools/dog_play.js` runs straight at the thickest of the people near, and fails when too little of the
   run was by anybody. With the steering taken out: 1.4 s of 30 against a leg, 0.1 with it.
 
+### L142 Stood still, by where he was and not by what he did
+- **Cause:** whether the dog stood was read from how far he had come in a frame. In a crowd its legs push him aside a hand's
+  breadth, and over a sixtieth of a second that is more than 1 m/s: he never stood, so he was never caught. Every film and check
+  went by thirtieths, where the same push was under the limit.
+- **Bit:** `web/game/dog.js`, 22 December 2026, found by the cost tool, which goes by sixtieths, before it was played.
+- **Enforced by:** `CHASE=round tools/dog_cost.js` fails when the round ends without its photograph; run by hand while the toy
+  is behind its switch. The rule: read a will from the will (his own pace), and play a check at a player's frame rate as well.
+
 ### L58 A count of what the machine did, asked to be exact
 - **Cause:** a check made one break in the sound and asked that exactly one was excused. The machine makes breaks of its own when
   other work runs beside the check, and the rule rightly excuses those too.
