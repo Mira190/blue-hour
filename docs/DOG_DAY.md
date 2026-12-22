@@ -336,6 +336,11 @@ down, so it is not the smells. To be found before a phone is given this.
 that adapts from frame to frame, so few drawn frames do not make a still darker: by the code it is the hour. A still of the walk
 from the same place at the same minute was meant to settle it and was not got: two tries ran out of time.
 
+**Played on what.** The last whole five minutes on a phone's page passed at b01bf7b2; the last on a desktop at 5acfa64e, before the
+cars, the smells and the petting. At dde221e2 a phone's first 70 s played, and a desktop's play was stopped unfinished after some ten
+minutes. The walk's own browser checks (`tools/check.sh`) have not been run on what this changes in `actors.js`, `loose.js`,
+`locals.js`, `stray.js` and `game.js`.
+
 **Ways to look.** `KEEP=1` and `PAGE=1` of `tools/dogday_play.js` keep a page open and play in it again; `DO=glove:take` plays one
 event. A change to `dogday.js`, `dogstage.js` or `dogscent.js` is taken up by the next play, any other needs the page again. A thing
 first shown needs a few drawn frames before it is in a still.
