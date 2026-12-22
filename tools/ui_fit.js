@@ -13,6 +13,8 @@
 // SIZES=390x844,1440x900: only these. WORDS=0: only that word size. ONLY=regex: only the screens whose name matches.
 // STILLS=all (every screen at every size, words 0) | some (the default: failures, and the screens in SHOW) | none.
 // SAFE=1: with a notched phone's safe area, and nothing of the interface under the notch or the home bar.
+// BLANK=1: the screens laid in the page without its game (tools/blank_stage.js), seconds for the minutes its title takes; no title
+// states and no stills. tools/screens_kept.js, before the push.
 // TITLE=0: not the title's own states (only the laid-in screens). Exits 1 on any failure; out_dir/report.json lists them.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -27,7 +29,7 @@ const SIZES = Object.fromEntries(Object.entries(ALL).map(([k, v]) => [k, pick ? 
 if (pick) for (const s of pick) if (!Object.values(ALL).some(v => v.includes(s))) { const [a, b] = s.split('x').map(Number); SIZES[Math.min(a, b) < 500 ? 'touch' : 'desk'].push(s); }
 const WORDS = process.env.WORDS != null ? process.env.WORDS.split(',').map(Number) : [0, 1, 2];
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
-const STILLS = process.env.STILLS || 'some';
+const BLANK = process.env.BLANK === '1', STILLS = BLANK ? 'none' : process.env.STILLS || 'some';
 // (the screens put in front of a person at every size: one of each kind)
 const SHOW = /^(title-.*|fail-card|1-order|1-in-the-light|1-raised|1-print|.*-met|.*-show-a-print|.*-seen-through|.*-hint-place|roll-file|roll-versus|log|end|end-worked|end-back|walk-2-step|walk-4-out|walk-6-menu|walk-6-menu-open|walk-7-photo|walk-7-photo-adjust)$/;
 const PORT = process.env.PORT || 8800;
@@ -218,6 +220,7 @@ function safeAudit(ins) {
   return [...new Set(bad)];
 }
 
+const { blank } = require('./blank_stage');
 const { lay } = require('./ui_dump'); // (a screen written down by ui_dump.js, laid in over the live page)
 const setWords = n => { const s = document.getElementById('game-stage'); s.classList.remove('words-1', 'words-2'); if (n) s.classList.add(`words-${n}`); };
 
@@ -236,7 +239,7 @@ const setWords = n => { const s = document.getElementById('game-stage'); s.class
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const report = [];
   let fails = 0, checked = 0;
-  const TITLES = process.env.TITLE === '0' ? [] : [
+  const TITLES = BLANK || process.env.TITLE === '0' ? [] : [
     ['title-press', () => { for (const k of ['bh-player', 'bh-story-late', 'bh-story-late-closed']) localStorage.removeItem(k); }],
     ['title-first', () => { for (const k of ['bh-player', 'bh-story-late', 'bh-story-late-closed']) localStorage.removeItem(k); }, 'menu'],
     ['title-who-first', () => { for (const k of ['bh-player', 'bh-story-late', 'bh-story-late-closed']) localStorage.removeItem(k); }, 'who'],
@@ -266,6 +269,11 @@ const setWords = n => { const s = document.getElementById('game-stage'); s.class
       // (the street held still while the screens are measured, a frame of it drawn only for a still: window.__hold)
       await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window), q = []; window.__hold = false; window.requestAnimationFrame = fn => (window.__hold ? (q.push(fn), 0) : raf(fn)); window.__release = () => { window.__hold = false; q.splice(0).forEach(f => raf(f)); }; });
       await p.addInitScript(`try { localStorage.setItem('bh-quality', ${JSON.stringify(process.env.TIER || 'high')}); (${prep || (() => {})})(); } catch (e) {}`);
+      if (BLANK) {
+        await p.goto(await blank(p, PORT), { waitUntil: 'load', timeout: 60000 });
+        await p.evaluate(async () => { if (!window.OEHud || !window.OEEdges) throw new Error('the interface did not load on the blank page'); await document.fonts.ready; window.__hold = true; });
+        return;
+      }
       await p.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
       await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
       await p.waitForTimeout(3000);

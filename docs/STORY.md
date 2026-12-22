@@ -1300,7 +1300,9 @@ it, or most umbrellas up within five seconds.
 
 Sound follows the same rule. The street is the score: the crossing's signal, footsteps, a train on
 the viaduct. Rain, when it comes, is mixed under the voices as a soft, low wash, never a hiss, and
-the Stop cuts it to silence. The evening opens quietly enough to hear one person say one line.
+the Stop cuts it to silence. The evening opens quietly enough to hear one person say one line. The score keeps to it: each
+frame's cue is said once and rests, is not begun under a voice, and stays out from a Stop to the next frame. The one piece
+that plays with nothing to make room for is the last card's (SOUND.md, "The coda").
 
 **Built, and not yet.** Built and played through end to end: the seven frames, the living and the
 afterimages and all their lines, the questions, the lens view, the roll kept between visits, the
@@ -2171,7 +2173,7 @@ The owner chose the issue's first way: the last frame is taken as they meet.
   frame's height near its middle, the crossing round them and the held crowd parted either side. A narrow screen keeps the film frame's width at every length
   of that lens (`ctx.lens(fov, true)`), so a phone's print is the desktop's picture.
 - **The music meets them.** The score's phrase for it (`music.js` `meet`: her line and his in contrary motion to one note,
-  and the only major chord in the score) is set going 5.9 s before they arrive, so that its chord falls as they meet; then
+  and the only major chord in the score before the last card's piece) is set going 5.9 s before they arrive, so that its chord falls as they meet; then
   the goal is *Now. The last frame.* and the shutter is ready. They face each other, not the lens.
 - **They come up in the print.** As a thing of 1964 does in every other frame: the print develops tonight's crossing
   first, its middle empty, and then the two of them in it (`ctx.snap(true)`: the afterimages are left out of the first

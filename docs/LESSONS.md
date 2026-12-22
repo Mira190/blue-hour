@@ -383,6 +383,9 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   loop in the page. static `world_clock` fails a loop whose condition reads one of those systems and counts the harness's
   steps or the wall's sleeps, or reads them through a helper (`R()`, the ramen's state: its bowl did not come under two
   checks side by side); a load says so (`wall-clock:`). Counterexamples: `static.world_clock_page`, `static.world_clock_helper`.
+- **In one breath:** the prompt's words and buttons are written by the page's own frame too, so a task that steps the world and then
+  reads them reads the frame before ("Arrange the room" not offered, flat on a phone, issue 330). static `world_clock` fails it
+  (counterexample `static.world_clock_breath`); none was left on 22 December 2026.
 
 ### L43 A harness waiting for a place's offer took the walk's other offer for it
 - **Cause:** purse_play stood the player before a vending machine and stepped the world until the walk offered
@@ -524,6 +527,95 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** practice, no check can see it: a new drawn part takes what it needs as arguments (`create({ scene, ... })`), reads no
   global of the game, and has a blank page that measures it in seconds before its first still in the game. Pattern:
   `tools/grounding_check.js`.
+
+### L57 A blank page holds only what was put on it
+- **Cause:** the grounding was measured on a floor of one opaque sheet, and passed. The street's paint is see-through and drawn
+  after the ground, so on the zebra it covered every shadow. The page had left out the one thing that differs in the game.
+- **Bit:** nobody grounded on the crossing itself, the story's own stage, with the check green. Found in the first still, 22 December 2026.
+- **Enforced by:** the paint is on the check's page now (`tools/grounding_check.js`, counterexample `mem.grounding_paint`). The rule: a
+  blank page carries one of each kind of thing the part meets in the game (opaque, see-through, both depths, a slope), and one
+  still in the game follows it, looked at where the material changes.
+
+### L58 A count of what the machine did, asked to be exact
+- **Cause:** a check made one break in the sound and asked that exactly one was excused. The machine makes breaks of its own when
+  other work runs beside the check, and the rule rightly excuses those too.
+- **Bit:** the street's guard, 14 excused for 1, the street kept as it should be, and a push refused before the runners, 22 December
+  2026; alone it passed three times of three.
+- **Enforced by:** the check asks for one or more, and that the street was kept (`tools/snd_guard_check.js`); it had no counterexample,
+  and has `audio.guard_excuse`. The rule: ask exactly only of what the check itself does, and at least of what the machine adds to.
+
+### L70 A sign that the answer may have changed, taken for the answer
+- **Cause:** static `bake` could not run the page, so it failed on what it could see: a function the set-up ran had changed since
+  the bake. The set-up runs in `game()`, which nearly every change touches, so the sign was nearly always there and the answer (what
+  the set-up computes) nearly always the same.
+- **Bit:** about 50 failures over fifteen causes in docs/FAILURES.md, on every page branch of December 2026; 95 commits of a bake made
+  again, 73 of the 83 that can be compared with the one before byte for byte alike; and a record of 575 KB two branches could not merge.
+- **Enforced by:** the sign only asks the question now. `tools/check.sh` has the page compute it (40 s here, the target `bake` on the
+  runners) and only another output is a failure; static `bakeplan` holds the plan to asking (counterexamples `static.bakeplan`,
+  `bake.code`). The rule: a check that fails on a stand-in for its question is measured by how often the two agree.
+
+### L71 A rule is at the commit unless it is slow, not when somebody lists it
+- **Cause:** the static rules the commit plays were a list of names in `tools/check.sh`, and a new rule was not on it. The default was
+  to be found late.
+- **Bit:** 50 rules that take a tenth of a second (cjk.css behind its sheets, a word one language lacks, a data note read as a line,
+  a dead counterexample's file) were first heard before the push, and until 21 December from the runners; and the hook did not look
+  at a commit of data or words alone.
+- **Enforced by:** `LATER` in `tools/check.sh` names the slow ones instead, and `tools/check.sh --times` measures them; static
+  `mutants` fails on a name there that no check has (counterexample `static.mutants_later`). 80 rules in six seconds, for 30 in three.
+
+### L72 An anchor in what a build writes is lost at the next build
+- **Cause:** a counterexample finds its place by a piece of text copied from the file. In code that is right: the text moves only when
+  somebody changes that line. In `web/data/` it is a build's output: a regrading, a road pass or a repack writes the same thing with
+  other bytes, on another branch, and the anchor is gone though what it stood for is there.
+- **Bit:** `static.roadwidth`, `static.buslines` and their kin, "its anchor is found 0 times" (docs/FAILURES.md, December 2026), after each
+  pass over the roads; all 26 counterexamples in built data were held by bytes, `static.ground` by thirty rows of base64.
+- **Enforced by:** static `mutants` refuses a text anchor in `web/data/`; the edit names its place in the data (`"data"`, python over the
+  file's JSON: `one(d['npcs'], lambda n: n['id'] == 'chloe')['at'][0] = 362.0`) and is tried at the commit. Counterexample
+  `static.mutants_bytes`. All 26 were converted and seen to fail their check.
+
+### L73 A measure waits for the play that wrote its subject down
+- **Cause:** whether the interface fits a phone's screen and can be read is measured on screens a play writes to files. The measure
+  reads files and takes seconds; it was reached only by playing an episode for them, and it laid them over the live page, whose title
+  takes a minute, though what lays the interface out (`edges.js`, `hud.js`, the sheets) reads nothing of the game.
+- **Bit:** 87 failures in docs/FAILURES.md (words over a button at 360 px, the frame count pale over paving), the latest on 21 December
+  2026, each heard after 15 to 25 minutes and a queue. (How many came from a sheet alone, not a word or a script, was not counted.)
+- **Enforced by:** `tools/screens_kept.js`: a play keeps its screens (in the clone, and from main on `check-passes`), and
+  `tools/check.sh --preflight` lays them out again under the sheets as they are, on a page without the game, when a sheet,
+  `index.html`, `hud.js` or `edges.js` changed: 190 screens in under a minute, by the same two measures as after the play.
+  Counterexamples `budget.screens_read`, `walk.screens_fit`. A screen whose words or markup changed is still the play's to judge.
+- **The class:** anything a play writes down and a tool judges afterwards (beats' counts, routes, screens) is judged again before
+  the push, and needs no page of the game.
+
+### L74 A new meaning for an event, and a rule that still reads the old one
+- **Cause:** every push of a branch played its checks, so the workflow kept one run a branch and let a newer push stop the older. Then
+  a push came to play only when `tools/check.sh` asked, and that was decided inside the run, after the group had acted: a push that
+  asked for nothing still stopped the one that had been asked for. In the same way twenty such pushes filled the twenty runs the plan
+  looks through for passes.
+- **Bit:** run 50925078436, 22 December 2026, stopped 44 minutes in with 13 shards passed by a push to keep the branch
+  (50931472552), while AGENTS.md said to push as often as one likes.
+- **Enforced by:** static `defer`: a branch's runs share no group, and the plan of a run asked for and not deferred stops the older ones
+  still going, itself; the passes are looked for in the last twenty runs that played. Counterexamples `static.plain_push_stops`,
+  `static.asked_stops`. The rule: when an event comes to mean something else, every place that acts on it is read again.
+
+### L90 A loop cut at a length the music was not played at
+- **Cause:** `tools/load_cue.js` cut its loop at eight bars of 54, a figure of its own, while the score played the bars
+  at what its state made of the tempo (54.2 at that hour). And it let the score go on writing through the seconds it
+  rendered for the last notes to ring, so the ninth bar was in the tail it laid over the first.
+- **Bit:** the loading screen's music, from November to 22 December 2026: each turn 0.15 s late with two first bars at once.
+  `tools/load_score.js` compared the samples at the join, which were smooth.
+- **Enforced by:** `tools/load_cue.js` reads the cue's tempo and refuses another; target `audio`
+  (`tools/music_check.js`) compares the file with the cue as it is now, half a second at a time. Counterexample:
+  `audio.cue_stale`.
+
+### L91 A score that changes its state and not its music
+- **Cause:** each frame told the score which frame it was, and the engine under it, made for a map of many cities, could
+  turn that only into one more note. The story's calls were right, their stings were checked, and nobody asked what the
+  layer under them played: the same two progressions, without a rest, for the whole evening.
+- **Bit:** the story's score, from November to 22 December 2026. The check of it asked whether each render differed from the
+  others, and noise in the hands' timing was difference enough.
+- **Enforced by:** static `score_cues` (`tools/music_check.js --static`), which reads the notes and not the samples: what each
+  frame plays, how much of the tune it knows, its rest, the Stop, the bar a cue begins on, and what is left unsaid under a
+  voice. Counterexamples: `static.score_cues`, `static.score_voice`, `static.score_after_stop`.
 
 ### L100 A beat that waits for a voice waits for the longest thing that voice can say
 - **Cause:** the story's name waited for the office's call to pass, and the next goal for the name. Each wait was right for the

@@ -2655,6 +2655,22 @@
   "expect": "the set-up's foot from the bake is not the one computed"
  },
  {
+  "name": "bake.code",
+  "check": "bake",
+  "why": "a function the set-up ran changed what it computes (the room a road needs under a deck) and setup.bin kept from before: the page from the bake lays its decks another way than the page computing (docs/LESSONS.md L70)",
+  "edits": [
+   {
+    "file": "web/game/decks.js",
+    "old": "    const ROOM = { rail: 5.5, road: 4.7, foot: 2.5 };",
+    "new": "    const ROOM = { rail: 5.5, road: 4.2, foot: 2.5 };"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/bake_setup.js --compare",
+  "expect": "the set-up's output changed"
+ },
+ {
   "name": "ride.regulars_seen",
   "check": "ride",
   "why": "a regular lent where the clock puts them though the camera sees the place: walked at from across the open square, the busker appeared out of nothing in front of you (regulars.js, December 2026)",
@@ -2980,6 +2996,102 @@
     "file": "web/game/game.js",
     "old": "    if (crowd && crowd.P) for (let i = 0, m = Math.min(crowd.active, crowd.P.length); i < m; i++) {\n      const q = crowd.P[i];\n      if ((q.line >= 0 || q.pz) && !(crowdDraw && !crowdDraw.shows(i))) add.body(q.rx ?? q.x, q.ry ?? q.y, q.rz ?? q.z ?? 0);\n    }\n",
     "new": ""
+   }
+  ]
+ },
+ {
+  "name": "mem.grounding_paint",
+  "check": "mem",
+  "why": "the shadows drawn before the road's see-through paint, which then covers them: nobody grounded on the zebra, everyone on the asphalt beside it (22 December 2026)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/grounding_check.js",
+  "expect": "FAIL grounding reversed depth: a person takes",
+  "edits": [
+   {
+    "file": "web/game/grounding.js",
+    "old": "mesh.renderOrder = -0.5;",
+    "new": "mesh.renderOrder = -2;"
+   }
+  ]
+ },
+ {
+  "name": "budget.screens_read",
+  "check": "budget",
+  "why": "the frame count in a grey that cannot be read over lit paving, a line of a style sheet: heard after a whole part was played (31 failures of the kind, docs/FAILURES.md), and here from the screens kept, before the push (docs/LESSONS.md L73)",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": ".game-stage.story #g-story-frames { color: #fff; }",
+    "new": ".game-stage.story #g-story-frames { color: #85858a; }"
+   }
+  ],
+  "serve": true,
+  "timeout": 300,
+  "run": "d=$(mktemp -d); export CHECK_STORE=$d CHECK_OUT=$d CHECK_PASSES_REF=none; node tools/screens_kept.js keep story1 tools/legible_fixture/desk >/dev/null && node tools/screens_kept.js check story1; s=$?; rm -rf $d; exit $s",
+  "expect": "^FAIL screens  story1.*g-story-frames"
+ },
+ {
+  "name": "walk.screens_fit",
+  "check": "walk",
+  "why": "the prompt wider than a narrow phone, a line of the page's styles: its words run off a 360 px screen, found from the screens kept, before the push (docs/LESSONS.md L73)",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": ".g-prompt { position: absolute; left: 50%; bottom: var(--g-prompt-bottom);",
+    "new": ".g-prompt { min-width: 460px; position: absolute; left: 50%; bottom: var(--g-prompt-bottom);"
+   }
+  ],
+  "serve": true,
+  "timeout": 300,
+  "run": "d=$(mktemp -d); export CHECK_STORE=$d CHECK_OUT=$d CHECK_PASSES_REF=none; node tools/screens_kept.js keep walk2 tools/lane_fixture >/dev/null && node tools/screens_kept.js check walk2; s=$?; rm -rf $d; exit $s",
+  "expect": "^FAIL screens  walk2"
+ },
+ {
+  "name": "i18n.talk_back",
+  "check": "i18n",
+  "why": "a step back in a talk's box shows nothing said before: the line missed is gone (the harness was written for it and played by nothing, issue 325)",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "      if (!cur || view + 1 >= said.length) return false;",
+    "new": "      if (!cur || view + 1 >= 0) return false;"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/dialogue_check.js $(mktemp -d) 1440x900",
+  "expect": "FAIL a step back did not show the line before"
+ },
+ {
+  "name": "audio.cue_stale",
+  "check": "audio",
+  "why": "the first frame's cue changed and the loading screen's file not made again: the load ends on one piece of music and the frame begins on another",
+  "serve": false,
+  "timeout": 300,
+  "run": "node tools/music_check.js",
+  "expect": "the loading cue",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "rest: 4, ch: [0, 5, 2, 6, 0, 3, 5, 4], tune: [[4, HER, 'glow', 1], [12, HER, 'glow', 1]] },",
+    "new": "rest: 4, ch: [0, 3, 2, 6, 0, 3, 5, 4], tune: [[4, HER, 'glow', 1], [12, HER, 'glow', 1]] },"
+   }
+  ]
+ },
+ {
+  "name": "audio.guard_excuse",
+  "check": "audio",
+  "why": "a break the system made is no longer excused: iOS interrupting the sound, or a lost WebGL context, gives the street up for the page (the owner's iPhone, 24 November)",
+  "serve": true,
+  "timeout": 120,
+  "run": "node tools/snd_guard_check.js",
+  "expect": "FAIL a break beside a lost WebGL context",
+  "edits": [
+   {
+    "file": "web/game/audio.js",
+    "old": "const now = performance.now(), ex = excused(gPending.at);",
+    "new": "const now = performance.now(), ex = '';"
    }
   ]
  }
