@@ -5,7 +5,7 @@
 // how many over 50), the share of simulate() and of the renderer, the parts of simulate, the calls that say something was
 // used for the first time after the loader (programs linked, asked after, pictures and buffers sent) and what one frame draws.
 //   xvfb-run -a node tools/dog_cost.js [WxH=1440x900]        TIER=high|medium|low (as the page picks without it, a software
-//   renderer's low: name one); SECS=3; WAIT=n seconds stood still first, for a page as it is once all is in; Q='&district=off' more of the address; TOP=16 functions
+//   renderer's low: name one); SECS=3; PX=1 the pixels shaded; WAIT=n seconds stood still first, for a page as it is once all is in; Q='&district=off' more of the address; TOP=16 functions
 'use strict';
 const { chromium } = require('playwright');
 const [,, size = '1440x900'] = process.argv, [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, SECS = +process.env.SECS || 3;
@@ -25,6 +25,7 @@ const [,, size = '1440x900'] = process.argv, [w, h] = size.split('x').map(Number
     // and a uniform's call stood waiting on it for half of every frame. What it is asked to take is counted instead)
     for (const k of Object.getOwnPropertyNames(P)) { if (!/^(uniform|bind(?!AttribLocation)|activeTexture|useProgram|bufferSubData|texSubImage2D|vertexAttrib|enable|disable|blend|depth|stencil|color|cull|frontFace|viewport|scissor|polygon|drawBuffers|invalidate)/.test(k)) continue; const f = Object.getOwnPropertyDescriptor(P, k).value; if (typeof f !== 'function') continue; P[k] = function (...a) { if (!C.on) return f.apply(this, a); C.gl = (C.gl || 0) + 1; if (!C.wet) return; return f.apply(this, a); }; }
   }, process.env.TIER || '');
+  if (process.env.PX) await p.addInitScript(require('./beat_count').hook);
   const t0 = Date.now();
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?dog=1&lang=en${process.env.Q || ''}#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game && window.__game.dogPlay && window.__game.dogPlay.on && window.__game.dogPlay.dog.ready && (window.__game.dogPlay.state.upMs !== undefined ? window.__game.dogPlay.state.upMs : true)', null, { timeout: 600000, polling: 200 });
@@ -40,6 +41,11 @@ const [,, size = '1440x900'] = process.argv, [w, h] = size.split('x').map(Number
     for (let i = 0; i < 60; i++) { const a = s * 0.7 + i / 60 * 0.7; g.stick(Math.sin(a) * 0.9, Math.cos(a * 0.7)); F.t += 1000 / 60; const q = F.cbs; F.cbs = []; const t = performance.now(), T = C.tris; for (const f of q) f(F.t); out.push(performance.now() - t); (C.per = C.per || []).push(C.tris - T); }
     C.on = false; return out;
   }, s)); if (s % 3 === 0) console.log(`  ${s + 1} s: ${L.slice(-60).reduce((x, y) => x + y, 0) / 60 | 0} ms a frame`); }
+  if (process.env.PX) { // (the pixels a frame shades, in canvases, and the targets they are in: tools/beat_count.js)
+    const got = await p.evaluate(() => { const F = window.__fr, B = window.__beat, out = []; for (let i = 0; i < 12; i++) { B.begin(); F.t += 1000 / 30; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); out.push(B.end()); } const c = window.__game.renderer.domElement; return { out, px: c.width * c.height }; });
+    const x = c => (c.pass_px + c.scene_px) / got.px, D = got.out.filter(c => c.draws).sort((a, b) => x(a) - x(b));
+    console.log(`pixels shaded, canvases: ${D.map(c => x(c).toFixed(2)).join(' ')}`); for (const c of [D[0], D[D.length - 1]]) console.log(`  ${x(c).toFixed(2)}: ${c.by.map(b => `${b.target} ${b.draws} draws, ${b.passes} passes`).join('; ')}`);
+  }
   const { profile } = await c.send('Profiler.stop');
   const by = new Map(profile.nodes.map(n => [n.id, n])), up = new Map(); for (const n of profile.nodes) for (const k of n.children || []) up.set(k, n.id);
   const self = {}, incl = {}; let all = 0;
