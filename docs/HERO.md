@@ -469,6 +469,22 @@ Not done: the fronts have not been put beside photographs of these streets (Wiki
 The people in the shops are Microsoft Rocketbox avatars (MIT, as the rest of the cast). Everything else is modelled in the
 script, and every name, price and poster is invented.
 
+### The rooms upstairs (December 2026)
+
+Every lit window over the shops was one of eight flat pictures 1.5 m wide, each two strips of light on a grey ceiling: from
+the crossing, a grid of white curtains. Now there are six rooms (`blender/build_shops.py` `UPSTAIRS` ->
+`cities/shibuya/upstairs.png`), drawn and read as the shops are: an office, a meeting, a salon, an evening class, an izakaya,
+and a room after hours lit from the passage behind it. Few kinds, each seen truly: from the street a window is mostly
+ceiling, so its 60 cm tiles and its luminaires in perspective are what say that there is a room.
+
+- **A floor is one tenant's** (`hero.py` `TENANTS_UP`, `LOW`, `HIGH`): drawn by the building and the floor, so the same on
+  every side; izakaya, salons and classes low down, offices above, and floors dark or nearly. A window shows one room at its
+  own size, not a room to each 1.5 m of it: half the glass's triangles.
+- **Blinds** (`interior.js`): under half the windows, each let down its own way, lit by its room. A window's number comes
+  from where its room's corner stands in the world.
+- **No picture, no slab** (`neon.js`, `OE_PANE_ROUGH`): a screen's light is one colour. Mirrored in glass of roughness 0.05
+  it was a hard blue shape on two panes; on a window it is a soft glow. The screens' own images in the glass are still owed.
+
 ### The trees, the camera in them and the crowd in a close frame (issue 19)
 
 Seen in the stills of episode one: the cherries in Hachiko Square's planters carried their leaves down to

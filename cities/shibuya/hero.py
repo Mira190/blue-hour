@@ -347,8 +347,8 @@ UP_AT, UP_PITCH, UP_COLS = (1640, 500), (136, 114), 3
 # the mean light each is drawn at (linear): what the rooms before them had for one that is lit, 0.24 to 0.42
 UP_LIGHT = {"office": 0.34, "meeting": 0.27, "salon": 0.34, "class": 0.38, "izakaya": 0.12, "late": 0.02}
 # who has a floor, by how high it is: (its rooms, how many of its windows are lit); None: a floor let to nobody or gone home
-TENANTS_UP = [(("office", "office", "meeting"), 0.6), (("salon",), 1.0), (("class", "class", "office"), 0.8), (("izakaya",), 1.0), (("late",), 0.3), (("late",), 0.12)]
-LOW, HIGH = (0.2, 0.17, 0.13, 0.25, 0.13, 0.12), (0.4, 0.03, 0.05, 0.02, 0.24, 0.26)     # their shares on the first two floors over the shops, and above
+TENANTS_UP = [(("office", "office", "meeting"), 0.68), (("salon",), 1.0), (("class", "class", "office"), 0.8), (("izakaya",), 1.0), (("late",), 0.3), (("late",), 0.12)]
+LOW, HIGH = (0.22, 0.18, 0.15, 0.25, 0.12, 0.08), (0.52, 0.06, 0.08, 0.04, 0.18, 0.12)     # their shares on the first two floors over the shops, and above
 
 
 def draw_up(k):
