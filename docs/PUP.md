@@ -6,7 +6,7 @@ below is what changes when he is let in. `docs/images/pup/look.jpg` has him besi
 
 ## What he is measured against
 
-Photographs of nine red Akitas, most of them eight to twelve weeks old, and a film of one at 62 days walking on a road, seen from in front, the side, above and
+Photographs of red Akitas, pups of eight to twelve weeks and grown dogs (for the mouth), and a film of one at 62 days walking on a road, seen from in front, the side, above and
 behind (breeders' pages and breed pages, December 2026). They were looked at and measured; none is in the repository, and no
 outside geometry or picture went into the model.
 
@@ -16,7 +16,8 @@ outside geometry or picture went into the model.
 | eyes | small, dark, three-cornered, the outer corner a little up | the same, a little larger than life |
 | over each eye | a clean white spot, nearer the nose | the same |
 | ears | thick, at the corners of the skull, folding forward: they stand later | the same; each on its bone |
-| muzzle | short, square, white; a big nose | the same |
+| muzzle | a short wedge that grows out of the cheeks, white; a big nose | the same |
+| mouth | a long slit from under the nose to below the eye's outer corner; black lips, the lower a band, the upper under its hair | the same |
 | red | the crown, back, rump and thighs, down to the wrists and hocks | the same |
 | cream | cheeks, throat, breast, belly, paws, the inside of the tail | the same |
 | tail | a plump tight curl on the back | the same |
@@ -32,16 +33,23 @@ how high the hair stands at each point, a layer's vertices carry the height they
 material's own cut-out does the rest: no shader, and it works with the page's stock material. A phone draws four of the
 layers and a lighter skin over the same vertices (`akita_pup.lod.json`, read by `companion.js` leanBody as it is).
 
+## The mouth
+
+The first one was a line drawn on a white ball, and a plug of a chin that dropped out of it: a toy's. This one is cut into the head's one
+skin, hollow behind. What lies under the slit goes down with the `jaw`, about a hinge at the back of the cheek; behind
+the corner the skin shares the turn. The slit is cut a little open, to be a slit at all, and he is bound with it shut. The tongue bends at
+`tongue` and `tongue_tip`; `pant` lays it over the lip.
+
 ## Figures
 
 `python3 tools/pup_contract.py` holds the names, the clips and the budget (static `pup`).
 
 | | the adult | the puppy | at most |
 |---|---|---|---|
-| the file | 2.79 MB | 1.51 MB | 1.8 MB |
-| triangles, a desktop | 126,000 | 50,509 | 60,000 |
-| triangles, a phone | | 23,558 | 25,000 |
-| draws | 5 | 9 | |
+| the file | 2.79 MB | 1.47 MB | 1.8 MB |
+| triangles, a desktop | 126,000 | 46,771 | 60,000 |
+| triangles, a phone | | 21,522 | 25,000 |
+| draws | 5 | 10 | |
 | a phone's pixels filled, today's lens, screens | 0.21 | 0.09 | |
 | the same, a lens brought down to him, screens | 1.05 | 0.39 | |
 

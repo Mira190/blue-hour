@@ -33,6 +33,7 @@ async function film(p, out, only) {
   }, [PLAY, LENS]);
   const T = PLAY[PLAY.length - 1][0], N = Math.round(T * FPS), want = only && only.map(s => Math.round(s * FPS));
   for (let i = 0; i < N; i++) {
+    if (await p.evaluate(() => window.__stop)) break; // (told to, from outside: a page kept open goes on filming otherwise)
     const draw = !want || want.includes(i);
     await p.evaluate(([t, dt, dr]) => window.__film.go(t, dt, dr), [i / FPS, 1 / FPS, draw]);
     if (draw) await p.screenshot({ path: path.join(out, `f${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });

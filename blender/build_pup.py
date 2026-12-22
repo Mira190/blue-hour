@@ -114,7 +114,7 @@ def ear(x, y, z):
 
 
 # ------------------------------------------------------------------ the sculpt
-LIP_FRONT, LIP_CORNER = 0.084, 0.0355      # (how far forward the slit begins and how far back it runs: under the eye's outer corner)
+LIP_FRONT, LIP_CORNER, LIP_SIDE = 0.084, 0.0345, 0.0365      # (how far forward the slit begins and how far back it runs: under the eye's outer corner)
 
 
 def lip_line(x):
@@ -123,19 +123,25 @@ def lip_line(x):
     return -0.0322 - 0.0080 * s * (1 - s) - 0.0085 * s * s
 
 
+def past_corner(x, y):
+    """How far a point is beyond the corner of the mouth, back along the head or out on the cheek (within it: less than nothing)."""
+    return np.maximum(LIP_CORNER - x, np.abs(y) - LIP_SIDE)
+
+
 def head_mass():
     """The head before its mouth is cut: a broad skull, and a wedge of a muzzle that grows out of the cheeks."""
     P = sk.mirror_v
     skull = sk.ellipsoid((-0.012, 0, 0.008), (0.066, 0.074, 0.060))
     forehead = sk.ellipsoid((0.016, 0, 0.022), (0.043, 0.056, 0.038))
-    cheeks = P(sk.ellipsoid((-0.012, 0.043, -0.018), (0.043, 0.041, 0.038)))
+    cheeks = P(sk.ellipsoid((-0.009, 0.043, -0.018), (0.043, 0.041, 0.038)))
+    jowls = P(sk.ellipsoid((-0.002, 0.036, -0.033), (0.040, 0.038, 0.030)))     # (full below the eyes too: without them his face fell in beside the mouth)
     muzzle = sk.capsule((0.022, 0, -0.018), (0.0735, 0, -0.0170), 0.0365, 0.0200)
     bridge = sk.capsule((0.044, 0, 0.000), (0.0775, 0, -0.0080), 0.0165, 0.0120)
     lips = P(sk.capsule((0.067, 0.0085, -0.0235), (0.032, 0.0200, -0.0265), 0.0130, 0.0150))
     chin = P(sk.capsule((0.0640, 0.0030, -0.0395), (0.008, 0.0180, -0.0430), 0.0095, 0.0175))
     throat = sk.ellipsoid((-0.018, 0, -0.040), (0.044, 0.044, 0.028))
-    mass = sk.smooth_union(0.022, skull, forehead, cheeks, throat)
-    mass = sk.smooth_union(0.018, mass, muzzle)
+    mass = sk.smooth_union(0.022, skull, forehead, cheeks, jowls, throat)
+    mass = sk.smooth_union(0.026, mass, muzzle)
     mass = sk.smooth_union(0.010, mass, bridge, lips, chin)
     lids = lambda x, y, z: np.sqrt((x - EYE[0]) ** 2 + (np.abs(y) - EYE[1]) ** 2 + (z - EYE[2]) ** 2) - EYE_R - 0.0019
     mass = sk.smooth_union(0.013, mass, lids)
@@ -153,7 +159,7 @@ def head_field():
 
     def mouth(x, y, z):
         d = np.abs(z - lip_line(x))
-        slit = np.maximum(d - 0.00155 * sstep(x, LIP_CORNER - 0.004, LIP_CORNER + 0.010), LIP_CORNER - x)
+        slit = np.maximum(d - 0.00155 * sstep(-past_corner(x, y), -0.004, 0.007), past_corner(x, y))
         k = np.sqrt(((x - 0.040) / 0.033) ** 2 + (y / 0.0190) ** 2 + ((z - lip_line(x)) / 0.0085) ** 2)
         return np.minimum(slit, (k - 1) * 0.0075)
     return sk.subtract(0.0008, mass, mouth)
@@ -165,8 +171,12 @@ def mouth_frame(h):
     x, y, z = h.T
     over = z - lip_line(x)
     deep = -head_mass()(x, y, z)
-    soft = 0.0006 + 0.55 * np.maximum(0, LIP_CORNER + 0.004 - x)     # (behind the corner the skin is whole, and shares the turn)
-    jaw = (1 - sstep(over, -soft, soft)) * sstep(x, -0.020, LIP_CORNER + 0.006)
+    # (at the corner the lips meet, and each goes half the way: the mouth opens as a V from there, and behind it the skin is whole)
+    pc = past_corner(x, y)
+    half = 0.5 * (1 - sstep(-pc, 0.0, 0.021))
+    low = 1 - half * (1 - sstep(-over, 0.0, 0.022))
+    high = half * (1 - sstep(over, 0.0, 0.022))
+    jaw = np.where(over < 0, low, high) * sstep(-pc, -0.052, 0.004)
     return over, deep, jaw
 
 
@@ -720,7 +730,7 @@ def build():
     H = (hv - HC) / HS
     _, _, _, er = eye_frame(*H.T)
     over, deep, _ = mouth_frame(H)
-    lips = np.exp(-(over / 0.0050) ** 2) * (H[:, 0] > LIP_CORNER - 0.006) * (deep < 0.0060)
+    lips = np.exp(-(over / 0.0050) ** 2) * (past_corner(H[:, 0], H[:, 1]) < 0.006) * (deep < 0.0060)
     face = sstep(H[:, 0], 0.0, 0.05) * (np.abs(H[:, 2]) < 0.06)
     toes = 1 - sstep(hv[:, 2], 0.025, 0.045)
     keep = np.maximum.reduce([0.97 * (1 - sstep(er, 1.3, 2.4)), 0.94 * lips, 0.70 * ((deep > 0.002) & (np.abs(over) < 0.012) & (H[:, 0] > 0.0)), 0.55 * face, 0.35 * toes, 0.45 * sstep(H[:, 2], 0.05, 0.06) * (H[:, 0] > -0.09)])
@@ -766,7 +776,7 @@ def build():
     over, deep, _ = mouth_frame(h)
     at = h[:, 0] > 0.004
     inside = at & (deep > 0.0026) & (np.abs(over) < 0.012)
-    lip = (h[:, 0] > LIP_CORNER - 0.005) & ~inside & (over > -0.0036) & (over < np.where(h[:, 0] < LIP_CORNER + 0.006, 0.0028, 0.0018))
+    lip = (past_corner(h[:, 0], h[:, 1]) < 0.0022) & ~inside & (over > -0.0036) & (over < np.where(past_corner(h[:, 0], h[:, 1]) > -0.004, 0.0026, 0.0018))
     c[inside] = np.where((over > 0)[:, None], (0.150, 0.045, 0.045), (0.060, 0.016, 0.017))[inside]
     c[lip] = DARK * 1.8
     W = weights(v)
@@ -776,7 +786,7 @@ def build():
     ccol, cL, cF, (cer, _) = coat_of(cv, cn)
     ch = (cv - HC) / HS
     cover, cdeep, _ = mouth_frame(ch)
-    bare = (cer < 1.10) | ((ch[:, 0] > LIP_CORNER - 0.004) & ((cdeep > 0.0016) & (np.abs(cover) < 0.012) | (cover > -0.0030) & (cover < np.where(ch[:, 0] < LIP_CORNER + 0.006, 0.0024, 0.0014)))) | (cL < 0.0012) | (np.linalg.norm((ch - (0.0920, 0, -0.0110)) / (0.0098, 0.0150, 0.0110), axis=1) < 1)
+    bare = (cer < 1.10) | ((past_corner(ch[:, 0], ch[:, 1]) < 0.0015) & ((cdeep > 0.0016) & (np.abs(cover) < 0.012) | (cover > -0.0030) & (cover < np.where(past_corner(ch[:, 0], ch[:, 1]) > -0.004, 0.0022, 0.0014)))) | (cL < 0.0012) | (np.linalg.norm((ch - (0.0920, 0, -0.0110)) / (0.0098, 0.0150, 0.0110), axis=1) < 1)
     bare |= (cv[:, 2] < 0.006) & (cn[:, 2] < -0.5)   # (the pads)
     P, N, C, U, src, tris = shells(cv, ct, cn, ccol, cL, cF, bare, cao)
     W = weights(cv)
