@@ -5,7 +5,7 @@
 // how many over 50), the share of simulate() and of the renderer, the parts of simulate, the calls that say something was
 // used for the first time after the loader (programs linked, asked after, pictures and buffers sent) and what one frame draws.
 //   xvfb-run -a node tools/dog_cost.js [WxH=1440x900]        TIER=high|medium|low (as the page picks without it, a software
-//   renderer's low: name one); SECS=3; PX=1 the pixels shaded; WAIT=n seconds stood still first, for a page as it is once all is in; Q='&district=off' more of the address; TOP=16 functions
+//   renderer's low: name one); SECS=3; CHASE=1 the theft and the second chase played in it, from the opening on (SECS=14); PX=1 the pixels shaded; WAIT=n seconds stood still first, for a page as it is once all is in; Q='&district=off' more of the address; TOP=16 functions
 'use strict';
 const { chromium } = require('playwright');
 const [,, size = '1440x900'] = process.argv, [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, SECS = +process.env.SECS || 3;
@@ -36,11 +36,11 @@ const [,, size = '1440x900'] = process.argv, [w, h] = size.split('x').map(Number
   if (process.env.WAIT) { await p.evaluate(() => { const F = window.__fr; window.__idle = setInterval(() => { F.t += 16.7; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); }, 4); }); await p.waitForTimeout(process.env.WAIT * 1000); await p.evaluate(() => clearInterval(window.__idle)); }
   await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 500 }); await c.send('Profiler.start');
   const L = [];
-  for (let s = 0; s < SECS; s++) { L.push(...await p.evaluate(s => { // (a second of it, then the page's own tasks let in, as they are between frames)
+  for (let s = 0; s < SECS; s++) { L.push(...await p.evaluate(([s, chase]) => { // (a second of it, then the page's own tasks let in, as they are between frames)
     const g = window.__game, F = window.__fr, C = window.__cost, out = []; C.on = true;
-    for (let i = 0; i < 60; i++) { const a = s * 0.7 + i / 60 * 0.7; g.stick(Math.sin(a) * 0.9, Math.cos(a * 0.7)); F.t += 1000 / 60; const q = F.cbs; F.cbs = []; const t = performance.now(), T = C.tris; for (const f of q) f(F.t); out.push(performance.now() - t); (C.per = C.per || []).push(C.tris - T); }
+    for (let i = 0; i < 60; i++) { const a = s * 0.7 + i / 60 * 0.7; if (chase) { const D = g.dogPlay, o = D.owner, X = g.player; if (D.intro >= 4.6 && !D.state.mouth) { const w = Math.atan2(o.x - X.x, o.y - X.y) - g.cam.yaw; D.state.thefts = Math.max(1, D.state.thefts); g.stick(Math.sin(w), Math.cos(w)); D.mouth(); } else { const J = g.dogPlay.on && window.__j || (window.__j = g.junctions.J.find(j => j.scramble && Math.hypot(j.x - X.x, j.y - X.y) < 80)), b = F.t / 1000 * 0.45, w = Math.atan2(J.x + Math.sin(b) * 11 - X.x, J.y + Math.cos(b) * 11 - X.y) - g.cam.yaw; g.stick(Math.sin(w), Math.cos(w)); } } else g.stick(Math.sin(a) * 0.9, Math.cos(a * 0.7)); F.t += 1000 / 60; const q = F.cbs; F.cbs = []; const t = performance.now(), T = C.tris; for (const f of q) f(F.t); out.push(performance.now() - t); (C.per = C.per || []).push(C.tris - T); }
     C.on = false; return out;
-  }, s)); if (s % 3 === 0) console.log(`  ${s + 1} s: ${L.slice(-60).reduce((x, y) => x + y, 0) / 60 | 0} ms a frame`); }
+  }, [s, !!process.env.CHASE])); if (s % 3 === 0) console.log(`  ${s + 1} s: ${L.slice(-60).reduce((x, y) => x + y, 0) / 60 | 0} ms a frame`); }
   if (process.env.PX) { // (the pixels a frame shades, in canvases, and the targets they are in: tools/beat_count.js)
     const got = await p.evaluate(() => { const F = window.__fr, B = window.__beat, out = []; for (let i = 0; i < 12; i++) { B.begin(); F.t += 1000 / 30; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); out.push(B.end()); } const c = window.__game.renderer.domElement; return { out, px: c.width * c.height }; });
     const x = c => (c.pass_px + c.scene_px) / got.px, D = got.out.filter(c => c.draws).sort((a, b) => x(a) - x(b));

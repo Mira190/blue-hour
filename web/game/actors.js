@@ -2629,7 +2629,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const g = p.reg.goal, dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy);
       gather(p.x, p.y, p, (frame + i) % 6 < 2 || !p.cars, p.z);
       let st = d < 0.08 ? 0 : Math.min(d, p.speed * (g.pace || 0.9) * dt);
-      if (st > 0 && d > 0.3 && (p.yield || 0) < 3 && crowded(p.x + dx / d * st, p.y + dy / d * st, p, CLOSE) && !crowded(p.x, p.y, p, CLOSE)) { st = 0; p.yield = (p.yield || 0) + dt; }
+      if (st > 0 && !p.reg.push && d > 0.3 && (p.yield || 0) < 3 && crowded(p.x + dx / d * st, p.y + dy / d * st, p, CLOSE) && !crowded(p.x, p.y, p, CLOSE)) { st = 0; p.yield = (p.yield || 0) + dt; } // (push: on through them, and they step out of it, game.js crowdKeep)
       else if (st > 0) p.yield = 0;
       if (st > 0) {
         const x = p.x + dx / d * st, y = p.y + dy / d * st;
@@ -2657,6 +2657,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const q = keep ? near : best || far;
       if (!q) return null;
       if (q.lead >= 0 || q.mates) partGroup(q);
+      if (keep) q.was = { pz: q.pz || null, g: q.g || null, T: q.T ? { x: q.T.x, y: q.T.y } : null, line: q.line }; // (resume: back to what they were at)
       if (q.pz) { uncount(q); q.pz = q.g = null; }
       q.stop = null; q.stopFace = null; q.arrived = 0; q.pause = 0; q.kerbNext = null; q.kerbBack = false; q.fx = q.gx = q.av = null; q.moving = false; q.lat = null;
       q.state = 'reg'; q.mode = 'ground'; q.reg = reg;
@@ -2667,6 +2668,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return q;
     };
     api.dismiss = q => { if (q && q.state === 'reg') { q.state = 'walk'; q.reg = null; q.line = -1; if (q.look0) { q.look = q.look0; q.look0 = null; } } };
+    // let go of again where they stand, and on with what they were at: one of a scramble's to the kerb they were making for, a walker back to
+    // their footway. (dismiss sends them elsewhere, which is seen when they are in sight)
+    api.resume = q => {
+      if (!q || q.state !== 'reg') return; const w = q.was; if (!w) { api.dismiss(q); return; }
+      q.reg = null; q.was = null; if (q.look0) { q.look = q.look0; q.look0 = null; }
+      if (w.pz && w.g && w.T && q.T) { q.pz = w.pz; q.g = w.g; q.T.x = w.T.x; q.T.y = w.T.y; q.state = 'scr'; q.ph = 'cross'; q.jam = q.stuck = 0; q.line = Math.max(0, w.line); }
+      else if (w.line >= 0) { q.line = w.line; q.s = Math.max(0, Math.min(net.L[q.line].len, q.s)); backTo(q); q.state = 'leave'; }
+      else { q.state = 'walk'; q.line = -1; }
+    };
     api.seen = seen;
     // turn round where it stands: the way along the line and the offset across it both flip, so the
     // walker stays on the spot (and drifts over to its own side as it walks on) rather than jump
