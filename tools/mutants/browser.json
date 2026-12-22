@@ -2603,6 +2603,22 @@
   "expect": "the set-up's foot from the bake is not the one computed"
  },
  {
+  "name": "bake.code",
+  "check": "bake",
+  "why": "a function the set-up ran changed what it computes (the room a road needs under a deck) and setup.bin kept from before: the page from the bake lays its decks another way than the page computing (docs/LESSONS.md L70)",
+  "edits": [
+   {
+    "file": "web/game/decks.js",
+    "old": "    const ROOM = { rail: 5.5, road: 4.7, foot: 2.5 };",
+    "new": "    const ROOM = { rail: 5.5, road: 4.2, foot: 2.5 };"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/bake_setup.js --compare",
+  "expect": "the set-up's output changed"
+ },
+ {
   "name": "ride.regulars_seen",
   "check": "ride",
   "why": "a regular lent where the clock puts them though the camera sees the place: walked at from across the open square, the busker appeared out of nothing in front of you (regulars.js, December 2026)",
@@ -2870,5 +2886,53 @@
     "new": "mesh.renderOrder = -2;"
    }
   ]
+  },
+  {
+  "name": "budget.screens_read",
+  "check": "budget",
+  "why": "the frame count in a grey that cannot be read over lit paving, a line of a style sheet: heard after a whole part was played (31 failures of the kind, docs/FAILURES.md), and here from the screens kept, before the push (docs/LESSONS.md L73)",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": ".game-stage.story #g-story-frames { color: #fff; }",
+    "new": ".game-stage.story #g-story-frames { color: #85858a; }"
+   }
+  ],
+  "serve": true,
+  "timeout": 300,
+  "run": "d=$(mktemp -d); export CHECK_STORE=$d CHECK_OUT=$d CHECK_PASSES_REF=none; node tools/screens_kept.js keep story1 tools/legible_fixture/desk >/dev/null && node tools/screens_kept.js check story1; s=$?; rm -rf $d; exit $s",
+  "expect": "^FAIL screens  story1.*g-story-frames"
+ },
+ {
+  "name": "walk.screens_fit",
+  "check": "walk",
+  "why": "the prompt wider than a narrow phone, a line of the page's styles: its words run off a 360 px screen, found from the screens kept, before the push (docs/LESSONS.md L73)",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": ".g-prompt { position: absolute; left: 50%; bottom: var(--g-prompt-bottom);",
+    "new": ".g-prompt { min-width: 460px; position: absolute; left: 50%; bottom: var(--g-prompt-bottom);"
+   }
+  ],
+  "serve": true,
+  "timeout": 300,
+  "run": "d=$(mktemp -d); export CHECK_STORE=$d CHECK_OUT=$d CHECK_PASSES_REF=none; node tools/screens_kept.js keep walk2 tools/lane_fixture >/dev/null && node tools/screens_kept.js check walk2; s=$?; rm -rf $d; exit $s",
+  "expect": "^FAIL screens  walk2"
+ },
+ {
+  "name": "i18n.talk_back",
+  "check": "i18n",
+  "why": "a step back in a talk's box shows nothing said before: the line missed is gone (the harness was written for it and played by nothing, issue 325)",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "      if (!cur || view + 1 >= said.length) return false;",
+    "new": "      if (!cur || view + 1 >= 0) return false;"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/dialogue_check.js $(mktemp -d) 1440x900",
+  "expect": "FAIL a step back did not show the line before"
  }
 ]
