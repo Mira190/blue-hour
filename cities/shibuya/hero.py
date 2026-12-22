@@ -97,7 +97,8 @@ def materials():
         # glass: dark and mirror-smooth, so that by day it shows the sky (the game's environment) and after dark
         # the rooms drawn behind it, which are its light alone
         # (an upper window by day is what it mirrors: a pane of the sky in a grey-blue, not a black hole in the wall)
-        "win_glass": {"map": "atlas", "color": (0.2, 0.235, 0.275), "rough": 0.05, "metal": 0.9, "sky": 0.75, "emissive": True, "emissive_only": True, "glow": 0.9},
+        "win_glass": {"map": "atlas", "color": (0.2, 0.235, 0.275), "rough": 0.05, "metal": 0.9, "sky": 0.75, "emissive": True, "emissive_only": True, "glow": 0.9,
+                      "rooms": up_rooms()},
         "glow_shop": {"map": "atlas", "color": (0.03, 0.035, 0.04), "rough": 0.08, "metal": 0.0, "sky": 0.15, "emissive": True, "emissive_only": True, "glow": 1.0,
                       "rooms": shop_rooms()},
     }
@@ -247,12 +248,6 @@ def _paste(img, r, a):
     img.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB").resize((w, h), Image.LANCZOS), (x, y))
 
 
-def draw_room(seed, lit):
-    """A room behind an upstairs window, as its light after dark: a box room seen from the street below, its
-    ceiling and the panels in it, the head of the back wall and what stands against it (scramble_tex.room)."""
-    return lambda img, r: _paste(img, r, hero_tex.room(seed, lit, r[2], r[3]))
-
-
 # The shops behind the glass (docs/HERO.md): eight trades furnished, lit and path-traced once (blender/build_shops.py), each a
 # picture of its room and one of what is set out at its window. Their places in the atlas are the same in every level, and
 # go to the page with the material ("rooms": web/interior.js pictures)
@@ -291,11 +286,7 @@ def shop_sheet():
         for k, name in enumerate(SHOP["shops"]):
             c = im[:h + sh, k * w:(k + 1) * w]
             seen = shop_finished(c[:h], c[h:], im[h + sh:h + sh + mh, k * w:k * w + mw, 0] ** (1 / 2.2))
-            lo, hi = 0.1, 20.0                             # 1 - (1 - x)^g: brighter in the shadows, and never past white
-            for _ in range(40):
-                g = math.sqrt(lo * hi)
-                lo, hi = (g, hi) if float(((1 - (1 - seen) ** g) @ LUMA).mean()) < LEVELS["shop"]["drawn"][name] else (lo, g)
-            c[:] = 1 - (1 - c) ** g
+            c[:] = lift(c, LEVELS["shop"]["drawn"][name], seen)
         shop_sheet.im = Image.fromarray((im ** (1 / 2.2) * 255 + 0.5).astype(np.uint8))
     return shop_sheet.im
 
@@ -350,7 +341,36 @@ def shop_uv(A, key, s0, s1, h0, h1, head):
     return [(u(s0), v(h0)), (u(s1), v(h0)), (u(s1), v(h1)), (u(s0), v(h1))]
 
 
-ROOMS = 16
+# The rooms upstairs (docs/HERO.md, "The rooms upstairs"): six, drawn as the shops are, at their places right of them
+UPSTAIRS = json.load(open(os.path.join(HERE, "upstairs.json")))
+UP_AT, UP_PITCH, UP_COLS = (1640, 500), (136, 114), 3
+# the mean light each is drawn at (linear): what the rooms before them had for one that is lit, 0.24 to 0.42
+UP_LIGHT = {"office": 0.34, "meeting": 0.27, "salon": 0.34, "class": 0.38, "izakaya": 0.12, "late": 0.02}
+# who has a floor, by how high it is: (its rooms, how many of its windows are lit); None: a floor let to nobody or gone home
+TENANTS_UP = [(("office", "office", "meeting"), 0.6), (("salon",), 1.0), (("class", "class", "office"), 0.8), (("izakaya",), 1.0), (("late",), 0.3), (("late",), 0.12)]
+LOW, HIGH = (0.2, 0.17, 0.13, 0.25, 0.13, 0.12), (0.4, 0.03, 0.05, 0.02, 0.24, 0.26)     # their shares on the first two floors over the shops, and above
+
+
+def draw_up(k):
+    from PIL import Image
+    w, h = UPSTAIRS["cell"]
+    a = (np.asarray(Image.open(os.path.join(HERE, "upstairs.png")).convert("RGB").crop((k * w, 0, k * w + w, h)), float) / 255.0) ** 2.2
+    return lambda img, r: _paste(img, r, lift(a, UP_LIGHT[UPSTAIRS["rooms"][k]]) ** (1 / 2.2) * 255)
+
+
+def up_rooms(size=(2048, 1024)):
+    return {"atlas": size, "at": UP_AT, "pitch": UP_PITCH, "cols": UP_COLS, "blinds": 0.45,
+            "flip": [UPSTAIRS["rooms"].index(k) for k in ("office", "salon", "late")], **{k: UPSTAIRS[k] for k in ("cell", "depth", "opening", "eye")}}
+
+
+def lift(a, want, seen=None):
+    """A picture (linear) brought to a mean light: 1 - (1 - x)^g, brighter in the shadows and never past white."""
+    seen, lo, hi = a if seen is None else seen, 0.1, 20.0
+    for _ in range(40):
+        g = math.sqrt(lo * hi)
+        lo, hi = (g, hi) if float(((1 - (1 - seen) ** g) @ LUMA).mean()) < want else (lo, g)
+    return 1 - (1 - a) ** g
+
 OUT = 0.1           # the fronts' face in front of the city's wall (m): behind the landmarks' signs, which stand 0.16 m off and more
 STOREY = 3.5
 
@@ -517,9 +537,9 @@ class Level:
         for k, name in enumerate(SHOP["shops"]):
             A.free(f"fascia{k}", *FASCIA_PX, draw_fascia(name))
         self.sign_cells()
-        for k in range(ROOMS):
-            lit = k % 5 != 0 and k % 3 != 0
-            A.free(f"room{k}", *((84, 108) if lit else (16, 16)), draw_room(700 + k, lit))   # (a dark room is one tone)
+        for k, name in enumerate(UPSTAIRS["rooms"]):
+            A.place(f"up_{name}", UP_AT[0] + k % UP_COLS * UP_PITCH[0], UP_AT[1] + k // UP_COLS * UP_PITCH[1], *UPSTAIRS["cell"], draw_up(k))
+        A.free("up_dark", 16, 16, lambda img, r: _paste(img, r, np.full((r[3], r[2], 3), (5, 6, 8), float)))
 
     # -- helpers
     def ribbon(self, mat, a, b, w, h, step=2.0, uvk=1.0):
@@ -1203,27 +1223,40 @@ class Level:
             G.quad(wall, F.P(u0, 0.03, z0), F.P(u0, OUT, z0), F.P(u0, OUT, z1), F.P(u0, 0.03, z1), ao=0.7)
             G.quad(wall, F.P(u1, OUT, z0), F.P(u1, 0.03, z0), F.P(u1, 0.03, z1), F.P(u1, OUT, z1), ao=0.7)
         # the floors above: windows in their reveals
-        k1 = int(rng.integers(ROOMS))
+        rng.integers(16)
+        who = sum(ord(ch) for ch in (self.cur or {}).get("osm") or str((self.cur or {}).get("si", 0)))
         wins = []
         for f in range(floors):
             zf = g + gf + f * st
             sill, head = zf + (0.85 if ribbon else 0.95), zf + st - 0.4
+            # (a floor is one tenant's, on every side of the building, and lit or dark as they keep it)
+            let = np.random.default_rng(who * 131 + f)
+            kinds, busy = TENANTS_UP[int(let.choice(len(TENANTS_UP), p=LOW if f < 2 else HIGH))]
+            bay = np.random.default_rng(who * 977 + f * 31 + int(abs(F.a[0] * 7 + F.a[1] * 13)))
             for j in range(nb):
                 u0, u1 = j * bw + pier, (j + 1) * bw - pier
+                lit_ = bay.random()
                 if u1 - u0 < 0.8 or head - sill < 1.0 or not free(u0 - 0.2, u1 + 0.2, sill - 0.25, head + 0.2):
                     continue
                 holes.append((u0, u1, sill, head))
-                wins.append((u0, u1, sill, head, (k1 + f * 5 + j * 3) % ROOMS))
+                wins.append((u0, u1, sill, head, zf, kinds[int(bay.integers(len(kinds)))] if lit_ < busy else "dark"))
         holes += [(max(0.0, h[0]), min(Ln, h[1]), max(g, h[2]), min(top + 0.5, h[3])) for h in hung]
         PT.wall(G, wall, F, 0.0, Ln, g, top + 0.5, OUT, rep, holes=holes, sub=3.5)
         d = OUT
-        for (u0, u1, z0, z1, k) in wins:
+        for (u0, u1, z0, z1, zf, k) in wins:
             cols = max(1, int(round((u1 - u0) / 1.5)))
-            for ci in range(cols):                          # a room to each 1.5 m of glass
-                a0, a1 = u0 + (u1 - u0) * ci / cols, u0 + (u1 - u0) * (ci + 1) / cols
-                G.quad("win_glass", F.P(a0, 0.02, z0), F.P(a1, 0.02, z0), F.P(a1, 0.02, z1), F.P(a0, 0.02, z1), uv=A.uv(f"room{(k + ci) % ROOMS}"), n=F.N)
-                if ci:
-                    PT.fbox(G, "metal_alu", F, a0 - 0.025, a0 + 0.025, 0.02, 0.07, z0, z1, faces=("front", "left", "right"))
+            # one room to a window, at its own size: a window narrower than the room shows the middle of it
+            uv = A.uv("up_dark")
+            if k != "dark":
+                (ua, va), (ub, _), (_, vb), _ = A.uv(f"up_{k}")
+                sw, tall = min(1.0, (u1 - u0) / UPSTAIRS["opening"][0]), UPSTAIRS["opening"][1]
+                zf = max(zf, z1 - tall + 0.05)              # (never stretched upward: the page tells the windows apart by where the room stands)
+                (s0, s1), (v0, v1) = ((ua + (ub - ua) * (0.5 + q * sw / 2) for q in (-1, 1)), (va + (vb - va) * (z - zf) / tall for z in (z0, z1)))
+                uv = [(s0, v0), (s1, v0), (s1, v1), (s0, v1)]
+            G.quad("win_glass", F.P(u0, 0.02, z0), F.P(u1, 0.02, z0), F.P(u1, 0.02, z1), F.P(u0, 0.02, z1), uv=uv, n=F.N)
+            for ci in range(1, cols):
+                a0 = u0 + (u1 - u0) * ci / cols
+                PT.fbox(G, "metal_alu", F, a0 - 0.025, a0 + 0.025, 0.02, 0.07, z0, z1, faces=("front", "left", "right"))
             # the reveal: sill, jambs, head
             G.quad(wall, F.P(u0, 0.02, z0), F.P(u1, 0.02, z0), F.P(u1, d, z0), F.P(u0, d, z0), ao=0.75)
             G.quad(wall, F.P(u1, 0.02, z1), F.P(u0, 0.02, z1), F.P(u0, d, z1), F.P(u1, d, z1), ao=0.65)

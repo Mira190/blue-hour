@@ -22,14 +22,16 @@ const HTML = `<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>
 // a level's model: its shop material's "rooms" and its atlas
 function level(id) {
   const b = fs.readFileSync(path.join(ROOT, 'web/data/shibuya/hero', `${id}.glb`)), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n));
-  const m = j.materials.find(q => q.name === 'glow_shop'), rooms = m && m.extras && m.extras.rooms ? JSON.parse(m.extras.rooms) : null;
+  const of = q => q && q.extras && q.extras.rooms ? JSON.parse(q.extras.rooms) : null, m = j.materials.find(q => q.name === 'glow_shop'), up = of(j.materials.find(q => q.name === 'win_glass')), rooms = m && m.extras && m.extras.rooms ? JSON.parse(m.extras.rooms) : null;
   const t = m && j.textures[m.emissiveTexture.index], im = t && j.images[t.extensions ? t.extensions.EXT_texture_webp.source : t.source], v = im && j.bufferViews[im.bufferView];
-  return { rooms, atlas: v ? `data:${im.mimeType};base64,${b.subarray(28 + n + (v.byteOffset || 0), 28 + n + (v.byteOffset || 0) + v.byteLength).toString('base64')}` : null };
+  return { rooms, up, atlas: v ? `data:${im.mimeType};base64,${b.subarray(28 + n + (v.byteOffset || 0), 28 + n + (v.byteOffset || 0) + v.byteLength).toString('base64')}` : null };
 }
 (async () => {
-  const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'cities/shibuya/shops.json'), 'utf8')), lv = { scramble: level('scramble'), miyamasu: level('miyamasu') };
+  const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'cities/shibuya/shops.json'), 'utf8')), UP = JSON.parse(fs.readFileSync(path.join(ROOT, 'cities/shibuya/upstairs.json'), 'utf8')), lv = { scramble: level('scramble'), miyamasu: level('miyamasu') };
   for (const [id, L] of Object.entries(lv)) {
     const bad = !L.rooms ? 'no rooms at all' : ['cell', 'show', 'depth', 'opening', 'eye', 'show_m', 'mask', 'reach'].filter(k => JSON.stringify(L.rooms[k]) !== JSON.stringify(S[k])).join(', ');
+    const badUp = !L.up ? 'no rooms at all' : ['cell', 'depth', 'opening', 'eye'].filter(k => JSON.stringify(L.up[k]) !== JSON.stringify(UP[k])).join(', ');
+    check(!badUp, `${id}.glb says where its rooms upstairs lie, as upstairs.json has them${badUp ? `: ${badUp}` : ''}`);
     check(!bad, `${id}.glb says where its shops lie, as shops.json has them${bad ? `: ${bad}` : ''}`);
   }
   const rooms = lv.scramble.rooms;
@@ -41,7 +43,8 @@ function level(id) {
   await p.route('**/shop-rooms.html', r => r.fulfill({ contentType: 'text/html', body: HTML }));
   await p.goto(`${BASE}shop-rooms.html`);
   await p.waitForFunction('window.READY', null, { timeout: 30000 });
-  await p.evaluate(({ R }) => {
+  const page = R => p.evaluate(({ R }) => {
+    window.L = null;
     const [W, H] = R.opening, N = R.depth.length, GAP = 0.4;
     const COL = { back: [200, 40, 40], left: [40, 200, 40], right: [40, 40, 220], floor: [120, 120, 120], ceil: [230, 230, 60], post: [230, 60, 230], sign: [40, 220, 220] };
     // where a ray from p (on the glass) along d ends: a wall of the box, D deep
@@ -61,6 +64,7 @@ function level(id) {
           const q = [(x + 0.5) / R.cell[0] * W, (1 - (y + 0.5) / R.cell[1]) * H], d = [q[0] - R.eye[0], q[1] - R.eye[1], R.eye[2]];
           put(R.at[0] + cx * R.pitch[0] + x, R.at[1] + cy * R.pitch[1] + y, COL[wall(q, d, R.depth[k])]);
         }
+        if (!R.show_at) continue;
         for (let y = 0; y < R.show[1]; y++) for (let x = 0; x < R.show[0]; x++) {
           const u = (x + 0.5) / R.show[0] * W, v = (1 - (y + 0.5) / R.show[1]) * R.show_m[0];
           put(R.show_at[0] + cx * R.show_pitch[0] + x, R.show_at[1] + cy * R.show_pitch[1] + y, COL.post);
@@ -113,14 +117,15 @@ function level(id) {
         if (Y > H + 0.35 && Y < H + 0.95 && X > 0.1 && X < W - 0.1) want = 'sign';
         else if (k < 0 || k >= N || q[0] < 0.05 || q[0] > W - 0.05 || Y < 0.05 || Y > H - 0.05) continue;
         else {
-          const f = R.show_m[1] / d[2], u = q[0] + d[0] * f, h = q[1] + d[1] * f;
-          want = u > POST[0] && u < POST[1] && h > 0 && h < POST[3] ? 'post' : wall(q, d, R.depth[k]);
+          const f = (R.show_m || [0, 0])[1] / d[2], u = q[0] + d[0] * f, h = q[1] + d[1] * f;
+          want = R.show_at && u > POST[0] && u < POST[1] && h > 0 && h < POST[3] ? 'post' : wall(q, d, R.depth[k]);
         }
         n[want] = (n[want] || 0) + 1; if (got(x, y) === want) ok[want] = (ok[want] || 0) + 1;
       }
       return Object.fromEntries(Object.keys(n).map(k => [k, [+((ok[k] || 0) / n[k]).toFixed(3), n[k]]]));
     };
-  }, { R: rooms });
+  }, { R });
+  await page(rooms);
   const VIEWS = { 'square on, across the street': { at: [15, 1.65, 16], to: [15, 1.9, 0] }, 'from the pavement, close': { at: [8.2, 1.65, 2.2], to: [8.8, 1.7, 0] },
     'along the street, one way': { at: [-3, 1.65, 4], to: [9, 1.7, 0] }, 'and the other': { at: [50, 1.65, 4], to: [38, 1.7, 0] }, 'from a height': { at: [20, 14, 14], to: [20, 1, 0] } };
   for (const [name, v] of Object.entries(VIEWS)) {
@@ -128,7 +133,14 @@ function level(id) {
     check(Object.keys(r).length > 2 && !low.length, `${name}: ${Object.entries(r).map(([k, [a, n]]) => `${k} ${a} of ${n}`).join(', ')}`);
   }
   check(await p.evaluate('window.BATCHED') > 0, 'the panes were seen as the game draws them, in a batch');
+  // (the windows upstairs: the same rooms with no display. Their blinds and the turning about are by chance, a window at a time, so they are left out of the comparison)
+  await page({ ...lv.scramble.up, blinds: 0, flip: [] });
+  for (const [name, v] of Object.entries({ 'from the street under them': { at: [8, -7, 13], to: [8, 1.5, 0] }, 'along the wall': { at: [-3, 1.5, 4], to: [6, 1.5, 0] } })) {
+    const r = await p.evaluate(q => look(q), v), low = Object.entries(r).filter(([, [a, n]]) => n >= 12 && a < 0.88);
+    check(Object.keys(r).length > 2 && !low.length, `upstairs, ${name}: ${Object.entries(r).map(([k, [a, n]]) => `${k} ${a} of ${n}`).join(', ')}`);
+  }
   if (process.env.OUT) {
+    await page(rooms);
     fs.mkdirSync(process.env.OUT, { recursive: true });
     await p.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); window.L = scene1(i); }, lv.scramble.atlas);
     let k = 0;

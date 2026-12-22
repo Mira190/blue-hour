@@ -201,8 +201,8 @@ def east_cells():
         "board_plan": (86, 86, board("建築計画のお知らせ", [("建築物の名称", "渋谷駅街区 中央棟・西棟"), ("建築敷地", "渋谷区渋谷二丁目"), ("用途", "事務所・店舗・駅施設"),
                                               ("着工", "2025年5月"), ("完了予定", "2031年度"), ("標識設置", "2025年")])),
         "board_works": (68, 86, board("工事中", [("渋谷駅街区開発計画 Ⅱ期", None), ("ご迷惑をおかけします", None), ("作業時間", "8:00-18:00"), ("歩行者通路", "Walkway →")], head=green)),
-        "board_permit": (62, 43, board("建設業の許可票", [("許可", "国土交通大臣"), ("建設業", "建築工事業")])),
-        "board_rosai": (62, 43, board("労災保険関係成立票", [("事業の期間", "2025.5 - 2032.3"), ("成立", "2025年5月")])),
+        "board_permit": (52, 36, board("建設業の許可票", [("許可", "国土交通大臣"), ("建設業", "建築工事業")])),
+        "board_rosai": (52, 36, board("労災保険関係成立票", [("事業の期間", "2025.5 - 2032.3"), ("成立", "2025年5月")])),
         "board_safety": (118, 43, safety),
         "board_entry": (118, 43, no_entry),
     })
@@ -244,7 +244,7 @@ class Level(H.Level):
     def build(self):
         A = self.A
         self.atlas_cells(A)
-        for key, (w, h, draw) in east_cells().items():   # (the hung signs, the tower's name and the works' boards)
+        for key, (w, h, draw) in sorted(east_cells().items(), key=lambda q: ("board_plan", "board_works", "board_safety", "board_entry", "sign0", "sign1", "sign2", "name_tower").index(q[0]) if q[0][-5:] not in ("ermit", "rosai") else 9):   # (the order in which they fit)   # (the hung signs, the tower's name and the works' boards)
             A.free(key, w, h, draw)
         # (no carriageway where this level and SKY's hall lay floors of their own: the survey's carriageway here is the
         # east exit's bus apron as it was mapped, and runs on under the forecourt's planks and the hall's stone, which

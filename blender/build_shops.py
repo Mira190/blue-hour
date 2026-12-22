@@ -638,14 +638,110 @@ SHOPS = {"conveni": (conveni, conveni_show, 6.0, "#f4f8ff"), "drug": (drug, drug
          "phones": (phones, phones_show, 5.2, "#e6f0ff"), "games": (games, games_show, 6.0, "#ffd8f4")}
 
 
+# ---------------------------------------------------------------- upstairs
+# the rooms behind the windows over the shops, few kinds and each seen truly: a suspended ceiling of 60 cm tiles with its
+# luminaires, which is most of what the street sees of them, a wall, what stands against it, somebody still there
+
+UW, UH = 3.6, 3.0
+UP_EYE = (1.8, 1.5, 6.0)
+UP_CELL = (134, 112)
+
+
+def up_shell(D, wall, floor, tile="#e4e6e4", grid=True):
+    box(-0.1, UW + 0.1, 0, D + 0.1, -0.1, 0, floor); box(-0.1, UW + 0.1, 0, D + 0.1, UH, UH + 0.1, tile)
+    box(-0.1, UW + 0.1, D, D + 0.1, 0, UH, wall); box(-0.1, 0, 0, D + 0.1, 0, UH, wall); box(UW, UW + 0.1, 0, D + 0.1, 0, UH, wall)
+    if grid:
+        for x in np.arange(0.6, UW, 0.6):
+            box(x - 0.012, x + 0.012, 0, D, UH - 0.012, UH - 0.002, "#8c9090")
+        for y in np.arange(0.6, D, 0.6):
+            box(0, UW, y - 0.012, y + 0.012, UH - 0.012, UH - 0.002, "#8c9090")
+
+
+def desk(x, y, person_=None, on=True):
+    box(x - 0.6, x + 0.6, y - 0.35, y + 0.35, 0.68, 0.72, "#d8d2c6"); box(x - 0.58, x - 0.54, y - 0.3, y + 0.3, 0, 0.68, "#707478"); box(x + 0.54, x + 0.58, y - 0.3, y + 0.3, 0, 0.68, "#707478")
+    box(x - 0.28, x + 0.28, y - 0.1, y - 0.07, 0.86, 1.2, "#22262a"); box(x - 0.26, x + 0.26, y - 0.069, y - 0.066, 0.88, 1.18, "#a8c8ec", emit=1.5 if on else 0)
+    box(x - 0.24, x + 0.24, y + 0.5, y + 0.56, 0.5, 1.05, "#30343a")
+
+
+def up_office():
+    up_shell(7.0, "#dcdcd6", "#6c7078")
+    for x in (0.9, 2.7):
+        for y in (0.9, 2.7, 4.5, 6.3):
+            lamp(x, y, UH - 0.012, 0.28, 1.18, 26, "#eef6ff", face=8)
+    for x, y in ((0.8, 1.6), (2.7, 1.6), (0.8, 3.6), (2.7, 3.6)):
+        desk(x, y)
+    shelves(back(0.1, 6.98), 3.4, [0.1, 0.5, 0.9, 1.3, 1.7], 0.32, ["#3c6ea8", "#e8e6de", "#c8c4b8", "#4a4e54", "#a84838"], frame="#b8bcc0", item=(0.06, 0.09), tall=(0.28, 0.33), top=2.0, label=False)
+    person("Business_Male_02", "m_work_mid", 2.55, 2.5, turn=0.2)
+
+
+def up_meeting():
+    up_shell(5.0, "#c8ccd0", "#44484e")
+    for y in (1.2, 2.5, 3.8):
+        lamp(1.8, y, UH - 0.012, 3.0, 0.1, 34, "#e2eeff", face=9)
+    box(0.6, 3.0, 4.93, 4.98, 1.0, 2.2, "#f6f8f8", emit=0.25)
+    card(0.7, 1.7, 1.3, 2.1, 4.9, words([("Q4", 1, "#2060a0"), ("企画会議", 0.8, None)], "#f8fafa", "#30343a"))
+    box(0.7, 2.9, 1.6, 3.4, 0.7, 0.75, "#8a6c50")
+    person("Business_Female_01", "f_gestic_presentation_left_01", 2.6, 4.2, turn=0.3); person("Business_Male_03", "m_gestic_listen_neutral_01", 0.6, 2.6, turn=1.2)
+
+
+def up_salon():
+    up_shell(5.6, "#f0e6da", "#a88c6c", tile="#f4efe8", grid=False)
+    for x in (0.7, 1.8, 2.9):
+        for y in (0.9, 2.2, 3.5, 4.8):
+            lamp(x, y, UH - 0.012, 0.16, 0.16, 11, "#ffe2b8", face=22)
+    for y in (1.3, 2.7, 4.1):                                   # mirrors down one side with their lit rims, a chair to each
+        box(0.0, 0.03, y - 0.38, y + 0.38, 1.0, 2.2, "#ffe8c4", emit=2.2); box(0.03, 0.05, y - 0.3, y + 0.3, 1.08, 2.12, "#5c6468", rough=0.05, metal=0.9)
+        box(0.8, 1.3, y - 0.25, y + 0.25, 0.42, 0.56, "#28242a"); box(1.25, 1.33, y - 0.25, y + 0.25, 0.5, 1.15, "#28242a")
+    shelves(back(2.0, 5.58), 1.4, [1.0, 1.4, 1.8], 0.2, ["#e8d0c0", "#c88a94", "#f4f0e8", "#708890"], frame="#d8b890", top=2.2, item=(0.06, 0.09), tall=(0.16, 0.24))
+    person("Female_Adult_05", "f_work_mid", 1.7, 2.7, turn=-1.4)
+
+
+def up_class():
+    up_shell(6.4, "#f2ead0", "#b09468")
+    for y in (1.2, 3.0, 4.8):
+        for x in (0.9, 2.7):
+            lamp(x, y, UH - 0.012, 1.18, 0.28, 24, "#fff4dc", face=8)
+    box(0.4, 3.2, 6.33, 6.38, 0.95, 2.25, "#2c5c48"); card(0.6, 2.6, 1.4, 2.1, 6.3, words([("Good evening!", 1, None), ("~ing / ~ed", 0.8, None)], "#2c5c48", "#f0f4ea", face="klee"))
+    for x in (0.7, 1.8, 2.9):
+        for y in (1.6, 2.9, 4.2):
+            box(x - 0.35, x + 0.35, y - 0.22, y + 0.22, 0.68, 0.71, "#c8a470")
+    person("Female_Adult_12" if glob.glob(os.path.join(RAW, "Avatars", "*", "Female_Adult_12")) else "Female_Adult_05", "f_gestic_talk_neutral_01", 1.2, 5.6, turn=0.0)
+    person("Male_Adult_05", "m_documents_note", 2.9, 2.2, turn=3.0)
+
+
+def up_izakaya():
+    up_shell(5.0, "#7a4a2c", "#3a2a20", tile="#3c2c22", grid=False)
+    for y in np.arange(0.4, 5.0, 0.42):
+        box(0, UW, y - 0.05, y + 0.05, UH - 0.14, UH, "#5c3c24")
+    for x in (0.8, 2.8):
+        for y in (1.3, 3.2):
+            ball(x, y, 2.25, 0.17, "#ff8a30", emit=5); cyl(x, y, 2.4, UH, 0.008, "#181414"); lamp(x, y, 2.1, 0.3, 0.3, 26, "#ffb060")
+            box(x - 0.5, x + 0.5, y - 0.35, y + 0.35, 0.68, 0.73, "#a8703c")
+    for i, t in enumerate(["焼鳥", "刺身", "日本酒", "枝豆", "生ビール"]):
+        card(0.35 + i * 0.62, 0.72 + i * 0.62, 1.5, 2.35, 4.95, words([(t, 1, None)], "#f4e4bc", "#2a1810", face="mincho"), emit=0.15)
+    person("Male_Adult_02", "m_drink_idle", 1.6, 2.2, turn=1.4); person("Business_Male_03", "m_gestic_talk_neutral_01", 2.3, 3.4, turn=-1.2)
+
+
+def up_late():
+    """After hours: the room dark but for the passage behind it, through a door left open, and a screen nobody turned off."""
+    up_shell(6.0, "#a8acb0", "#50545a", tile="#b0b4b4")
+    for x, y in ((0.8, 1.8), (2.7, 1.8), (0.8, 3.8)):
+        desk(x, y, on=x < 1)
+    box(2.4, 3.2, 5.95, 5.99, 0, 2.1, "#dcecff", emit=2.6); lamp(2.8, 5.6, 2.0, 0.6, 0.5, 9, "#dcecff")
+
+
+UPSTAIRS = {"office": (up_office, 7.0), "meeting": (up_meeting, 5.0), "salon": (up_salon, 5.6), "class": (up_class, 6.4), "izakaya": (up_izakaya, 5.0), "late": (up_late, 6.0)}
+
+
 # ---------------------------------------------------------------- the pictures
 
-def render(path, show, samples):
+def render(path, show, samples, up=False):
     import bpy
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = samples; sc.render.threads_mode, sc.render.threads = "FIXED", 2; sc.cycles.use_denoising = True
     sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.caustics_reflective, sc.cycles.caustics_refractive = 6, 4, False, False
-    w, h = (SHOW if show else CELL)
+    w, h = (UP_CELL if up else SHOW if show else CELL)
+    W, H, EYE = (UW, UH, UP_EYE) if up else (globals()["W"], globals()["H"], globals()["EYE"])
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = w * SS, h * SS, 100
     sc.render.film_transparent = show
     sc.render.image_settings.file_format, sc.render.image_settings.color_mode = "PNG", "RGBA"
@@ -692,6 +788,30 @@ def one(kind, out, samples=48, parts=("room", "show")):
         im.convert("RGB").resize(SHOW if part == "show" else CELL, Image.LANCZOS).save(p)
 
 
+def upstairs(kind, out, samples):
+    import bpy
+    from PIL import Image
+    global rng
+    bpy.ops.wm.read_factory_settings(use_empty=True); _mats.clear()
+    rng = np.random.default_rng(90 + list(UPSTAIRS).index(kind))
+    bpy.context.scene.world = w = bpy.data.worlds.new("w"); w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.5, 0.6, 0.8, 1); w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.03
+    UPSTAIRS[kind][0]()
+    p = os.path.join(out, f"up_{kind}.png"); render(p, False, samples, up=True)
+    Image.open(p).convert("RGB").resize(UP_CELL, Image.LANCZOS).save(p)
+
+
+def up_sheet(out):
+    from PIL import Image
+    im = Image.new("RGB", (UP_CELL[0] * len(UPSTAIRS), UP_CELL[1]))
+    for i, k in enumerate(UPSTAIRS):
+        im.paste(Image.open(os.path.join(out, f"up_{k}.png")), (i * UP_CELL[0], 0))
+    q = os.path.join(os.path.dirname(DST), "upstairs")
+    im.save(q + ".png", optimize=True)
+    json.dump({"note": "Written by blender/build_shops.py (docs/HERO.md, 'The rooms upstairs')", "rooms": list(UPSTAIRS), "depth": [v[1] for v in UPSTAIRS.values()],
+               "opening": [UW, UH], "eye": UP_EYE, "cell": UP_CELL}, open(q + ".json", "w"), indent=1)
+
+
 def sheet(out):
     """The pictures on one sheet, the rooms over the displays, a column a shop, and what the levels need to know of them."""
     from PIL import Image
@@ -710,11 +830,14 @@ if __name__ == "__main__":
     ap.add_argument("--only"); ap.add_argument("--part", choices=("room", "show")); ap.add_argument("--out", default=os.path.join(ROOT, "data", "raw", "shops")); ap.add_argument("--samples", type=int, default=48)
     ap.add_argument("--sheet", action="store_true", help="only put the pictures already drawn on their sheet")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-    if a.only:
+    if a.only and a.only in UPSTAIRS:
+        upstairs(a.only, a.out, a.samples)
+    elif a.only:
         for k in a.only.split(","):
             one(k, a.out, a.samples, (a.part,) if a.part else ("room", "show"))
     else:
         if not a.sheet:                                       # (a process each: Blender's memory goes with it)
-            for k in SHOPS:
+            for k in [*SHOPS, *UPSTAIRS]:
                 subprocess.run([sys.executable, os.path.abspath(__file__), "--only", k, "--out", a.out, "--samples", str(a.samples)], check=True)
         sheet(a.out)
+        up_sheet(a.out)

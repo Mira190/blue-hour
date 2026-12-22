@@ -138,9 +138,13 @@ window.OENeon = (function () {
 		float oeDs2 = dot( oeLs, oeLs );
 		oeLs *= inversesqrt( oeDs2 );
 		float oeWs = oeMir * oeNear * oeA * saturate( - dot( oeLs, oeN ) ) / ( PI * oeDs2 + oeA );
-		float oeA2 = pow2( pow2( material.roughness ) );
+		PhysicalMaterial oeM = material;
+		#ifdef OE_PANE_ROUGH
+			oeM.roughness = max( oeM.roughness, OE_PANE_ROUGH ); // (a light here is one colour with no picture: on a window's glass, smooth as a mirror, it was a hard slab of blue; as a glow it claims no more than it knows)
+		#endif
+		float oeA2 = pow2( pow2( oeM.roughness ) );
 		float oeK = oeA2 / ( oeA2 + 0.25 * oeWs );
-		reflectedLight.directSpecular += rectAreaLight.color * min( vec3( 4.0 ), ( PI * oeWs * oeK * saturate( dot( geometryNormal, oeLs ) ) ) * BRDF_GGX( oeLs, geometryViewDir, geometryNormal, material ) ); // (bounded: no pixel of a rough wet surface sparks)
+		reflectedLight.directSpecular += rectAreaLight.color * min( vec3( 4.0 ), ( PI * oeWs * oeK * saturate( dot( geometryNormal, oeLs ) ) ) * BRDF_GGX( oeLs, geometryViewDir, geometryNormal, oeM ) ); // (bounded: no pixel of a rough wet surface sparks)
 	}
 `;
   let leaned = null;

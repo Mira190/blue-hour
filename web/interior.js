@@ -247,10 +247,33 @@ vec3 ofRoom(vec3 p, vec3 d, float Hc, float D, float rowP, vec3 floorC, vec3 wal
   // spec (the material's "rooms", cities/shibuya/hero.py): atlas [w, h], at [x, y] of the first room and show_at of the
   // first display (px, from the top), cell and show (px), pitch and show_pitch, cols, depth [m, ...] a shop, opening [w, h],
   // eye [across, up, out], show_m [height, how far behind the glass], mask_at, mask_pitch, mask_cols, mask (px), reach (the px
-  // of the display its distance runs over, either side of the edge)
+  // of the display its distance runs over, either side of the edge). Without show_at there is no display: a window upstairs.
+  // blinds: the share of its windows with a blind some of the way down, each its own; flip: the rooms that may be seen
+  // turned about (nothing written in them), so that two of one kind side by side are not one picture twice
   function pictures(mat, S) {
     const f = v => { const t = String(+(+v).toFixed(5)); return /[.e]/.test(t) ? t : `${t}.0`; }, v2 = a => `vec2(${f(a[0])}, ${f(a[1])})`;
     const rows = Math.ceil(S.depth.length / S.cols);
+    const SHOW = S => `vec2 s = p + d.xy * (${f(S.show_m[1])} / d.z);                                      // and the display's plane
+      if (s.x > 0.0 && s.x < prO.x && s.y > 0.0 && s.y < ${f(S.show_m[0])}) {
+        vec2 u = vec2(s.x / prO.x, 1.0 - s.y / ${f(S.show_m[0])}), prMask = ${v2(S.mask)}, mc = vec2(mod(id, ${f(S.mask_cols)}), floor(id / ${f(S.mask_cols)}));
+        at = ${v2(S.mask_at)} + mc * ${v2(S.mask_pitch)} + clamp(u * prMask, vec2(0.5 + 0.5 * prF), prMask - 0.5 - 0.5 * prF);
+        float m = sRGBTransferOETF(vec4(textureGrad(emissiveMap, at / prA, prX * 0.5, prY * 0.5).ggg, 1.0)).g; // (the picture is read as light: back to what was written)
+        m = clamp((m - 0.5) * ${f(2 * S.reach)} / prF + 0.5, 0.0, 1.0);
+        at = ${v2(S.show_at)} + prC * ${v2(S.show_pitch)} + clamp(u * ${v2(S.show)}, vec2(prF), ${v2(S.show)} - prF);
+        prE = mix(prE, textureGrad(emissiveMap, at / prA, prX, prY).rgb, m);
+      }`;
+    // (upstairs) a window's own number, from where the room's corner stands in the world: the same over the whole pane
+    const UP = S => `vec3 prAt = floor((vPrW - T * p.x - vec3(0.0, p.y, 0.0)) * 2.0 + 0.5);
+      float r1 = fract(sin(dot(prAt, vec3(12.99, 78.23, 37.72))) * 43758.55), r2 = fract(r1 * 57.31 + 0.137);
+      vec2 g = p;
+      if (r2 < 0.5 && (${(S.flip || []).map(k => `abs(id - ${f(k)}) < 0.5`).join(' || ') || 'false'})) { p.x = prO.x - p.x; d.x = -d.x; }`;
+    // the blind: slats lit by the room behind them, let down as far as whoever sits there wanted it
+    const BLIND = S => `if (r1 < ${f(S.blinds)}) {
+        float r3 = fract(r1 * 91.7), down = prO.y - 0.35 - (r3 < 0.25 ? 1.9 : 0.3 + 1.1 * r3), w = max(fwidth(g.y), 0.002);
+        vec2 mid = (${v2(S.at)} + prC * ${v2(S.pitch)} + 0.5 * prCell) / prA;
+        vec3 lit = textureLod(emissiveMap, mid, 6.0).rgb * (0.5 + 0.22 * mix(cos(g.y * 125.7), 0.0, smoothstep(0.012, 0.03, w)));
+        prE = mix(prE, lit, smoothstep(down - w, down + w, g.y));
+      }`;
     const own = mat.onBeforeCompile;
     mat.onBeforeCompile = function (sh, r) {
       if (own) own.call(this, sh, r);
@@ -264,31 +287,25 @@ ${worldOf('vPrW', 'vPrN')}`);
     vec3 prE;
     if (min(prC.x, prC.y) < 0.0 || prC.x > ${f(S.cols - 0.5)} || prC.y > ${f(rows - 0.5)}) {
       prE = textureGrad(emissiveMap, vEmissiveMapUv, prX, prY).rgb;
-      diffuseColor.rgb = prE * 0.8; // (a sign is a painted face as well as a light: by day the street's light is what shows it)
+      ${S.show_at ? '' : '// '}diffuseColor.rgb = prE * 0.8; // (a sign is a painted face as well as a light: by day the street's light is what shows it)
     } else {
       const float prD[${S.depth.length}] = float[${S.depth.length}](${S.depth.map(f).join(', ')});
-      vec2 prO = ${v2(S.opening)}, prCell = ${v2(S.cell)}, prShow = ${v2(S.show)};
+      vec2 prO = ${v2(S.opening)}, prCell = ${v2(S.cell)};
       vec3 prEye = vec3(${S.eye.map(f).join(', ')}), N = normalize(vPrN), V = normalize(vPrW - cameraPosition);
       vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N) + vec3(1e-5));
       vec2 p = (prP - prC * ${v2(S.pitch)}) / prCell; p = vec2(p.x, 1.0 - p.y) * prO;   // metres across the opening, and up
       vec3 d = vec3(dot(V, T), V.y, max(-dot(V, N), 0.03));                              // the ray, into the shop
       float id = prC.y * ${f(S.cols)} + prC.x, prF = clamp(max(length(prX * prA), length(prY * prA)), 1.0, 16.0); // (the pixel, in the picture's)
       float D = prD[int(prC.y * ${f(S.cols)} + prC.x + 0.5)];
+      ${S.blinds != null ? UP(S) : ''}
       vec2 e = (mix(vec2(0.0), prO, step(0.0, d.xy)) - p) / (sign(d.xy + 1e-6) * max(abs(d.xy), vec2(1e-4)));
       vec3 h = vec3(p, 0.0) + d * max(min(min(e.x, e.y), D / d.z), 0.0);                  // where it meets the room
       float k = prEye.z / (prEye.z + h.z);
       vec2 q = clamp((prEye.xy + (h.xy - prEye.xy) * k) / prO, 0.0, 1.0);
       vec2 at = ${v2(S.at)} + prC * ${v2(S.pitch)} + clamp(vec2(q.x, 1.0 - q.y) * prCell, vec2(prF), prCell - prF);
       prE = textureGrad(emissiveMap, at / prA, prX * k, prY * k).rgb;
-      vec2 s = p + d.xy * (${f(S.show_m[1])} / d.z);                                      // and the display's plane
-      if (s.x > 0.0 && s.x < prO.x && s.y > 0.0 && s.y < ${f(S.show_m[0])}) {
-        vec2 u = vec2(s.x / prO.x, 1.0 - s.y / ${f(S.show_m[0])}), prMask = ${v2(S.mask)}, mc = vec2(mod(id, ${f(S.mask_cols)}), floor(id / ${f(S.mask_cols)}));
-        at = ${v2(S.mask_at)} + mc * ${v2(S.mask_pitch)} + clamp(u * prMask, vec2(0.5 + 0.5 * prF), prMask - 0.5 - 0.5 * prF);
-        float m = sRGBTransferOETF(vec4(textureGrad(emissiveMap, at / prA, prX * 0.5, prY * 0.5).ggg, 1.0)).g; // (the picture is read as light: back to what was written)
-        m = clamp((m - 0.5) * ${f(2 * S.reach)} / prF + 0.5, 0.0, 1.0);
-        at = ${v2(S.show_at)} + prC * ${v2(S.show_pitch)} + clamp(u * prShow, vec2(prF), prShow - prF);
-        prE = mix(prE, textureGrad(emissiveMap, at / prA, prX, prY).rgb, m);
-      }
+      ${S.blinds != null ? BLIND(S) : ''}
+      ${S.show_at ? SHOW(S) : ''}
     }
     totalEmissiveRadiance *= prE; }
 #endif`);

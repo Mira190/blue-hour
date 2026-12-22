@@ -2898,8 +2898,8 @@
   "edits": [
    {
     "file": "web/interior.js",
-    "old": "      vec2 s = p + d.xy * (${f(S.show_m[1])} / d.z);",
-    "new": "      vec2 s = p;"
+    "old": "const SHOW = S => `vec2 s = p + d.xy * (${f(S.show_m[1])} / d.z);",
+    "new": "const SHOW = S => `vec2 s = p;"
    }
   ]
  },

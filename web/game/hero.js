@@ -157,6 +157,7 @@ window.OEHero = (function () {
       // hero levels' programs"). The name's key stays as the fallback when the text cannot be read
       m.customProgramCacheKey = () => `hero|${h.id}|${name}|${own ? 'o' : ''}`;
       // (the shops drawn in its atlas are rooms the eye's ray is taken into: interior.js pictures)
+      if (/^win/.test(name)) m.defines = Object.assign(m.defines || {}, { OE_PANE_ROUGH: '0.34' }); // (neon.js: the screens' light on it, a glow)
       if (m.userData.rooms && window.OEInterior && OEInterior.pictures) OEInterior.pictures(m, JSON.parse(m.userData.rooms));
       if (Wd.byText) Wd.byText(m);
       if (/^ground/.test(name)) m.userData.paving = true;
