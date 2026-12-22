@@ -1,5 +1,25 @@
 [
  {
+  "name": "ride.umbrella_wind",
+  "check": "ride",
+  "part": "ride6",
+  "why": "the wind takes no hold of the light things: an umbrella let go of in a storm lies where it fell",
+  "serve": true,
+  "timeout": 900,
+  "env": {
+   "ONLY": "wind"
+  },
+  "run": "xvfb-run -a node tools/loose_play.js 390x844",
+  "expect": "FAIL the umbrella let go of did not move",
+  "edits": [
+   {
+    "file": "web/game/loose.js",
+    "old": "if (k * rv > (t.K.light ? 0.2 : 4)) { b.wakeUp();",
+    "new": "if (false) { b.wakeUp();"
+   }
+  ]
+ },
+ {
   "name": "ride.car_rail",
   "check": "ride",
   "why": "the guard rails not solid to your car: neither the rails' push nor the walls' world holds it (the owner's report of 27 November 2026, the white pipes through the bonnet)",

@@ -228,10 +228,12 @@ const STILLS = process.env.STILLS === '1', ONLY = process.env.ONLY || '';
     if (!u) fail(`in a storm (wind ${w.speed.toFixed(1)} m/s, rain ${w.rain.toFixed(2)}) no umbrella came loose in two minutes`);
     else {
       const u0 = u; await stand(B.at[0] + 3, B.at[1] + 3, u0.x, u0.y, 4);
-      const u1 = await p.evaluate(() => { const t = window.__game.loose().items.find(q => q.k === 'umbrella'); return t ? { x: t.x, y: t.y } : null; });
-      const d = u1 ? Math.hypot(u1.x - u0.x, u1.y - u0.y) : 0;
-      note(`the umbrella: ${JSON.stringify(await p.evaluate(() => { const L = window.__game.loose(), t = L.items.find(q => q.k === 'umbrella'); return t && { body: !!t.body, sleep: t.body && t.body.sleepState, d: t.d, wind: L.state.wind }; }))}`);
-      if (d < 0.3) fail(`the umbrella let go of did not move in the wind (${d.toFixed(2)} m in 4 s)`); else ok(`an umbrella let go of in the storm, blown ${d.toFixed(1)} m in 4 s (wind ${w.speed.toFixed(1)} m/s)`);
+      const u1 = await p.evaluate(() => { const t = window.__game.loose().items.find(q => q.k === 'umbrella'); return t ? { x: t.x, y: t.y, hx: t.home.x, hy: t.home.y } : null; });
+      // (from where it was let go, not from where it was first seen, up to 3 s later: by then the wind can have it against a wall, and there it stays)
+      const d = u1 ? Math.hypot(u1.x - u1.hx, u1.y - u1.hy) : 0;
+      const state = JSON.stringify(await p.evaluate(() => { const L = window.__game.loose(), t = L.items.find(q => q.k === 'umbrella'); return t && { body: !!t.body, sleep: t.body && t.body.sleepState, d: t.d, wind: L.state.wind }; }));
+      note(`the umbrella: ${state}`);
+      if (d < 0.3) fail(`the umbrella let go of did not move in the wind (${d.toFixed(2)} m from where it fell, 4 s and more after): ${state}`); else ok(`an umbrella let go of in the storm, blown ${d.toFixed(1)} m (wind ${w.speed.toFixed(1)} m/s)`);
       await still('umbrella');
     }
     await p.evaluate(() => { const g = window.__game; if (g.weather && g.weather.set) g.weather.set('clear', { now: true }); });
