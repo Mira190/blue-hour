@@ -279,7 +279,7 @@ float prLit(float k, float c) {
         float rk = floor(vEmissiveMapUv.x);
         diffuseColor.rgb = textureLod(emissiveMap, prU, 0.0).rgb * 0.8; metalnessFactor = 0.0; roughnessFactor = 0.6;
         vec2 rm = (${v2(S.at)} + vec2(mod(rk, ${f(S.cols)}), floor(rk / ${f(S.cols)})) * ${v2(S.pitch)} + 0.5 * ${v2(S.cell)}) / prA;
-        prE = diffuseColor.rgb * textureLod(emissiveMap, rm, 6.0).rgb * 1.6 * prLit(rk, floor(vEmissiveMapUv.y));
+        prE = (0.06 + diffuseColor.rgb) * textureLod(emissiveMap, rm, 6.0).rgb * 2.2 * prLit(rk, floor(vEmissiveMapUv.y));
       }`;
     // (upstairs) a window's own number, from where the room's corner stands in the world: the same over the whole pane
     const UP = S => `vec3 prAt = floor((vPrW - T * p.x - vec3(0.0, p.y, 0.0)) * 2.0 + 0.5);

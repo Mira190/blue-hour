@@ -2918,5 +2918,21 @@
     "new": ""
    }
   ]
+ },
+ {
+  "name": "mem.shop_rooms_hours",
+  "check": "mem",
+  "why": "every window lit at every hour of the night, as the fronts were until 22 December 2026: 19:30 and 22:00 the same picture",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/shop_rooms_check.js",
+  "expect": "FAIL shop rooms a window keeps its trade's hours",
+  "edits": [
+   {
+    "file": "web/interior.js",
+    "old": "  return step(7.5 + 0.3 * c, h) * step(h, shut[int(k * 8.0 + mod(c, 8.0) + 0.5)]);",
+    "new": "  return 1.0;"
+   }
+  ]
  }
 ]

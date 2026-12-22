@@ -7,6 +7,7 @@
 //   - the rooms right on a mesh of its own and wrong in a batch, which is how the game draws them;
 //   - a shop's picture running into its neighbour's in the atlas;
 //   - a sign in the same atlas drawn any other way than as it is;
+//   - a window upstairs lit after its trade's closing hour, or dark before it; its reveal lit when it is not;
 //   - a level whose model does not say where its shops lie (its "rooms"), or says it otherwise than shops.json.
 //   PORT=8800 node tools/shop_rooms_check.js        [OUT=dir: stills of the levels' own atlas, for the eye]
 'use strict';
@@ -139,6 +140,35 @@ function level(id) {
     const r = await p.evaluate(q => look(q), v), low = Object.entries(r).filter(([, [a, n]]) => n >= 12 && a < 0.88);
     check(Object.keys(r).length > 2 && !low.length, `upstairs, ${name}: ${Object.entries(r).map(([k, [a, n]]) => `${k} ${a} of ${n}`).join(', ')}`);
   }
+  // the windows' hours: every room in every class, a white pane each, its reveal's block beside it, read at five hours against the table
+  const hours = await p.evaluate(async ({ R }) => {
+    const [aw, ah] = R.atlas, cv = document.createElement('canvas'); cv.width = aw; cv.height = ah; const x = cv.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, aw, ah); x.fillStyle = '#fff';
+    const at = k => [R.at[0] + (k % R.cols) * R.pitch[0], R.at[1] + Math.floor(k / R.cols) * R.pitch[1]];
+    for (let k = 0; k < R.shut.length; k++) if (k !== R.late) x.fillRect(...at(k), ...R.cell);
+    x.fillRect(R.reveal_at[0], R.reveal_at[1], R.reveal[0] * R.reveal[1], R.reveal[0]);
+    const g = new THREE.WebGLRenderer({ preserveDrawingBuffer: true }); g.setSize(800, 480); g.outputColorSpace = THREE.LinearSRGBColorSpace;
+    const t = new THREE.CanvasTexture(cv); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    const hour = { value: 0 }, m = new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: t }); OEInterior.pictures(m, { ...R, blinds: 0 }, { hour });
+    const s = new THREE.Scene(), cam = new THREE.OrthographicCamera(0, 16, 6, 0, 0.1, 50); cam.position.z = 10;
+    const pane = (px, py, u0, v0, u1, v1) => { const q = new THREE.PlaneGeometry(0.8, 0.8), u = q.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, u.getX(i) ? u1 : u0, u.getY(i) ? v0 : v1); const o = new THREE.Mesh(q, m); o.position.set(px + 0.5, py + 0.5, 0); s.add(o); };
+    for (let k = 0; k < R.shut.length; k++) for (let c = 0; c < 8; c++) {
+      const [ax, ay] = at(k), V = v => v / ah + c, rx = (R.reveal_at[0] + R.reveal[0] * 1.5) / aw + k, ry = V(R.reveal_at[1] + R.reveal[0] / 2);
+      pane(c * 2, k, (ax + 40) / aw, V(ay + 40), (ax + 94) / aw, V(ay + 72)); pane(c * 2 + 1, k, rx, ry, rx, ry);
+    }
+    const bad = [], share = {}, px = new Uint8Array(4), gl = g.getContext();
+    for (const h of [18.5, 19.5, 21.2, 22.7, 1.5]) {
+      hour.value = h; g.render(s, cam); let lit = 0;
+      for (let k = 0; k < R.shut.length; k++) for (let c = 0; c < 8; c++) {
+        const hh = h < 5 ? h + 24 : h, want = hh <= R.shut[k][c], see = i => { gl.readPixels((c * 2 + i) * 50 + 25, k * 80 + 40, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0] > 60; };
+        if (want) lit++;
+        if (see(0) !== want) bad.push(`room ${k} class ${c} at ${h}: ${want ? 'dark' : 'lit'}`); if (see(1) !== want) bad.push(`its reveal, room ${k} class ${c} at ${h}: ${want ? 'dark' : 'lit'}`);
+      }
+      share[h] = lit;
+    }
+    return { bad, share };
+  }, { R: lv.scramble.up });
+  check(!hours.bad.length && hours.share[19.5] > hours.share[22.7], `a window keeps its trade's hours, and its reveal with it (${Object.entries(hours.share).map(([h, n]) => `${n} of 48 lit at ${h}`).join(', ')})${hours.bad.length ? `: ${hours.bad.length} wrong, ${hours.bad.slice(0, 2).join('; ')}` : ''}`);
   if (process.env.OUT) {
     await page(rooms);
     fs.mkdirSync(process.env.OUT, { recursive: true });

@@ -480,6 +480,11 @@ ceiling, so its 60 cm tiles and its luminaires in perspective are what say that 
 - **A floor is one tenant's** (`hero.py` `TENANTS_UP`, `LOW`, `HIGH`): drawn by the building and the floor, so the same on
   every side; izakaya, salons and classes low down, offices above, and floors dark or nearly. A window shows one room at its
   own size, not a room to each 1.5 m of it: half the glass's triangles.
+- **Hours** (`hero.py` `SHUT`): each window carries how late its people keep, and the page puts it out at its trade's hour: an
+  office floor a window at a time, a salon, a class or an izakaya whole. Counted on the Scramble's level: 72% of the panes lit
+  at 19:30, 54% at 21:00, 35% at 22:00, 5% at 01:00. A shut room is dark, one in three with a light left on behind it. A
+  window's reveal is in the window's own material and takes its light, and goes dark with it.
+- **How bright**: `pipeline/light_levels.json` "window"; the izakaya's lanterns are brought beside the bookshop's white.
 - **Blinds** (`interior.js`): under half the windows, each let down its own way, lit by its room. A window's number comes
   from where its room's corner stands in the world.
 - **No picture, no slab** (`neon.js`, `OE_PANE_ROUGH`): a screen's light is one colour. Mirrored in glass of roughness 0.05
