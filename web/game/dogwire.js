@@ -52,5 +52,10 @@ window.OEGameDogWire = function (g, play) {
     if (t < data.clock.secs) day.tick(dt); else if (!day.over) { day.over = true; day.end(); g.clock.scale = 1; } // (the stretch over: the street goes on, and what is out goes as it came)
     stage.tick(dt, false);
   }
-  return { begin, tick, get day() { return day; }, get stage() { return stage; }, get t() { return t; }, end() { ended = true; if (day) day.end(); if (stage) stage.end(); } };
+  // (a harness: the stretch from its beginning, or from `opt.from`, by the scripts as they are now; opt.only: those events alone)
+  function again(opt = {}) {
+    if (day) day.end(); if (stage) stage.end(); day = stage = data = null; t = 0; ended = false;
+    return get(`dogday.json?${Date.now()}`).then(d => { if (opt.from) { d.clock.secs = Math.round((hm(d.clock.end) - hm(opt.from)) * d.clock.secs / (hm(d.clock.end) - hm(d.clock.start))); d.clock.start = opt.from; } if (opt.only) { d.events = d.events.filter(e => opt.only.includes(e.id)); d.glances = []; } data = d; });
+  }
+  return { begin, tick, again, get data() { return data; }, get loose() { return g.loose; }, get day() { return day; }, get stage() { return stage; }, get t() { return t; }, end() { ended = true; if (day) day.end(); if (stage) stage.end(); } };
 };
