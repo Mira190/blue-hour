@@ -101,7 +101,12 @@ const ok = m => console.log('ok  ', m);
             // (what holds the walker: the step ahead towards the next point, as the walk tests it, and what is there)
             const [wx, wy] = way[k], a = Math.atan2(wx - me.x, wy - me.y), ax = me.x + Math.sin(a) * 0.5, ay = me.y + Math.cos(a) * 0.5, f = g.nav.floorAt(ax, ay, me.z + 0.5);
             const w = g.nav.walk(ax, ay, me.z, true);
-            return { why: 'stuck', ahead: { floor: f && [f.kind, +f.z.toFixed(2)], walk: w && (w.ok || w.why || w) }, at: [+me.x.toFixed(1), +me.y.toFixed(1), +me.z.toFixed(2)], next: way[k], ok: false, d, k, n: way.length, mode: me.mode, near: way.slice(Math.max(0, k - 2), k + 3) };
+            // (and what stands within a pace and a half: people, cars, posts and the story's own, and what they are)
+            const by = []; g.crowd && g.crowd.P.forEach((q, i) => { if (i < g.crowd.active && (q.line >= 0 || q.pz) && Math.hypot(q.x - me.x, q.y - me.y) < 1.5) by.push(`walker ${q.x.toFixed(2)},${q.y.toFixed(2)} ${q.ph || q.state || ''}`); });
+            if (g.cars && g.cars.near) g.cars.near(me.x, me.y, 4, c => by.push(`car ${c.x.toFixed(2)},${c.y.toFixed(2)} h${(+c.h || 0).toFixed(2)} v${(+c.v || 0).toFixed(1)} ${c.why || ''} ${c.half}x${c.hw}`), me.z);
+            if (g.posts && g.posts.near) g.posts.near(me.x, me.y, 1.5, q => by.push(`${q.kind} ${q.x.toFixed(2)},${q.y.toFixed(2)} r${q.r}`), me.z);
+            const sl = g.nav.slide(me.x, me.y, me.z, Math.sin(a) * 0.3, Math.cos(a) * 0.3);
+            return { why: 'stuck', by, slide: [+(sl.x - me.x).toFixed(2), +(sl.y - me.y).toFixed(2), !!sl.hit], speed: +(me.speed || 0).toFixed(2), exact: [me.x, me.y], ahead: { floor: f && [f.kind, +f.z.toFixed(2)], walk: w && (w.ok || w.why || w) }, at: [+me.x.toFixed(1), +me.y.toFixed(1), +me.z.toFixed(2)], next: way[k], ok: false, d, k, n: way.length, mode: me.mode, near: way.slice(Math.max(0, k - 2), k + 3) };
           }
           way = r2.pts.map(q => (Array.isArray(q) ? [q[0], q[1]] : [q.x, q.y])); k = 1; still = 0; best = d;
         }
