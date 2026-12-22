@@ -268,10 +268,10 @@ jobs:
           export NODE_PATH=$(npm root -g)
           python3 -m http.server 8800 --directory web >/dev/null 2>&1 &
           sleep 2
-          for i in 1 2 3; do
+          for i in 1 2 3 4; do
             echo "==== play $i"
             GAME_TIME=17:57 CHECK=1 timeout 1500 xvfb-run -a node tools/junction_flow.js shibuya 6 372,-1010 >"$RUNNER_TEMP/f$i.log" 2>&1 || true
-            grep '^ok\|^FAIL' "$RUNNER_TEMP/f$i.log" | cut -c1-1500
+            grep '^ok\|^FAIL' "$RUNNER_TEMP/f$i.log" | cut -c1-4000
           done
           exit 1
       - name: Check
