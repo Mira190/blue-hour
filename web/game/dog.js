@@ -25,8 +25,9 @@ window.OEDog = (function () {
   // The lens: how far back, how high, and its angle, at rest, at a run, and with somebody after him; upright, a phone's. He is a third of the
   // picture's height at rest, never under a fifth, with the ground behind him: from 0.9 m up he stood against a crowd's legs, a sixth of it,
   // and the owner could not see him (22 December 2026; held by tools/dog_seen.js)
-  const CAM = PUP ? { wide: { back: [1.75, 1.75, 2.0], up: [1.2, 1.25, 1.45], fov: [41, 50, 50] }, tall: { back: [1.25, 1.35, 1.55], up: [1.0, 1.05, 1.2], fov: [56, 62, 62] } } : { wide: { back: [2.85, 3.05, 3.55], up: [1.6, 1.7, 1.95], fov: [52, 60, 58] }, tall: { back: [2.35, 2.3, 2.5], up: [1.6, 1.65, 1.9], fov: [68, 74, 74] } };
-  const EYE = PUP ? 0.3 : 0.62, MID = PUP ? 0.22 : 0.45, AHEAD = PUP ? 0.32 : 0.55, BITE = PUP ? [0.12, -0.05, 0.06] : [0.17, -0.1, 0.13]; // (what the lens looks at, his middle, how far before him; his mouth from his head's joint)
+  // (his is near, low and wide: the grown dog's drawn in to half kept him his size and lost the street, a road and people cut off at the waist)
+  const CAM = PUP ? { wide: { back: [1.25, 1.25, 1.32], up: [0.85, 0.86, 0.9], fov: [58, 61, 60] }, tall: { back: [1.0, 1.0, 1.05], up: [0.8, 0.82, 0.86], fov: [72, 75, 74] } } : { wide: { back: [2.85, 3.05, 3.55], up: [1.6, 1.7, 1.95], fov: [52, 60, 58] }, tall: { back: [2.35, 2.3, 2.5], up: [1.6, 1.65, 1.9], fov: [68, 74, 74] } };
+  const EYE = PUP ? 0.42 : 0.62, MID = PUP ? 0.22 : 0.45, AHEAD = PUP ? 0.45 : 0.55, BITE = PUP ? [0.11, -0.09, 0.07] : [0.17, -0.1, 0.13]; // (what the lens looks at, his middle, how far before him; his mouth from his head's joint)
   const CHASE = { near: 2.1, far: 16, lost: 30, top: PUP ? 5.2 : 6.9, jog: 2.6, spent: PUP ? 3.6 : 4.4, wind: 10, start: 0.55 };
   const OWNER = 'R_Business_Female_04_f003';
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * k;
