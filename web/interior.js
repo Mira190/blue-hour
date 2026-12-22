@@ -9,6 +9,16 @@
 // Shared by every city and by the hero levels' windows (web/game/hero.js win* materials may call apply).
 'use strict';
 window.OEInterior = (function () {
+  // where a vertex and its normal are in the world, for the ray from the eye. A mesh the page has put in a batch (batch.js)
+  // or draws as instances has a matrix of its own beside the object's: left out, the ray came from tens of metres away (L131)
+  const worldOf = (pos, nrm) => `
+  { mat4 oeM = modelMatrix;
+    #ifdef USE_INSTANCING
+      oeM = oeM * instanceMatrix;
+    #elif defined(USE_BATCHING)
+      oeM = oeM * batchingMatrix;
+    #endif
+    ${pos} = (oeM * vec4(transformed, 1.0)).xyz; ${nrm} = normalize(mat3(oeM) * objectNormal); }`;
   // mat: a MeshStandardMaterial whose mesh has uv in metres; spec: landmarks.json "interior"; night: {value} 0..1
   function apply(mat, spec, { night = { value: 0 } } = {}) {
     const [rw, rh, rd] = spec.room_m || [3.6, 3.4, 4.5], [ww, wh] = spec.win_m || [1.5, 2.6];
@@ -19,7 +29,7 @@ window.OEInterior = (function () {
       Object.assign(sh.uniforms, { uIrRoom: { value: new THREE.Vector3(rw, rh, rd) }, uIrWin: { value: new THREE.Vector2(ww, wh) }, uIrNight: night });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIrW; varying vec3 vIrN;')
         .replace('#include <project_vertex>', `#include <project_vertex>
-  vIrW = (modelMatrix * vec4(transformed, 1.0)).xyz; vIrN = normalize(mat3(modelMatrix) * objectNormal);`);
+${worldOf('vIrW', 'vIrN')}`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 uniform vec3 uIrRoom; uniform vec2 uIrWin; uniform float uIrNight; varying vec3 vIrW; varying vec3 vIrN;
 float irH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }`)
@@ -107,7 +117,7 @@ float irH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
       sh.uniforms.uOfNight = night; sh.uniforms.uOfHour = hour;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOfW; varying vec3 vOfN;')
         .replace('#include <project_vertex>', `#include <project_vertex>
-  vOfW = (modelMatrix * vec4(transformed, 1.0)).xyz; vOfN = normalize(mat3(modelMatrix) * objectNormal);`);
+${worldOf('vOfW', 'vOfN')}`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${DEF}${OF_COMMON.replace('OF_FOOT_OF', footOf)}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${OF_MAIN.replace('OF_USE_OF', useOf).replace('OF_SC_OF', scOf)}`);
     };
@@ -246,7 +256,7 @@ vec3 ofRoom(vec3 p, vec3 d, float Hc, float D, float rowP, vec3 floorC, vec3 wal
       if (own) own.call(this, sh, r);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPrW; varying vec3 vPrN;')
         .replace('#include <project_vertex>', `#include <project_vertex>
-  vPrW = (modelMatrix * vec4(transformed, 1.0)).xyz; vPrN = mat3(modelMatrix) * objectNormal;`);
+${worldOf('vPrW', 'vPrN')}`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPrW; varying vec3 vPrN;')
         .replace('#include <emissivemap_fragment>', `#ifdef USE_EMISSIVEMAP
   { vec2 prX = dFdx(vEmissiveMapUv), prY = dFdy(vEmissiveMapUv), prA = ${v2(S.atlas)}, prP = vEmissiveMapUv * prA - ${v2(S.at)};

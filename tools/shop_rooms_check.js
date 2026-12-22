@@ -4,6 +4,7 @@
 // to. What each pixel should show is worked out here by casting the ray into the room, and compared. It fails on:
 //   - a wall, the floor or the ceiling found where the room does not have it (the picture stuck flat on the glass);
 //   - what stands at the window moving with the back wall, or the room not showing past it;
+//   - the rooms right on a mesh of its own and wrong in a batch, which is how the game draws them;
 //   - a shop's picture running into its neighbour's in the atlas;
 //   - a sign in the same atlas drawn any other way than as it is;
 //   - a level whose model does not say where its shops lie (its "rooms"), or says it otherwise than shops.json.
@@ -16,7 +17,7 @@ let fails = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} shop rooms ${what}`); if (!ok) fails++; };
 const HTML = `<!doctype html><meta charset="utf-8"><style>body{margin:0}</style><body>
 <script type="importmap">{"imports": {"three": "${BASE}vendor/three/three.module.min.js"}}</script>
-<script type="module">import * as T from 'three'; window.THREE = T; const s = document.createElement('script'); s.src = '${BASE}interior.js'; s.onload = () => { window.READY = 1; }; document.head.append(s);</script>`;
+<script type="module">import * as T from 'three'; window.THREE = T; const s = document.createElement('script'); s.src = '${BASE}interior.js'; s.onload = () => { const q = document.createElement('script'); q.src = '${BASE}batch.js'; q.onload = () => { window.READY = 1; }; document.head.append(q); }; document.head.append(s);</script>`;
 
 // a level's model: its shop material's "rooms" and its atlas
 function level(id) {
@@ -79,23 +80,25 @@ function level(id) {
       const t = new THREE.Texture(image); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true;
       const mat = new THREE.MeshStandardMaterial({ color: 0, roughness: 1, emissive: 0xffffff, emissiveMap: t });
       OEInterior.pictures(mat, R);
-      const s = new THREE.Scene(), [aw, ah] = R.atlas;
+      const s = new THREE.Scene(), face = new THREE.Group(), [aw, ah] = R.atlas; s.add(face);
       const pane = (x0, y0, w, h, a, bb) => { // a: the picture's top left px, bb: its bottom right
         const q = new THREE.PlaneGeometry(w, h), u = q.attributes.uv;
         for (let i = 0; i < 4; i++) u.setXY(i, (a[0] + (bb[0] - a[0]) * u.getX(i)) / aw, (bb[1] + (a[1] - bb[1]) * u.getY(i)) / ah);
-        const m = new THREE.Mesh(q, mat); m.position.set(x0 + w / 2, y0 + h / 2, 0); s.add(m);
+        const m = new THREE.Mesh(q, mat); m.position.set(x0 + w / 2, y0 + h / 2, 0); face.add(m);
       };
       for (let k = 0; k < N; k++) {
         const x = R.at[0] + (k % R.cols) * R.pitch[0], y = R.at[1] + Math.floor(k / R.cols) * R.pitch[1];
         pane(k * (W + GAP), 0, W, H, [x, y], [x + R.cell[0], y + R.cell[1]]);
       }
       pane(0, H + 0.3, W, 0.7, [R.pitch[0] * R.cols + 4, R.at[1] + 4], [R.pitch[0] * R.cols + 300, R.at[1] + 40]); // (a sign, right of the shops)
-      s.rotation.y = 0.7; s.updateMatrixWorld(true); // (a wall of the city's stands any way round)
-      return { g, s };
+      face.position.set(300, 15, -900); face.rotation.y = 0.7; s.updateMatrixWorld(true); // (a wall of the city's stands any way round, far from the origin)
+      // (merged as the game merges a level's squares, each with its matrix: on plain meshes alone the rooms passed here and were blank in the game)
+      window.BATCHED = OEBatch.merge(face, { name: () => 'shops', pack: true }).length;
+      return { g, s, face };
     };
     // the share of points on the panes that show what the ray says, from one eye
     window.look = ({ at, to }) => {
-      const { g, s } = window.L || (window.L = scene1(known())), cam = new THREE.PerspectiveCamera(60, 2.4, 0.05, 200), M = s.matrixWorld, inv = M.clone().invert();
+      const { g, s, face } = window.L || (window.L = scene1(known())), cam = new THREE.PerspectiveCamera(60, 2.4, 0.05, 200), M = face.matrixWorld, inv = M.clone().invert();
       cam.position.set(...at).applyMatrix4(M); cam.lookAt(new THREE.Vector3(...to).applyMatrix4(M)); cam.updateMatrixWorld(true);
       g.render(s, cam);
       const gl = g.getContext(), buf = new Uint8Array(1200 * 500 * 4); gl.readPixels(0, 0, 1200, 500, gl.RGBA, gl.UNSIGNED_BYTE, buf);
@@ -124,6 +127,7 @@ function level(id) {
     const r = await p.evaluate(q => look(q), v), low = Object.entries(r).filter(([, [a, n]]) => n >= 12 && a < 0.9);
     check(Object.keys(r).length > 2 && !low.length, `${name}: ${Object.entries(r).map(([k, [a, n]]) => `${k} ${a} of ${n}`).join(', ')}`);
   }
+  check(await p.evaluate('window.BATCHED') > 0, 'the panes were seen as the game draws them, in a batch');
   if (process.env.OUT) {
     fs.mkdirSync(process.env.OUT, { recursive: true });
     await p.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); window.L = scene1(i); }, lv.scramble.atlas);

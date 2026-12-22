@@ -542,3 +542,12 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `tools/shop_rooms_check.js` (before the push, and target `mem`; counterexamples `mem.shop_rooms`,
   `mem.shop_rooms_show`). The rule: a cut-out in a shared picture has a mask of the distance to its edge, its colours run on past
   that edge, and a read is kept in from its cell's edge by the pixel's own width.
+
+### L131 A shader that finds the world without the batch's matrix
+- **Cause:** `modelMatrix * transformed` taken for a vertex's place. A mesh merged by `batch.js` has a matrix of its own as well
+  (`batchingMatrix`), so whatever was worked out from the place was worked out from another one. The same omission stood in all
+  three shaders of `web/interior.js`. And L57 again: the blank page drew plain meshes, which the game does not.
+- **Bit:** the shops behind the Scramble's glass, 22 December 2026: every ray from the wrong eye, two shops blank walls and the
+  rest plausible, in 3466bf32, with the check green. Found in the first still taken close to.
+- **Enforced by:** `tools/shop_rooms_check.js` merges its panes with the game's own `OEBatch.merge` (counterexample
+  `mem.shop_rooms_batch`); in `web/interior.js` one function, `worldOf`, gives all three shaders the place.

@@ -457,7 +457,7 @@ class Level(H.Level):
             key = f"shop{kinds[(j // 2) % len(kinds)]}"
             half = j % 2
             uv = H.shop_uv(A, key, half / 2, (half + 1) / 2, z0 - g, zt - g, zt - g)
-            G.quad("glow_shop", F.P(u0, 0.03, z0), F.P(u1, 0.03, z0), F.P(u1, 0.03, zt), F.P(u0, 0.03, zt), uv=uv, n=F.N, emit=(A.mean[key], 1.3))
+            G.quad("glow_shop", F.P(u0, 0.03, z0), F.P(u1, 0.03, z0), F.P(u1, 0.03, zt), F.P(u0, 0.03, zt), uv=uv, n=F.N, emit=(A.mean[key], H.SHOP_THROW))
             door = j % 3 == 1
             if door:
                 self.door(F, u0, u1, g, z0, zt, uv, A.mean[key])

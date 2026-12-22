@@ -2902,5 +2902,21 @@
     "new": "      vec2 s = p;"
    }
   ]
+ },
+ {
+  "name": "mem.shop_rooms_batch",
+  "check": "mem",
+  "why": "a batched square's own matrix left out of the eye's ray: the shops right on the blank page's plain meshes and blank walls in the game (22 December 2026, L131)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/shop_rooms_check.js",
+  "expect": "FAIL shop rooms square on",
+  "edits": [
+   {
+    "file": "web/interior.js",
+    "old": "      oeM = oeM * batchingMatrix;",
+    "new": ""
+   }
+  ]
  }
 ]
