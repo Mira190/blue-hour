@@ -861,7 +861,7 @@ X=; command -v xvfb-run >/dev/null && X="xvfb-run -a"
 # The checks that read where the cars, the crowd and the signals are, and no picture: played on tools/still_page.js, whose
 # page draws nothing and deals its clock and its dice from SEED (docs/CHECKS.md, "The street on its own"). STILL=0 plays
 # them on the drawn page as before.
-STILL_JS=" $(for k in still_check junction_flow road_traffic_watch street_watch box_way walk_crawl box_full box_lanes lane_strand follow_slot next_place pole_lanes lanes_on trips_probe bus_lane_hold berth_play pilot_knot side_step hero_barred car_rail deck_drive kerb_twins; do printf "tools/%s.js " $k; done)"
+STILL_JS=" $(for k in still_check junction_flow road_traffic_watch street_watch box_way walk_crawl box_full box_lanes lane_strand follow_slot next_place pole_lanes lanes_on trips_probe bus_lane_hold berth_play pilot_knot foot_round side_step hero_barred car_rail deck_drive kerb_twins; do printf "tools/%s.js " $k; done)"
 if [ -z "${CHECK_SLOW:-}" ]; then CHECK_SLOW=1.6; grep -qm1 '6975P' /proc/cpuinfo 2>/dev/null && CHECK_SLOW=1; fi
 timeout() {
   local lim=$1; shift
@@ -1169,6 +1169,8 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # tools/side_step.js, docs/ROADS.md "Who goes first")
   st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 600 $X node tools/side_step.js >"$OUT/roads-side.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a car held beside another by its way across: $(grep '^FAIL\|pageerror' "$OUT/roads-side.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-side.log)"; fi &
   st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/pilot_knot.js >"$OUT/roads-knot.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the autopilot to 109 by a stood car: $(grep '^FAIL\|pageerror' "$OUT/roads-knot.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-knot.log)"; fi &
+  # (and you, on foot: the key held straight at a standing car takes you round it, tools/foot_round.js)
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/foot_round.js >"$OUT/roads-round.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  on foot, pressed at a standing car: $(grep '^FAIL\|pageerror' "$OUT/roads-round.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-round.log)"; fi &
   # (the drives with the traffic running, as the clip and the game check are: a second run when one fails, and a failure
   # only where the same start fails both times; else FLAKY, which main lists under check-flaky. Issue 175: the autopilot
   # and a bus in Dogenzaka-shita's junction under the expressway can still stand each waiting on the other)

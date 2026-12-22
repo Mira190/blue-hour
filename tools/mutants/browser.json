@@ -1658,6 +1658,22 @@
   ]
  },
  {
+  "name": "roads.foot_nose",
+  "check": "roads",
+  "why": "you on foot pressed straight at a car that had stopped for you stood against its nose, and it waited for you, for as long as the key was held: the walk to the river's head ended in Meiji-dori's lane (secrets on a desktop, December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/foot_round.js",
+  "expect": "held at the car 12 s",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "if (R.sd) player.along = {",
+    "new": "if (false && R.sd) player.along = {"
+   }
+  ]
+ },
+ {
   "name": "roads.reach_width",
   "check": "roads",
   "why": "a car stood across a driver's way read by its width, not its length across the way: the autopilot drove into its nose and stood against it with its way read as clear, held by the body's guard (junction 938's way out, issue 286)",

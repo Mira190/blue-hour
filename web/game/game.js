@@ -5784,6 +5784,18 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         moved = Math.hypot(player.x - x0, player.y - y0);
       }
     }
+    // (pressed straight at a standing car half a second, going nowhere: round it, by the nearer corner, and by the other where
+    // that way is shut, as anybody does. A driver who has stopped for you waits as long as you stand there, and the two stood
+    // nose to knee for good: tools/foot_round.js)
+    { const dir = cam.yaw + Math.atan2(side, fwd), on = m > 0.05 && player.ground && boxes.length ? OECars.pushOut(player.x + Math.sin(dir) * 0.35, player.y + Math.cos(dir) * 0.35, player.z, 0.35, boxes).hit : null;
+      if (!on || (on.ref && (on.ref.v || 0) > 0.3)) player.round = null;
+      else {
+        const R = player.round || (player.round = { t: 0, sd: 0, x: player.x, y: player.y, ct: 0 });
+        if (!R.sd) { R.t = (player.x - x0) * Math.sin(dir) + (player.y - y0) * Math.cos(dir) < 0.3 * target * dt ? R.t + dt : 0;
+          if (R.t > 0.5) { R.sd = (player.x - on.x) * Math.cos(dir) - (player.y - on.y) * Math.sin(dir) >= 0 ? 1 : -1; R.x = player.x; R.y = player.y; } }
+        else if ((R.ct += dt) > 0.8) { if (Math.hypot(player.x - R.x, player.y - R.y) < 0.3) R.sd = -R.sd; R.ct = 0; R.x = player.x; R.y = player.y; }
+        if (R.sd) player.along = { h: dir + R.sd * Math.PI / 2, dir, until: clockT + 0.25 };
+      } }
     // and so are people: a step into someone stops at their shoulder (a step away from someone you already stand
     // against is let go). In the Stop above all, where nobody can make way
     for (let k = 0; k < 3; k++) {
