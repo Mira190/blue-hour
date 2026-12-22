@@ -170,7 +170,7 @@ function level(id) {
   }, { R: lv.scramble.up });
   check(!hours.bad.length && hours.share[19.5] > hours.share[22.7], `a window keeps its trade's hours, and its reveal with it (${Object.entries(hours.share).map(([h, n]) => `${n} of 48 lit at ${h}`).join(', ')})${hours.bad.length ? `: ${hours.bad.length} wrong, ${hours.bad.slice(0, 2).join('; ')}` : ''}`);
   // a sign on the building is lit after the shops under it have shut (hero.js shopHours; the crossing's signs stood dark at 21:00)
-  for (const f of ['buildings.js', 'game/hero.js']) await p.addScriptTag({ url: `${BASE}${f}` });
+  for (const f of ['buildings-geo.js', 'buildings.js', 'game/hero.js']) await p.addScriptTag({ url: `${BASE}${f}` });
   const signs = await p.evaluate(() => {
     const R = new THREE.WebGLRenderer(), T = new THREE.WebGLRenderTarget(4, 4), px = new Uint8Array(4), hour = { value: 0 }, out = {};
     const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
