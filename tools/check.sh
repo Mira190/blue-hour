@@ -443,7 +443,8 @@ tools/check.sh found the bake stale: $(grep -m1 '^FAIL' "$OUT/bake-check.log" | 
 # (the modes that need no routing, no job and no runner)
 [ "${1:-}" = --times ] && { ST_LANES=1; ST_TIMES=1; statics | sort -rn; exit 0; }   # (each static check's seconds, alone: what LATER is made from)
 [ "${1:-}" = --preflight ] && { bake_settle; preflight; exit $?; }
-[ "${1:-}" = --quick ] && { ST_NOT="$LATER"; ST_LANES=$(lanes); statics >"$OUT/quick.txt"; grep '^FAIL' "$OUT/quick.txt" && exit 1; grep -q '^ok' "$OUT/quick.txt" || { echo "FAIL quick  nothing was played"; exit 1; }; echo "ok   quick  $(wc -l <"$OUT/quick.txt") rules"; exit 0; }
+# (seams takes five seconds, so the commit plays it only for a script of the page that is new, moved or gone: one in no part; L71)
+[ "${1:-}" = --quick ] && { ST_NOT="$LATER"; git diff --cached --name-only --no-renames --diff-filter=AD -- 'web/*.js' | grep -qvE '^web/(data|vendor|lib)/' && ST_NOT="${LATER/ seams / }"; ST_LANES=$(lanes); statics >"$OUT/quick.txt"; grep '^FAIL' "$OUT/quick.txt" && exit 1; grep -q '^ok' "$OUT/quick.txt" || { echo "FAIL quick  nothing was played"; exit 1; }; echo "ok   quick  $(wc -l <"$OUT/quick.txt") rules"; exit 0; }
 bake_settle
 # (macOS has no timeout: there a check runs for as long as it takes)
 command -v timeout >/dev/null || timeout() { shift; "$@"; }

@@ -22,6 +22,8 @@
    "for": "The story's engine: episodes, frames, the Stop, the dialogue and its log, the goals, the things of 1964, the walk's talk and the city's voice on it (its screens' channel, its news, the phone's feed).",
    "files": [
     "web/game/story.js",
+    "web/game/dogfirst.js",
+    "web/game/dogfirst_worker.js",
     "web/game/walkwire.js",
     "web/game/log.js",
     "web/game/goals.js",
@@ -56,6 +58,7 @@
     "guide"
    ],
    "offers": {
+    "OEDogFirst": [],
     "OEFares": [
      "fare"
     ],
