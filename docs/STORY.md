@@ -2695,6 +2695,8 @@ to a question it raised; a choice early on has no right answer, is small, and co
 6. **Fewer words before the second frame.** The sheet is three lines (four), the call four (five), Sumiko's five before
    the camera (six) and five after (six), Shun's six (eight). Every clue of section 9 is still said where it was.
 
+![On a phone: the first photograph, the question, the office's picture over the walk, the last card](images/first-minute/first-photograph-phone.jpg)
+
 **Taste, and the other way.** The office says there is an old lady in the picture. The other way is for nobody to say it and
 the last card to be the first word of it: a stronger turn for the few who opened the album, and an unfair one for the rest.
 
