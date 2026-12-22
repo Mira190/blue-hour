@@ -154,6 +154,11 @@ ledger id, with the failure mode kept (what broke and who heard it). Most of AGE
 sub-bullet (a comment mid-line). It is the owner's rule file, so the diff goes to the coordinating session before it
 lands.
 
+On 22 December 2026 the owner asked for it to be read against current practice, and the cut was not small: 34,746 bytes to
+about 9,000. What went: every incident's story (this ledger has it), the measured times (docs/CHECKS.md, "A run is a job"), the
+order of the builds (docs/PIPELINE.md), and what the tools print themselves. What stayed is what neither the code nor a check
+says: what the owner wants, how work lands, how to judge a picture. Static `lessons` keeps it under 12,000 (L59).
+
 ## 5. Players as the outer signal
 
 The checks say whether the page does what we meant; players say whether we meant the right thing. The page reports to
