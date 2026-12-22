@@ -1749,9 +1749,10 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   if (done) { await p.waitForTimeout(3000); await snap('end'); console.log('end', JSON.stringify(await state())); }
   if (done && !upto) { // (the first photograph, looked at again on the last card: whole, then in to the old woman in it; docs/STORY.md, "The first photograph")
     const q = await p.evaluate(() => { const J = window.__game.story.state.jobShot, e = document.querySelector('#g-story-end .first'), im = e && e.querySelector('img'); if (e) e.scrollIntoView({ block: 'center' }); return { taken: !!(J && J.src && J.her), up: !!im && im.complete && im.naturalWidth > 0, says: e ? e.textContent.trim().slice(0, 60) : '' }; });
+    q.look = !q.taken || await p.waitForFunction(() => !!document.querySelector('#g-story-end .first .look'), null, { timeout: 10000, polling: 200 }).then(() => true, () => false);
     console.log(`the last card, the office's picture: ${JSON.stringify(q)}`);
-    if (q.taken && !(q.up && q.says)) { errors.push(`the last card does not look at the first photograph again: ${JSON.stringify(q)}`); console.log(errors[errors.length - 1]); }
-    await p.waitForTimeout(1000); await snap('end-first');
+    if (q.taken && !(q.up && q.says && q.look)) { errors.push(`the last card does not look at the first photograph again: ${JSON.stringify(q)}`); console.log(errors[errors.length - 1]); }
+    await p.waitForTimeout(9500); await snap('end-first');
     await p.evaluate(() => { document.getElementById('g-story-end').scrollTop = 0; });
   }
   if (process.env.HEARD) console.log('heard:', JSON.stringify(await p.evaluate(() => (window.__heard || { lines: [] }).lines)));

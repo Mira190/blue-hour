@@ -1633,6 +1633,8 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       endEl.classList.add('on');
       if (E.found) later(2400, () => sting('found')); // (as the ticket comes up)
       requestAnimationFrame(() => endEl.classList.add('in'));
+      // (the first photograph is looked into once it is on the screen: further down the card, it was over before it was seen)
+      { const f = endEl.querySelector('.first figure'); if (f) { if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(q => q.isIntersecting)) { io.disconnect(); f.classList.add('look'); } }, { threshold: 0.7 }); io.observe(f); } else f.classList.add('look'); } }
       const go = endEl.querySelector('button.go');
       if (go) go.focus({ preventScroll: true });
     }

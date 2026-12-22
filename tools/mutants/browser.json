@@ -2692,7 +2692,10 @@
   "serve": true,
   "timeout": 2400,
   "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 390x844",
-  "expect": "s after time ran again"
+  "expect": "s after time ran again",
+  "env": {
+   "DRAW": "20"
+  }
  },
  {
   "name": "launch.first_photo",
@@ -2708,7 +2711,10 @@
   "serve": true,
   "timeout": 2400,
   "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 390x844",
-  "expect": "no picture taken"
+  "expect": "no picture taken",
+  "env": {
+   "DRAW": "20"
+  }
  },
  {
   "name": "launch.office_deaf",
@@ -2724,7 +2730,10 @@
   "serve": true,
   "timeout": 2400,
   "run": "xvfb-run -a node tools/opening_play.js /tmp/mut-open 390x844",
-  "expect": "was not asked, or not kept"
+  "expect": "was not asked, or not kept",
+  "env": {
+   "DRAW": "20"
+  }
  },
  {
   "name": "game.cam_going",
