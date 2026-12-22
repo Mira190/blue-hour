@@ -589,7 +589,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
       if (glance) { glance.t += dt; const out = glance.t > 1.7 || steady <= 0; glance.k = clamp(glance.k + (out ? -dt / 0.5 : dt / 0.6), 0, 1); if (out) glance.t = 9; if (out && glance.k <= 0) glance = null; }
       const k = glance ? glance.k * glance.k * (3 - 2 * glance.k) : 0; return [k ? glance.s * TURNED * k : 0, Math.max(frontK, k), frontK];
     }
-    let handYaw = 0, after = 0, both = 0, tall = 0;
+    const inV = new THREE.Vector3(), rtV = new THREE.Vector3(); let handYaw = 0, after = 0, both = 0, tall = 0;
     function lens(dt) {
       if (!dog) return; fling(Math.min(dt, 0.1));
       dt = Math.min(dt, 0.1);
@@ -615,7 +615,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
       // (the two of them; and whoever he took it from, near and tall, has a head as well: a step back, and the lens raised to it)
       tall += ((owner && !petter && st.v < 1.5 && intro >= INTRO && Math.hypot(owner.x - player.x, owner.y - player.y) < 2.6 ? 1 : 0) - tall) * ease(2, dt);
       back += 0.75 * both + 0.4 * tall; up += 0.12 * both; eye += 0.24 * tall;
-      const slim = camera.aspect < 1, third = (stood * 0.8 + before * 0.2) * (slim ? 0.1 : 0.34) + (slim ? 0.07 : 0); // (him on the near side of the picture; on a phone a little left always, clear of the buttons)
+      const slim = camera.aspect < 1, third = slim ? 0 : (stood * 0.8 + before * 0.2) * 0.34; // (him on the near side of the picture; a phone's is no wider than he is long)
       back = mix(back, slim ? 1.15 : 1.3, before); up = mix(up, 0.52, before); eye = mix(eye, 0.46 + 0.16 * stood, before); ahead *= 1 - before; want = mix(want, slim ? 66 : 54, before);
       if (!camAt) camAt = new THREE.Vector3(player.x, player.y, player.z);
       const e = ease(13, dt); camAt.x += (player.x - camAt.x) * e; camAt.y += (player.y - camAt.y) * e; camAt.z += (player.z - camAt.z) * ease(7, dt);
@@ -628,6 +628,9 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
       // (a wall behind him: up over him rather than into it, and nearer; a post is seen past, peek)
       const f = nav.clearFraction(from, to); if (f < 0.98) { const q = Math.max(0.3, f - 0.08); to.lerpVectors(from, to, q); to.y = Math.max(to.y, player.z + up + (1 - q) * 0.7); }
       camera.up.set(Math.cos(camYaw) * roll * 0.12, 1, Math.sin(camYaw) * roll * 0.12); camera.position.copy(to); camera.lookAt(look3);
+      // (whole in the picture, however the lens is swung: past the limit it goes along with him. A phone's is 0.8 m wide where he stands, and he was half out of it)
+      { camera.updateMatrixWorld(); inV.copy(W(player.x, player.y, player.z + MID)).applyMatrix4(camera.matrixWorldInverse); const half = -inV.z * Math.tan(camera.fov * Math.PI / 360) * camera.aspect, lim = half * (slim ? 0.16 : 0.62), off = Math.abs(inV.x) > lim ? inV.x - Math.sign(inV.x) * lim : 0;
+        if (off && inV.z < -0.3) { rtV.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(off); camera.position.add(rtV); } }
       fov += (want - fov) * ease(4, dt);
       if (Math.abs(camera.fov - fov) > 0.02) { camera.fov = fov; camera.updateProjectionMatrix(); }
       if ((keepT -= dt) < 0) { keepT = 0.5; g.keep([to.x, -to.z], [player.x, player.y], 1.6); } // (nobody comes to a stop between the lens and him)
