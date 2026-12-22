@@ -853,8 +853,13 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // walks straight there is at her before him; he goes on and sits by them. So at a talk the distance is read again for
       // up to 20 s of the play while he comes, and fails only if he never comes within 15 m: run 473, 16.3 m at the talk)
       if (G && G.made && s.beat === 'talk' && G.d >= 15) {
-        const t0 = Date.now(); let far = [G.d];
-        while (Date.now() - t0 < 20000) { await p.waitForTimeout(1000); const dd = await p.evaluate(() => { const g = window.__game, d = g.guideMade(); return d ? +Math.hypot(d.x - g.player.x, d.y - g.player.y).toFixed(1) : 99; }).catch(() => 99); far.push(dd); if (dd < 15) { G.came = far; G.d = dd; break; } }
+        // (twenty seconds of the game's clock, not the wall's: on a runner at a talk's still the wall's twenty were 0.7 of the
+        // game's, he stood where he was at every look, 16.7 m, and the check failed a guide who had no time to walk: budgetm1,
+        // run 50725983835. Up to four minutes of the wall for them; how much of the game's he had is in the failure)
+        const t0 = Date.now(), look = () => p.evaluate(() => { const g = window.__game, d = g.guideMade(); return { d: d ? +Math.hypot(d.x - g.player.x, d.y - g.player.y).toFixed(1) : 99, t: g.t ? g.t() : 0 }; }).catch(() => null);
+        const far = [G.d], c0 = await look(); let ran = 0;
+        while (Date.now() - t0 < 240000 && ran < 20) { await p.waitForTimeout(1000); const q = await look(); if (!q) continue; if (c0) ran = q.t - c0.t; far.push(q.d); if (q.d < 15) { G.came = far; G.d = q.d; break; } }
+        G.ran = +ran.toFixed(1);
         if (!G.came) G.never = far;
       }
       if (G) {

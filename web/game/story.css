@@ -1964,7 +1964,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
    ground the keys and the goal have (the story's night at 0.84, 0.74 at two thirds out, nothing at the edge): reaching
    past the last letter, soft-edged, never a box. */
 .game-stage.story:not(.words-solid) .g-toast { padding: 14px 44px;
-  background: radial-gradient(ellipse 64% 74% at 50% 50%, rgba(4, 8, 18, 0.86), rgba(4, 8, 18, 0.78) 72%, rgba(4, 8, 18, 0) 100%); } /* (wider and deeper to its edge: a notice kept to a narrower run wraps to three or four lines, and the ends of its lines fell outside the shade, 4.29:1 over paving at frame 1's finder on a phone) */
+  background: radial-gradient(ellipse 72% 84% at 50% 50%, rgba(4, 8, 18, 0.86), rgba(4, 8, 18, 0.78) 76%, rgba(4, 8, 18, 0) 100%); } /* (wider and deeper to its edge: a notice kept to a narrower run wraps to three or four lines, and the ends of its lines fell outside the shade, 4.29:1 over paving at frame 1's finder on a phone. At 64% by 74%, the ends of the first and last of four lines lay where it was thinning, near its corners: 4.2:1 there on train-5; the full shade now reaches them) */
 .game-stage.story:not(.words-solid) .g-prompt { padding: 12px 34px; border-radius: 40px;
   background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(4, 8, 18, 0.84), rgba(4, 8, 18, 0.74) 66%, rgba(4, 8, 18, 0) 100%); }
 /* (by touch the prompt is a button: its pill is filled with the night, as the menu's is, and the shade round it is not

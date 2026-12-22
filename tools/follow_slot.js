@@ -81,6 +81,30 @@ const [,, SECS = '360'] = process.argv;
       out.walk = Object.fromEntries(watch.map(S => [S.id, S.green && S.green[3]]));
     }
     JN.setEarly(true);
+    // and with the scramble's turns cut short, 7 s each, as they are when its own arms stand empty: each side road, a car
+    // kept waiting at its line for the turn onto the shared road, has its green within the cycle all the same
+    out.short = [];
+    {
+      const at = sides.map(x => ({ ...x, worst: 0, greens: 0, was: null })), upd = cars.update;
+      cars.update = function () { const S = S0.co || S0; if (S.st === 'g' && S.ph < 2 && S.cut == null && S.t >= 7) S.cut = S.t; return upd.apply(this, arguments); };
+      const C1 = JN.choose, mine = new Map();
+      JN.choose = (arm, hw, half, trip, bus, car) => { const x = mine.get(car); return x && arm === x.a ? x.into : C1(arm, hw, half, trip, bus, car); };
+      const turns = [], S1 = S0.co || S0; let ph = S1.ph, t0 = 0;
+      for (let now = 0; now < 300; now += 0.5) {
+        for (const x of at) {
+          if (cars.live.some(c => c.line === x.a.line && c.dir === (x.a.end ? 1 : -1) && c.toLine != null && c.toLine - c.half < 6)) continue;
+          const c = cars.live.find(o => !o.bus && o.line >= 0 && !mine.has(o) && !o.park && Math.hypot(o.x - x.j.x, o.y - x.j.y) > 150), al = L[x.a.line], dir = x.a.end ? 1 : -1;
+          if (!c) continue;
+          cars.putOn(c, x.a.line, dir > 0 ? al.len - x.a.back - 3 - c.half : x.a.back + 3 + c.half, dir, (x.into.lanes || [0])[0], 0);
+          c.ex = x.into; c.plan = x.into.steps.slice(1); c.nx = x.into.steps[0]; mine.set(c, x);
+        }
+        g.advance(0.5);
+        if (S1.ph !== ph) { turns.push([ph, +(now - t0).toFixed(1)]); ph = S1.ph; t0 = now; }
+        if (now > 5) for (const x of at) { x.worst = Math.max(x.worst, x.a.redQ || 0); const l = JN.light(x.a, x.into); if (l === 'g' && x.was !== 'g') x.greens++; x.was = l; }
+      }
+      cars.update = upd; JN.choose = C1;
+      for (const x of at) out.short.push({ j: x.j.id, arm: x.a.i, worst: +x.worst.toFixed(1), greens: x.greens, cycle: x.j.lead.cycle || (x.j.lead.co && x.j.lead.co.cycle) || 113, turns: turns.slice(0, 9), green: [x.j.lead.green[0], x.j.lead.green[1]].map(v => +(+v).toFixed(0)) });
+    }
     return out;
   }, +SECS);
   if (r.err) { console.log(`FAIL follow_slot: ${r.err}`); process.exit(1); }
@@ -88,6 +112,11 @@ const [,, SECS = '360'] = process.argv;
     const lim = 2 * s.cycle, ok = s.at != null && s.at <= lim;
     if (!ok) bad++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} junction ${s.j} arm ${s.arm}, a car turning onto the road it shares with ${s.lead}, toward it: ${s.at == null ? `not through ${s.lead}'s line in ${SECS} s` : `through ${s.lead}'s line after ${s.at} s`} (limit two of ${s.lead}'s cycles, ${lim} s)`);
+  }
+  for (const s of r.short) {
+    const ok = s.worst <= s.cycle + 10;
+    if (!ok) bad++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} junction ${s.j} arm ${s.arm}, its scramble's turns cut short: red ${s.worst} s at most with a car at its line, ${s.greens} greens in 300 s (limit its cycle and 10 s, ${s.cycle + 10}); its scramble's own share a turn ${s.green.join(' and ')} s; the turns as they ran: ${s.turns.map(q => q.join(':')).join(' ')}`);
   }
   // (the leaders' plans: the walk to the second both ways; the other turns' means reported)
   const mean = a => a && a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : null;

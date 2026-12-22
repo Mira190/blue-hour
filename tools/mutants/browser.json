@@ -980,22 +980,6 @@
   "expect": "FAIL arm 0 1.7 m out, held"
  },
  {
-  "name": "roads.stray_tail",
-  "check": "roads",
-  "why": "the way-finder gives a stray a way the step's own room will not walk: off arm 1's first car's rear corner, one was sent across behind its bumper 0.27 m off and stood against the car 40 s (stray_clear, December 2026)",
-  "edits": [
-   {
-    "file": "web/game/actors.js",
-    "old": "|| g3(px, py) > g0 + 1e-3) hit = true;",
-    "new": "|| false) hit = true;"
-   }
-  ],
-  "serve": true,
-  "timeout": 900,
-  "run": "AT=344.7,-1024.4 ONLY='1 car' RING=3 REPEAT=3 xvfb-run -a node tools/stray_clear.js",
-  "expect": "FAIL arm 1 by its first car"
- },
- {
   "name": "roads.stray_pair",
   "check": "roads",
   "why": "a walker with no straight way off takes no step round the cars: between two cars standing side by side at a scramble's line, the kerb's rail beside them, it stood in arm 4's lane 40 s, train-4's roads on a runner (stray_clear, December 2026)",
@@ -1018,7 +1002,7 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, 0.3, false) : carsOn(x0, y0, ox, oy, q.z))",
+    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, STEP_ROOM, false) : carsOn(x0, y0, ox, oy, q.z))",
     "new": "!(pass ? false : carsOn(x0, y0, ox, oy, q.z))"
    }
   ],
@@ -3188,6 +3172,65 @@
     "file": "web/game/audio.js",
     "old": "const now = performance.now(), ex = excused(gPending.at);",
     "new": "const now = performance.now(), ex = '';"
+   }
+  ]
+ },
+ {
+  "name": "roads.side_step",
+  "check": "roads",
+  "why": "a car's step along its road refused with its step across it: part way over to its lane with somebody beside it, it stood there with the street ahead of it empty, 165 s beside your car out of junction 1971 (the drives to 109, start 2, December 2026)",
+  "serve": true,
+  "timeout": 600,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/side_step.js traffic",
+  "expect": "FAIL side_step: part way across",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "if (!keepIt && !back && Math.abs(lo1 - c.lo) > 1e-4) {",
+    "new": "if (c.mv && !keepIt && !back && Math.abs(lo1 - c.lo) > 1e-4) {"
+   },
+   {
+    "file": "web/game/actors.js",
+    "old": "if (held && !back && wayLo == null && Math.abs(lo1 - c.lo) > 1e-4 && !(tangled > 0)) {",
+    "new": "if (false) {"
+   }
+  ]
+ },
+ {
+  "name": "roads.stray_bus",
+  "check": "roads",
+  "why": "a walker's step that leans into a car refused whole: sent out along the 0.76 m between a bus and a car standing side by side at the Scramble's arm 0, its way clear, it stood there 40 s (issue 336)",
+  "serve": true,
+  "timeout": 900,
+  "run": "ONLY='0 bus' REPEAT=2 xvfb-run -a node tools/stray_clear.js",
+  "expect": "FAIL arm 0 between a bus and a car",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "if (was <= 0.02 && nearCars.length && carDepth(nx, ny, M) > was + 1e-4) {",
+    "new": "if (false) {"
+   }
+  ]
+ },
+ {
+  "name": "roads.follow_owed",
+  "check": "roads",
+  "why": "a follower's side roads given their early slot only once the scramble's turn has run its whole share: with its turns ended early, its arms empty, 800's arm 0 had no green in 300 s (red 141 s on a runner, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/follow_slot.js 30",
+  "expect": "FAIL junction [0-9]+ arm [0-9]+, its scramble's turns cut short",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "(S.t >= (S.green[S.ph] || 0) || owed())",
+    "new": "(S.t >= (S.green[S.ph] || 0))"
    }
   ]
  }

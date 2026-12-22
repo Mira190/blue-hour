@@ -1304,5 +1304,41 @@
     "new": "HANDS = 1.02 "
    }
   ]
+ },
+ {
+  "name": "static.right_of_way",
+  "check": "static/right_of_way",
+  "why": "of two touching, the one in front read by the asker's own heading: nose to nose each read the other as ahead of it, both waited, and stood until a clock let one through the other (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/rightofway.js",
+    "old": "return dx * (Math.sin(c.h) + Math.sin(o.h)) + dy * (Math.cos(c.h) + Math.cos(o.h)); };",
+    "new": "return dx * Math.sin(c.h) + dy * Math.cos(c.h); };"
+   }
+  ]
+ },
+ {
+  "name": "static.stray_way",
+  "check": "static/right_of_way",
+  "why": "a way off the road called clear through a standing car: a walker given one stands against the car, each waiting on the other (the strays of December 2026)",
+  "edits": [
+   {
+    "file": "web/game/rightofway.js",
+    "old": "if (e > d0[i] + (d0[i] > 0 ? 0.08 : 1e-3) || (e > d0[i] + 1e-3 && e > m - 0.1)) return false;",
+    "new": "if (false) return false;"
+   }
+  ]
+ },
+ {
+  "name": "static.stray_lean",
+  "check": "static/right_of_way",
+  "why": "a step that leans into a car refused whole, not taken along its side: between a bus and a car 0.76 m apart a walker stood with its way clear (issue 336)",
+  "edits": [
+   {
+    "file": "web/game/rightofway.js",
+    "old": "if (k < 0) { q.vx -= k * n[0]; q.vy -= k * n[1]; }",
+    "new": "if (k < 0) { q.vx = q.vy = 0; }"
+   }
+  ]
  }
 ]

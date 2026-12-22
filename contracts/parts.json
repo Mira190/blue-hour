@@ -608,6 +608,7 @@
     "web/game/cars.js",
     "web/game/vehicles.js",
     "web/game/autopilot.js",
+    "web/game/rightofway.js",
     "web/game/junctions.js",
     "web/game/trips.js",
     "web/game/trains.js",
@@ -653,6 +654,12 @@
      "create",
      "lineOn",
      "stepOn"
+    ],
+    "OERight": [
+     "along",
+     "alongside",
+     "parts",
+     "wayClear"
     ],
     "OETrains": [
      "create"

@@ -85,6 +85,10 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
         // (W held for two seconds from a stand: where it ends, whether a rail is in it, whether it is over on the far side)
         const drive = () => {
           if (g.player.mode === 'car') g.exitCar();
+          // (nobody of the traffic within 30 m, as far as one comes in the drive: put down where a car of the traffic stood, it
+          // was pushed out of it, 3.4 m in a tenth of a second, and into the rail it was to be driven at: 1 drive of 76 at
+          // Miyamasu on the train's runner, 21 December 2026)
+          for (const c of g.cars.C) if (c.line >= 0 && Math.hypot(c.x - sx, c.y - sy) < 30) { c.park = null; c.why = ''; g.cars.take(c); }
           Object.assign(mc.D.st, { x: sx, y: sy, z: fl.z, h, v: 0, speed: 0, vx: 0, vy: 0, r: 0 }); mc.C.place(sx, sy, fl.z, h);
           g.player.mode = 'foot'; g.player.x = sx + 1.5; g.player.y = sy; g.enterCar();
           if (g.player.mode !== 'car') return null;

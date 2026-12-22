@@ -15,6 +15,8 @@ const setup = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'web/da
 const ctx = { window: {}, console, Math, performance: { now: () => 0 }, setTimeout, clearTimeout };
 ctx.self = ctx.window; ctx.globalThis = ctx;
 vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'web/game/rightofway.js'), 'utf8'), ctx); // (what actors.js reads as it loads)
+ctx.OERight = ctx.window.OERight;
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'web/game/actors.js'), 'utf8'), ctx);
 const A = ctx.window.OEActors;
 if (!A || !A.network || !A.network([]).walkAt) { console.log('FAIL crowd_bends: actors.js gave no OEActors.network'); process.exit(1); }
