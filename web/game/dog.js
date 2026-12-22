@@ -31,9 +31,9 @@ window.OEDog = (function () {
   const ang = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = (k, dt) => 1 - Math.exp(-k * dt);
 
   const WORDS = {
-    en: { bark: 'Bark', sniff: 'Sniff', coming: 'Hachi is on his way', take: 'Take it', drop: 'Let go', mouth: 'Mouth', keys: 'WASD run · Space bark · E mouth · hold Q sniff', hey: ['Hey! My glove!', 'Oh! Give it back!'], chase: ['Wait! Please!', 'Come back here!', 'That’s mine!'], tease: ['Got you… no!', 'You’re laughing at me.', 'Good boy… good boy…'], puff: ['Hah… hah…', 'So fast…'], back: ['Oh, you… thank you.', 'You just wanted to play.'], pet: ['Good boy.', 'Oh, you’re so soft.', 'Are you waiting for somebody?'], bye: ['Off you go, then.', 'See you, boy.'], street: ['Whoa!', 'A dog!', 'Isn’t that Hachi?', 'Ha ha! Go on!', 'Oops, after you.'] },
-    zh: { bark: '叫', sniff: '闻', coming: '八公正往这边来', take: '叼走', drop: '松口', mouth: '嘴', keys: 'WASD 跑 · 空格 叫 · E 嘴 · 按住 Q 闻', hey: ['喂！我的手套！', '啊！还给我！'], chase: ['等一下！拜托！', '回来呀！', '那是我的！'], tease: ['抓到……没有！', '你在笑我吧。', '乖……乖……'], puff: ['呼……呼……', '好快……'], back: ['真是的……谢谢你。', '你只是想玩呀。'], pet: ['乖。', '好软呀。', '你在等谁吗？'], bye: ['去吧。', '再见啦。'], street: ['哇！', '有只狗！', '那不是八公吗？', '哈哈！快跑！', '哎呀，您先请。'] },
-    ja: { bark: '吠える', sniff: 'かぐ', coming: 'ハチ公が、こちらへ向かっています', take: 'くわえる', drop: 'はなす', mouth: '口', keys: 'WASD 走る · スペース 吠える · E 口 · Q 長押し かぐ', hey: ['ちょっと！私の手袋！', 'あっ！返して！'], chase: ['待って！お願い！', '戻っておいで！', 'それ、私の！'], tease: ['つかまえ…た、くない！', '笑ってるでしょ。', 'いい子…いい子…'], puff: ['はぁ…はぁ…', '速い…'], back: ['もう…ありがとう。', '遊びたかっただけね。'], pet: ['いい子だね。', 'ふわふわ。', '誰か待ってるの？'], bye: ['いってらっしゃい。', 'またね。'], street: ['わっ！', '犬だ！', 'ハチ公じゃない？', 'あはは、行け！', 'おっと、お先にどうぞ。'] },
+    en: { bark: 'Bark', sniff: 'Sniff', coming: 'Hachi is on his way', take: 'Take it', drop: 'Let go', mouth: 'Mouth', keys: 'WASD run · Space bark · E mouth · hold Q sniff', hey: ['Hey! My glove!', 'Oh! Give it back!'], chase: ['Wait! Please!', 'Come back here!', 'That’s mine!'], tease: ['Got you… no!', 'You’re laughing at me.', 'Good boy… good boy…'], puff: ['Hah… hah…', 'So fast…'], back: ['Oh, you… thank you.', 'You just wanted to play.'], pet: ['Good boy.', 'Oh, you’re so soft.', 'Are you waiting for somebody?'], bye: ['Off you go, then.', 'See you, boy.'], got: ['Got it! Ha!', 'Mine again!'], dare: ['Come on, then. Come and get it!', 'Want it? Over here!', 'Too slow, are we?'], street: ['Whoa!', 'A dog!', 'Isn’t that Hachi?', 'Ha ha! Go on!', 'Oops, after you.'] },
+    zh: { bark: '叫', sniff: '闻', coming: '八公正往这边来', take: '叼走', drop: '松口', mouth: '嘴', keys: 'WASD 跑 · 空格 叫 · E 嘴 · 按住 Q 闻', hey: ['喂！我的手套！', '啊！还给我！'], chase: ['等一下！拜托！', '回来呀！', '那是我的！'], tease: ['抓到……没有！', '你在笑我吧。', '乖……乖……'], puff: ['呼……呼……', '好快……'], back: ['真是的……谢谢你。', '你只是想玩呀。'], pet: ['乖。', '好软呀。', '你在等谁吗？'], bye: ['去吧。', '再见啦。'], got: ['拿到了！哈！', '又是我的了！'], dare: ['来呀，来拿呀！', '想要吗？在这儿呢！', '追不上了吧？'], street: ['哇！', '有只狗！', '那不是八公吗？', '哈哈！快跑！', '哎呀，您先请。'] },
+    ja: { bark: '吠える', sniff: 'かぐ', coming: 'ハチ公が、こちらへ向かっています', take: 'くわえる', drop: 'はなす', mouth: '口', keys: 'WASD 走る · スペース 吠える · E 口 · Q 長押し かぐ', hey: ['ちょっと！私の手袋！', 'あっ！返して！'], chase: ['待って！お願い！', '戻っておいで！', 'それ、私の！'], tease: ['つかまえ…た、くない！', '笑ってるでしょ。', 'いい子…いい子…'], puff: ['はぁ…はぁ…', '速い…'], back: ['もう…ありがとう。', '遊びたかっただけね。'], pet: ['いい子だね。', 'ふわふわ。', '誰か待ってるの？'], bye: ['いってらっしゃい。', 'またね。'], got: ['取った！', 'また私のもの！'], dare: ['ほら、取りにおいで！', '欲しい？こっちだよ！', 'もう追いつけない？'], street: ['わっ！', '犬だ！', 'ハチ公じゃない？', 'あはは、行け！', 'おっと、お先にどうぞ。'] },
   };
 
   function create(g) {
@@ -301,6 +301,16 @@ window.OEDog = (function () {
 
     // ---- whoever it is taken from: a breath of not believing it, then after him along the way he went. At his heels they
     // slow to a grab that finds air; left behind they jog, and further still they stop with their hands on their knees
+    // Stood still with it he is not safe: her third reach has it. Then it is she who has something, and goes off with it a few steps, turns
+    // and holds it out: the next thing to do is hers to give, and left alone she asks again (NAG seconds)
+    const GRAB = 0.4 + (2 * 2 * Math.PI + Math.PI / 2) / 2.1, NAG = 7; let dare = null, nag = 0;
+    function grab() {
+      bus.drop(); st.mouth = ''; st.grabs = (st.grabs || 0) + 1; st.owner = 'wait'; st.ownT = 0; reach = 0; puffT = 0; tired = 0;
+      say(pick(words().got), headOf(owner), 1.8); nag = 1.9; petCool = 14; // (she is playing now: nobody comes to stroke him yet)
+     
+      const a0 = Math.atan2(owner.x - player.x, owner.y - player.y); dare = null;
+      for (const L of [7, 5, 3.5]) for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) { const x = owner.x + Math.sin(a0 + a) * L, y = owner.y + Math.cos(a0 + a) * L; if (!dare && clearWay(owner.x, owner.y, x, y, owner.z)) dare = [x, y]; }
+    }
     let ownV = 0, reach = 0, puffT = 0, farT = 0, waitT = 0, tired = 0; const lane = () => (camera.aspect < 1 ? 0.95 : 1.35);
     function chase(dt) {
       const f = owner; if (!f) return;
@@ -326,6 +336,7 @@ window.OEDog = (function () {
         if (puffT) { puffT += dt; if (d < 6 || puffT > 5.4) { puffT = 0; farT = -3; clip(null); } else { to = null; v = 0; clip(puffT > 2.6 ? 'LookAround' : null); } }
         // (at his side while he stands there with it: a bend and a reach for it, and up again)
         reach = d < 1.9 && st.v < 0.5 ? reach + dt : 0;
+        if (reach > GRAB) grab();
         if (puffT) bow(puffT < 2.6 ? breath(puffT, 2.6) : 0, 0.1); else bow(reach > 0.4 ? Math.max(0, Math.sin((reach - 0.4) * 2.1)) : 0, 0.75);
         if ((chaseSay -= dt) < 0) { chaseSay = 3.2 + Math.random() * 2.5; say(pick(d < 2.4 ? words().tease : d > CHASE.far ? words().puff : words().chase), headOf(f)); }
       } else if (st.owner === 'down') { puffT = 0; clip(null); // to the glove where it lies
@@ -343,7 +354,11 @@ window.OEDog = (function () {
         const t = st.ownT, q = glove.userData;
         turnTo(q.x, q.y, dt, 6); bow(t < 1.7 ? Math.max(0.62 * (1 - t / 0.5), Math.sin(Math.min(1, t / 1.7) * Math.PI)) : 0, 0.35);
         if (t > 0.85 && !f.has) { f.has = true; st.returns++; say(pick(words().back), headOf(f), 3); }
-        if (t > 2) { st.owner = 'wait'; f.has = false; }
+        if (t > 2) { st.owner = 'wait'; f.has = false; nag = NAG; }
+      } else if (st.owner === 'wait') {
+        bow(0); clip(null); const free = !petter && !dog0.sniff;
+        if (dare && Math.hypot(dare[0] - f.x, dare[1] - f.y) > 0.4 && !petter) { to = dare; v = 3.4; } else dare = null;
+        if (st.thefts && free && d < 14 && (nag -= dt) < 0) { nag = NAG + Math.random() * 3; say(pick(words().dare), headOf(f), 2.4); st.dares = (st.dares || 0) + 1; }
       }
       ownV += clamp((to ? v : 0) - ownV, -9 * dt, 7 * dt);
       if (to && ownV > 0.15) f.walkTo(to[0], to[1], ownV); else if (!(petter && petter.by === 'glove' && petter.ph === 'come')) f.to = null;

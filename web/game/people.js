@@ -2510,7 +2510,7 @@ transformed = crowdPose(transformed, false);`);
     mesh.setMatrixAt(0, new THREE.Matrix4());
     mesh.customDepthMaterial = depth;
     mesh.frustumCulled = false;
-    mesh.userData.person = true;
+    mesh.userData.person = mesh.material.userData.person = true; // (the material too: lens.js fades a person whole by it)
     return mesh;
   }
   farFigure.dresses = () => DRESS.length;
@@ -2667,7 +2667,7 @@ transformed = crowdPose(transformed, false);`);
           for (const [a, key] of [['iSkin', 'skin'], ['iHair', 'hair'], ['iTop', 'top'], ['iLegs', 'legs']]) { const c = lin(p.look[key]); geo.attributes[a].setXYZ(k, c.r, c.g, c.b); }
         });
         mesh.userData.noRefl = true; // (out of the sea's reflection: water.js)
-        mesh.userData.person = true; // (people, as the near walkers are: the weather wets them as it wets a person, weather.js dress)
+        mesh.userData.person = mesh.material.userData.person = true; // (people, as the near walkers are: the weather wets them as it wets a person, weather.js dress)
         mesh.onAfterRender = () => { mesh.userData.drawn = true; };
         world.add(mesh);
         meshes.push(mesh);

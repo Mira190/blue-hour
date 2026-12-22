@@ -490,12 +490,22 @@ ${t}}`);
     // accessor below and hands a material's function down to it, so that either is laid over the other in either order)
     const P = THREE.Material.prototype, own = Object.prototype.hasOwnProperty, below = Object.getOwnPropertyDescriptor(P, 'onBeforeCompile') || {};
     const base = below.get ? below.get.call(P) : P.onBeforeCompile;
-    const inject = (np, sh) => {
+    // (among people, dog.js: a person goes as one, by where they stand and not by which of their surfaces is in the way. Cut
+    // surface by surface, a man at the lens's side lost an arm and a shoulder and the rest of him stayed)
+    const FIG = !!window.OEDog, VS = '#include <project_vertex>';
+    const inject = (np, sh, person) => {
       if (np || !sh || !sh.uniforms || sh.uniforms.oePeek || typeof sh.fragmentShader !== 'string') return;
       const f = sh.fragmentShader;
       if (!f.includes('varying vec3 vViewPosition;') || !f.includes('#include <dithering_fragment>')) return; // (lit materials: they carry the view-space place)
       sh.uniforms.oePeek = peekU;
-      sh.fragmentShader = 'uniform vec4 oePeek;\n' + f.replace('#include <dithering_fragment>', `
+      const fig = FIG && typeof sh.vertexShader === 'string' && sh.vertexShader.includes(VS);
+      if (fig) sh.vertexShader = 'varying vec4 oeFig;\n' + sh.vertexShader.replace(VS, `${VS}
+	oeFig = vec4( 0.0 ); // (where the figure this belongs to stands, in view space; w 0: no figure)
+	#ifdef USE_SKINNING
+		oeFig = vec4( modelViewMatrix[ 3 ].xyz, 1.0 );
+	#endif
+	${person ? '#ifdef USE_INSTANCING\n		oeFig = vec4( ( modelViewMatrix * vec4( instanceMatrix[ 3 ].xyz, 1.0 ) ).xyz, 1.0 );\n	#elif defined( USE_BATCHING )\n		oeFig = vec4( ( modelViewMatrix * vec4( batchingMatrix[ 3 ].xyz, 1.0 ) ).xyz, 1.0 );\n	#endif' : ''}`);
+      sh.fragmentShader = `uniform vec4 oePeek;\n${fig ? 'varying vec4 oeFig;\n' : ''}` + f.replace('#include <dithering_fragment>', `
 	if ( oePeek.x > 0.0 ) { // a thin thing near the lens, between it and the one it follows, seen past (lens.js OEPeek)
 		float oeD = vViewPosition.z;
 		vec2 oeOff = - vViewPosition.xy - oePeek.zw * oeD;
@@ -509,16 +519,22 @@ ${t}}`);
 		if ( oePeek.x > 1.5 ) oeSide = 1.0 - smoothstep( 0.97, 0.99, dot( oeN, oeUp ) ); // (a lens among people, dog.js: all of whoever is between goes. Their faces turned edge-on were kept, and a person was left as a drawing of his outline)
 		float oeW = oePeek.x * oeSide * ( 1.0 - smoothstep( 0.35, 0.8, abs( oeOff.x ) ) ) * ( 1.0 - smoothstep( 3.0, 4.0, oeOff.y ) ) * ( 1.0 - smoothstep( 0.8, 1.2, - oeOff.y ) ) * ( 1.0 - smoothstep( oePeek.y - 0.8, oePeek.y, oeD ) ) * step( 0.05, oeD );
 		if ( oePeek.x > 1.5 ) oeW = max( oeW, 1.4 * ( 1.0 - smoothstep( 0.97, 0.99, dot( oeN, oeUp ) ) ) * ( 1.0 - smoothstep( 1.0, 1.7, length( vViewPosition ) ) ) ); // (over 1.5: a lens that goes among people, dog.js: whoever comes within a metre and a half of it goes, softly; never the ground)
-		if ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < oeW * 0.75 ) discard; // (a quarter of it kept at most faded, and its edges fading over the band's outer half)
+${fig ? `		if ( oeFig.w > 0.5 && oePeek.x > 1.5 ) { // whole: by how near they stand to the line from the lens to him, up to a stride short of him, or to the lens
+			vec3 oeP = vec3( oePeek.zw, - 1.0 ) * ( oePeek.y + 0.45 ), oeDh = oeP - oeUp * dot( oeP, oeUp ), oeFh = oeFig.xyz - oeUp * dot( oeFig.xyz, oeUp );
+			float oeL = max( length( oeDh ), 0.1 ), oeT = dot( oeFh, oeDh ) / ( oeL * oeL );
+			float oeB = ( 1.0 - smoothstep( 0.5, 0.8, length( oeFh - oeDh * clamp( oeT, 0.0, 1.0 ) ) ) ) * ( 1.0 - smoothstep( 1.0 - 0.6 / oeL, 1.0 - 0.35 / oeL, oeT ) );
+			oeW = 1.34 * max( oeB, 1.0 - smoothstep( 1.4, 1.9, length( oeFh ) ) );
+		}
+` : ''}		if ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < oeW * 0.75 ) discard; // (a quarter of it kept at most faded, and its edges fading over the band's outer half)
 	}
 #include <dithering_fragment>`);
     };
     Object.defineProperty(P, 'onBeforeCompile', { configurable: true,
       get() {
-        const fn = below.get ? below.get.call(this) : own.call(this, '_oeObc') ? this._oeObc : base, np = !!(this.userData && this.userData.noPeek), w0 = this._oeW;
-        if (w0 && w0.fn === fn && w0.np === np) return w0;
-        const w = function (sh, r) { fn.call(this, sh, r); inject(np, sh); };
-        w.fn = fn; w.np = np; w.toString = () => (np ? 'oe-whole:' : 'oe-peek:') + fn.toString();
+        const fn = below.get ? below.get.call(this) : own.call(this, '_oeObc') ? this._oeObc : base, np = !!(this.userData && this.userData.noPeek), w0 = this._oeW, person = FIG && !!(this.userData && this.userData.person);
+        if (w0 && w0.fn === fn && w0.np === np && w0.person === person) return w0;
+        const w = function (sh, r) { fn.call(this, sh, r); inject(np, sh, person); };
+        w.fn = fn; w.np = np; w.person = person; w.toString = () => (np ? 'oe-whole:' : person ? 'oe-peek-one:' : 'oe-peek:') + fn.toString();
         Object.defineProperty(this, '_oeW', { value: w, writable: true, configurable: true, enumerable: false });
         return w;
       },

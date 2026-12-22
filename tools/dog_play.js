@@ -141,6 +141,11 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft,pet').split(','), FILM = !!p
     const s = await p.evaluate(() => Object.assign({}, window.__game.dogPlay.state)); console.log(`back: ${s.owner}, ${s.returns} returned, ${s.thefts} taken`);
     const said = await p.evaluate(() => { window.__game.dogPlay.bark(); return window.__said.join(' '); }); console.log(`said on the bus: ${said}`); if (!/take.*dash.*drop.*bark/.test(said)) fail('the bus did not hear what he did');
     if (!s.returns) fail('the glove did not go back to its owner');
+    // (stood still with it, he loses it, and she gives him the next thing to do: off with it, and calling him; and he can have it again)
+    await play(12, toOwner); await p.evaluate(() => window.__game.dogPlay.mouth()); const G = await play(20, () => (window.__game.dogPlay.state.grabs ? false : null)); await still('she-has-it');
+    const D = await play(12, () => (window.__game.dogPlay.state.dares ? false : null)); await still('dares-him'); const e = await p.evaluate(() => ({ grabs: window.__game.dogPlay.state.grabs || 0, dares: window.__game.dogPlay.state.dares || 0, m: window.__game.dogPlay.state.mouth }));
+    console.log(`stood still with it: ${e.grabs ? `she has it back after ${(G.length / 30).toFixed(1)} s` : 'she never got it'}; ${e.dares ? `and calls him ${(D.length / 30).toFixed(1)} s later, ${D[D.length - 1].gap.toFixed(1)} m off` : 'and nothing more'}`);
+    if (!e.grabs || e.m || !e.dares) fail('stood still with it, there was nothing more to do'); await play(12, toOwner); if (await p.evaluate(() => { window.__game.dogPlay.mouth(); return window.__game.dogPlay.state.mouth; }) !== 'glove') fail('it could not be taken a second time');
   }
   if (process.env.COST) { const c = await p.evaluate(() => { window.__n = { calls: 0, tris: 0 }; window.__step(null, true); return window.__n; }); console.log(`cost: ${c.calls} draws, ${(c.tris / 1e6).toFixed(2)} M triangles a frame, ${await p.evaluate(() => window.__game.quality ? window.__game.quality.name : '')}`); }
   if (!at) await b.close();

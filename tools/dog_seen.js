@@ -44,10 +44,11 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
   for (let i = 0; i < SECS * 5; i++) {
     const q = await p.evaluate(([i, film]) => {
       const g = window.__game, d = g.dogPlay, t = i / 5, M = window.__m = window.__m || {}, X = g.player.x, Y = g.player.y, J = g.junctions.J.find(j => j.scramble && Math.hypot(j.x - X, j.y - Y) < 90), o = d.owner;
-      let hand = null; // (0 to 5 the opening; stands; trots and runs at people; 34 the theft and the chase; stands again among them)
+      let hand = null; // (0 to 5 the opening; stands; trots and runs at people; 28 the theft and the chase; stands till she has it back, and after her for it)
       const at = () => { if (!M.to || t > M.until || Math.hypot(M.to[0] - X, M.to[1] - Y) < 1) { const P = g.crowd.P.slice(0, g.crowd.active).filter(q => (q.line >= 0 || q.pz) && Math.hypot(q.x - X, q.y - Y) > 3 && Math.hypot(q.x - X, q.y - Y) < 11 && Math.hypot(q.x - J.x, q.y - J.y) < 24); const c = P[(i * 7) % Math.max(1, P.length)]; M.to = c ? [c.x, c.y] : [J.x, J.y]; M.until = t + 2; } return M.to; };
-      if (t > 5 && t < 8) hand = [...at(), 1]; else if (t >= 11 && t < 18) hand = [...at(), 0.55]; else if (t >= 18 && t < 34) hand = [...at(), 1];
-      else if (t >= 34 && !M.took) { hand = [o.x, o.y, Math.hypot(o.x - X, o.y - Y) < 3 ? 0.5 : 1]; if (Math.hypot(o.x - X, o.y - Y) < 1.5) { d.mouth(); M.took = d.state.mouth ? t : 0; } } else if (M.took && t < M.took + 12) hand = [...at(), 0.9];
+      if (t > 5 && t < 8) hand = [...at(), 1]; else if (t >= 11 && t < 18) hand = [...at(), 0.55]; else if (t >= 18 && t < 28) hand = [...at(), 1];
+      else if (t >= 28 && !M.took) { hand = [o.x, o.y, Math.hypot(o.x - X, o.y - Y) < 3 ? 0.5 : 1]; if (Math.hypot(o.x - X, o.y - Y) < 1.5) { d.mouth(); M.took = d.state.mouth ? t : 0; } } else if (M.took && t < M.took + 10) hand = [...at(), 0.9];
+      else if (d.state.grabs && !d.state.mouth) { hand = [o.x, o.y, 1]; if (d.state.said && Math.hypot(o.x - X, o.y - Y) < 1.5 && !o.to) d.mouth(); } else if (d.state.grabs) hand = [...at(), 0.9]; // (she has had it back off him: after her for it, and away)
       window.__hand = hand; if (film) return null; for (let k = 0; k < 6; k++) window.__step(hand, false); return Object.assign(window.__seen(), { t });
     }, [i, FILM]);
     if (FILM) { for (let k = 0; k < 3; k++) { await p.evaluate(() => { window.__step(window.__hand, false); window.__step(window.__hand, true); }); await p.screenshot({ path: path.join(out, `f${String(fn++).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 300000 }); } if (i % 25 === 0) say(`${i / 5} s filmed`); continue; }

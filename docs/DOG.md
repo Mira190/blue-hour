@@ -37,9 +37,10 @@ legs, and the loader went before his programs were ready, so that the first stre
 - **The lens looks down on him.** 1.6 to 2 m up and 2.4 to 3.5 m back (the numbers are `CAM` in `dog.js`, a wide screen's and
   a tall one's; standing, running, chased): the ground is behind him and not legs, and he is a quarter to a third of the picture's
   height, never under 18 % at a run. By a wall it rises over him instead of waiting behind it.
-- **Whoever is between goes softly.** `lens.js` OEPeek drops a share of the fragments of whatever stands between the lens and him,
-  and of anyone within a metre and a half of the lens; he himself is left out of it. The crowd keeps a clear patch round him
-  and off the line from the lens to him.
+- **Whoever is between goes, and goes whole.** `lens.js` OEPeek, under this page alone, fades a person by where they stand: within half a
+  metre of the line from the lens to him, or a metre and a half of the lens. Faded surface by surface, a man at the lens's side
+  lost an arm, and his outline stayed. A post still goes as in the walk. The crowd keeps a clear patch round him and off that line,
+  but for the one who comes to pet him.
 - **A lifted tone and a rim** on his coat (`companion.js` RIM, this page only).
 - **The first five seconds are his.** The loader stands until he is drawn (`ready`). Then he is alone in the open, close, facing you; he
   barks, shakes his coat out, and the lens swings round behind him. A hand on the stick swings it at once.
@@ -91,6 +92,9 @@ threw people aside at up to 15 m/s, and the last guard hid them for a frame or s
 The theft goes in rounds: she keeps up for some ten seconds, tires, stops with her hands to her knees and looks round for
 him, and is off again when he comes near. Where he stands with it she reaches for it and misses. Let go of, it is not picked up until
 the lens has come round and he has looked back at her (four seconds at most).
+
+Stood still with it he is not safe: her third reach has it (after some seven seconds). Then she is the one with something: she runs off a few
+steps, turns, and calls him to come and get it, and calls again whenever nothing has happened for a while. So there is always a next thing to do.
 
 Left to stand still for 1.8 s he sits, and soon somebody of the crowd (or she, once she has her glove) comes over, goes down on their heels, and
 strokes him for as long as he stays, 7 s at most. Up and off in the middle of it, he shakes his coat out. The ways down and up are clips of the
