@@ -246,7 +246,10 @@ st_one() {   # (without the browser's library in reach, as on the runner that pl
   local name=$1 log="$OUT/$2.log" ok=$3 pat=$4 key=$2 t0; shift 4
   if [ -n "${ST_TIMES:-}" ]; then t0=$(date +%s%N); "$@" >"$log" 2>&1; echo "$(( ($(date +%s%N) - t0) / 1000000 )) ms $key$(case " $LATER " in *" $key "*) echo ' (later)' ;; esac)"; return 0; fi
   if "$@" >"$log" 2>&1; then [ "$ok" = - ] && tail -1 "$log" || printf 'ok   %-8s %s\n' "$name" "$ok"
-  else printf 'FAIL %-8s %s   (see %s)\n' "$name" "$(grep -E "$pat" "$log" | head -2 | cut -c1-150 | paste -sd ';' -)" "$log"; fi
+  else   # (a check that broke before its own FAIL line says how it broke)
+    local why; why=$(grep -E "$pat" "$log" | head -2 | cut -c1-150 | paste -sd ';' -); [ -n "$why" ] || why=$(grep -m1 'Error' "$log" || tail -1 "$log")
+    printf 'FAIL %-8s %s   (see %s)\n' "$name" "$(echo "$why" | cut -c1-300)" "$log"
+  fi
 }
 parts() {   # the parts of the shared models loaded before playable and after, as their model splits now
   local p dir

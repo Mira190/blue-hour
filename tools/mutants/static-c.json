@@ -1368,7 +1368,7 @@
   "check": "static/rec_clock",
   "why": "a static check that loads the browser's library, which the runner of the static checks does not have",
   "run": "sh -c 'ST_ONLY=rec_clock tools/check.sh --quick'",
-  "expect": "FAIL audio",
+  "expect": "Cannot find module",
   "edits": [
    {
     "file": "tools/sound_rec.js",
