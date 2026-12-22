@@ -2836,6 +2836,18 @@
   ]
  },
  {
+  "name": "night.lamps_shut",
+  "check": "night",
+  "why": "the street lamps and the district's glow dimmed by the shops' hours: the plaza at 01:00 at 0.37 of noon for 0.55, as it was for a day in December 2026",
+  "edits": [
+   {
+    "file": "web/night.js",
+    "old": "  return (c.rgb * c.rgb + 0.4 * g * g + ",
+    "new": "  return ((c.rgb * c.rgb + 0.4 * g * g) * (uShopAt.z > 0.0 ? dot(uShopCol, vec3(0.2126, 0.7152, 0.0722)) : 1.0) + "
+   }
+  ]
+ },
+ {
   "name": "mem.grounding",
   "check": "mem",
   "why": "a body that hides nothing of the ground's light: everyone afloat on evenly lit paving after sunset, as the street was until 22 December 2026 (L54)",
