@@ -49,7 +49,7 @@ const [,, out = '/tmp/guide-body', size = '1440x900'] = process.argv;
   // player's torso, a vertical column TORSO m round where they stand from their feet to their shoulders; so that a new
   // model, or a clip that throws a leg out, is judged by its geometry and not by the capsule companion.js keeps)
   const run = (steps, keys, yaw) => p.evaluate(([steps, keys, yaw]) => {
-    const g = window.__game, d = window.__dog, pl = g.player, T = window.THREE, v = new T.Vector3(), TORSO = 0.26; let worst = Infinity, at = null, jam = 0, real = Infinity;
+    const g = window.__game, d = window.__dog, pl = g.player, T = window.THREE, v = new T.Vector3(), TORSO = 0.26; let worst = Infinity, at = null, jam = 0, real = Infinity, realAt = null;
     // (his model's meshes: not the pale ring at his feet while he leads, a mark on the ground and not a body)
     const meshes = []; for (const c of d.root.children) if (!c.isMesh) c.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes.position) meshes.push(o); });
     for (let i = 0; i < steps; i++) {
@@ -63,11 +63,11 @@ const [,, out = '/tmp/guide-body', size = '1440x900'] = process.argv;
         for (const m of meshes) { const n = m.geometry.attributes.position.count; for (let k = 0; k < n; k += 3) {
           m.getVertexPosition(k, v); v.applyMatrix4(m.matrixWorld);
           const hy = v.y - pl.z; if (hy < 0.05 || hy > 1.45) continue;
-          const r = Math.hypot(v.x - pl.x, -v.z - pl.y) - TORSO; if (r < real) real = r;
+          const r = Math.hypot(v.x - pl.x, -v.z - pl.y) - TORSO; if (r < real) { real = r; realAt = { i, hy: +hy.toFixed(2), h: +d.h.toFixed(2), gap: +(gap * 100).toFixed(1), pl: [+pl.x.toFixed(3), +pl.y.toFixed(3)], dog: [+d.x.toFixed(3), +d.y.toFixed(3)], state: d.state, jammed: !!d.jammed }; }
         } }
       }
     }
-    return { worst: +worst.toFixed(3), real: real === Infinity ? null : +real.toFixed(3), at, jam, state: d.state, yielded: d.yielded, body: d.body };
+    return { worst: +worst.toFixed(3), real: real === Infinity ? null : +real.toFixed(3), at, realAt, jam, state: d.state, yielded: d.yielded, body: d.body };
   }, [steps, keys, yaw]);
   const set = (pl, dog) => p.evaluate(([pl, dog]) => {
     const g = window.__game, d = window.__dog, P = g.player, z = g.nav.terrain(pl[0], pl[1]);
@@ -85,7 +85,7 @@ const [,, out = '/tmp/guide-body', size = '1440x900'] = process.argv;
     await p.screenshot({ path: `${out}/${name}.png` });
   };
   const fails = [];
-  const judge = (name, r) => { const bad = r.worst < -0.005 || (r.real != null && r.real < 0); console.log(`${bad ? 'FAIL' : 'ok  '} ${name}: his capsule ${r.worst >= 0 ? '+' : ''}${(r.worst * 100).toFixed(1)} cm off the player's circle, his model ${r.real == null ? 'never near' : `${r.real >= 0 ? '+' : ''}${(r.real * 100).toFixed(1)} cm off their torso`}${r.jam ? `, held against a wall ${r.jam} steps` : ''}, he ${r.yielded ? `made way ${r.yielded} times, ` : ''}now ${r.state}`); if (bad) fails.push(name); };
+  const judge = (name, r) => { const bad = r.worst < -0.005 || (r.real != null && r.real < 0); console.log(`${bad ? 'FAIL' : 'ok  '} ${name}: his capsule ${r.worst >= 0 ? '+' : ''}${(r.worst * 100).toFixed(1)} cm off the player's circle, his model ${r.real == null ? 'never near' : `${r.real >= 0 ? '+' : ''}${(r.real * 100).toFixed(1)} cm off their torso`}${r.jam ? `, held against a wall ${r.jam} steps` : ''}, he ${r.yielded ? `made way ${r.yielded} times, ` : ''}now ${r.state}${bad ? ` ${JSON.stringify({ capsule: r.at, model: r.realAt })}` : ''}`); if (bad) fails.push(name); };
   // 1. sitting on open paving (frame 1's light): walked and run into from four sides
   const S = [362.3, -988.6];
   console.log('his body, measured from the model:', JSON.stringify(await p.evaluate(() => window.__dog.body)));
@@ -93,6 +93,11 @@ const [,, out = '/tmp/guide-body', size = '1440x900'] = process.argv;
   // ONLY=wall: the wall's case alone; WALL_N=n: it n times over, the street moved on two seconds between (the crowd
   // elsewhere each time, which is what his way round you is planned through: how often the case fails, in one load)
   const ONLY = process.env.ONLY || '', WALL_N = +(process.env.WALL_N || 1);
+  const led = async () => {
+    await set([S[0], S[1] - 3, 0], null); await gaitIs('run');
+    await p.evaluate(S => { const d = window.__dog; d.place(S[0], S[1], Math.PI / 2); d.met(); d.lead([S[0], S[1] + 25], 3); }, S);
+    return run(120, ['KeyW'], 0);
+  };
   if (!ONLY) for (const [k, a] of [['north', 0], ['east', Math.PI / 2], ['south', Math.PI], ['west', -Math.PI / 2]]) for (const gait of ['walk', 'run', 'sprint']) {
     const from = [S[0] - Math.sin(a) * 4, S[1] - Math.cos(a) * 4, a];
     await set(from, [S[0], S[1], 0.3, 'sit']); await gaitIs(gait);
@@ -110,9 +115,7 @@ const [,, out = '/tmp/guide-body', size = '1440x900'] = process.argv;
   judge('at heel, turning on the spot', await run(90, ['KeyD'], null));
   await snap('heel');
   // 3. leading to a place 25 m on, and the player running past him
-  await set([S[0], S[1] - 3, 0], null); await gaitIs('run');
-  await p.evaluate(S => { const d = window.__dog; d.place(S[0], S[1], Math.PI / 2); d.met(); d.lead([S[0], S[1] + 25], 3); }, S);
-  judge('leading, the player running past him', await run(120, ['KeyW'], 0));
+  judge('leading, the player running past him', await led());
   }
   // 4. sitting against a wall, the player pushing into him towards it: he cannot make way, and they stop at his flank
   // (the nearest wall from the light, looking round it: what the walker may not stand on, a step past its last open ground)
@@ -122,6 +125,7 @@ const [,, out = '/tmp/guide-body', size = '1440x900'] = process.argv;
     return best; }, S);
   if (wall) for (let n = 0; n < WALL_N; n++) {
     if (n) await p.evaluate(() => { const g = window.__game, d = window.__dog; for (let i = 0; i < 60; i++) { g.advance(1 / 30); d.tick(1 / 30); } });
+    if (ONLY === 'ledwall') await led(); // (ONLY=ledwall: each of them straight from leading, as the whole play comes to it)
     // he sits against it, side on, and the player walks into him straight at the wall
     const wx = S[0] + wall.ux * (wall.r - 0.3), wy = S[1] + wall.uy * (wall.r - 0.3), a = Math.atan2(wall.ux, wall.uy);
     await set([wx - wall.ux * 3, wy - wall.uy * 3, a], [wx, wy, Math.atan2(wall.ux, -wall.uy), 'sit']);
