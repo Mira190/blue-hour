@@ -230,7 +230,7 @@ window.OEDog = (function () {
       if (st.owner === 'start' && !(j.ph === 3 && j.st === 'g') && !(j.nxt === 3 && j.st === 'r')) { g.walkIn(j, 1.2); g.clearBox(j); g.muster(); return; } // (taken again on a red man: the walk's turn next)
       if (!(j.ph === 3 && j.st === 'g')) return;
       const on = p => p && nav.carriageway && nav.carriageway(p.x, p.y);
-      if (j.t > 18 && (on(player) || st.owner === 'chase')) g.walkIn(j, -10);
+      if (j.t > (st.owner === 'chase' ? 6 : 18) && (on(player) || st.owner === 'chase')) g.walkIn(j, st.owner === 'chase' ? -1 : -10); // (put back early: nobody sets off with less of the walk left than it takes to cross, actors.js plazaStep, and held at its middle the crossing emptied in half a minute)
     }
 
     // ---- still a while, he sits; and sat, somebody comes over, goes down on their heels and pets him. It is worth nothing: it is
@@ -331,7 +331,7 @@ window.OEDog = (function () {
     const MOST = g.touch ? 3 : 5, EVERY = 2.2; let band = [], joinT = 0;
     // (m along his way and out to a side: at his shoulder and behind him, in at the frame's edges. Ahead of him they had their backs to the lens,
     // and he seemed to be after them)
-    const AFTER = [[-0.4, 1.1], [-0.6, 0.9], [-0.95, 1.4], [-1.1, 0.6], [-1.6, 1.1]];
+    const AFTER = camera.aspect < 1 ? [[-0.1, 0.62], [-0.55, 0.5], [-1, 0.8]] : [[-0.4, 1.1], [-0.6, 0.9], [-0.95, 1.4], [-1.1, 0.6], [-1.6, 1.1]];
     const bodyOf = r => ((/^.*?_\d\d/.exec((r && r.character) || '') || [''])[0]);
     // (nobody after him, or round him, in a body another of them has)
     const twin = r => { const b = bodyOf(r); return !b || b === bodyOf(owner.rig) || cut && b === cut.body || band.some(q => q.body === b); };
@@ -424,7 +424,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
         while (trail.length > 1 && Math.hypot(trail[0][0] - f.x, trail[0][1] - f.y) < 0.9) trail.shift();
         let i = 0; for (let n = Math.min(trail.length - 1, 14); n > 0; n--) if (clearWay(f.x, f.y, trail[n][0], trail[n][1], f.z)) { i = n; break; }
         // (close behind they run to one side of him, and where he stands they come up beside him: between him and the lens they would hide him)
-        const L = lane(), run = st.v > 2, s = sideOf(own, wayTo(f.x, f.y)[1]) * 1.05, bx = player.x + (run ? Math.cos(st.h) * s - Math.sin(st.h) * 0.35 : Math.sin(view()) * (facing ? 1.35 : 0.6) + Math.cos(view()) * (facing ? 1.05 : L)), by = player.y + (run ? -Math.sin(st.h) * s - Math.cos(st.h) * 0.35 : Math.cos(view()) * (facing ? 1.35 : 0.6) - Math.sin(view()) * (facing ? 1.05 : L));
+        const L = lane(), run = st.v > 2, s = sideOf(own, wayTo(f.x, f.y)[1]) * (camera.aspect < 1 ? 0.64 : 1.05), bx = player.x + (run ? Math.cos(st.h) * s - Math.sin(st.h) * 0.35 : Math.sin(view()) * (facing ? 1.35 : 0.6) + Math.cos(view()) * (facing ? 1.05 : L)), by = player.y + (run ? -Math.sin(st.h) * s - Math.cos(st.h) * 0.35 : Math.cos(view()) * (facing ? 1.35 : 0.6) - Math.sin(view()) * (facing ? 1.05 : L));
         to = d < 5 && clearWay(f.x, f.y, bx, by, f.z) ? [bx, by] : d < 5 && clearWay(f.x, f.y, player.x, player.y, f.z) ? [player.x, player.y] : trail[i];
         const tease = st.v < 1.5 && d < 6;
         v = d > CHASE.lost && st.v > 1 ? 0 : d > CHASE.far ? CHASE.jog : clamp(st.v + (d - 2.4) * 1.3 + (tease ? 1.6 : 0), 1.4, mix(CHASE.top, CHASE.spent, clamp((tired - 5) / 6, 0, 1)));
