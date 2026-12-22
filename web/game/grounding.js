@@ -165,7 +165,14 @@ void main() {
     };
   }
   // A body no higher than the shade's lift (5 cm: an animal's paws) is drawn after it, or its own shade is laid over its
-  // feet and white paws are grey: in the see-through's turn, whole and once, and it still hides what is behind it
-  const over = m => { m.transparent = true; m.forceSinglePass = true; return m; };
+  // feet and white paws are grey: in the see-through's turn, once, and it still hides what is behind it. solid: its colour
+  // whole whatever its alpha (a coat's is the height of its hair, cut by alphaTest: blended by it, the street showed
+  // through his back); not solid (fading, or a strand thinned), by its alpha as anything see-through
+  const over = (m, solid = true) => {
+    m.transparent = true; m.forceSinglePass = true;
+    if (solid) Object.assign(m, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    else m.blending = THREE.NormalBlending;
+    return m;
+  };
   return { create, over };
 })();
