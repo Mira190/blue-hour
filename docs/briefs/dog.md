@@ -5,9 +5,10 @@
 
 **The ring, as a player will see it:** he stops, and within a second the lens has come round, low, to his face, him large on the near side and the street behind. They come up one by one and each does a thing of their own: one goes down on their heels with a hand out, one holds up a telephone and films him, one laughs and claps, one says something about him to the next. No two are alike. She stands with her hand out and says something she has not said this minute. He may bark, and they answer; go up to the hand, and be stroked with the glove still in his mouth; or be off between two of them, and the chase is on. Left too long, she has it.
 
-## The round, rough, on a desktop
+## The round
 
-`docs/images/dog_round.mp4`: 68 s of the game's time, from the opening to the photograph. He takes the glove, the number
-after him goes 1, 3, 8, 15, 30, the lens looks back at them when it has grown, he stops, they close round him, she has her
-glove, and the picture says how many ran. A script played it, 50 s of running. Not looked at yet: a phone, the second round
-("Again"), what thirty of them cost a frame. The question it is for: is another round wanted after it?
+`docs/images/dog_round.mp4`: 82 s, a desktop and a phone beside each other, played by a script and drawn a frame at a time. The first
+5 s are the puppy while the street is built, filmed by themselves with the town's data held back. The number after him goes 1, 3, 8, 15, 30
+(a phone: 1, 3, 6, 10, 14). When the last have joined, and shortly before the end, the lens looks back at all of them: 23 to 29 of 29 in
+the picture on a desktop, 10 to 13 of 13 on a phone, the stick held straight as nobody aims by a lens that looks the other way. Then
+the photograph: everybody has a place and a pose in it, she holds the glove up, a flash lights it.
