@@ -104,15 +104,23 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft').split(','), FILM = !!proce
     const C = await play(5, loop, j); await still('chase'); C.push(...await play(5, loop, j));
     const T = await play(4, () => null); await still('tease');
     // (her head goes towards what she bends for: it went back from it, in a film, with every number right)
-    const lean = () => p.evaluate(() => { const o = window.__game.dogPlay.owner, V = new THREE.Vector3(), at = {}; o.rig.root.updateMatrixWorld(true); o.rig.root.traverse(b => { if (b.isBone && /(_Head|_Pelvis)$/.test(b.name)) { b.getWorldPosition(V); at[b.name.slice(-4)] = [V.x, -V.z]; } }); const y = o.yaw || 0; return (at.Head[0] - at.lvis[0]) * Math.sin(y) + (at.Head[1] - at.lvis[1]) * Math.cos(y); });
-    let far = -9; for (let i = 0; i < 16; i++) { await play(0.2, () => null); const k = await lean(); if (k > far) { far = k; if (k > 0.3 && !lean.shot) { lean.shot = true; await still('reach'); } } }
-    console.log(`she bends ${far.toFixed(2)} m forward at the head`); if (far < 0.25) fail('she does not bend towards him');
+    const lean = () => p.evaluate(() => { const o = window.__game.dogPlay.owner, V = new THREE.Vector3(), at = {}; o.rig.root.updateMatrixWorld(true); o.rig.root.traverse(b => { if (b.isBone && /(_Head|_Pelvis|_R_Hand)$/.test(b.name)) { b.getWorldPosition(V); at[b.name.slice(-4)] = [V.x, -V.z]; } }); const y = o.yaw || 0; const on = q => (q[0] - at.lvis[0]) * Math.sin(y) + (q[1] - at.lvis[1]) * Math.cos(y); return [on(at.Head), on(at.Hand)]; });
+    let far = -9, hand = -9; for (let i = 0; i < 16; i++) { await play(0.2, () => null); const [k, q] = await lean(); hand = Math.max(hand, q); if (k > far) { far = k; if (k > 0.3 && !lean.shot) { lean.shot = true; await still('reach'); } } }
+    console.log(`she bends ${far.toFixed(2)} m forward at the head, ${hand.toFixed(2)} at the hand`); if (hand < 0.35) fail('her hands do not go out to him'); if (far < 0.25) fail('she does not bend towards him');
     const gaps = C.map(q => q.gap), low = least(C.concat(T), 'gap');
     console.log(`chase: the gap ${gaps.slice().sort((a, b) => a - b)[gaps.length >> 1].toFixed(1)} m at the median, ${most(C, 'gap').toFixed(1)} at most; standing still, ${T[T.length - 1].gap.toFixed(1)} m after 4 s; never nearer than ${low.toFixed(2)}`);
     if (low < 0.6) fail('caught'); if (T[T.length - 1].gap > 3.5) fail('did not come to him where he stood');
+    // (left behind: away from her at a full run, till she stops for breath)
+    await play(16, (l, t, g, j, m) => { if (g.dogPlay.state.puffs) return false; const P = [[0, 0], [12, 6], [-12, 6], [-4, -12]]; m.i = m.i || 0; let to = [j[0] + P[m.i][0], j[1] + P[m.i][1]]; const o = g.dogPlay.owner; if (Math.hypot(to[0] - g.player.x, to[1] - g.player.y) < 2.5) { m.i = [0, 1, 2, 3].filter(i => i !== m.i).sort((a, b) => Math.hypot(j[0] + P[b][0] - o.x, j[1] + P[b][1] - o.y) - Math.hypot(j[0] + P[a][0] - o.x, j[1] + P[a][1] - o.y))[0]; to = [j[0] + P[m.i][0], j[1] + P[m.i][1]]; } return { to, push: 1 }; }, j);
+    await play(1, (l, t, g) => (t < 0.4 ? { to: [g.dogPlay.owner.x, g.dogPlay.owner.y], push: 0.4 } : null)); await still('out-of-breath');
+    await play(1.4, () => null); await still('looks-for-him'); await play(1, () => null);
+    if (!await p.evaluate(() => window.__game.dogPlay.state.puffs)) fail('left behind, she never stopped for breath');
     C.push(...await play(2.5, loop, j)); await p.evaluate(() => window.__game.dogPlay.mouth());
     await play(1.6, (l, t, g, a, m) => { if (m.h == null) m.h = g.dogPlay.state.h; return { dir: m.h, push: 0.5 }; }); await play(1.2, () => null); await still('let-go');
-    await play(1.6, () => null); await still('picked-up'); await play(3, () => null); await still('back');
+    // (never picked up before it can be seen: the lens round, and he looking back)
+    await play(8, (l, t, g) => (g.dogPlay.state.owner === 'pick' && g.dogPlay.state.ownT > 0.6 ? false : null)); await still('picking-up');
+    if (!await p.evaluate(() => window.__game.dogPlay.state.pickSeen)) fail('the glove was picked up unseen');
+    await play(3, () => null); await still('back');
     const s = await p.evaluate(() => Object.assign({}, window.__game.dogPlay.state)); console.log(`back: ${s.owner}, ${s.returns} returned, ${s.thefts} taken`);
     const said = await p.evaluate(() => { window.__game.dogPlay.bark(); return window.__said.join(' '); }); console.log(`said on the bus: ${said}`); if (!/take.*dash.*drop.*bark/.test(said)) fail('the bus did not hear what he did');
     if (!s.returns) fail('the glove did not go back to its owner');

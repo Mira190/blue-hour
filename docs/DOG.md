@@ -20,7 +20,8 @@ Half an hour's looking (December 2026; interviews and players' reviews, a small 
 - **Small games of playing an animal, players' comments.** The complaint that comes back is the camera: too close, or
   turning by itself. A camera behind that turns with the animal is accepted. Taken: it comes round only while he runs
   on, never when he is asked to come towards it, and a drag always
-  has the last word. The one time it turns by itself is when he has let go of the glove and stands there: to see it picked up.
+  has the last word. The one time it turns by itself is when he stands still after letting go of the glove, or when
+  she has stopped for breath: to see her.
 
 ## How he goes
 
@@ -48,8 +49,11 @@ threw people aside at up to 15 m/s, and the last guard hid them for a frame or s
 | 30 s run straight at people (phone) | held up 0 times; 0.1 s against a leg; 5.5 m/s on average |
 | a frame at his height | desktop 396 draws, 2.39 M triangles; phone 276 draws, 0.64 M |
 
-Known and open: as she bends for him her arms stay back with her shoulders, and do not reach (a clip of her own is
-owed); she has usually picked the glove up before the lens has come round to it; the model has no jaw and no ears that
+The theft goes in rounds: she keeps up for some ten seconds, tires, stops with her hands to her knees and looks round for
+him, and is off again when he comes near. Where he stands with it she reaches for it and misses. Let go of, it is not picked up until
+the lens has come round and he has looked back at her (four seconds at most).
+
+Known and open: the model has no jaw and no ears that
 move, so he barks and carries with a closed mouth.
 
 Not measured: frames a second on any real device, Safari or iOS, how the bark sounds. Whether it is fun is for people to say.
