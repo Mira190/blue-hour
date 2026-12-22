@@ -40,7 +40,7 @@ header p{margin:2px 0 0;color:var(--dim)}.hear{margin:12px 0;max-width:66ch}
 figcaption{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}figcaption span{color:var(--dim);font-variant-numeric:tabular-nums}
 @media(max-width:560px){.two{grid-template-columns:1fr}header{align-items:flex-start}}
 </style><main><h1>The score, before and after</h1>
-<p>One tune of five notes runs through the evening. The bars beside each title show how much of it that frame knows. Before, every frame played the same chords and the same piano without a stop, and the five notes were all the same length.</p>
+<p>One tune of five notes runs through the evening. The bars beside each title show how much of it that frame knows. Before, the frames shared a handful of chords and one piano that never stopped, and the five notes were all the same length.</p>
 <p>Now each frame has music of its own. A cue is said once, rests while the city is heard, and comes back. Everything here is ${LIFT} dB louder than in the game, by the same amount on both sides; the figures are the levels in the game.</p>
 ${CUES.map(row).join('\n')}
 <section><h2>The coda, over the last card</h2><p class="hear">New. Before, the last card had two notes, and then nothing. The tune is said whole here: hers alone, his under it, and then the same five notes with E major under them, which the evening has kept back. It ends, and leaves the rain.</p>${player('After', '../../web/assets/story/late/coda.mp3', now['coda.mp3'])}</section>
