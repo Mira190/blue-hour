@@ -524,3 +524,18 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** practice, no check can see it: a new drawn part takes what it needs as arguments (`create({ scene, ... })`), reads no
   global of the game, and has a blank page that measures it in seconds before its first still in the game. Pattern:
   `tools/grounding_check.js`.
+
+### L100 A beat that waits for a voice waits for the longest thing that voice can say
+- **Cause:** the story's name waited for the office's call to pass, and the next goal for the name. Each wait was right for the
+  call as it was when written (one line); the call then carried what the Stop had cut off, up to four lines more, and nobody
+  added the waits up. Every check held each link (the name after the line, the goal after the name) and none the sum.
+- **Bit:** the first frame's end, 44.5 s from time running to the second frame's goal with nothing to do, until 22 December 2026.
+- **Enforced by:** `tools/opening_play.js` bounds the sum in the game's seconds (the name 4, the goal 16) and holds the call to
+  after the goal. Counterexample: `launch.drop_late`. The rule: what is said goes over play; a goal never waits for it.
+
+### L101 A harness's key sent to the window passes the page's own guard
+- **Cause:** `tools/first_photo.js` dispatched its keys on `window`. The story stops a key it takes on its way down (a capture
+  listener on `window`, `stopPropagation`), which holds back nothing where `window` is itself the target: every listener there
+  hears it. R raised the camera and also ran the street's *unstick*, and a still showed *Back on your feet.* over the finder.
+- **Bit:** 22 December 2026, taken for a fault of the opening, on both builds.
+- **Enforced by:** practice: a harness presses with `page.keyboard`, or dispatches on `document.body`, as a person's key arrives.
