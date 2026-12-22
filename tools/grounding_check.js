@@ -6,7 +6,7 @@
 //   - a car that does not darken the road under it and at its sills;
 //   - no shadow away from the lamp, one towards it, or any lamp's shadow with the lamps off;
 //   - the walk's floor 3.5 cm under or over the drawn one, or a street of one in twelve, taking any of it away;
-//   - the road's paint drawn over it;
+//   - the road's paint drawn over it, or it drawn over an animal's paws (under its lift of 5 cm);
 //   - more drawn than the cap, or anything drawn past the reach.
 //   PORT=8800 node tools/grounding_check.js        [OUT=dir: the still, for the eye; DEPTH=0 the ordinary depth alone]
 'use strict';
@@ -33,7 +33,7 @@ check(!gone.length, `game.js tells it of everyone it draws on the street${gone.l
   await p.evaluate(() => {
     const LAMP = [0, 0, 8, 1];
     // one scene: gap the walk's floor over the drawn one (m), grade the street's rise along x, night the lamps on
-    window.scene1 = ({ reversed, gap = 0, grade = 0, night = 1, sun = -0.1, cap = 50, reach = 60, crowd = 0, still = false }) => {
+    window.scene1 = ({ reversed, gap = 0, grade = 0, night = 1, sun = -0.1, cap = 50, reach = 60, crowd = 0, still = false, paw = false }) => {
       const old = document.getElementById('c'), cv = old.cloneNode(); old.replaceWith(cv);
       const R = new THREE.WebGLRenderer({ canvas: cv, antialias: still, reversedDepthBuffer: reversed, preserveDrawingBuffer: true });
       R.setSize(1000, 640); R.outputColorSpace = still ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace;
@@ -51,6 +51,7 @@ check(!gone.length, `game.js tells it of everyone it draws on the street${gone.l
         for (const [x, y] of people) { const q = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 1.34, 6, 16), m); q.position.set(x, z(x) + 0.84, -y); S.add(q); }
         const c = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.2, 4.4), m); c.position.set(car.x, z(car.x) + 0.85, -car.y); c.rotation.y = -car.h; S.add(c);
       }
+      if (paw) { const q = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.12), OEGrounding.over(new THREE.MeshBasicMaterial({ color: 0xffffff }))); q.position.set(8, 0.02, -8); S.add(q); }
       const cam = new THREE.PerspectiveCamera(50, 1000 / 640, 0.3, 4000);
       const draw = (at, look) => {
         cam.position.set(at[0], at[2], -at[1]); cam.lookAt(look[0], look[2], -look[1]); cam.updateMatrixWorld(true);
@@ -59,7 +60,7 @@ check(!gone.length, `game.js tells it of everyone it draws on the street${gone.l
       };
       const gl = R.getContext(), px = new Uint8Array(4), v = new THREE.Vector3();
       // the share of the light left on the floor at (x, y)
-      const left = (x, y) => { v.set(x, z(x), -y).project(cam); gl.readPixels(Math.round((v.x + 1) * 500), Math.round((v.y + 1) * 320), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return +(px[0] / 127.5).toFixed(3); };
+      const left = (x, y, up = 0) => { v.set(x, z(x) + up, -y).project(cam); gl.readPixels(Math.round((v.x + 1) * 500), Math.round((v.y + 1) * 320), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return +(px[0] / 127.5).toFixed(3); };
       return { draw, left, G, done: () => { G.dispose(); R.dispose(); R.forceContextLoss(); } };
     };
     window.read = o => {
@@ -84,6 +85,12 @@ check(!gone.length, `game.js tells it of everyone it draws on the street${gone.l
       const q = await p.evaluate(o => read(o), { reversed, night: 0, ...o });
       check(q.feet < 0.8 && near(q.half, day.half, 0.05) && near(q.under, day.under, 0.12), `${d}: ${what} takes none of it away (feet ${q.feet}, half a metre ${q.half}, under the car ${q.under})`);
     }
+  }
+  for (const reversed of [true, false]) {
+    const paw = await p.evaluate(r => {   // (a white paw 4 cm high in the middle of a dog's shade, seen from a dog's play's lens)
+      const s = scene1({ reversed: r, night: 0, paw: true }); s.draw([8, 9.6, 0.9], [8, 8, 0]); const o = s.left(8.02, 8.0, 0.035); s.done(); return o;
+    }, reversed);
+    check(paw > 1.8, `${reversed ? 'reversed depth' : 'ordinary depth'}: an animal's paw keeps its own white in its own shade (${(paw / 2).toFixed(2)} of it)`);
   }
   const many = await p.evaluate(() => { const s = scene1({ reversed: true, cap: 50, crowd: 300 }); s.draw([-10, 0, 1.65], [-10, -20, 0]); const o = s.G.stats; s.done(); return o; });
   check(many.bodies <= 50 && many.drawn <= 150 && many.reach < 60, `three hundred people and a cap of 50: ${many.bodies} bodies in ${many.drawn} quads, the reach drawn in to ${many.reach} m`);

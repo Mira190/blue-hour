@@ -2966,5 +2966,20 @@
     "new": "const now = performance.now(), ex = '';"
    }
   ]
+ },
+ {
+  "name": "mem.paws_grey",
+  "check": "mem",
+  "why": "a body lower than the shade's lift drawn before it: a dog's white paws came out grey under his own shade",
+  "run": "node tools/grounding_check.js",
+  "timeout": 200,
+  "expect": "FAIL grounding .*paw",
+  "edits": [
+   {
+    "file": "web/game/grounding.js",
+    "old": "m => { m.transparent = true;",
+    "new": "m => { m.transparent = false;"
+   }
+  ]
  }
 ]

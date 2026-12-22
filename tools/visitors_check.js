@@ -124,9 +124,11 @@ const phone = !!process.env.PHONE;
     await stand(o[0], o[1], 241.8, c.at[0], c.at[1], 30);
     // (looking at the two of them nearest where it is said, as a player looks at people, not at a point: on a phone's
     // narrow screen the point between was a frame with one of them out of it)
-    await p.evaluate(([x, y, z, r]) => { const g = window.__game, n = g.visitors.near(x, y, z, r).slice(0, 2); const m = n.length ? n.reduce((a, q) => [a[0] + q.x / n.length, a[1] + q.y / n.length, a[2] + q.z / n.length], [0, 0, 0]) : [x, y, z]; g.camera.lookAt(m[0], m[2] + 1.2, -m[1]); g.camera.updateMatrixWorld(); }, [c.at[0], c.at[1], c.at[2], c.reach || 5]);
-    const n = await p.evaluate(([x, y, z, r]) => window.__game.speakers(x, y, z, r).filter(f => f()).length, [c.at[0], c.at[1], c.at[2], c.reach || 5]);
-    if (n < 2) fail(`"${c.lines[0][1]}": ${n} speaker(s) of SHIBUYA SKY's visitors within ${c.reach || 5} m and in sight`);
+    // (and when they are not heard, each of them and what is in the way, so that a failure on a runner names its cause)
+    const { n, why } = await p.evaluate(([x, y, z, r]) => { const g = window.__game, n = g.visitors.near(x, y, z, r).slice(0, 2); const m = n.length ? n.reduce((a, q) => [a[0] + q.x / n.length, a[1] + q.y / n.length, a[2] + q.z / n.length], [0, 0, 0]) : [x, y, z]; g.camera.lookAt(m[0], m[2] + 1.2, -m[1]); g.camera.updateMatrixWorld(); 
+      const heard = g.speakers(x, y, z, r).filter(f => f()).length, c = g.camera.position, all = g.visitors.shown();
+      return { n: heard, why: heard > 1 ? '' : `the camera at ${[c.x, -c.z, c.y].map(v => v.toFixed(1))}, the player at ${[g.player.x, g.player.y, g.player.z].map(v => (+v).toFixed(1))}; ${all.length} drawn on the map; near: ${g.visitors.near(x, y, z, r).map(q => `${[q.x, q.y, q.z].map(v => v.toFixed(1))} ${g.nav.col.pick(c.x, -c.z, c.y, q.x, q.y, q.z + 1.6) ? 'behind something' : 'in the clear'}`).join(' | ') || 'nobody'}` }; }, [c.at[0], c.at[1], c.at[2], c.reach || 5]);
+    if (n < 2) fail(`"${c.lines[0][1]}": ${n} speaker(s) of SHIBUYA SKY's visitors within ${c.reach || 5} m and in sight (${why})`);
     else ok(`"${c.lines[0][1]}": said by two of SHIBUYA SKY's visitors`);
   }
   // Hachiko's wall: the free place offered by the person sitting beside it, and by no mark
