@@ -588,3 +588,23 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** static `defer`: a branch's runs share no group, and the plan of a run asked for and not deferred stops the older ones
   still going, itself; the passes are looked for in the last twenty runs that played. Counterexamples `static.plain_push_stops`,
   `static.asked_stops`. The rule: when an event comes to mean something else, every place that acts on it is read again.
+
+### L90 A loop cut at a length the music was not played at
+- **Cause:** `tools/load_cue.js` cut its loop at eight bars of 54, a figure of its own, while the score played the bars
+  at what its state made of the tempo (54.2 at that hour). And it let the score go on writing through the seconds it
+  rendered for the last notes to ring, so the ninth bar was in the tail it laid over the first.
+- **Bit:** the loading screen's music, from November to 22 December 2026: each turn 0.15 s late with two first bars at once.
+  `tools/load_score.js` compared the samples at the join, which were smooth.
+- **Enforced by:** `tools/load_cue.js` reads the cue's tempo and refuses another; target `audio`
+  (`tools/music_check.js`) compares the file with the cue as it is now, half a second at a time. Counterexample:
+  `audio.cue_stale`.
+
+### L91 A score that changes its state and not its music
+- **Cause:** each frame told the score which frame it was, and the engine under it, made for a map of many cities, could
+  turn that only into one more note. The story's calls were right, their stings were checked, and nobody asked what the
+  layer under them played: the same two progressions, without a rest, for the whole evening.
+- **Bit:** the story's score, from November to 22 December 2026. The check of it asked whether each render differed from the
+  others, and noise in the hands' timing was difference enough.
+- **Enforced by:** static `score_cues` (`tools/music_check.js --static`), which reads the notes and not the samples: what each
+  frame plays, how much of the tune it knows, its rest, the Stop, the bar a cue begins on, and what is left unsaid under a
+  voice. Counterexamples: `static.score_cues`, `static.score_voice`, `static.score_after_stop`.

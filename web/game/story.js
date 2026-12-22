@@ -824,7 +824,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       // the scene's air (leaves, birds), made again only where the scene's differs; and a car, where the frame sends one
       { const a = JSON.stringify(fr.air || (fr.weather === 'rain' || st.rain ? { leaves: 40, birds: 0 } : {})); if (a !== st.air && ctx.air) { st.air = a; ctx.air(JSON.parse(a)); } }
       // the score, set to the scene: the evening going into night as the frames go, the roof's air, the rain
-      if (ctx.score) ctx.score(Object.assign({ slot: i < 3 ? 'evening' : 'night', hour: 17.3 + i * 0.55, rain: (fr.weather === 'rain' && !waits) || st.rain ? 0.8 : 0, mode: i === 3 ? 'heli' : 'foot', theme: i, held: false }, fr.score || {})); // (theme: the score knows as much of its tune as the roll has frames)
+      if (ctx.score) ctx.score(Object.assign({ slot: i < 3 ? 'evening' : 'night', hour: 17.3 + i * 0.55, rain: (fr.weather === 'rain' && !waits) || st.rain ? 0.8 : 0, mode: i === 3 ? 'heli' : 'foot', theme: i, held: !!(fr.flight && ctx.film && !st.again) }, fr.score || {})); // (theme: this frame's cue, music.js CUES, from its first bar; a frame reached by air keeps it for the landing, fly: the flight has a score of its own)
       if (fr.weather === 'rain' && !st.rain && !waits) rain(0);
       // the helicopter the next frame's flight goes by (its flight.board) stands parked on its pad through this frame (ctx.board)
       if (ctx.board) { const nx = st.ep.frames[i + 1]; ctx.board(null, nx && nx.flight && nx.flight.board ? 'parked' : null); }
@@ -850,7 +850,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       // what was said on the roof was cut off under it. A case taken up again at this frame, on the street, has the flight alone.
       // (the goal says the flight is coming until its film begins, began(): a case taken up at this frame waits on the
       // helicopter's model first, up to 6 s, and with the goal cleared the screen stood empty there, 5.3 s on a runner)
-      const fly = () => { st.beat = 'flight'; goal(tr('story.goal.flight_coming')); aimAt(null); frames.classList.remove('on'); if (st.dog && st.dog.aboard) st.dog.aboard(true); ctx.film(fr.flight, () => { frames.classList.add('on'); if (st.dog && st.dog.aboard) st.dog.aboard(false); go(); }, () => { if (st.beat === 'flight') goal(''); }); };
+      const fly = () => { st.beat = 'flight'; goal(tr('story.goal.flight_coming')); aimAt(null); frames.classList.remove('on'); if (st.dog && st.dog.aboard) st.dog.aboard(true); ctx.film(fr.flight, () => { frames.classList.add('on'); if (st.dog && st.dog.aboard) st.dog.aboard(false); if (ctx.score) ctx.score({ held: false }); go(); }, () => { if (st.beat === 'flight') goal(''); }); };
       const B = fr.flight && ctx.film && !st.again && fr.flight.board, pad = B && ctx.board ? ctx.board(() => { if (st.fr === fr && st.beat === 'board') fly(); }) : null;
       // (why it is there, first: the office rings, in its own voice, the episode prologue's, with flight.board.call)
       const board = () => { if (st.fr !== fr) return; st.beat = 'board'; goal(B.goal || tr('story.goal.heli')); aimAt(spot(pad), false); if (ctx.look) ctx.look(pad, true, true); }; // (the view to the pad from where the camera has room behind you: game.js look, room)
@@ -1540,7 +1540,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       veil.classList.remove('on'); ctx.stage.classList.remove('story-stop', 'story-walk-ask');
       shutter.classList.remove('on'); finder.classList.remove('on'); camBtn.classList.remove('on', 'up'); st.cam = false; keysHint(false); aimAt(null); goal(''); if (ctx.here) ctx.here(null);
       if (st.teach) teach(null); // (a Stop run out with the camera untaught: the card goes with it, and comes again with the frame)
-      ctx.hush(false); ctx.hold(false); st.orbit = 0; if (ctx.score) ctx.score({ held: false });
+      ctx.hush(false); ctx.hold(false); st.orbit = 0; // (the street comes back alone: the score stays out over what is said now, and the next frame brings its own cue in, frame(); after the last, the last card does)
       if (!late && fr.turn) later(1500, () => sting(fr.turn)); // (the case turned over, or the false solution: under the first line said after)
       say(tr('story.say.runs')); sfx('run'); if (ctx.held) ctx.held(false);
       pulse();
@@ -1646,7 +1646,7 @@ ${E.found ? `<div class="found">${ticket(E.found.ticket || {})}<p>${esc(E.found.
 ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p class="last">${esc(E.last)}</p>` : ''}${goBack(closedNow())}
 <div class="row">${st.prints.some(p => p.src) ? `<button type="button" data-do="sheet">${tr('story.roll.save_sheet')}</button>` : ''}<button type="button" class="go" data-do="free">${esc(E.free || tr('story.end.free'))}</button><button type="button" data-do="again">${tr('story.play_again')}</button><button type="button" data-credits>${tr('story.end.credits')}</button></div></div>`;
       endEl.classList.add('on');
-      if (E.found) later(2400, () => sting('found')); // (as the ticket comes up)
+      later(2400, () => { if (!(ctx.coda && ctx.coda()) && E.found) sting('found'); }); // (as the ticket comes up: the piece the evening ends on, once; without it, two notes of it)
       requestAnimationFrame(() => endEl.classList.add('in'));
       const go = endEl.querySelector('button.go');
       if (go) go.focus({ preventScroll: true });
@@ -1721,7 +1721,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         if (st.rideT > (R.wait_s || 90)) { st.rideT = 0; if (ctx.rideOff) ctx.rideOff(); say(R.late || tr('story.say.car_held')); st.inCar = false; aimAt(null); goal(''); const f = st.rideGo; st.rideGo = null; f(); }
         else if (r && r.state !== 'in') { if (!st.target || Math.hypot(st.target[0] - r.at[0], st.target[1] - r.at[1]) > 1.5) aimAt(spot(r.at)); const text = r.state === 'coming' ? R.line || tr('story.goal.car_coming') : R.board || tr('story.goal.car_here'); if (text !== goalText) goal(text); st.inCar = false; }
         else if (r) { if (!st.inCar) { st.inCar = true; aimAt(null); goal(R.riding || ''); if (ctx.score) ctx.score({ mode: 'ride' }); } }
-        if (st.beat === 'ride' && st.rideGo && (!r || (there && (!r || r.state !== 'in')))) { if (r && ctx.rideOff) ctx.rideOff(); st.inCar = false; aimAt(null); goal(''); const f = st.rideGo; st.rideGo = null; f(); }
+        if (st.beat === 'ride' && st.rideGo && (!r || (there && (!r || r.state !== 'in')))) { if (r && ctx.rideOff) ctx.rideOff(); if (st.inCar && ctx.score) ctx.score({ mode: 'foot' }); st.inCar = false; aimAt(null); goal(''); const f = st.rideGo; st.rideGo = null; f(); }
       }
       st.t += dt;
       // time is not cut, it is braked: the world slows to nothing over most of a second, and runs up again faster

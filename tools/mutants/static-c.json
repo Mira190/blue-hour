@@ -1199,5 +1199,41 @@
     "new": "select(.status != \\\"completed\\\")] | .[].id"
    }
   ]
+ },
+ {
+  "name": "static.score_cues",
+  "check": "static/score_cues",
+  "why": "every frame given the whole of the tune: the score has nothing left to earn, and no frame of the roll changes it",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "const n = line === HER ? clamp(2 + P.theme, 2, 5) : 5;",
+    "new": "const n = 5;"
+   }
+  ]
+ },
+ {
+  "name": "static.score_voice",
+  "check": "static/score_cues",
+  "why": "the tune begun while someone speaks: the line and the theme mask each other",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "if (!talk) for (const [d, line, voice, oct] of P.tune)",
+    "new": "for (const [d, line, voice, oct] of P.tune)"
+   }
+  ]
+ },
+ {
+  "name": "static.score_after_stop",
+  "check": "static/score_cues",
+  "why": "the cue after a Stop begun on what is left of a bar nobody heard, up to four seconds after its frame",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "if (was && !T.held) nextBar = now + 0.4;",
+    "new": "if (false) nextBar = now + 0.4;"
+   }
+  ]
  }
 ]

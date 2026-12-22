@@ -2886,8 +2886,8 @@
     "new": "mesh.renderOrder = -2;"
    }
   ]
-  },
-  {
+ },
+ {
   "name": "budget.screens_read",
   "check": "budget",
   "why": "the frame count in a grey that cannot be read over lit paving, a line of a style sheet: heard after a whole part was played (31 failures of the kind, docs/FAILURES.md), and here from the screens kept, before the push (docs/LESSONS.md L73)",
@@ -2934,5 +2934,21 @@
   "timeout": 900,
   "run": "xvfb-run -a node tools/dialogue_check.js $(mktemp -d) 1440x900",
   "expect": "FAIL a step back did not show the line before"
+ },
+ {
+  "name": "audio.cue_stale",
+  "check": "audio",
+  "why": "the first frame's cue changed and the loading screen's file not made again: the load ends on one piece of music and the frame begins on another",
+  "serve": false,
+  "timeout": 300,
+  "run": "node tools/music_check.js",
+  "expect": "the loading cue",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "rest: 4, ch: [0, 5, 2, 6, 0, 3, 5, 4], tune: [[4, HER, 'glow', 1], [12, HER, 'glow', 1]] },",
+    "new": "rest: 4, ch: [0, 3, 2, 6, 0, 3, 5, 4], tune: [[4, HER, 'glow', 1], [12, HER, 'glow', 1]] },"
+   }
+  ]
  }
 ]
