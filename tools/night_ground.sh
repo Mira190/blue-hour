@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The ground after dark against the ground at dusk (docs/LOOK.md, "The ground at night"): each view of
 # tools/views/night-ground.json taken at overcast noon, at sunset+20 and at 21:00 (tools/game_shot.js), on a desktop and on
-# a phone's lean tier, and measured by tools/night_ground.py: between the lamps' pools the night far darker than the dusk,
-# in the pools no brighter than it, and the pools standing out from the ground between them. Fails on an even wash over
+# a phone's lean tier, and measured by tools/night_ground.py: between the lamps' pools the dusk and the night each
+# within its bounds of noon's light, and the pools standing out from the ground between them. Fails on an even wash over
 # the ground after dark (the Scramble's paving as pale at 21:00 as at dusk, December 2026: a light card over the square,
 # the screens counted twice and the fill and the spill on a level that bakes its own light).
 #   PORT=8800 tools/night_ground.sh [out dir]
@@ -22,7 +22,7 @@ for dev in desktop phone; do
   python3 - "$OUT/$dev.json" $dev <<'EOF' || true
 import json, sys
 for k, v in json.load(open(sys.argv[1])).items():
-    print(f"MEASURE night_between_{sys.argv[2]}_{k} {v['between']:.3f} 0.7 max")   # (the margins ledger: tools/mine_margins.py)
+    print(f"MEASURE night_noon_{sys.argv[2]}_{k} {v['night']:.3f} 0.82 max")   # (the margins ledger: tools/mine_margins.py)
 EOF
 done
 exit $bad

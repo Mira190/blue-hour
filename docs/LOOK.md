@@ -318,6 +318,13 @@ between. Before: between 0.74 to 0.81 on a desktop and 0.65 to 0.76 on a phone, 
 0.64 to 0.66 and 0.68 to 0.70, the crossing 0.35 and 0.47. The phone's margin is the thinner: its frames see mostly the
 station front's paving, lit by the canopy's baked light. Its counterexample puts the card back over the Scramble (`night.card`).
 
+**The signs' light, later the same month.** The signs over the shops, most of the light over the crossing, laid none of it on the
+ground, and beside a photograph the plaza was half as bright as it should be at 21:00 (docs/images/hero/ground-light.jpg). They are now
+in the light map (docs/NIGHT.md, "What a shop front gives its street"), coming up between the sun 7 and 13 degrees down, so that the
+dusk the story is played in stays as it was. The night there is then 0.7 to 1.0 of the dusk, for want of the sky and with its signs, and
+`night_ground` holds the Scramble's ground views to a band of noon's light at each hour instead of to one over the other: the crossing
+at 21:00 from 0.135 to 0.26 of noon (0.17; 0.10 without the signs; 0.40 with the card).
+
 What is left is the twilight sky: at sunset+20 its light on the ground is still a small share of the city's, so a pool
 keeps 0.8 of its dusk at 21:00, as a lamp does. The sky's light at dusk is the story's approved look and is not changed
 here.

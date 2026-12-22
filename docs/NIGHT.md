@@ -248,7 +248,8 @@ lighting them from where they stand. The alpha
 has the faces within 6 m of the lowest. The signs over them, which are most of the light over a crossing at night, laid nothing on the
 ground until later in December 2026: beside photographs the plaza was half as bright as it should be (58 of 255 against 112). They are
 now in the same map's colours, with the lamps' pools, each in its own colour, `HIGH_SIGN` times what it is drawn at up to
-`HIGH_REACH` metres off: no texture, light or draw more. A uniform follows the shops' hours (`shopsOpen`, the shares of `SHOP_HOURS`): a sixth shut by
+`HIGH_REACH` metres off: no texture, light or draw more. They come up as the twilight goes, the map's colours round the level held down
+till then by a number already sent (`uShopAt.w`); the lamps' pools there, which share those colours, go with the shops' in the alpha. A uniform follows the shops' hours (`shopsOpen`, the shares of `SHOP_HOURS`): a sixth shut by
 20:00, over half by 21:00 and a few minutes, an eighth all night. It is the street's share, not each shop's own: a front that is shut
 still lights its pavement by as much as its neighbours.
 
