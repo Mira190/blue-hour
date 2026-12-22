@@ -168,11 +168,11 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
       if (kind === 'held') { const e = Math.hypot(q.hy, q.hx) || 1, kx = q.hy * sgn * (g.keepSign || 1) / e, ky = -q.hx * sgn * (g.keepSign || 1) / e; w.outBad = [kx, ky]; w.outBadAt = [x - kx * 8, y - ky * 8]; }
       let t = 0, at = null, held = 0, through = 0, thru = '', lastT = '', banKept = null; const tr = [];
       // (its way off, the straight line to where it is sent, never through a standing car's box grown by the room the step
-      // keeps from it, 0.3 m: that way it can only walk on the spot against the car)
-      const inCar = (px, py) => gc.find(c => (c.v || 0) < 0.3 && Math.hypot(c.x - px, c.y - py) < 8 && Math.abs((px - c.x) * Math.sin(c.h) + (py - c.y) * Math.cos(c.h)) < c.half + 0.3 && Math.abs(-(px - c.x) * Math.cos(c.h) + (py - c.y) * Math.sin(c.h)) < (c.hw || 0.9) + 0.3);
+      // keeps from it, 0.3 m: that way it can only walk on the spot against the car. Less a millimetre and a half: the rule calls
+      // a way clear to 1 mm, rightofway.js wayClear, and one along a bus's side was a quarter of a millimetre into its room)
+      const inCar = (px, py) => gc.find(c => (c.v || 0) < 0.3 && Math.hypot(c.x - px, c.y - py) < 8 && Math.abs((px - c.x) * Math.sin(c.h) + (py - c.y) * Math.cos(c.h)) < c.half + 0.3 - 1.5e-3 && Math.abs(-(px - c.x) * Math.cos(c.h) + (py - c.y) * Math.sin(c.h)) < (c.hw || 0.9) + 0.3 - 1.5e-3);
       // (where it stood as each place was given, and where the cars did, kept as it is written: read at the step's end, or its start, it was up to 0.3 m
-      // off, the whole of the room kept from a car, and a way past a car's corner was one through it: a runner, 22 December 2026;
-      // and a bus that crept on 0.1 m in the same quarter second had come into a way given clear of it)
+      // off, the whole of the room kept from a car, and a way past a car's corner was one through it: a runner, 22 December 2026)
       const stood = () => g.cars.live.filter(c => Math.hypot(c.x - w.x, c.y - w.y) < 20).map(c => ({ x: c.x, y: c.y, h: c.h, half: c.half, hw: c.hw, v: c.v, why: c.why }));
       let gx = w.x, gy = w.y, gc = stood();
       if (w.T) for (const k of ['x', 'y']) { let v = w.T[k]; Object.defineProperty(w.T, k, { get: () => v, set: n => { if (n !== v) { gx = w.x; gy = w.y; gc = stood(); } v = n; }, configurable: true, enumerable: true }); }
