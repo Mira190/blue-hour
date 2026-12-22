@@ -24,7 +24,7 @@ window.OEDog = (function () {
   // The lens: how far back, how high, and its angle, at rest, at a run, and with somebody after him; upright, a phone's. He is a third of the
   // picture's height at rest, never under a fifth, with the ground behind him: from 0.9 m up he stood against a crowd's legs, a sixth of it,
   // and the owner could not see him (22 December 2026; held by tools/dog_seen.js)
-  const CAM = { wide: { back: [2.85, 3.05, 3.55], up: [1.6, 1.7, 1.95], fov: [52, 60, 58] }, tall: { back: [2.35, 2.4, 2.7], up: [1.6, 1.65, 1.9], fov: [68, 74, 74] } };
+  const CAM = { wide: { back: [2.85, 3.05, 3.55], up: [1.6, 1.7, 1.95], fov: [52, 60, 58] }, tall: { back: [2.35, 2.3, 2.5], up: [1.6, 1.65, 1.9], fov: [68, 74, 74] } };
   const CHASE = { near: 2.1, far: 16, lost: 30, top: 6.9, jog: 2.6, spent: 4.4, wind: 10, start: 0.55 };
   const OWNER = 'R_Business_Female_04_f003';
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * k;
@@ -326,12 +326,12 @@ window.OEDog = (function () {
         const L = lane(), u = st.v > 2 ? 1.7 : 0.2, bx = player.x - Math.sin(st.h) * u + Math.cos(camYaw) * L, by = player.y - Math.cos(st.h) * u - Math.sin(camYaw) * L;
         to = d < 5 && clearWay(f.x, f.y, bx, by, f.z) ? [bx, by] : d < 5 && clearWay(f.x, f.y, player.x, player.y, f.z) ? [player.x, player.y] : trail[i];
         const tease = st.v < 1.5 && d < 6;
-        v = d > CHASE.lost ? 0 : d > CHASE.far ? CHASE.jog : clamp(st.v + (d - 2.4) * 1.3 + (tease ? 1.6 : 0), 1.4, mix(CHASE.top, CHASE.spent, clamp((tired - 5) / 6, 0, 1)));
+        v = d > CHASE.lost && st.v > 1 ? 0 : d > CHASE.far ? CHASE.jog : clamp(st.v + (d - 2.4) * 1.3 + (tease ? 1.6 : 0), 1.4, mix(CHASE.top, CHASE.spent, clamp((tired - 5) / 6, 0, 1)));
         if (d < CHASE.near) v = Math.min(v, Math.max(0, st.v - 0.3)); // (never quite: an arm's length, and he is not there)
         if (d < 1.35 && (st.v > 1 || Math.hypot(bx - f.x, by - f.y) < 0.3)) v = 0; else if (st.v < 1) { const e = Math.hypot(bx - f.x, by - f.y); v = e < 0.4 ? 0 : clamp(e * 1.8, 0.8, 3.5); }
         // (left behind: she stops, hands to her knees, gets her breath, then straightens and looks round for him; come near, and she is off again)
         // (she is no runner: after some ten seconds of it her pace goes, the gap opens, and she has to stop. Fresh, she kept up with him for good)
-        tired = ownV > 3.5 ? tired + dt : Math.max(0, tired - dt * 0.7); farT = d > 11 ? farT + dt : Math.min(0, farT + dt);
+        tired = ownV > 3.5 ? tired + dt : Math.max(0, tired - dt * 0.7); farT = d > 11 && st.v > 1 /* (stood waiting for her, however far off, she comes) */ ? farT + dt : Math.min(0, farT + dt);
         if (!puffT && (farT > 0.8 || tired > CHASE.wind && d > 5 && farT >= 0)) { tired = 0; puffT = 1e-3; chaseSay = 5; say(pick(words().puff), headOf(f), 2.2); st.puffs = (st.puffs || 0) + 1; }
         if (puffT) { puffT += dt; if (d < 6 || puffT > 5.4) { puffT = 0; farT = -3; clip(null); } else { to = null; v = 0; clip(puffT > 2.6 ? 'LookAround' : null); } }
         // (at his side while he stands there with it: a bend and a reach for it, and up again)

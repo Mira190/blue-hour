@@ -2542,7 +2542,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const mx = (g[0] + g[2]) / 2, my = (g[1] + g[3]) / 2, w = keepWas.get('guide');
       if (w && dt > 0) {
         const vx = (mx - w[0]) / dt, vy = (my - w[1]) / dt, v = Math.hypot(vx, vy);
-        if (v > 0.2 && v < 8) { const e = (g[0] - mx) * vx + (g[1] - my) * vy > 0 ? [g[0], g[1]] : [g[2], g[3]]; put(e[0], e[1], e[0] + vx * 0.5, e[1] + vy * 0.5, g[4]); }
+        if (v > 0.2 && v < 8) { const e = (g[0] - mx) * vx + (g[1] - my) * vy > 0 ? [g[0], g[1]] : [g[2], g[3]]; put(e[0], e[1], e[0] + vx * 0.5, e[1] + vy * 0.5, g[4] + (dogPlay && dogPlay.on ? 0.3 : 0)); }
       }
       keepWas.set('guide', [mx, my]);
     }
