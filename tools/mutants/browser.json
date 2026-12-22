@@ -2946,8 +2946,8 @@
   "edits": [
    {
     "file": "web/sheen.js",
-    "old": "    reflectedLight.directSpecular += oeSs /",
-    "new": "    reflectedLight.directSpecular += 0.0 * oeSs /"
+    "old": "    reflectedLight.directSpecular += oeSt * oeSs /",
+    "new": "    reflectedLight.directSpecular += 0.0 * oeSt * oeSs /"
    }
   ]
  },
@@ -3060,6 +3060,38 @@
     "file": "web/game/audio.js",
     "old": "const now = performance.now(), ex = excused(gPending.at);",
     "new": "const now = performance.now(), ex = '';"
+   }
+  ]
+ },
+ {
+  "name": "mem.sheen_grain",
+  "check": "mem",
+  "why": "the wet grain's hash past a float's digits at the crossing: a checkerboard on a phone's wet street (22 December 2026, L113)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/sheen_check.js",
+  "expect": "FAIL sheen the wet grain",
+  "edits": [
+   {
+    "file": "web/sheen.js",
+    "old": "oeSheenH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }",
+    "new": "oeSheenH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }"
+   }
+  ]
+ },
+ {
+  "name": "mem.sheen_flank",
+  "check": "mem",
+  "why": "a shop front's image one flat strength to its ends: a slab of light with an edge on a phone's wet street (22 December 2026)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/sheen_check.js",
+  "expect": "FAIL sheen a streak has no edge",
+  "edits": [
+   {
+    "file": "web/sheen.js",
+    "old": "float oeSt = 1.0 - 0.85 * ",
+    "new": "float oeSt = 1.0 - 0.0 * "
    }
   ]
  }

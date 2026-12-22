@@ -42,7 +42,9 @@ window.OESheen = (function () {
     for (const u of [U.uSheenP, U.uSheenN, U.uSheenC]) u.value = Array.from({ length: N() }, () => new THREE.Vector4(0, 1, 0, 0));
   }
 
-  const NOISE = `float oeSheenH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  // (the ground's cells are numbered in the tens of thousands, a kilometre from the origin in 6 cm: a hash that multiplies them by
+  // hundreds is past a float's last digit and gives four values in a pattern, L113)
+  const NOISE = `float oeSheenH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float oeSheenN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(oeSheenH(i), oeSheenH(i + vec2(1, 0)), f.x), mix(oeSheenH(i + vec2(0, 1)), oeSheenH(i + vec2(1, 1)), f.x), f.y); }`;
   // after three.js's own lights: `material`, geometryNormal, geometryViewDir and the roughness the rain left are ready
   const GLSL = n => `
@@ -96,7 +98,10 @@ if (uSheenOn > 0.0) {
     float oeSa = pow2(pow2(oeSMat.roughness)), oeSk = oeSa / (oeSa + 0.25 * oeSq); // (the lobe widened by the light's size, its energy kept)
     vec3 oeSs = oeSC.rgb * (PI * oeSq * oeSk * oeSFlat * oeSI * saturate(dot(geometryNormal, oeSP))) * BRDF_GGX(oeSP, geometryViewDir, geometryNormal, oeSMat);
     oeSs *= oeSB;
-    reflectedLight.directSpecular += oeSs / (1.0 + max(oeSs.r, max(oeSs.g, oeSs.b)) / oeSC.a); // (up to oeSC.a, as the light is drawn)
+    // (the nearest point of a light gives its whole width one strength, then nothing: a slab with an edge on wet ground. A front is not lit
+    // evenly to its ends: its image is strongest in the middle and dies away to its sides)
+    float oeSt = 1.0 - 0.85 * smoothstep(0.1, 1.0, abs(dot(oeSO, oeSW)) / oeSw) * smoothstep(0.6, 1.6, oeSw);
+    reflectedLight.directSpecular += oeSt * oeSs / (1.0 + max(oeSs.r, max(oeSs.g, oeSs.b)) / oeSC.a); // (up to oeSC.a, as the light is drawn)
   }
 }
 #endif`;
@@ -219,5 +224,5 @@ ${NOISE}`)
     };
     return api;
   }
-  return { create, patch, setTier, LIGHT, COUNT, uniforms: U };
+  return { create, patch, setTier, NOISE, LIGHT, COUNT, uniforms: U };
 })();

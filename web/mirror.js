@@ -20,7 +20,7 @@
 window.OEMirror = (function () {
   // a puddle mask, 0..1, in world xz metres: the weather's where it has one (game/weather.js)
   const NOISE = `
-float oeMirH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float oeMirH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float oeMirN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(oeMirH(i), oeMirH(i + vec2(1, 0)), f.x), mix(oeMirH(i + vec2(0, 1)), oeMirH(i + vec2(1, 1)), f.x), f.y); }`;
   const PUDDLE = `

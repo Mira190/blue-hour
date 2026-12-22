@@ -627,6 +627,14 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   frame plays, how much of the tune it knows, its rest, the Stop, the bar a cue begins on, and what is left unsaid under a
   voice. Counterexamples: `static.score_cues`, `static.score_voice`, `static.score_after_stop`.
 
+### L113 A hash fed the ground's own numbers
+- **Cause:** noise on the ground hashed its cells with `fract(p * 456.21)`. The crossing is a kilometre from the origin, and in 6 cm
+  cells that is a number of millions, where a float holds quarters: the hash gives four values, in a pattern.
+- **Bit:** the wet ground's grain after dark, a checkerboard on a phone at the crossing, and the mirror's grain on a desktop
+  (`web/sheen.js`, `web/mirror.js`), 22 December 2026. The check of it drew its floor at the origin and passed: L57 again.
+- **Enforced by:** `tools/sheen_check.js` hashes the crossing's own cells and counts the values (counterexample `mem.sheen_grain`).
+  The rule: what is worked out from a place is tried where the place is.
+
 ### L130 Black used for "nothing here" in a picture that is filtered
 - **Cause:** a cut-out keyed on black. A filtered, shrunk or compressed edge is part black, so it is neither clear nor its own
   colour, and it is drawn as a black rim; and a cell that ends at its neighbour takes in the neighbour once the pixel is wider
