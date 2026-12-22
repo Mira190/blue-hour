@@ -452,12 +452,15 @@
 @keyframes g-story-print { 0% { opacity: 0; transform: translateY(26px) scale(0.94); } 6%, 82% { opacity: 1; transform: none; } 90% { opacity: 0; transform: translate(-15vw, 17vh) scale(0.6) rotate(-3.5deg); } 100% { opacity: 0; transform: translate(-34vw, 38vh) scale(0.16) rotate(-8deg); } }
 /* (the strike: it comes down hard, a little too big, and settles) */
 @keyframes g-story-pm { 0%, 46% { opacity: 0; transform: rotate(-11deg) scale(2.4); } 49% { opacity: 0.95; transform: rotate(-11deg) scale(0.94); } 52%, 100% { opacity: 0.82; transform: rotate(-11deg) scale(1); } }
-/* (the first photograph is taken while the office is still talking: on a phone the shutter stands over the call's words, not
-   on them, and still under the thumb) */
+.game-stage.story:has(#g-story-finder.on) #g-story-keys { visibility: hidden; } /* (at the eye, the walking keys are not what is asked) */
+/* (the first photograph is taken while the office is still talking: the shutter stands clear of the call's words, at the
+   picture's right on a desktop, over the button that lowers the camera; on a phone over the words, under the thumb) */
+@media (min-width: 641px) and (pointer: fine) { .game-stage.story:has(.g-dialog.free:not([hidden])) #g-story-shutter.on { left: auto; right: max(28px, env(safe-area-inset-right)); bottom: 112px; transform: none; } }
 @media (pointer: coarse), (max-width: 640px) { .game-stage.story:has(.g-dialog.free:not([hidden])) #g-story-shutter.on { bottom: max(184px, calc(env(safe-area-inset-bottom) + 184px)); } }
 /* the office's picture (story.js showPrint, n 0; the first photograph): held up at the side while time runs and the player
    walks, never over them (docs/UX.md H1): small, above the call's words and clear of the goal and the thumbs */
 #g-story-print.job { place-items: center end; padding: 0 max(28px, env(safe-area-inset-right)) 12vh 0; box-sizing: border-box; }
+#g-story-print.job.on { animation-duration: 11s; }
 #g-story-print.job figure { width: min(30vw, 400px, calc((100vh - 420px) * 1.5)); }
 @media (pointer: coarse), (max-width: 640px) { #g-story-print.job { place-items: start end; padding: max(168px, calc(env(safe-area-inset-top) + 168px)) max(16px, env(safe-area-inset-right)) 0 0; } #g-story-print.job figure { width: min(52vw, 220px); } }
 @media (prefers-reduced-motion: reduce) { #g-story-print.on, #g-story-print.on .pm { animation-duration: 6.4s; animation-timing-function: step-end; } #g-story-print.on .dev img { animation: none; } }

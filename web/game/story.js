@@ -393,7 +393,7 @@ window.OEStory = (function () {
       if (two) later(1900, () => sfx('found')); // (glass, as the other year comes up)
       if (n) later(3000, () => sfx('stamp')); // (the postmark comes down)
       if (n) later(3600, () => sting('note')); // (and the score has one more note of its tune)
-      later(6400, () => printEl.classList.remove('on'));
+      later(n ? 6400 : 11000, () => printEl.classList.remove('on')); // (the office's: until they have said who is in it)
     }
     // the roll so far: every print kept, laid out as prints on a table; opened from the film strip or with Tab
     const album = el('g-story-album', '');

@@ -402,7 +402,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // has the goal on screen; cleared there, 5.3 s of nothing stood before the film on two runners, December 2026)
   if (+process.env.FROM === 4) await p.addInitScript(() => { const W = window.__flightWait = { wait: 0, empty: 0 }; setInterval(() => { const g = window.__game, s = g && g.story && g.story.state; if (!s || s.phase !== 'go' || s.beat !== 'flight') return; const ov = g.overture && g.overture(); if (ov && ov.active) return; W.wait++; const e = document.getElementById('g-story-goal'); if (!(e && e.classList.contains('on') && (e.textContent || '').trim())) W.empty++; }, 100); });
   if (+process.env.FROM === 4 && process.env.HELI_SLOW !== '0') await p.route('**/vehicles/helicopter.glb*', r => setTimeout(() => r.continue().catch(() => {}), +(process.env.HELI_SLOW || 5000)));
-  if (process.env.FROM) await p.addInitScript(n => { try { localStorage.setItem('bh-story-late', JSON.stringify({ fi: n, left: 7 - n, prints: Array.from({ length: n }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } }, +process.env.FROM);
+  // (the office's picture of frame 1 with it, which the last card looks at again: JOBPIC=file, a picture a play has saved, or a plain one)
+  const jobPic = process.env.JOBPIC ? `data:image/jpeg;base64,${fs.readFileSync(process.env.JOBPIC).toString('base64')}` : 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="720" height="480"%3E%3Crect width="720" height="480" fill="%23303a5a"/%3E%3C/svg%3E';
+  if (process.env.FROM) await p.addInitScript(([n, src]) => { try { localStorage.setItem('bh-story-late', JSON.stringify({ fi: n, left: 7 - n, job: { src, stamp: '17:14', cap: '', her: [0.35, 0.52] }, prints: Array.from({ length: n }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } }, [+process.env.FROM, jobPic]);
   // BACK=n: the menu's Title screen in the middle of frame n (menus.js #gm-title): a case kept at frame n, seeded once (not
   // again when the page opens on the title), taken up; Title screen; the title on its menu, Continue there at frame n; and
   // Continue back in frame n
@@ -1745,6 +1747,13 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   if (+process.env.SPEND && !spent) { errors.push(`frame ${process.env.SPEND}: was to be spent, and was not`); console.log(errors[errors.length - 1]); }
   { const fm = await p.evaluate(() => window.__findMarked || 0); if (fm) { errors.push(`frame ${fm}: its place is to be found, and a ring stands on it`); console.log(errors[errors.length - 1]); } }
   if (done) { await p.waitForTimeout(3000); await snap('end'); console.log('end', JSON.stringify(await state())); }
+  if (done && !upto) { // (the first photograph, looked at again on the last card: whole, then in to the old woman in it; docs/STORY.md, "The first photograph")
+    const q = await p.evaluate(() => { const J = window.__game.story.state.jobShot, e = document.querySelector('#g-story-end .first'), im = e && e.querySelector('img'); if (e) e.scrollIntoView({ block: 'center' }); return { taken: !!(J && J.src && J.her), up: !!im && im.complete && im.naturalWidth > 0, says: e ? e.textContent.trim().slice(0, 60) : '' }; });
+    console.log(`the last card, the office's picture: ${JSON.stringify(q)}`);
+    if (q.taken && !(q.up && q.says)) { errors.push(`the last card does not look at the first photograph again: ${JSON.stringify(q)}`); console.log(errors[errors.length - 1]); }
+    await p.waitForTimeout(1000); await snap('end-first');
+    await p.evaluate(() => { document.getElementById('g-story-end').scrollTop = 0; });
+  }
   if (process.env.HEARD) console.log('heard:', JSON.stringify(await p.evaluate(() => (window.__heard || { lines: [] }).lines)));
   { const q = await p.evaluate(() => (window.__pops || []).splice(0)); // (and nobody seen to jump with the finder up since the last after's count: the last frame's ends on its after, #232)
     if (q.length) { errors.push(`${q.length} of the crowd jumped or left the street in view with the finder up (${q.slice(0, 4).map(e => (e.gone ? `walker ${e.i} gone ${e.m} m off` : `walker ${e.i} ${e.m} m at once, ${e.at} m off`) + ` in frame ${e.fi + 1}'s ${e.phase}`).join('; ')})`); console.log(errors[errors.length - 1]); }
