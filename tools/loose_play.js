@@ -227,13 +227,17 @@ const STILLS = process.env.STILLS === '1', ONLY = process.env.ONLY || '';
     const w = await p.evaluate(() => { const S = window.OEWeather.S; return { speed: S.windSpeed, rain: window.__game.weather.state.rain }; });
     if (!u) fail(`in a storm (wind ${w.speed.toFixed(1)} m/s, rain ${w.rain.toFixed(2)}) no umbrella came loose in two minutes`);
     else {
-      const u0 = u; await stand(B.at[0] + 3, B.at[1] + 3, u0.x, u0.y, 4);
-      const u1 = await p.evaluate(() => { const t = window.__game.loose().items.find(q => q.k === 'umbrella'); return t ? { x: t.x, y: t.y, hx: t.home.x, hy: t.home.y } : null; });
-      // (from where it was let go, not from where it was first seen, up to 3 s later: by then the wind can have it against a wall, and there it stays)
-      const d = u1 ? Math.hypot(u1.x - u1.hx, u1.y - u1.hy) : 0;
-      const state = JSON.stringify(await p.evaluate(() => { const L = window.__game.loose(), t = L.items.find(q => q.k === 'umbrella'); return t && { body: !!t.body, sleep: t.body && t.body.sleepState, d: t.d, wind: L.state.wind }; }));
-      note(`the umbrella: ${state}`);
-      if (d < 0.3) fail(`the umbrella let go of did not move in the wind (${d.toFixed(2)} m from where it fell, 4 s and more after): ${state}`); else ok(`an umbrella let go of in the storm, blown ${d.toFixed(1)} m (wind ${w.speed.toFixed(1)} m/s)`);
+      // (looked at every half second, from where it was let go: a gust can have it out of reach within the 4 s, where it is
+      // taken away. One with a body goes only so, a metre or more from where it was given one; looked for once at the end,
+      // it was not there and read as 0.00 m)
+      let d = 0, gone = false, state = '';
+      for (let k = 0; k < 8 && !gone; k++) {
+        await stand(B.at[0] + 3, B.at[1] + 3, u.x, u.y, 0.5);
+        const v = await p.evaluate(() => { const L = window.__game.loose(), t = L.items.find(q => q.k === 'umbrella'); return t ? { off: Math.hypot(t.x - t.home.x, t.y - t.home.y), body: !!t.body, sleep: t.body && t.body.sleepState, d: t.d, wind: L.state.wind } : null; });
+        if (v) { d = Math.max(d, v.off); state = JSON.stringify(v); u.body = v.body; } else if (u.body) gone = true; else break;
+      }
+      note(`the umbrella: ${state}${gone ? ', then blown out of reach' : ''}`);
+      if (d < 0.3 && !gone) fail(`the umbrella let go of did not move in the wind (${d.toFixed(2)} m from where it fell, in 4 s): ${state}`); else ok(`an umbrella let go of in the storm, blown ${d.toFixed(1)} m${gone ? ' and out of reach' : ''} (wind ${w.speed.toFixed(1)} m/s)`);
       await still('umbrella');
     }
     await p.evaluate(() => { const g = window.__game; if (g.weather && g.weather.set) g.weather.set('clear', { now: true }); });
