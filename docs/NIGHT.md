@@ -256,7 +256,8 @@ still lights its pavement by as much as its neighbours.
 `pipeline/light_levels.json` says how bright each kind of light over the street is: the mean its picture is drawn at, by trade
 for a shop front, and how many times that it throws on the street. Whoever draws a front scales its picture to the first; the
 page lights with the second, and `street_emitters.py --check` fails where `night.js` has another figure. The means by trade
-keep the mean of the first four fronts (0.42) with a bar or a noodle shop at half a chemist's; they are chosen, not measured.
+are chosen by eye, a noodle shop at a quarter of a chemist's (brighter, its red cloth and lanterns turn orange). A sign keeps its
+board as it is painted, up to `most`; its figures are the measured mean of each kind.
 
 ## LED screens
 

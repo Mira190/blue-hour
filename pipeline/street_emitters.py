@@ -48,6 +48,7 @@ const walk = (i, M) => {
     const tr = m.emissiveTexture && m.emissiveTexture.extensions && m.emissiveTexture.extensions.KHR_texture_transform || {}, o = tr.offset || [0, 0], s = tr.scale || [1, 1];
     const at = k => { const x = P[3*k]*pk, y = P[3*k+1]*pk, z = P[3*k+2]*pk; return [W[0]*x+W[4]*y+W[8]*z+W[12], -(W[2]*x+W[6]*y+W[10]*z+W[14]), W[1]*x+W[5]*y+W[9]*z+W[13], T[2*k]*tk*s[0]+o[0], T[2*k+1]*tk*s[1]+o[1]]; };
     for (let t = 0; t < X.length; t += 3) (head ? out.heads : out.faces).push([at(X[t]), at(X[t+1]), at(X[t+2])]);
+    if (!head && m.extras && m.extras.rooms) out.rooms = typeof m.extras.rooms === 'string' ? JSON.parse(m.extras.rooms) : m.extras.rooms;
     if (!head && out.image == null && m.emissiveTexture) out.image = json.textures[m.emissiveTexture.index];
   }
   for (const c of n.children || []) walk(c, W);
@@ -76,6 +77,16 @@ def mean_under(px, uv, flip):
     return px[y0:y1 + 1, x0:x1 + 1].reshape(-1, 3).mean(0)
 
 
+def is_room(rooms, uv):
+    """Whether a glow_shop face shows a shop's room: the boards over the fronts and the blade signs share its material and its
+    picture, and are signs. The material says where in the picture its rooms are (`rooms`: at, pitch, cols, two rows; pixels
+    from the top left); a level built before it did has shop fronts alone."""
+    if not rooms:
+        return True
+    x, y = uv[0] * rooms["atlas"][0] - rooms["at"][0], uv[1] * rooms["atlas"][1] - rooms["at"][1]
+    return 0 <= x < rooms["pitch"][0] * rooms["cols"] and 0 <= y < rooms["pitch"][1] * 2
+
+
 def faces_of(city, level):
     """[(corners 3x3 in the map's metres, linear rgb as drawn, shop)] of every lit face near the level."""
     data, out = ROOT / "web/data" / city, []
@@ -84,7 +95,7 @@ def faces_of(city, level):
     import base64
     px = linear(Image.open(io.BytesIO(base64.b64decode(d["image"]))))
     for f in np.asarray(d["faces"], float):
-        out.append((f[:, :3], mean_under(px, f[:, 3:], False), 1))
+        out.append((f[:, :3], mean_under(px, f[:, 3:], False), int(is_room(d.get("rooms"), f[:, 3:].mean(0)))))
     lm = json.loads((data / "landmarks.json").read_text())
     pics = {}
     for m in lm["meshes"]:
