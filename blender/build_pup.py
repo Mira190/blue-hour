@@ -59,10 +59,10 @@ for _s, _g in (("L", 1), ("R", -1)):
 
 
 # ------------------------------------------------------------------ the eyes: balls behind the lids
-EYE_R = 0.0128
+EYE_R = 0.0118
 GAZE_YAW, GAZE_PITCH = math.radians(24), math.radians(2)
-EYE = np.array([0.0425, 0.0365, -0.0010])     # the ball's middle (the head's frame, his left)
-LID_W, LID_UP, LID_DOWN, LID_SLANT = 0.0106, 0.0090, 0.0076, 0.03
+EYE = np.array([0.0440, 0.0350, 0.0005])     # the ball's middle (the head's frame, his left)
+LID_W, LID_UP, LID_DOWN, LID_SLANT = 0.0104, 0.0084, 0.0062, 0.07
 GAZE = np.array([math.cos(GAZE_YAW) * math.cos(GAZE_PITCH), math.sin(GAZE_YAW) * math.cos(GAZE_PITCH), math.sin(GAZE_PITCH)])
 ACROSS = unit(np.cross([0, 0, 1.0], GAZE))    # (towards his outer corner)
 UPWARD = np.cross(GAZE, ACROSS)
@@ -74,33 +74,38 @@ def eye_frame(x, y, z):
     q = (x - EYE[0], np.abs(y) - EYE[1], z - EYE[2])
     g, a, u = (sum(q[k] * ax[k] for k in range(3)) for ax in (GAZE, ACROSS, UPWARD))
     h = u - LID_SLANT * a
-    r = np.sqrt((a / LID_W) ** 2 + (h / np.where(h > 0, LID_UP, LID_DOWN)) ** 2)
+    r = np.sqrt((a / LID_W) ** 2 + (h / np.where(h > 0, LID_UP * (1 - 0.28 * np.clip(a / LID_W, -1, 1)), LID_DOWN)) ** 2)
     return g, a, u, np.where(g > 0, r, 9.0)
 
 
 # ------------------------------------------------------------------ the ears
-EAR_AT, EAR_LEN, EAR_W = np.array([-0.008, 0.049, 0.040]), 0.060, 0.0290
-EAR_OUT, EAR_TIP = math.radians(19), 0.026
-EAR_UP = np.array([0.10, math.sin(EAR_OUT), math.cos(EAR_OUT)])
-EAR_UP = EAR_UP / np.linalg.norm(EAR_UP)
-EAR_FACE = unit(np.array([math.cos(math.radians(24)), math.sin(math.radians(24)), 0.0]) - EAR_UP * (np.array([math.cos(math.radians(24)), math.sin(math.radians(24)), 0.0]) @ EAR_UP))
+EAR_AT, EAR_LEN, EAR_W = np.array([-0.010, 0.054, 0.036]), 0.074, 0.0310
+EAR_OUT, EAR_TURN = math.radians(36), math.radians(30)      # (how far it leans off the skull, and which way it opens)
+EAR_FOLD, EAR_BEND = 0.027, 0.0165                           # (a pup's ear does not stand yet: from here up it folds forward, round this)
+EAR_UP = unit(np.array([0.06, math.sin(EAR_OUT), math.cos(EAR_OUT)]))
+EAR_FACE = np.array([math.cos(EAR_TURN), math.sin(EAR_TURN), 0.0])
+EAR_FACE = unit(EAR_FACE - EAR_UP * (EAR_FACE @ EAR_UP))
 EAR_SIDE = np.cross(EAR_UP, EAR_FACE)
 
 
-def ear_frame(x, y, z):
-    """The ear's own frame: depth (its opening's way), across, and up it as a share of its length."""
+def ear_frame(x, y, z, way=False):
+    """The ear's own frame, along its fold: depth (towards its opening), across, and up it as a share of its length; with
+    `way`, also how far it has folded there, radians."""
     q = (x - EAR_AT[0], np.abs(y) - EAR_AT[1], z - EAR_AT[2])
-    d, w, h = (sum(q[k] * ax[k] for k in range(3)) for ax in (EAR_FACE, EAR_SIDE, EAR_UP))
-    t = h / EAR_LEN
-    d = d - EAR_TIP * np.clip(t - 0.25, 0, 2) ** 2 * 1.6 + 11.0 * w * w * 0.6   # (the tip tips forward; the leaf curls round its opening)
-    return d, w, t
+    f, w, u = (sum(q[k] * ax[k] for k in range(3)) for ax in (EAR_FACE, EAR_SIDE, EAR_UP))
+    over = (u > EAR_FOLD) | (f > EAR_BEND)
+    th = np.arctan2(u - EAR_FOLD, EAR_BEND - f)
+    th = np.where(over, np.where(th < 0, th + 2 * math.pi, th), 0.0)
+    d = np.where(over, EAR_BEND - np.hypot(u - EAR_FOLD, EAR_BEND - f), f) + 5.0 * w * w
+    t = np.where(over, EAR_FOLD + EAR_BEND * th, u) / EAR_LEN
+    return (d, w, t, th) if way else (d, w, t)
 
 
 def ear(x, y, z):
     d, w, t = ear_frame(x, y, z)
     t1 = np.clip(t, -0.5, 1.0)
-    half = EAR_W * np.sqrt(np.clip(1 - np.clip(t1, 0, 1) ** 3.2, 0, 1)) * (1 - 0.16 * np.clip(t1, 0, 1)) + 1e-4
-    thick = 0.0150 * (1 - 0.62 * np.clip(t1, 0, 1))
+    half = EAR_W * np.sqrt(np.clip(1 - np.clip(t1, 0, 1) ** 2.6, 0, 1)) * (1 - 0.16 * np.clip(t1, 0, 1)) + 1e-4
+    thick = 0.0120 * (1 - 0.58 * np.clip(t1, 0, 1))
     leaf = (np.sqrt((w / half) ** 2 + (d / thick) ** 2 + np.clip(-t - 0.3, 0, 9) ** 2 * 30 + np.clip(t - 1, 0, 9) ** 2 * 400) - 1) * thick * 0.85
     return leaf
 
@@ -108,12 +113,12 @@ def ear(x, y, z):
 # ------------------------------------------------------------------ the sculpt
 def head_field():
     P = sk.mirror_v
-    skull = sk.ellipsoid((-0.012, 0, 0.010), (0.066, 0.070, 0.062))
-    forehead = sk.ellipsoid((0.017, 0, 0.026), (0.044, 0.052, 0.040))
-    cheeks = P(sk.ellipsoid((0.002, 0.039, -0.018), (0.044, 0.040, 0.038)))
-    muzzle = sk.capsule((0.038, 0, -0.021), (0.070, 0, -0.0215), 0.031, 0.0205)
-    bridge = sk.capsule((0.044, 0, -0.004), (0.0755, 0, -0.0115), 0.015, 0.0112)
-    pads = P(sk.ellipsoid((0.0625, 0.0125, -0.0325), (0.0225, 0.0165, 0.0180)))
+    skull = sk.ellipsoid((-0.012, 0, 0.008), (0.066, 0.074, 0.060))
+    forehead = sk.ellipsoid((0.016, 0, 0.022), (0.043, 0.056, 0.038))
+    cheeks = P(sk.ellipsoid((0.002, 0.043, -0.018), (0.045, 0.042, 0.038)))
+    muzzle = sk.capsule((0.036, 0, -0.020), (0.070, 0, -0.0205), 0.036, 0.0245)
+    bridge = sk.capsule((0.044, 0, -0.002), (0.0765, 0, -0.0085), 0.017, 0.0125)
+    pads = P(sk.ellipsoid((0.0630, 0.0160, -0.0325), (0.0235, 0.0170, 0.0180)))
     throat = sk.ellipsoid((-0.018, 0, -0.040), (0.042, 0.044, 0.028))
     mass = sk.smooth_union(0.020, skull, forehead, cheeks, throat)
     mass = sk.smooth_union(0.015, mass, muzzle, bridge, pads)
@@ -133,8 +138,8 @@ def head_field():
 
 def jaw_field():
     """The lower jaw, closed: its rim just under the upper lips, its root inside the throat."""
-    chin = sk.capsule((-0.004, 0, -0.0470), (0.0570, 0, -0.0425), 0.0195, 0.0095)
-    wide = sk.mirror_v(sk.capsule((-0.004, 0.014, -0.0460), (0.0480, 0.0045, -0.0415), 0.0150, 0.0084))
+    chin = sk.capsule((-0.004, 0, -0.0470), (0.0590, 0, -0.0430), 0.0200, 0.0110)
+    wide = sk.mirror_v(sk.capsule((-0.004, 0.014, -0.0460), (0.0510, 0.0085, -0.0425), 0.0150, 0.0092))
     body_ = sk.smooth_union(0.010, chin, wide)
     return lambda x, y, z: np.maximum(body_(x, y, z), z - jaw_rim(x, y))
 
@@ -145,14 +150,14 @@ def jaw_rim(x, y):
 
 
 def nostrils():
-    return sk.mirror_v(sk.ellipsoid((0.0972, 0.0057, -0.0135), (0.0062, 0.0027, 0.0023)))
+    return sk.mirror_v(sk.ellipsoid((0.1005, 0.0072, -0.0120), (0.0062, 0.0033, 0.0028)))
 
 
 def nose_field():
-    pad = sk.ellipsoid((0.0895, 0, -0.0125), (0.0085, 0.0120, 0.0086))
-    low = sk.ellipsoid((0.0880, 0, -0.0185), (0.0070, 0.0058, 0.0062))
-    slit = sk.mirror_v(sk.capsule((0.0948, 0.0074, -0.0145), (0.0905, 0.0118, -0.0162), 0.0012, 0.0010))
-    split = sk.capsule((0.0985, 0, -0.0155), (0.0930, 0, -0.0255), 0.0008)
+    pad = sk.ellipsoid((0.0920, 0, -0.0105), (0.0098, 0.0152, 0.0106))
+    low = sk.ellipsoid((0.0905, 0, -0.0180), (0.0080, 0.0070, 0.0072))
+    slit = sk.mirror_v(sk.capsule((0.0982, 0.0092, -0.0130), (0.0932, 0.0148, -0.0152), 0.0014, 0.0010))
+    split = sk.capsule((0.1015, 0, -0.0145), (0.0955, 0, -0.0262), 0.0009)
     return sk.subtract(0.0012, sk.smooth_union(0.004, pad, low), sk.union(nostrils(), slit, split))
 
 
@@ -181,8 +186,8 @@ def body_field():
     return sk.smooth_union(0.018, b, tail)
 
 
-TAIL = [(-0.138, 0, 0.246), (-0.167, 0, 0.278), (-0.181, 0.002, 0.316), (-0.170, 0.008, 0.348), (-0.141, 0.016, 0.364), (-0.111, 0.026, 0.355), (-0.094, 0.034, 0.330)]
-TAIL_R = [0.027, 0.0265, 0.0270, 0.0275, 0.0260, 0.0210, 0.0120]
+TAIL = [(-0.138, 0, 0.246), (-0.168, 0, 0.276), (-0.176, 0.002, 0.314), (-0.156, 0.008, 0.342), (-0.123, 0.016, 0.347), (-0.099, 0.024, 0.328), (-0.099, 0.030, 0.304)]
+TAIL_R = [0.027, 0.0265, 0.0270, 0.0275, 0.0260, 0.0215, 0.0130]
 
 
 def _smooth(P, k=5):   # (the curl as a curve, not a chain)
@@ -201,7 +206,7 @@ def whole():
 
 
 # ------------------------------------------------------------------ colour, length and lie of the coat
-RED, CREAM, DARK = np.array([0.70, 0.300, 0.092]), np.array([0.86, 0.80, 0.70]), np.array([0.012, 0.009, 0.008])
+RED, CREAM, DARK = np.array([0.72, 0.305, 0.092]), np.array([0.92, 0.85, 0.74]), np.array([0.012, 0.009, 0.008])
 
 
 def tail_near(v):
@@ -223,55 +228,51 @@ def parts(v):
     """Where each point is: how much of it is head, ear and tail (0..1), and the head's and ear's frames."""
     h = (v - HC) / HS
     on_head = sstep(h[:, 0] * 0.75 + h[:, 2] * 0.55, -0.062, -0.030) * (v[:, 0] > 0.03)
-    d, w, t = ear_frame(*h.T)
-    on_ear = sstep(t, 0.02, 0.22) * (np.abs(w) < EAR_W * 1.3) * (np.abs(d) < 0.026) * (h[:, 2] > 0.045)
+    d, w, t, th = ear_frame(*h.T, way=True)
+    on_ear = sstep(t, 0.04, 0.22) * (ear(*h.T) < 0.0045) * (h[:, 2] > 0.012)
     u, r, way, mid = tail_near(v)
     on_tail = sstep(u, 0.10, 0.24) * (r < 1.22 * np.interp(u, np.linspace(0, 1, len(TAIL_R)), TAIL_R) + 0.002) * (v[:, 0] < -0.07) * sstep(v[:, 2], 0.268, 0.292)
-    return h, on_head, on_ear, (d, w, t), on_tail, (u, way, mid)
+    return h, on_head, on_ear, (d, w, t, th), on_tail, (u, way, mid)
 
 
 def coat_of(v, n):
     """Each point's hair: its colour (linear), its length and its lie (the way its tip goes)."""
-    h, on_head, on_ear, (ed, ew, et), on_tail, (tu, tway, tmid) = parts(v)
+    h, on_head, on_ear, (ed, ew, et, eth), on_tail, (tu, tway, tmid) = parts(v)
     x, y, z = v.T
     hx, hy, hz = h.T
     ay = np.abs(hy)
     trunk = (1 - on_head) * (1 - on_tail)
     # the urajiro of the body: whatever faces the ground, the breast, the legs' insides and lower halves
-    under = sstep(-n[:, 2], 0.02, 0.62)
-    breast = sstep(x + 0.35 * (0.23 - z), 0.055, 0.118) * (1 - sstep(np.abs(y), 0.045, 0.082))
-    legs = 1 - sstep(z, 0.080, 0.150)
-    inner = (1 - sstep(z, 0.15, 0.20)) * sstep(-n[:, 1] * np.sign(y), -0.25, 0.5)
+    under = sstep(-n[:, 2], 0.25, 0.55) * (1 - sstep(-x, 0.095, 0.125))
+    breast = sstep(x + 0.35 * (0.23 - z), 0.078, 0.102) * (1 - sstep(np.abs(y), 0.056, 0.074))
+    legs = 1 - sstep(z - 0.012 * sstep(-x, 0, 0.05), 0.062, 0.082)
+    inner = (1 - sstep(z, 0.15, 0.20)) * sstep(-n[:, 1] * np.sign(y), 0.0, 0.4) * (1 - sstep(-x, 0.115, 0.140) * sstep(z, 0.09, 0.11))
     white = trunk * np.maximum.reduce([under, breast, legs, inner])
     # the breeches, pale behind under the tail
-    white = np.maximum(white, trunk * sstep(-x, 0.128, 0.156) * (1 - sstep(np.abs(y), 0.012, 0.040)) * (1 - sstep(z, 0.215, 0.250)))
+    white = np.maximum(white, trunk * sstep(-x, 0.134, 0.150) * (1 - sstep(np.abs(y), 0.010, 0.022)) * (1 - sstep(z, 0.205, 0.222)))
     # the tail's underside (inside its curl) and its tip
     if len(v):
-        curl = np.array([-0.132, 0.014, 0.314])
+        curl = np.array([-0.135, 0.014, 0.308])
         inside = np.einsum("ij,ij->i", unit(curl - tmid), n)
-        white = np.maximum(white, on_tail * np.maximum(sstep(inside, -0.45, 0.35), sstep(tu, 0.74, 0.96)))
+        white = np.maximum(white, on_tail * np.maximum(sstep(inside, -0.10, 0.25), sstep(tu, 0.84, 0.95)))
     # the face: the muzzle white up to a point of red between the eyes, the cheeks below a line from under the eye, the
     # jaw and the throat, and a pale spot over each eye
     # (its upper edge level over the eyes, never falling to the nose, which reads as a frown; a pale streak runs up from it)
-    blaze = sstep(hx + 0.35 * np.minimum(ay, 0.03), 0.050, 0.068) * (1 - sstep(hz, 0.004, 0.022))
-    blaze = np.maximum(blaze, 0.75 * np.exp(-(ay / 0.0075) ** 2) * sstep(hx, 0.030, 0.050) * (1 - sstep(hz, 0.022, 0.056)))
-    cheek = 1 - sstep(hz - 0.30 * (hx - 0.03), -0.036, -0.006)
+    blaze = sstep(hx + 0.10 * np.minimum(ay, 0.03), 0.052, 0.063) * (1 - sstep(hz + 0.25 * np.maximum(ay - 0.016, 0), 0.000, 0.010))
+    cheek = 1 - sstep(hz - 0.55 * (hx - 0.03), -0.034, -0.020)
     g, ea, eu, er = eye_frame(hx, hy, hz)
-    below = np.exp(-((ea + 0.002) / 0.016) ** 2 - ((eu + 0.013) / 0.009) ** 2) * (g > 0)
-    white = np.maximum(white, on_head * np.maximum.reduce([blaze, cheek, 0.55 * below]) * (1 - on_ear))
-    # his brows: a spot of brown over the inner corner of each eye, a little paler ground round it for it to show on
-    brow = on_head * np.exp(-((ea + 0.0060) / 0.0060) ** 2 - ((eu - 0.0190 + 0.30 * (ea + 0.006)) / 0.0042) ** 2) * (g > -0.01)
-    halo = on_head * np.exp(-((ea + 0.0045) / 0.0125) ** 2 - ((eu - 0.0175) / 0.0085) ** 2) * (g > -0.012)
-    white = np.maximum(white, 0.72 * halo)
+    # his brows: over the inner half of each eye a clean white spot, the breed's own mark
+    q = ea + 0.0062
+    brow = (1 - sstep(np.hypot(q / 0.0074, (eu - 0.0182 + 0.45 * q) / 0.0056), 0.55, 1.20)) * (g > -0.012)
+    white = np.maximum(white, on_head * np.maximum.reduce([blaze, cheek, brow]) * (1 - on_ear))
     c = RED * (1 - white[:, None]) + CREAM * white[:, None]
     # deeper along the back and the crown, as a red coat is
     deep = np.maximum(trunk * sstep(z, 0.235, 0.300), on_head * sstep(hz, 0.030, 0.075)) * (1 - white)
-    c = c * (1 - 0.17 * deep[:, None] * np.array([0.7, 1.0, 1.2]))
-    c = c * (1 - 0.95 * brow[:, None]) + np.array([0.235, 0.080, 0.026]) * 0.95 * brow[:, None]
+    c = c * (1 - 0.08 * deep[:, None] * np.array([0.7, 1.0, 1.2]))
     # the ears: red behind, a pale fringe, pink skin showing through the down inside
-    front = on_ear * sstep(ed, 0.0005, 0.0050) * sstep(et, 0.12, 0.34)
-    lim = np.abs(ew) / np.maximum(0.004, EAR_W * np.sqrt(np.clip(1 - np.clip(et, 0, 0.99) ** 3.2, 0.01, 1)))
-    c = c * (1 - front[:, None]) + front[:, None] * (np.array([0.78, 0.58, 0.44]) * sstep(lim, 0.30, 0.80)[:, None] + np.array([0.42, 0.215, 0.165]) * (1 - sstep(lim, 0.30, 0.80))[:, None])
+    front = on_ear * sstep(ed, 0.0010, 0.0045) * sstep(et, 0.24, 0.40)
+    lim = np.abs(ew) / np.maximum(0.004, EAR_W * np.sqrt(np.clip(1 - np.clip(et, 0, 0.99) ** 2.6, 0.01, 1)))
+    c = c * (1 - front[:, None]) + front[:, None] * (np.array([0.80, 0.60, 0.46]) * sstep(lim, 0.30, 0.80)[:, None] + np.array([0.62, 0.40, 0.30]) * (1 - sstep(lim, 0.30, 0.80))[:, None])
 
     # the length
     L = 0.0235 + 0.0055 * sstep(z, 0.20, 0.27)
@@ -279,8 +280,8 @@ def coat_of(v, n):
     L = L * (1 - trunk * (1 - sstep(z, 0.055, 0.150)) * 0.52)
     L = L * (1 - trunk * (1 - sstep(z, 0.022, 0.046)) * 0.42)
     L = L + 0.007 * trunk * sstep(-x, 0.105, 0.145) * sstep(z, 0.10, 0.15)            # (the breeches)
-    face = 0.0125 + 0.0130 * sstep(ay, 0.045, 0.072) * (1 - sstep(hz, 0.005, 0.030))   # (the cheeks' ruff)
-    face = face * (1 - 0.72 * sstep(hx, 0.028, 0.062)) * (1 - 0.35 * sstep(hz, 0.0, 0.03) * sstep(hx, 0.0, 0.03))
+    face = 0.0170 + 0.0075 * sstep(hz, 0.020, 0.050) + 0.0130 * sstep(ay, 0.045, 0.072) * (1 - sstep(hz, 0.005, 0.030))   # (the cheeks' ruff)
+    face = face * (1 - 0.76 * sstep(hx, 0.022, 0.060)) * (1 - 0.35 * sstep(hz, 0.0, 0.03) * sstep(hx, 0.0, 0.03))
     near_eye = 1 - 0.84 * (1 - sstep(er, 1.15, 2.7))
     face = face * near_eye
     L = L * (1 - on_head) + face * on_head
@@ -294,13 +295,14 @@ def coat_of(v, n):
     b = trunk * breast
     F = F * (1 - b[:, None]) + b[:, None] * np.array([0.1, 0, -1.0])
     # (the face's hair goes back from the nose, and round the cheeks out and down)
-    away = unit(h - np.array([0.095, 0, -0.012]))
+    away = unit(h - np.array([0.095, 0, -0.012])) 
     away[:, 2] -= 0.45 * sstep(ay, 0.03, 0.06) * (1 - sstep(hz, 0.0, 0.03))
     F = F * (1 - on_head[:, None]) + away * on_head[:, None]
-    F = F * (1 - on_ear[:, None]) + on_ear[:, None] * np.where(y[:, None] >= 0, EAR_UP, EAR_UP * (1, -1, 1))
+    F = F * (1 - on_ear[:, None]) + on_ear[:, None] * ((np.cos(eth)[:, None] * EAR_UP + np.sin(eth)[:, None] * EAR_FACE) * np.column_stack((np.ones_like(y), np.where(y >= 0, 1, -1), np.ones_like(y))))
     F = F * (1 - on_tail[:, None]) + on_tail[:, None] * tway
     F = F - np.einsum("ij,ij->i", F, n)[:, None] * n
-    return c, L, unit(F), (er, front)
+    crown = on_head * (1 - on_ear) * sstep(hz, 0.012, 0.040)   # (the crown's down stands up off the skull)
+    return c, L, unit(F) * (1 - 0.55 * crown)[:, None], (er, front)
 
 
 def occlusion(v, t, n, spots, rays=48):
@@ -392,7 +394,7 @@ def coat_tile(size=512, strands=3600, seed=7):
     dk, ik = ks.query(S)
     r = 0.5 / math.sqrt(70)
     height = (1.0 - 0.10 * np.clip(dk / (1.5 * r), 0, 1) ** 1.5) * (0.42 + 0.58 * rng.random(strands) ** 1.5) * rng.uniform(0.95, 1.0, 70)[ik]
-    tone = rng.normal(1.0, 0.045, strands) * rng.normal(1.0, 0.015, 70)[ik]
+    tone = rng.normal(1.0, 0.018, strands)
     g = (np.arange(size) + 0.5) / size
     X = np.stack(np.meshgrid(g, g), -1).reshape(-1, 2)
     d, i = cKDTree(S, boxsize=1).query(X, k=3)
@@ -450,7 +452,7 @@ def weights(v):
     """Each point's bones: along the trunk, the limbs and the tail by how far down each it is, the head in one piece with
     its ears, brows and cheeks free to move a little."""
     W = np.zeros((len(v), len(BONES)))
-    h, on_head, on_ear, (ed, ew, et), on_tail, (tu, _, _) = parts(v)
+    h, on_head, on_ear, (ed, ew, et, _), on_tail, (tu, _, _) = parts(v)
     x, y, z = v.T
     W[:, BI["spine"]] = sstep(x, -0.085, 0.030)
     W[:, BI["hips"]] = 1 - W[:, BI["spine"]]
@@ -490,6 +492,10 @@ def weights(v):
         W[:, BI["cheek." + s]] += c
         W[:, BI["brow." + s]] += br
         free += e + c + br
+    # (the skin under the jaw goes down with it)
+    chin = on_head * sstep(h[:, 0], -0.012, 0.016) * sstep(-h[:, 2], 0.043, 0.052) * (1 - sstep(np.abs(h[:, 1]), 0.017, 0.036)) * np.clip(1 - free, 0, 1)
+    W[:, BI["jaw"]] += chin
+    free += chin
     W[:, BI["head"]] += np.clip(on_head - free, 0, 1)
     return top4(W)
 
@@ -638,7 +644,7 @@ def shells(v, t, n, col, L, F, bare, ao):
     base = 0
     for k in range(1, SHELLS + 1):
         h = k / SHELLS
-        drawn = ~skip & np.where(want == 3, np.isin(k, (2, 5, 8)), np.where(want == 6, np.isin(k, (1, 3, 5, 7, 8, 10)), True))
+        drawn = ~skip & np.where(want == 3, np.isin(k, (2, 5, 8)), np.where(want == 6, np.isin(k, (1, 3, 5, 6, 8, 10)), True))
         if not drawn.any():
             continue
         q = T[drawn]
@@ -648,10 +654,11 @@ def shells(v, t, n, col, L, F, bare, ao):
         P.append(v[s] + n[s] * (L[s] * h * 0.78)[:, None] + F[s] * (L[s] * lean)[:, None])
         N.append(unit(n[s] + F[s] * 0.30 * h))
         # the roots lie in the coat's own shade, the tips are the sun-bleached end of the same hair
-        shade_ = 0.30 + 0.70 * h ** 0.9
-        tip = 1 + 0.22 * h ** 3
+        pale = sstep(col[s][:, 2], 0.15, 0.55)[:, None]
+        root = np.array([0.52, 0.42, 0.36]) * (1 - pale) + np.array([0.84, 0.78, 0.70]) * pale
+        tip = 1 + 0.06 * h ** 2
         soft = (1 - 0.62 * (1 - sstep(L[s], 0.004, 0.017)))   # (short velvet has little depth to be dark in)
-        C.append(np.column_stack((np.clip(col[s] * ((1 - soft * (1 - shade_)) * tip * (0.42 + 0.58 * ao[s]))[:, None], 0, 1), np.full(len(s), min(1.0, SHELL_CUT / (0.16 + 0.80 * h))))))
+        C.append(np.column_stack((np.clip(col[s] * root ** (soft * (1 - h) ** 1.2)[:, None] * tip * (1 - (1 - ao[s])[:, None] * (0.38, 0.44, 0.50)), 0, 1), np.full(len(s), min(1.0, SHELL_CUT / (0.16 + 0.80 * h))))))
         U.append(uv[used]); I.append(s)
         tris.append((k, base + inv.reshape(-1, 3)))
         base += len(used)
@@ -687,7 +694,7 @@ def build():
     jv = sk.relax(jv, jt, 0.4, 1) * HS + HC
     jv, jt = decimate(bpy, jv, jt, 900, np.zeros(len(jv)))
     jn = normals(jv, jt)
-    nv, nt = sk.mesh(nose_field(), (0.075, -0.019, -0.030), (0.106, 0.019, 0.003), 0.0009)
+    nv, nt = sk.mesh(nose_field(), (0.076, -0.020, -0.031), (0.108, 0.020, 0.006), 0.0009)
     nv, nt = decimate(bpy, sk.relax(nv, nt, 0.4, 1) * HS + HC, nt, 1000, np.zeros(len(nv)))
     nn = normals(nv, nt)
 
@@ -708,9 +715,15 @@ def build():
     col, L, F, (er, front) = coat_of(v, n)
     vi, T, uv = tile_uv(v, t)
     h = (v - HC) / HS
-    inside = (h[:, 0] > -0.01) & (np.abs(h[:, 1]) < 0.034) & (h[:, 2] < -0.024) & (h[:, 2] > -0.062) & (n[:, 2] < -0.35) & (jaw_field()(*h.T) < 0.0022)
-    c = col * (0.42 + 0.58 * np.clip(1 - L / 0.010, 0, 1))[:, None] * (0.40 + 0.60 * ao)[:, None]
+    near = np.minimum(np.abs(jaw_field()(*h.T)), np.abs(sk.ellipsoid((0.036, 0, -0.0385), (0.030, 0.0125, 0.0075))(*h.T)))
+    inside = (h[:, 0] > 0.004) & (near < 0.0019) & (n[:, 2] < 0.25) & (h[:, 2] > -0.0535) & (h[:, 2] < -0.026)
+    pale = sstep(col[:, 2], 0.15, 0.55)[:, None]
+    c = col * ((1 - pale) * (0.52, 0.42, 0.36) + pale * (0.84, 0.78, 0.70)) ** np.clip(L / 0.010, 0, 1)[:, None] * (1 - (1 - ao)[:, None] * (0.38, 0.44, 0.50))
     rim = (1 - sstep(er, 1.08, 1.36))[:, None]
+    up = eye_frame(*h.T)[2]
+    round_eye = (er > 1.12) & (er < 1.7) & (up > 0.004)
+    lid_hair = c[round_eye].mean(0)   # (a shut lid is the hair it comes down from)
+    rim = rim * (1 - sstep(up, 0.0000, 0.0030))[:, None]   # (below only: above, the lid's own dark edge lines the eye, and goes down with it)
     c = c * (1 - rim) + DARK * rim
     c[inside] = (0.055, 0.016, 0.016)
     lip = (h[:, 0] > 0.036) & (h[:, 2] > jaw_rim(h[:, 0], 0.03) - 0.004) & ~inside & (n[:, 2] < 0.25) & (np.abs(jaw_field()(*h.T)) < 0.0017)
@@ -727,12 +740,17 @@ def build():
     jc[seam] = DARK * 1.6
     vi, T, uv = tile_uv(jv, jt)
     prims.append(g.prim(jv[vi], jn[vi], T, jc[vi], rigid(len(vi), "jaw"), skin_m, uv))
+    # (the mouth's lining: the jaw's bed, seen only from inside, when it drops)
+    bed = jt[(jh[jt][:, :, 0].min(1) > 0.002) & (jh[jt][:, :, 2].min(1) > -0.0535)][:, ::-1]
+    use, back = np.unique(bed, return_inverse=True)
+    lining = np.where((jn[use, 2] > 0.35)[:, None], (0.105, 0.030, 0.030), (0.040, 0.012, 0.012))
+    prims.append(g.prim(jv[use] - jn[use] * 0.0007, -jn[use], back.reshape(-1, 3), lining, rigid(len(use), "head"), mouth_m))
     g.mesh("Akita", prims)
 
     # the coat
     ccol, cL, cF, (cer, _) = coat_of(cv, cn)
     ch = (cv - HC) / HS
-    bare = (cer < 1.10) | (jaw_field()(*ch.T) < 0.0010) & (ch[:, 0] > 0.030) & (ch[:, 2] > -0.047) & (cn[:, 2] < 0.1) | (cL < 0.0012) | (np.linalg.norm((ch - (0.0895, 0, -0.0130)) / (0.0085, 0.0118, 0.0092), axis=1) < 1)
+    bare = (cer < 1.10) | (jaw_field()(*ch.T) < 0.0010) & (ch[:, 0] > 0.030) & (ch[:, 2] > -0.047) & (cn[:, 2] < 0.1) | (cL < 0.0012) | (np.linalg.norm((ch - (0.0920, 0, -0.0110)) / (0.0098, 0.0150, 0.0110), axis=1) < 1)
     bare |= (cv[:, 2] < 0.006) & (cn[:, 2] < -0.5)   # (the pads)
     P, N, C, U, src, tris = shells(cv, ct, cn, ccol, cL, cF, bare, cao)
     W = weights(cv)
@@ -772,7 +790,7 @@ def build():
             q, tq, _ = sphere_cap(EYE_R * HS + 0.00025, gr, 2, 12, d, ac, up)
             fl = np.einsum("ij,ij->i", np.cross(q[tq[:, 1]] - q[tq[:, 0]], q[tq[:, 2]] - q[tq[:, 0]]), q[tq[:, 0]]).mean() < 0
             gp.append((q + at, unit(q), tq[:, ::-1] if fl else tq, rigid(len(q), "head")))
-        lp.append(lid(at, gz, ac, up, s))
+        lp.append(lid(at, gz, ac, up, s, lid_hair))
     g.mesh("Eyes", ep)
     for name, stuff, mat in (("Glint", gp, glint_m), ("Lids", lp, skin_m)):
         o, V_, N_, T_, J_, W_, C_ = 0, [], [], [], [], [], []
@@ -790,7 +808,7 @@ def build():
     meshopt.compress(OUT)
     total = sum(g.j["accessors"][p["indices"]]["count"] // 3 for m in g.j["meshes"] for p in m["primitives"])
     print(f"wrote {OUT}: {raw / 1024:.0f} kB, {os.path.getsize(OUT) / 1024:.0f} kB compressed; {total} triangles, {len(allt)} of them coat")
-    lean_index(tris, len(P))
+    print(f"  on a phone: {total - lean_index(tris, len(P))} triangles")
 
 
 def mouth_line(g, hv, ht):
@@ -804,9 +822,9 @@ def mouth_line(g, hv, ht):
         d = np.array([math.cos(yaw) * math.cos(pitch), math.sin(yaw) * math.cos(pitch), math.sin(pitch)])
         p = bvh.ray_cast(Vector(HC + O * HS + d * 0.12), Vector(-d))
         return np.array(p[0]), np.array(p[1])
-    lines = [([at(0, math.radians(a)) for a in np.linspace(8, -17, 7)], 0.00070, 0.00060)]
+    lines = [([at(0, math.radians(a)) for a in np.linspace(4, -19, 7)], 0.00070, 0.00060)]
     for s in (-1, 1):
-        lines.append(([at(s * math.radians(68) * u, math.radians(-17 - 30 * u ** 1.5)) for u in np.linspace(0, 1, 13)], 0.00070, 0.00025))
+        lines.append(([at(s * math.radians(68) * u, math.radians(-19 - 24 * u ** 1.5)) for u in np.linspace(0, 1, 13)], 0.00070, 0.00025))
     V, N, T = [], [], []
     for pts, w0, w1 in lines:
         P, m = np.array([q[0] for q in pts]), unit(np.array([q[1] for q in pts]))
@@ -825,21 +843,21 @@ def mouth_line(g, hv, ht):
     g.mesh("Lips", [g.prim(V, np.array(N), np.array(T), np.tile((0.050, 0.030, 0.026), (len(V), 1)), rigid(len(V), "head"), g.material("Lips", 0.7))])
 
 
-def lid(at, gz, ac, up, s):
+def lid(at, gz, ac, up, s, hair):
     """The upper lid: a leaf of a slightly larger ball, open under the brow; its bone turns it down over the eye."""
     sg = 1 if s == "L" else -1
     r = EYE_R * HS + 0.0009
     rows, cols = 7, 14
     P, C = [], []
     for i in range(rows):
-        lat = math.radians(-34 + 100 * i / (rows - 1))    # (shut: from under the lower lid's edge to well under the brow)
+        lat = math.radians((-40, -27, -22, -4, 16, 40, 66)[i])    # (shut: from under the lower lid's edge to well under the brow)
         for k in range(cols):
             lon = math.radians(-64 + 128 * k / (cols - 1))
             lt = lat * (1 - 0.35 * (lon / math.radians(64)) ** 2) if i == 0 else lat
             P.append(r * (math.cos(lt) * (gz * math.cos(lon) + ac * math.sin(lon)) + up * math.sin(lt)))
-            C.append(DARK if i == 0 else (CREAM * 0.62 if i > 1 else CREAM * 0.25))
+            C.append(DARK if i < 2 else hair * (1.22, 1.10, 1.0) * (0.80, 1.0, 1.0, 1.0, 1.0)[i - 2])
     P = np.array(P)
-    n = unit(P)
+    n = unit(unit(P) + gz * 1.6)   # (flatter to the light than the ball it slides on)
     T = []
     for i in range(rows - 1):
         for k in range(cols - 1):
@@ -855,7 +873,7 @@ def lid(at, gz, ac, up, s):
     return rotate(q, P) + at, rotate(q, n), T, rigid(len(P), "lid." + s), np.array(C)
 
 
-LID_OPEN = math.radians(63)
+LID_OPEN = math.radians(70)
 
 
 def tongue(g, mat):
@@ -917,15 +935,17 @@ def whiskers(g, hv, ht):
     g.mesh("Muzzle whiskers", [g.prim(V, normals(V, T), T, np.tile((0.55, 0.50, 0.45), (len(V), 1)), rigid(len(V), "head"), g.material("Whisker keratin", 0.6))])
 
 
-# (a phone's coat: every other layer, over the same vertices)
 def lean_index(tris, count):
-    ks = [k for k, _ in tris]
-    keep = {k for k in ks if k in (3, 5, 7, 9, 11)}
-    I = np.concatenate([q for k, q in tris if k in keep]).astype(np.uint16 if count < 65536 else np.uint32).ravel()
-    out = {"model": os.path.basename(OUT), "parts": {"Guard hairs:0": {"vertices": count, "triangles": len(I) // 3, "of": sum(len(q) for _, q in tris), "bits": I.itemsize * 8, "index": base64.b64encode(I.tobytes()).decode()}}}
-    with open(OUT.replace(".glb", ".lod.json"), "w") as f:
+    """A phone's: four layers of the coat over the same vertices, and the skin simplified by pipeline/lod_index.mjs."""
+    import subprocess
+    path = OUT.replace(".glb", ".lod.json")
+    subprocess.run(["node", os.path.join(ROOT, "pipeline", "lod_index.mjs"), OUT, path, "Akita:0:0.45"], check=True)
+    out = json.load(open(path))
+    I = np.concatenate([q for k, q in tris if k in (3, 5, 8, SHELLS)]).astype(np.uint16 if count < 65536 else np.uint32).ravel()
+    out["parts"]["Guard hairs:0"] = {"vertices": count, "triangles": len(I) // 3, "of": sum(len(q) for _, q in tris), "bits": I.itemsize * 8, "index": base64.b64encode(I.tobytes()).decode()}
+    with open(path, "w") as f:
         json.dump(out, f)
-    print(f"  a phone's coat: {len(I) // 3} triangles")
+    return sum(p["of"] - p["triangles"] for p in out["parts"].values())
 
 
 # ------------------------------------------------------------------ turns (quaternions x y z w)
@@ -1107,7 +1127,7 @@ def acted(T, f, loop=True):
     for i, a in enumerate(A):
         e, o = a.get("ears", (0, 0)), a.get("ear_out", (0, 0))
         a["ears"] = (e[0] - 0.9 * s1[i], e[1] - 0.9 * s1[i])
-        a["ear_out"] = (o[0] + 0.7 * s2[i], o[1] - 0.7 * s2[i])
+        a["ear_out"] = tuple(np.clip((o[0] + 0.5 * s2[i], o[1] - 0.5 * s2[i]), -13, 16))   # (further, and the scalp tears)
         a["cheek"] = a.get("cheek", 0) + float(np.clip(0.06 * s1[i], -1, 1))
         out.append(pose(**a))
     return out, T
@@ -1131,7 +1151,7 @@ def a_idle(t, T=5.0):
                 lids=blink(t, 0.6, 2.75, 4.5, 4.75), eyes=(8 * hump(t, 0.85, 0.95, 1.5, 1.9) - 7 * hump(t, 3.15, 3.25, 3.7, 4.0), 0), brow=0.8 * hump(t, 1.0, 1.2, 2.4, 2.7))
 
 
-SIT = dict(root=(-0.006, -0.004, -0.1175), fore=((-0.022, -0.006, 0), (-0.020, 0.008, 0)), hind=((0.098, 0.022, 0.0), (0.112, -0.034, 0.0)), hind_foot=(52, 50), splay=(16, -34), hind_pole=(0.6, 0, 1.0), tail=(-26, 12))
+SIT = dict(root=(-0.006, -0.004, -0.1175), fore=((-0.022, -0.006, 0), (-0.020, 0.008, 0)), hind=((0.098, 0.022, 0.0), (0.112, -0.034, 0.0)), hind_foot=(52, 50), splay=(16, -34), hind_pole=(0.6, 0, 1.0), tail=(-12, 8))
 
 
 def a_sit(t, T=4.8):
@@ -1157,7 +1177,7 @@ def a_shake(t, T=1.6):
     b = hump(t, 0.02, 0.2, 1.1, 1.45)
     he, sp, hi, ta = s(0), s(0.055), s(0.115), s(0.17)
     return dict(root=(0, 0, -0.009 - 0.014 * b), hips=(2 * hi, 0, 9 * hi), spine=(2 * sp, 0, 11 * sp - 9 * hi), neck=(3 * he, -8 * b, 9 * he - 6 * sp), head=(5 * he, -6 * b, 24 * he - 6 * sp),
-                wag=26 * ta, wag2=34 * s(0.21), lids=b, ear_out=(26 * he, -26 * he), cheek=0.8 * he,
+                wag=26 * ta, wag2=34 * s(0.21), lids=b, ear_out=(10 * he, -10 * he), cheek=0.8 * he,
                 fore=((0, 0.012 * b, 0), (0, -0.012 * b, 0)), hind=((0, 0.012 * b, 0), (0, -0.012 * b, 0)))
 
 
@@ -1176,8 +1196,16 @@ def a_yawn(t, T=3.0):
     o = hump(t, 0.35, 1.05, 1.55, 1.95)
     p = hump(t, 0.10, 0.8, 1.6, 2.3)
     smack = 7 * blink(t, 2.22, 2.24) + 5 * blink(t, 2.5)
-    return dict(root=(-0.004 * p, 0, -0.010 - 0.004 * p), neck=(0, 7 * p, 0), head=(0, 15 * o - 3 * p, 4 * o), jaw=36 * o + smack, tongue=-16 * o, lids=max(0.95 * hump(t, 0.5, 0.95, 1.75, 2.15), blink(t, 2.6)), ears=(-26 * p, -26 * p), ear_out=(8 * p, 8 * p), brow=0.7 * o,
+    return dict(root=(-0.004 * p, 0, -0.010 - 0.004 * p), neck=(0, 7 * p, 0), head=(0, 15 * o - 3 * p, 4 * o), jaw=34 * o + smack, tongue=-3 * o, lids=max(0.95 * hump(t, 0.5, 0.95, 1.75, 2.15), blink(t, 2.6)), ears=(-26 * p, -26 * p), ear_out=(8 * p, 8 * p), brow=0.7 * o,
                 cheek=0.5 * o, wag=4 * math.sin(TAU * t * 2 / T), spine=(0, 1.5 * p, 0))
+
+
+def a_sit_yawn(t, T=3.0):
+    """The same yawn, sitting."""
+    s, y = a_sit(0.0), a_yawn(t, T)
+    p = y["neck"][1] / 7
+    s.update({k: y[k] for k in ("jaw", "tongue", "lids", "ears", "ear_out", "brow", "cheek")}, neck=(3, s["neck"][1] + 6 * p, 3), head=(2, s["head"][1] + y["head"][1] * 0.9, 2 + y["head"][2]))
+    return s
 
 
 def a_wag(t, T):
@@ -1215,7 +1243,7 @@ CLIPS = {
     "run": lambda: gait(RUN_T, RUN_SPEED, 0.21, (0.50, 0.62, 0.0, 0.10), 0.062, 0.030, 0.017, 0.0030, 3.5, 8.0, 5.0, beats=1, rock_at=0.5, bob_at=TAU * 0.80, flex=13.0, ear=15),
     "sit": lambda: acted(4.8, a_sit),
     "tilt": lambda: acted(2.6, a_tilt, loop=False), "shake": lambda: acted(1.6, a_shake, loop=False), "bow": lambda: acted(2.2, a_bow, loop=False), "yawn": lambda: acted(3.0, a_yawn, loop=False),
-    "wag": lambda: acted(0.9333, lambda t: a_wag(t, 0.9333)), "sniff": lambda: acted(1.6, a_sniff),
+    "sit_yawn": lambda: acted(3.0, a_sit_yawn, loop=False), "wag": lambda: acted(0.9333, lambda t: a_wag(t, 0.9333)), "sniff": lambda: acted(1.6, a_sniff),
 }
 LOOPS = ("idle", "walk", "trot", "run", "sit", "wag", "sniff")
 

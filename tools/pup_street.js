@@ -18,7 +18,20 @@ async function open(b, o = {}) {
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?dog=1&lang=en#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game && window.__game.dogPlay.state.upMs', null, { timeout: 600000, polling: 200 });
   await p.waitForFunction(() => window.__fr.cbs.length, null, { polling: 50, timeout: 60000 });
-  await p.evaluate(() => {
+  // (the coat's light as companion.js draws it: his own 0.3, and with window.__rim the outline its RIM means to add. The page loads it before
+  // dog.js, so RIM is empty there and he has no outline today)
+  const src = fs.readFileSync(path.join(__dirname, '../web/game/companion.js'), 'utf8'), RIM = JSON.parse('"' + /window\.OEDog \? '(.*?)' : ''/.exec(src)[1].replace(/"/g, '\\"') + '"');
+  await p.evaluate(RIM => {
+    // another model put in his place on a page that is up: its own clips, its own mixer
+    window.__swap = async url => {
+      const d = window.__game.dogPlay.dog, g = await new Promise((ok, no) => new THREE.GLTFLoader().load(`${url}?${Math.random()}`, ok, null, no)), m = g.scene;
+      m.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = !/Guard/.test(o.name); o.material.userData.noPeek = true;
+        o.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.3;' + (window.__rim ? RIM : '')); };
+        if (/whisker/i.test(o.material.name)) OECompanion.thin(o); });
+      for (const c of d.root.children) if (c.type === 'Group') c.visible = false;
+      if (window.__pup) d.root.remove(window.__pup);
+      d.root.add(m); window.__pup = m; window.__mix = new THREE.AnimationMixer(m); window.__anims = g.animations; return g.animations.map(a => a.name);
+    };
     const F = window.__fr, g = window.__game, d = g.dogPlay, lens = d.lens;
     window.__step = (draw, fps = 30) => { window.__draw.all = !!draw; window.__draw.frames = 1; F.t += 1000 / fps; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); };
     // (a view: its angle off his heading, how far, how high, what height it looks at, how far ahead of him, its field)
@@ -26,7 +39,7 @@ async function open(b, o = {}) {
     d.lens = dt => { lens(dt); const v = window.__view; if (!v) return; const r = d.dog.root.position, a = d.dog.root.rotation.y, c = g.camera, k = v[4] || 0, fx = Math.cos(a), fz = -Math.sin(a), q = a + v[0];
       c.position.set(r.x + fx * k + Math.cos(q) * v[1], r.y + v[2], r.z + fz * k - Math.sin(q) * v[1]); c.fov = v[5] || 30; c.updateProjectionMatrix(); c.lookAt(r.x + fx * k, r.y + v[3], r.z + fz * k); c.updateMatrixWorld(true); };
     const css = document.createElement('style'); css.textContent = '.dog-ui, .g-hud, .hint, .g-walk-bark { opacity: 0 !important }'; document.head.appendChild(css);
-  });
+  }, RIM);
   return p;
 }
 const AT = { front: [0, 2.0, 0.42, 0.24, 0], three: [0.7, 2.0, 0.55, 0.23, 0], side: [1.57, 2.0, 0.40, 0.23, 0], behind: [2.75, 2.0, 0.85, 0.22, 0], face: [0.35, 0.95, 0.45, 0.34, 0.15], face0: [0.1, 0.85, 0.40, 0.34, 0.15], person: [0.9, 4.6, 1.3, 0.75, 0, 34] };
