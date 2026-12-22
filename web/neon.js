@@ -22,6 +22,7 @@ window.OENeon = (function () {
   // The screens are drawn dimmer than they are, so that their pictures read after the tone curve; the
   // light they throw is that of the real panels (some 1,000 nits after dark against a lamp-lit street)
   const SPILL = 13;
+  const OTHERS = 0.45; // the share of the light on a wall that is the other screens' (by eye, on stills)
 
   // the n-th clip of a playlist (a bit mask over the clips), counting round: world.js scrClip
   function scrClip(mask, n) {
@@ -437,7 +438,9 @@ vec3 oePool(vec3 wp, vec3 nv) { return oePoolAt(wp) * saturate(0.5 + 0.5 * dot(n
           if (!u.want && u.w < 0.01) { u.screen = null; L.intensity = 0; continue; }
           const c = colourOf(s, t, hour, night);
           if (c) s.col.lerp(c, k); // the light eases between keyframes, as a wall's glow does
-          L.color.copy(s.col);
+          // (the tier's few lights stand for all the screens round the crossing: the others' light, a mix near white, falls on the same
+          // walls, and without it one violet picture painted a whole front violet)
+          L.color.copy(s.col).lerp(tmp.setScalar(0.2126 * s.col.r + 0.7152 * s.col.g + 0.0722 * s.col.b), OTHERS);
           // (in the sun a screen lights little round it, and in full daylight nothing: a light of no intensity is passed
           // over in the shaders, lens.js loopAreaLights)
           L.intensity = u.w * gain * SPILL * (0.06 * Math.min(1, night / 0.05) + 0.94 * night);
