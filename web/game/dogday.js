@@ -71,7 +71,7 @@ window.OEDogDay = (function () {
     function begin(r) {
       if (r.e.at === 'near' && !r.at) { const p = ctx.near ? ctx.near(dog.x, dog.y, r.e.who) : [dog.x + 4, dog.y]; if (!p) { r.wait = t + 3; return false; } r.at = p; } else if (!r.at) r.at = r.e.at;
       cur = r; lastWho = r.e.who;
-      if (r.st === 'new') { r.t = 0; r.k = 0; r.out = null; r.st = 'on'; say(r.e.id, 'catch', r.e.catch, r.at, r.e.who); if (r.e.offer) bus.offer({ id: r.e.offer, kind: r.e.offer, whose: r.e.who, at: [r.at[0], r.at[1], dog.z], reach: Math.min(1.4, r.e.r) }); } else r.st = 'on';
+      if (r.st === 'new') { r.t = 0; r.k = 0; r.out = null; r.st = 'on'; if (r.e.offer) bus.offer({ id: r.e.offer, kind: r.e.offer, whose: r.e.who, at: [r.at[0], r.at[1], dog.z], reach: Math.min(1.4, r.e.r) }); say(r.e.id, 'catch', r.e.catch, r.at, r.e.who); } /* (offered before it is shown: the stage puts down what is offered) */ else r.st = 'on';
       return true;
     }
     function decide(r, o) { r.out = o; r.k = 0; r.t = 0; }

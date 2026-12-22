@@ -31,6 +31,7 @@ window.OEDogStage = (function () {
     const { THREE, bus, crowd } = ctx, dog = bus.dog, W = ctx.W;
     let t = 0, look = 0, turnK = 0, bubbleT = 0, by = null, shown = '';
     if (ctx.stray()) ctx.stray().keep(true);
+    for (const w of Object.values(MADE)) if (!ctx.ready(w.character)) ctx.load(w.character); // (asked for as the day begins: they are to be there before he comes by)
     const lent = new Map(), made = new Map(), props = new Map(), did = [], missed = [], later = [];
     const layer = document.createElement('div'); layer.className = 'g-dogday'; layer.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6'; layer.style.setProperty('display', 'block', 'important'); // (the dog's page hides whatever of the game's it does not name, dog.js)
     layer.setAttribute('aria-live', 'polite'); ctx.el.appendChild(layer);

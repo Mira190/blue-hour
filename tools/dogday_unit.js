@@ -6,6 +6,7 @@
 //   - three things or more go on at once (beats of three events within four seconds);
 //   - any beat is played twice, or an event catches him twice;
 //   - fewer than three things worth a dog's nose lie within fifteen metres of him at any second;
+//   - an event is shown before the thing it offers him is there (the stage had nothing to put down, and nothing was drawn);
 //   - a line the day can say is missing in English, Chinese or Japanese, or a line is there that nothing says.
 // What it does not know: where a dog can really walk (he goes straight between places on the loop), and how any of it looks.
 //   node tools/dogday_unit.js [-v]
@@ -39,8 +40,9 @@ function live(kind, seed) {
   let t = 0;
   const clock = () => hm(S.start) + (hm(S.end) - hm(S.start)) * t / S.secs;
   const start = pick(LOOP); dog.x = start[0]; dog.y = start[1];
+  const bare = new Set();
   const day = OEDogDay.create({ bus, data, clock, near: (x, y) => { const a = rnd() * 6.283, r = 3 + rnd() * 4; return [x + Math.sin(a) * r, y + Math.cos(a) * r]; }, here: () => true,
-    play: b => beats.push(Object.assign({ at0: t, d: Math.hypot(b.at[0] - dog.x, b.at[1] - dog.y) }, b)) });
+    play: b => { const e = data.events.find(q => q.id === b.event); if (e && e.offer && b.part === 'catch' && !bus.things.some(q => q.id === e.offer)) bare.add(e.id); beats.push(Object.assign({ at0: t, d: Math.hypot(b.at[0] - dog.x, b.at[1] - dog.y) }, b)); } });
   let to = null, wait = 0, pace = 1.2, acted = '', minNose = 99, noseAt = 0, nextAct = 2 + rnd() * 6;
   const act = a => { if (a === 'take') { if (dog.mouth) bus.drop(); else bus.take(); } else if (a === 'dash') { dog.speed = 5; bus.did('dash'); } else { bus.did(a); if (a === 'sit') wait = 2 + rnd() * 4; } };
   for (let i = 0; i <= S.secs / DT; i++, t = i * DT) {
@@ -64,6 +66,7 @@ function live(kind, seed) {
   let heap = 0; for (const b of got) heap = Math.max(heap, new Set(got.filter(q => q.at0 >= b.at0 && q.at0 < b.at0 + 4).map(q => (q.event === 'glance' ? q.part : q.event))).size);
   const key = b => [b.event, b.part, b.cue, b.line].join('|'), twice = beats.map(key).filter((k, i, A) => A.indexOf(k) !== i);
   const caught = beats.filter(b => b.part === 'catch').map(b => b.event);
+  if (bare.size) fail(`${[...bare].join(', ')}: shown before what he can take is there`);
   return { kind, seed, gap, gapAt, heap, minNose, noseAt, twice: [...new Set([...twice, ...caught.filter((k, i) => caught.indexOf(k) !== i)])], events: caught.length, beats: got.length, unseen: beats.length - got.length, state: day.state(), got };
 }
 for (const kind of ['random', 'greed', 'lies', 'runs']) {

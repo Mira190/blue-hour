@@ -96,6 +96,18 @@
   ]
  },
  {
+  "name": "static.dogday_offer",
+  "check": "static/dogday",
+  "why": "An event shows what he can take before it is offered: the stage finds nothing to put down, and no glove, chicken or tissue was ever drawn (22 December 2026).",
+  "edits": [
+   {
+    "file": "web/game/dogday.js",
+    "old": "if (r.e.offer) bus.offer({ id:",
+    "new": "if (r.e.offer) setTimeout(() => {}, 0); else if (r.e.offer) bus.offer({ id:"
+   }
+  ]
+ },
+ {
   "name": "static.typed",
   "check": "static/typed",
   "why": "A walk harness judges Nagi's thanks by the words the box has typed so far (\"Th\"), not the whole line.",
