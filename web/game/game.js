@@ -2363,7 +2363,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const poll = () => {
         if (gl.isContextLost()) { res(null); return; }
         const s = gl.clientWaitSync(sync, 0, 0);
-        if (s === gl.TIMEOUT_EXPIRED && performance.now() - t0 < 10000) { setTimeout(poll, 16); return; }
+        // (a limit only on a fence that never comes: at 10 s a slow machine's two draws of the first photograph were still being
+        // drawn, and the picture was thrown away. A picture late is kept; a context lost ends the wait above)
+        if (s === gl.TIMEOUT_EXPIRED && performance.now() - t0 < 50000) { setTimeout(poll, 16); return; }
         gl.deleteSync(sync);
         if (s === gl.TIMEOUT_EXPIRED || s === gl.WAIT_FAILED) { gl.deleteBuffer(buf); res(null); return; }
         const px = new Uint8Array(w * h * 4);

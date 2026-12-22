@@ -169,11 +169,13 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
       let t = 0, at = null, held = 0, through = 0, thru = '', lastT = '', banKept = null; const tr = [];
       // (its way off, the straight line to where it is sent, never through a standing car's box grown by the room the step
       // keeps from it, 0.3 m: that way it can only walk on the spot against the car)
-      const inCar = (px, py) => g.cars.live.find(c => (c.v || 0) < 0.3 && Math.hypot(c.x - px, c.y - py) < 8 && Math.abs((px - c.x) * Math.sin(c.h) + (py - c.y) * Math.cos(c.h)) < c.half + 0.3 && Math.abs(-(px - c.x) * Math.cos(c.h) + (py - c.y) * Math.sin(c.h)) < (c.hw || 0.9) + 0.3);
-      // (where it stood as each place was given, kept as it is written: read at the step's end, or its start, it was up to 0.3 m
-      // off, the whole of the room kept from a car, and a way past a car's corner was one through it: a runner, 22 December 2026)
-      let gx = w.x, gy = w.y;
-      if (w.T) for (const k of ['x', 'y']) { let v = w.T[k]; Object.defineProperty(w.T, k, { get: () => v, set: n => { if (n !== v) { gx = w.x; gy = w.y; } v = n; }, configurable: true, enumerable: true }); }
+      const inCar = (px, py) => gc.find(c => (c.v || 0) < 0.3 && Math.hypot(c.x - px, c.y - py) < 8 && Math.abs((px - c.x) * Math.sin(c.h) + (py - c.y) * Math.cos(c.h)) < c.half + 0.3 && Math.abs(-(px - c.x) * Math.cos(c.h) + (py - c.y) * Math.sin(c.h)) < (c.hw || 0.9) + 0.3);
+      // (where it stood as each place was given, and where the cars did, kept as it is written: read at the step's end, or its start, it was up to 0.3 m
+      // off, the whole of the room kept from a car, and a way past a car's corner was one through it: a runner, 22 December 2026;
+      // and a bus that crept on 0.1 m in the same quarter second had come into a way given clear of it)
+      const stood = () => g.cars.live.filter(c => Math.hypot(c.x - w.x, c.y - w.y) < 20).map(c => ({ x: c.x, y: c.y, h: c.h, half: c.half, hw: c.hw, v: c.v, why: c.why }));
+      let gx = w.x, gy = w.y, gc = stood();
+      if (w.T) for (const k of ['x', 'y']) { let v = w.T[k]; Object.defineProperty(w.T, k, { get: () => v, set: n => { if (n !== v) { gx = w.x; gy = w.y; gc = stood(); } v = n; }, configurable: true, enumerable: true }); }
       for (; t < 40; t += 0.25) {
         g.advance(0.25);
         // (judged as it is given, once a way: a car moving when the way was given, that then stood for the walker in it, is the
