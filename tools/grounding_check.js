@@ -6,6 +6,7 @@
 //   - a car that does not darken the road under it and at its sills;
 //   - no shadow away from the lamp, one towards it, or any lamp's shadow with the lamps off;
 //   - the walk's floor 3.5 cm under or over the drawn one, or a street of one in twelve, taking any of it away;
+//   - the road's paint drawn over it;
 //   - more drawn than the cap, or anything drawn past the reach.
 //   PORT=8800 node tools/grounding_check.js        [OUT=dir: the still, for the eye; DEPTH=0 the ordinary depth alone]
 'use strict';
@@ -39,6 +40,8 @@ check(!gone.length, `game.js tells it of everyone it draws on the street${gone.l
       const S = new THREE.Scene(); S.background = new THREE.Color(0.5, 0.5, 0.5);
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.5, 0.5) }));
       floor.rotation.z = Math.atan(grade); S.add(floor);
+      // (the road's paint over all of it, see-through and drawn at -1 as hero.js draws it: on the zebra it hid every shadow until it was in here)
+      const paint = floor.clone(); paint.material = floor.material.clone(); Object.assign(paint.material, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); paint.renderOrder = -1; S.add(paint);
       const z = x => x * grade;
       const G = OEGrounding.create({ scene: S, cap, reach, lamps: [LAMP], floor: (x, y) => z(x) + gap });
       const people = [[6, 0], [6, 3], [-3, 5]], car = { x: 14, y: -6, z: z(14) + gap, h: 0.4, hl: 2.2, hw: 0.85, top: 1.45 };

@@ -524,3 +524,11 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** practice, no check can see it: a new drawn part takes what it needs as arguments (`create({ scene, ... })`), reads no
   global of the game, and has a blank page that measures it in seconds before its first still in the game. Pattern:
   `tools/grounding_check.js`.
+
+### L57 A blank page holds only what was put on it
+- **Cause:** the grounding was measured on a floor of one opaque sheet, and passed. The street's paint is see-through and drawn
+  after the ground, so on the zebra it covered every shadow. The page had left out the one thing that differs in the game.
+- **Bit:** nobody grounded on the crossing itself, the story's own stage, with the check green. Found in the first still, 22 December 2026.
+- **Enforced by:** the paint is on the check's page now (`tools/grounding_check.js`, counterexample `mem.grounding_paint`). The rule: a
+  blank page carries one of each kind of thing the part meets in the game (opaque, see-through, both depths, a slope), and one
+  still in the game follows it, looked at where the material changes.

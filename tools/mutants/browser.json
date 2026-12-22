@@ -2854,5 +2854,21 @@
     "new": ""
    }
   ]
+ },
+ {
+  "name": "mem.grounding_paint",
+  "check": "mem",
+  "why": "the shadows drawn before the road's see-through paint, which then covers them: nobody grounded on the zebra, everyone on the asphalt beside it (22 December 2026)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/grounding_check.js",
+  "expect": "FAIL grounding reversed depth: a person takes",
+  "edits": [
+   {
+    "file": "web/game/grounding.js",
+    "old": "mesh.renderOrder = -0.5;",
+    "new": "mesh.renderOrder = -2;"
+   }
+  ]
  }
 ]
