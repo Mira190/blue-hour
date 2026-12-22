@@ -90,8 +90,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/game.json",
-    "old": "This October the pilgrims are everywhere.",
-    "new": "This October the pilgrims are everywhere tonight."
+    "data": "n = one(d['npcs'], lambda n: 'This October the pilgrims are everywhere.' in ' '.join(n.get('idle') or [])); n['idle'] = [x.replace('are everywhere.', 'are everywhere tonight.') for x in n['idle']]"
    }
   ]
  },

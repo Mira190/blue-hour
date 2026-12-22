@@ -543,3 +543,13 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   at a commit of data or words alone.
 - **Enforced by:** `LATER` in `tools/check.sh` names the slow ones instead, and `tools/check.sh --times` measures them; static
   `mutants` fails on a name there that no check has (counterexample `static.mutants_later`). 80 rules in six seconds, for 30 in three.
+
+### L72 An anchor in what a build writes is lost at the next build
+- **Cause:** a counterexample finds its place by a piece of text copied from the file. In code that is right: the text moves only when
+  somebody changes that line. In `web/data/` it is a build's output: a regrading, a road pass or a repack writes the same thing with
+  other bytes, on another branch, and the anchor is gone though what it stood for is there.
+- **Bit:** `static.roadwidth`, `static.buslines` and their kin, "its anchor is found 0 times" (docs/FAILURES.md, December 2026), after each
+  pass over the roads; 26 of the 29 counterexamples in built data were held by bytes, `static.ground` by thirty rows of base64.
+- **Enforced by:** static `mutants` refuses a text anchor in `web/data/`; the edit names its place in the data (`"data"`, python over the
+  file's JSON: `one(d['npcs'], lambda n: n['id'] == 'chloe')['at'][0] = 362.0`) and is tried at the commit. Counterexample
+  `static.mutants_bytes`. All 26 were converted and seen to fail their check.
