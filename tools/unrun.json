@@ -59,10 +59,6 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
- "dialogue_check.js": {
-  "kind": "unwired",
-  "why": "holds the story's dialogue by key and by touch (#17), and no target plays it: wire it into a target, or cut it"
- },
  "district_probe.py": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
@@ -186,10 +182,6 @@
  "lockstep_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
- },
- "music_check.js": {
-  "kind": "manual",
-  "why": "a render: the score offline for every hour and weather, for a person to hear; audio holds the sound's rules"
  },
  "night_probe.js": {
   "kind": "probe",
@@ -360,10 +352,6 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
- "walk_story_unit.js": {
-  "kind": "unwired",
-  "why": "holds the walk's storyline without a browser (walktalk.js), and no target plays it: wire it into a target, or cut it"
- },
  "walkcalls_check.js": {
   "kind": "manual",
   "why": "its step (tools/walkcalls_step.js) runs in tools/game_check.js (game); this plays it alone, quicker"
@@ -391,5 +379,13 @@
  "fit_probe.js": {
   "kind": "probe",
   "why": "looks at the fitting's colour on a phone frame by frame, the rig worn and its wardrobe (walk2's 'navy ... not on it', run 49332407587); walk_play's fitting step holds it"
+ },
+ "score_sheet.js": {
+  "kind": "manual",
+  "why": "a render: every cue of the score measured, for the table in docs/SOUND.md and for tools/score_page.js; music_check holds the score's rules"
+ },
+ "score_page.js": {
+  "kind": "manual",
+  "why": "makes the page the score is judged from by ear (docs/score/); it holds no rule"
  }
 }

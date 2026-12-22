@@ -6,8 +6,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/game.json",
-    "old": "\"scale\":0.1",
-    "new": "\"scale\":0.1003"
+    "data": "d['terrain']['scale'] = 0.1003"
    }
   ]
  },
@@ -18,13 +17,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/buildings.json",
-    "old": "[39216,147,60,2271,",
-    "new": "[39216,147,60,1200,"
-   },
-   {
-    "file": "web/data/shibuya/buildings.json",
-    "old": "[39216,149,60,2269,",
-    "new": "[39216,149,60,1200,"
+    "data": "rows = [s for s in d['s'] if s[0] == 39216 and s[3] > 2200]; assert rows\nfor s in rows: s[3] = 1200"
    }
   ]
  },
@@ -35,8 +28,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/landmarks.json",
-    "old": "\"uv\":[0.29492,0.55892,0.3418,0.55892,0.3418,0.66309,0.29492,0.66309]",
-    "new": "\"uv\":[0.3418,0.55892,0.29492,0.55892,0.29492,0.66309,0.3418,0.66309]"
+    "data": "m = one(d['meshes'], lambda m: m['name'] == 'p5_atlas'); u = m['uv']; m['uv'] = [u[2], u[1], u[0], u[3], u[0], u[5], u[2], u[7]]"
    }
   ]
  },
@@ -212,8 +204,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/first.json",
-    "old": "\"full-high\": [\n   \"assets/story/late/cue.mp3\",",
-    "new": "\"full-high\": [\n   \"assets/story/late/cue.ogg\","
+    "data": "s = d['sets']['full-high']; i = s.index('assets/story/late/cue.mp3'); s[i] = 'assets/story/late/cue.ogg'"
    }
   ]
  },
@@ -340,16 +331,17 @@
  {
   "name": "static.preflight",
   "check": "static/reach",
-  "why": "a script a target runs left out of its harness list, found only on the runners after a queue (hero_barred.js under ride2, ride_pass.js under ride1, 12 December 2026): the preflight before the push must refuse it",
+  "why": "a rule broken that only the runners used to say, after a queue (a probe left out of a target's harness, twice on 12 December 2026): the preflight before the push, which plays every static rule, must refuse it",
   "run": "tools/check.sh --preflight",
-  "expect": "FAIL preflight  python3 tools/reach_unit.py",
+  "expect": "FAIL preflight  reach",
   "edits": [
    {
     "file": "tools/check_cache.py",
-    "old": "'clip': ['tools/clip_check.js']",
-    "new": "'clip': []"
+    "old": "set(re.findall(r'node (?:\\S*/)?(tools/[A-Za-z_0-9]+\\.m?js)', body))",
+    "new": "set()"
    }
-  ]
+  ],
+  "timeout": 600
  },
  {
   "name": "static.seams",
@@ -555,8 +547,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/buildings.json",
-    "old": "\"33570\":[3261,-10752,3592,-10752]",
-    "new": "\"33570\":[3261,-10752,3426,-10847,3426,-10752,3592,-10752]"
+    "data": "d['piers']['33570'][2:2] = [3426, -10847, 3426, -10752]"
    }
   ]
  },
@@ -822,13 +813,13 @@
  {
   "name": "static.reach_sh",
   "check": "static/reach",
-  "why": "a shell harness a target runs left out of its list: look's tools/saloon_window.sh and the measure it joins into the page, so a change to the measure kept look's pass and was never played (December 2026)",
+  "why": "the shell harnesses a target runs no longer read off its command: look's tools/saloon_window.sh and the measure it joins into the page, so a change to the measure kept look's pass and was never played (December 2026)",
   "expect": "FAIL look runs tools/saloon_window.sh",
   "edits": [
    {
     "file": "tools/check_cache.py",
-    "old": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/saloon_window.sh', 'tools/far_bands.js', 'tools/edges_unit.js']",
-    "new": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/far_bands.js', 'tools/edges_unit.js']"
+    "old": "tools/[A-Za-z_0-9]+\\.(?:sh|py))\\b",
+    "new": "tools/[A-Za-z_0-9]+\\.(?:py))\\b"
    }
   ]
  },
@@ -939,8 +930,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/game.json",
-    "old": "\"at\":[370.5,-1035.0]",
-    "new": "\"at\":[362.0,-1035.0]"
+    "data": "one(d['npcs'], lambda n: n['id'] == 'chloe')['at'][0] = 362.0"
    }
   ]
  },
@@ -951,8 +941,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/game.json",
-    "old": "\"wear\":{\"cast\":\"R_Male_Adult_01\",\"dress\":3}",
-    "new": "\"wear\":{\"cast\":\"R_Male_Adult_20_m008\",\"dress\":3}"
+    "data": "one(d['regulars']['people'], lambda p: p['id'] == 'busker')['wear']['cast'] = 'R_Male_Adult_20_m008'"
    }
   ]
  },
@@ -989,6 +978,261 @@
     "file": "web/game/actors.js",
     "old": "      if (!net.walkAt(p.line, p.s, p.dir, p.handL === p.line ? p.hand : null, Math.abs(p.s - p.handS), tmp)) p.hand = null;",
     "new": "      net.at(p.line, p.s, tmp); p.hand = null;"
+   }
+  ]
+ },
+ {
+  "name": "static.house",
+  "check": "static/house",
+  "why": "a coding tool named in a file of the repository (the owner's rule, held by prose until 21 December 2026)",
+  "edits": [
+   {
+    "file": "docs/STAGE.md",
+    "old": "# From the street to the stage",
+    "new_rot13": "# Sebz gur fgerrg gb gur fgntr Pynhqr"
+   }
+  ]
+ },
+ {
+  "name": "static.house_trailer",
+  "check": "static/house",
+  "why": "a commit whose message ends in a trailer that credits an author: the hook reads the message as git hands it over",
+  "run": "sh -c 'f=$(mktemp); printf \"Subject\\n\\nBody\\n\\nCo-%s-by: A <a@b.c>\\n\" authored >$f; python3 tools/house_check.py --message $f'",
+  "expect": "a trailer that credits an author",
+  "edits": []
+ },
+ {
+  "name": "static.edit_batch",
+  "check": "static/edit_batch",
+  "why": "a batch that writes the pairs that did land when one did not: half an edit in the tree (L02)",
+  "edits": [
+   {
+    "file": "tools/edit_batch.py",
+    "old": "    if not bad:\n        for f, t in text.items():",
+    "new": "    if text:\n        for f, t in text.items():"
+   }
+  ]
+ },
+ {
+  "name": "static.mine",
+  "check": "static/mine",
+  "why": "a log GitHub refused read as one that is gone: the digest of 21 December 2026, \"log gone\" for all 1,742 failed shards",
+  "edits": [
+   {
+    "file": "tools/mine_failures.py",
+    "old": "        if log is None:\n            return None\n",
+    "new": "        if log is None:\n            return {'gone': True, 'fail': [], 'flaky': []}\n"
+   }
+  ]
+ },
+ {
+  "name": "static.camsign",
+  "check": "static/camsign",
+  "why": "the rain's width from the projection without its absolute value, as it was until 21 December 2026: negative in a cube's camera (issue 203's class)",
+  "edits": [
+   {
+    "file": "web/game/weather.js",
+    "old": "float wpx = uWidth * (0.7 + 0.6 * rnd) * abs(projectionMatrix[1][1])",
+    "new": "float wpx = uWidth * (0.7 + 0.6 * rnd) * projectionMatrix[1][1]"
+   }
+  ]
+ },
+ {
+  "name": "static.poseover",
+  "check": "static/poseover",
+  "why": "the old woman's bent back laid over her clip and never taken off: with time held she wound round and round (L05)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "for (const b of bend) if (b.userData.bent && b.quaternion.equals(b.userData.bent)) b.quaternion.copy(b.userData.raw);",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "static.poseover_new",
+  "check": "static/poseover",
+  "why": "a new turn laid over a clip with nothing that takes it off: the guide dog's head (L05)",
+  "edits": [
+   {
+    "file": "web/game/ramen.js",
+    "old": "        if (head && c._headQ) head.quaternion.copy(c._headQ);",
+    "new": "        if (head) head.rotateX(0.02);"
+   }
+  ]
+ },
+ {
+  "name": "static.audio_resume",
+  "check": "static/audio_thread",
+  "why": "a part other than audio.js lets the context run: a phone's street held while a level loads sounds under the load (L53)",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "      s.buffer = b; s.connect(f); f.connect(bus);",
+    "new": "      if (c.state === 'suspended') c.resume(); s.buffer = b; s.connect(f); f.connect(bus);"
+   }
+  ]
+ },
+ {
+  "name": "static.audio_offline",
+  "check": "static/audio_thread",
+  "why": "a score rendered in the page by one more part: an iPhone's own offline render was the noise of 24 November 2026 (issue 166)",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "      s.buffer = b; s.connect(f); f.connect(bus);",
+    "new": "      void (() => new OfflineAudioContext(2, 1, 24000)); s.buffer = b; s.connect(f); f.connect(bus);"
+   }
+  ]
+ },
+ {
+  "name": "static.storage",
+  "check": "static/storage",
+  "why": "a storage key of the project this one was split from read in web/ (issue 116); heard from the launch check's runner until 21 December 2026",
+  "edits": [
+   {
+    "file": "web/i18n.js",
+    "old": "const KEY = 'bh-lang';",
+    "new": "const KEY = 'oe-lang';"
+   }
+  ]
+ },
+ {
+  "name": "static.lessons_held",
+  "check": "static/lessons",
+  "why": "a lesson that says a static check holds it, when tools/check.sh plays none of that name",
+  "expect": "held by static `poseovr`",
+  "edits": [
+   {
+    "file": "docs/LESSONS.md",
+    "old": "static `poseover` (`tools/pose_over_check.py`",
+    "new": "static `poseovr` (`tools/pose_over_check.py`"
+   }
+  ]
+ },
+ {
+  "name": "static.minify",
+  "check": "static/minify",
+  "why": "a deploy's tool that shortens names: two shader patches that read alike share one program, and a player's error loses the names it is read by",
+  "expect": "not the same words after",
+  "edits": [
+   {
+    "file": "tools/minify_site.js",
+    "old": "mangle: false, format: {",
+    "new": "mangle: true, format: {"
+   }
+  ]
+ },
+ {
+  "name": "static.mutants_later",
+  "check": "static/mutants",
+  "expect": "LATER in tools/check.sh names first_drive_gone",
+  "why": "a check renamed and its old name left in LATER: the renamed one is played at the commit or not by nobody's decision",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "LATER=\"passes firstdrive",
+    "new": "LATER=\"passes first_drive_gone firstdrive"
+   }
+  ]
+ },
+ {
+  "name": "static.mutants_bytes",
+  "check": "static/mutants",
+  "expect": "anchored on the bytes of web/data/shibuya/game.json",
+  "why": "a counterexample anchored on the bytes of a file a build writes: stale at the next build, on another branch (docs/LESSONS.md L72)",
+  "edits": [
+   {
+    "file": "tools/mutants/static-c.json",
+    "old": "\"data\": \"d['terrain']",
+    "new": "\"x\": \"d['terrain']"
+   }
+  ]
+ },
+ {
+  "name": "static.walk_story",
+  "check": "static/walk_story",
+  "why": "what a story asked is done and the corner goes on asking for it, not naming who has the next part: the player is left where they are (its unit was written and played by nothing, issue 325)",
+  "edits": [
+   {
+    "file": "web/game/walktalk.js",
+    "old": "if (k.met && who) return toward(me, who, { text: then.next ||",
+    "new": "if (false) return toward(me, who, { text: then.next ||"
+   }
+  ]
+ },
+ {
+  "name": "static.world_clock_breath",
+  "check": "static/world_clock",
+  "expect": "the prompt read in the same breath",
+  "why": "the room's button read in the task that steps the world: the page's own frame had not written it, and it was \"not offered\" on a slow runner alone (flat on a phone, issue 330)",
+  "edits": [
+   {
+    "file": "tools/furnish_play.js",
+    "old": "for (let i = 0; i < 4; i++) g.frame(0.05); });",
+    "new": "for (let i = 0; i < 4; i++) g.frame(0.05); return !document.querySelector('#gp-alt').hidden; });"
+   }
+  ]
+ },
+ {
+  "name": "static.plain_push_stops",
+  "check": "static/defer",
+  "expect": "FAIL defer checks.yml's concurrency group lets a push stop",
+  "why": "a push that only keeps the branch and plays nothing cancels the run that was asked for, half its shards passed (run 50925078436, 22 December 2026)",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "  group: checks-${{ github.ref == 'refs/heads/main' && github.ref || github.run_id }}\n  cancel-in-progress: false",
+    "new": "  group: checks-${{ github.ref }}\n  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}"
+   }
+  ]
+ },
+ {
+  "name": "static.asked_stops",
+  "check": "static/defer",
+  "expect": "FAIL defer stopping:",
+  "why": "a run asked for that stops newer runs of its branch as well, or itself: the newest commit's checks never end",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "select(.id < $GITHUB_RUN_ID and .status != \\\"completed\\\")] | .[].id",
+    "new": "select(.status != \\\"completed\\\")] | .[].id"
+   }
+  ]
+ },
+ {
+  "name": "static.score_cues",
+  "check": "static/score_cues",
+  "why": "every frame given the whole of the tune: the score has nothing left to earn, and no frame of the roll changes it",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "const n = line === HER ? clamp(2 + P.theme, 2, 5) : 5;",
+    "new": "const n = 5;"
+   }
+  ]
+ },
+ {
+  "name": "static.score_voice",
+  "check": "static/score_cues",
+  "why": "the tune begun while someone speaks: the line and the theme mask each other",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "if (!talk) for (const [d, line, voice, oct] of P.tune)",
+    "new": "for (const [d, line, voice, oct] of P.tune)"
+   }
+  ]
+ },
+ {
+  "name": "static.score_after_stop",
+  "check": "static/score_cues",
+  "why": "the cue after a Stop begun on what is left of a bar nobody heard, up to four seconds after its frame",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "if (was && !T.held) nextBar = now + 0.4;",
+    "new": "if (false) nextBar = now + 0.4;"
    }
   ]
  },

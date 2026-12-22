@@ -82,21 +82,27 @@ const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   fs.mkdirSync(out, { recursive: true });
   const html = (await (await fetch(`http://localhost:${PORT}/index.html`)).text()).replace(/<script\b[\s\S]*?<\/script>/g, '');
   const b = await chromium.launch();
-  const report = [], bad = [];
+  const report = [], bad = [], pages = new Map(), m = await b.newPage();
   for (const dir of dirs) {
     for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.json')).sort()) {
       const name = f.slice(0, -5); if (ONLY && !ONLY.test(name)) continue;
       const d = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), touch = d.ctx === 'touch';
-      const p = await b.newPage({ viewport: { width: d.vw, height: d.vh }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
-      await p.route('**/__legible.html', r => r.fulfill({ contentType: 'text/html', body: html }));
-      await p.goto(`http://localhost:${PORT}/__legible.html`, { waitUntil: 'load' });
-      await p.evaluate(() => document.fonts.ready);
-      const m = await b.newPage();
+      // (a page a size, kept for every screen of it: lay() puts the whole stage in anew, and a page of its own for each was
+      // half the time)
+      const size = `${d.vw}x${d.vh}${touch}`;
+      if (!pages.has(size)) {
+        const q = await b.newPage({ viewport: { width: d.vw, height: d.vh }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+        await q.route('**/__legible.html', r => r.fulfill({ contentType: 'text/html', body: html }));
+        await q.goto(`http://localhost:${PORT}/__legible.html`, { waitUntil: 'load' });
+        pages.set(size, q);
+      }
+      const p = pages.get(size);
       const pic = BARE.map(x => path.join(x, `${name}.png`)).find(x => fs.existsSync(x) && (() => { const s = fs.readFileSync(x); return s.readUInt32BE(16) === d.vw && s.readUInt32BE(20) === d.vh; })());
       const grounds = GROUNDS.concat(pic ? [{ name: 'picture', img: fs.readFileSync(pic).toString('base64'), min: 4.5 }] : []);
       for (const words of WORDS) for (const G of grounds) {
         await p.evaluate(lay, d);
         await p.evaluate(t => { const s = document.getElementById('game-stage'), box = document.getElementById('g-toasts'); if (!s.classList.contains('story') || !box || box.querySelector('.g-toast') || !document.querySelector('#g-story-finder.on')) return; const e = document.createElement('div'); e.className = 'g-toast now'; e.textContent = t; box.appendChild(e); const r = document.getElementById('g-story-finder').getBoundingClientRect(), h = e.getBoundingClientRect().height; s.classList.add('toast-lane'); box.style.setProperty('--lane-top', `${Math.round(r.top + r.height / 2 - h / 2)}px`); }, NOTICE[touch ? 'touch' : 'desk']);
+        await p.evaluate(() => document.fonts.ready);
         await p.evaluate(([g, n]) => {
           const gl = document.getElementById('game-gl'), s = document.getElementById('game-stage');
           gl.style.cssText = `position:absolute;inset:0;width:100%;height:100%;background:${g.img ? `url(data:image/png;base64,${g.img}) 0 0/100% 100%` : g.css}`;
@@ -137,7 +143,6 @@ const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
           if (c < G.min) bad.push(row); // (the lightest tenth is printed, not failed: between two thin strokes a shade that follows the letters is at its thinnest)
         });
       }
-      await p.close(); await m.close();
     }
   }
   await b.close();

@@ -1375,6 +1375,7 @@
     "web/game/atmosphere.js",
     "web/game/weather.js",
     "web/game/ao.js",
+    "web/game/grounding.js",
     "web/game/clock.js",
     "web/game/benches.js"
    ],
@@ -1394,6 +1395,9 @@
     ],
     "OEGameBenches": [],
     "OEGameClock": [],
+    "OEGrounding": [
+     "create"
+    ],
     "OELights": [
      "create"
     ],

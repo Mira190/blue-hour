@@ -74,8 +74,10 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   the same batch, or a pair that changed nothing), so the script stopped before writing anything. The commands chained
   after it ran anyway, against the old file, and the still that followed "passed" on code that had never changed.
 - **Bit:** several sessions, November 2026.
-- **Enforced by:** prose (AGENTS.md "Checking your own work"); partly by `tools/check_mutants.py`, which refuses an
-  anchor not found exactly once. Owed a check.
+- **Enforced by:** the tool that makes a batch (`tools/edit_batch.py`: every anchor of every file found once, and changing
+  something, before any file is written; exit 1 and the anchor named otherwise), whose promise static `edit_batch` holds
+  (21 December 2026; counterexample `static.edit_batch`), and `tools/check_mutants.py`, which refuses an anchor not found
+  exactly once. That a session uses the tool, and not a script of its own, is practice.
 
 ### L03 Every sound is made on the audio thread on a phone
 - **Cause:** iOS plays Web Audio in blocks of 2.7 ms. Anything a sound waits on from another thread (an AudioWorklet, a
@@ -83,7 +85,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   by a busy page, and heard as crackle.
 - **Bit:** the owner's iPhone, twice: the Stop's AudioWorklet, then the reverbs' long convolutions.
 - **Enforced by:** static `audio_thread` (`tools/audio_thread_check.py`) and the `audio` target. Counterexamples:
-  `static.audio_thread`, `audio.hold`.
+  `static.audio_thread`, `audio.hold`. Since 21 December 2026 the rule covers a score rendered in the page
+  (OfflineAudioContext: `static.audio_offline`) and is held at the commit.
 
 ### L04 On an iPhone a late render is noise, not a click
 - **Cause:** the page's audio thread and the output are a ring apart, in two processes, with one 2.7 ms block in hand.
@@ -91,15 +94,19 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   fix it: what loads, compiles or uploads under a sound does. `snd_stall` and `snd_xrun` read zero through an opening
   the owner heard break; only the probe (`snd_lag`) reads it.
 - **Bit:** the owner's iPhone, the third time on the opening (issue 166).
-- **Enforced by:** the `audio` target (`tools/opening_audio.js`); held on the runners only, and the issue stays open
-  until the owner has heard it.
+- **Enforced by:** the `audio` target (`tools/opening_audio.js`), on the runners. Before the push, where a file that sounds
+  changed, the seven checks of a phone's sound that need no map (`tools/check.sh` SOUND_JS: the probe, the guard, a stalled
+  element, shed sounds, the graph, the reverbs, the tunes' levels); at the commit, who may let the context run (L53). No
+  machine here is an iPhone, and the issue stays open until the owner has heard it.
 
 ### L05 A pose laid over an animation is taken off before the next frame
 - **Cause:** a bone turned after the mixer had posed it, in a clip that does not key that bone (or a frame with no
   time in it: a stopped world, a paused game), was turned again on top of itself every frame and wound round.
 - **Bit:** an old woman's back; the guide dog's head, turned to look at you.
-- **Enforced by:** prose and stills (five seconds of stills with time held). Owed a check: a pose held N frames with
-  dt = 0 must come back unchanged.
+- **Enforced by:** static `poseover` (`tools/pose_over_check.py`, 21 December 2026): every turn laid on a bone in web/ is
+  listed with the line that puts the pose back, and one not listed, or whose line has gone, fails. Counterexamples
+  `static.poseover`, `static.poseover_new`. It reads the source: that the pose does come back is still seen in five seconds
+  of stills with time held.
 
 ### L06 The walking grid is not the picture
 - **Cause:** `nav.floorAt` answers from the walk's own solids, which are simpler than what is drawn. Round Hachiko's
@@ -114,7 +121,9 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   glass mirrored it, black. The harness left the cube's draws out of the frames it skips, so no check saw it.
 - **Bit:** the owner's M3, after a play from the title (issue 203).
 - **Enforced by:** `tools/story_play.js` (reads the cube back; the roof with and without the glass); static `pmrem`
-  for the PMREM half.
+  for the PMREM half; and static `camsign` (`tools/camera_sign_check.py`, 21 December 2026, counterexample
+  `static.camsign`): a size worked from the projection takes its absolute value. It found three that did not, the rain, the
+  snow and the lightning (weather.js), and they do now.
 
 ### L08 A check is evidence only while it can still fail
 - **Cause:** `car_rail`'s drives never reached the rail: the kerb held them short, and the walls' world holds the rails
@@ -249,9 +258,12 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   six seconds.
 - **Bit:** twice on 12 December 2026: `hero_barred.js` under ride2 (known-lists, after a merge of main), and
   `ride_pass.js` under ride1 (ride-pass, put under `ride` alone).
-- **Enforced by:** `tools/check.sh` plays the quick static rules (reach, the counterexamples' anchors, the bake, the
-  seams; about 50 s) before it pushes, and does not push on a failure (`preflight`; `tools/check.sh --preflight` alone,
-  `CHECK_PREFLIGHT=0` past it). Counterexample: `static.preflight`.
+- **Bit again:** in the ledger of 21 December 2026, `static` failed on the runners 108 times, over 65 causes. Only the
+  four rules named here had been moved before the push; of the other hundred and more, each was still heard from a runner.
+- **Enforced by:** `tools/check.sh` plays every static rule before it pushes, in lanes, and does not push on a failure
+  (`preflight`; `tools/check.sh --preflight` alone, `CHECK_PREFLIGHT=0` past it); the ones of a second or two are played at
+  the commit (`tools/hooks/pre-commit`, `tools/check.sh --quick`). A new static check is before the push without being
+  put on a list. Counterexample: `static.preflight`.
 
 ### L35 A merge of FETCH_HEAD after another fetch merges what the last fetch wrote there
 - **Cause:** `git fetch origin <branch>` then `git fetch origin`: the second rewrote FETCH_HEAD, and `git merge
@@ -371,6 +383,9 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   loop in the page. static `world_clock` fails a loop whose condition reads one of those systems and counts the harness's
   steps or the wall's sleeps, or reads them through a helper (`R()`, the ramen's state: its bowl did not come under two
   checks side by side); a load says so (`wall-clock:`). Counterexamples: `static.world_clock_page`, `static.world_clock_helper`.
+- **In one breath:** the prompt's words and buttons are written by the page's own frame too, so a task that steps the world and then
+  reads them reads the frame before ("Arrange the room" not offered, flat on a phone, issue 330). static `world_clock` fails it
+  (counterexample `static.world_clock_breath`); none was left on 22 December 2026.
 
 ### L43 A harness waiting for a place's offer took the walk's other offer for it
 - **Cause:** purse_play stood the player before a vending machine and stepped the world until the walk offered
@@ -462,6 +477,145 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   measured); the plant holds every sole point within SOLE_M of the lowest, so a heavier sole is held by its build, not
   by the probe's. Counterexamples `walk.plant_held`, `walk.plant_eight` and `walk.plant_low_ask`. A probe that reads a
   model loads the one the beat it judges loads, on the tier it is drawn at, or it says which it read.
+
+### L51 A question refused, read as an answer
+- **Cause:** `tools/mine_failures.py` took any failure to read a job's log for the log being gone, and kept that in its
+  cache for good. When GitHub refused (a limit, an outage, a permission: which one was not recorded), every log was
+  written down as gone and never asked for again.
+- **Bit:** the weekly digest: 1,742 of 1,742 failed shards "log gone", though logs of 5 to 21 December could still be read,
+  so the ledger named no cause at all and nobody was told. Found on 21 December 2026.
+- **Enforced by:** static `mine` (`tools/mine_failures.py unit`, counterexample `static.mine`): only a 404 or a 410 is gone; a
+  refusal is never cached, is counted as unread, and is said first in docs/FAILURES.md and in the digest.
+
+### L52 A house rule held by prose is broken by the tool that has not read it
+- **Cause:** who a commit is by, that it has no trailer, and that no coding tool is named were sentences in AGENTS.md,
+  while the tools' own defaults say the opposite. A rule read at a session's start is forgotten at its hundredth commit.
+- **Bit:** two commits on main under another author or with a trailer (97e8bbd1, c4313e61; main is not rewritten).
+- **Enforced by:** static `house` (`tools/house_check.py`, counterexamples `static.house`, `static.house_trailer`), and before the
+  commit exists by `tools/hooks/commit-msg`, which `tools/check.sh` sets up in a session's clone.
+
+### L53 The context held for a load is let run by another part
+- **Cause:** a phone's street holds its AudioContext (suspended) while a level or a person comes in, since a late block is
+  noise (L04). `audio.js` holds it and lets it go; `music.js` `start()` also resumed whatever context it was given,
+  so a tune begun during a load ended the hold.
+- **Bit:** found by reading, 21 December 2026, while the rule was written; not tied to a noise the owner reported.
+- **Enforced by:** static `audio_thread`: `resume()` and `suspend()` of the context are `audio.js`'s, and `music.js`'s only for
+  a context it made itself. Counterexample: `static.audio_resume`.
+
+### L54 A look that was never there is no regression, so no check says it
+- **Cause:** every check of the picture compares it with something: a budget, the build before, a list of known faults. What
+  the picture never had fails none of them. Each part was right by itself (a shadow map for the sun, occlusion for the
+  tiers that can pay for it) and nobody asked what grounds a body when neither is there.
+- **Bit:** everyone and every car on evenly lit ground after sunset, and on a phone at every hour, from the first episode to
+  22 December 2026, with every check green. Found by looking at one still and asking what a photograph would have there.
+- **Enforced by:** `tools/grounding_check.js` (before the push, and target `mem`; counterexamples `mem.grounding`, `mem.grounding_all`)
+  for this one. For the class, practice: when a look is judged, list what light does in a photograph of the place (contact,
+  bounce, reflection, haze, falloff) at each hour and on each tier, and name what draws each. A blank in that table is the find.
+
+### L55 A list kept by hand beside what it repeats
+- **Cause:** `tools/check_cache.py` listed the scripts each target runs, and `tools/check.sh` runs them. The check that compared the
+  two had to work the right answer out to say that the list was wrong, and then asked a person to type it in.
+- **Bit:** "runs X, not in its harness", 18 failures over seven causes (docs/FAILURES.md); where the check did not look, a target's
+  Python tools (`beat_hitch.py` under `budget2`, `bc_check.py` under `astc`) were missing and a change to them kept the pass.
+- **Enforced by:** the list is read off `check.sh` now (`ran_by`), so it cannot be behind; static `reach` holds the reading
+  (counterexample `static.reach_sh`). The rule: a check that can work out the right answer should write it, not ask for it.
+
+### L56 A small thing tried only inside the whole game
+- **Cause:** a part drawn by one module was tried by loading the map and taking stills, five to ten minutes a try on a session's
+  machine, so there were few tries and the numbers were judged by eye.
+- **Bit:** most of a session's hours (docs/CHECKS.md); the grounding's floor offset would have been one still in many.
+- **Enforced by:** practice, no check can see it: a new drawn part takes what it needs as arguments (`create({ scene, ... })`), reads no
+  global of the game, and has a blank page that measures it in seconds before its first still in the game. Pattern:
+  `tools/grounding_check.js`.
+
+### L57 A blank page holds only what was put on it
+- **Cause:** the grounding was measured on a floor of one opaque sheet, and passed. The street's paint is see-through and drawn
+  after the ground, so on the zebra it covered every shadow. The page had left out the one thing that differs in the game.
+- **Bit:** nobody grounded on the crossing itself, the story's own stage, with the check green. Found in the first still, 22 December 2026.
+- **Enforced by:** the paint is on the check's page now (`tools/grounding_check.js`, counterexample `mem.grounding_paint`). The rule: a
+  blank page carries one of each kind of thing the part meets in the game (opaque, see-through, both depths, a slope), and one
+  still in the game follows it, looked at where the material changes.
+
+### L58 A count of what the machine did, asked to be exact
+- **Cause:** a check made one break in the sound and asked that exactly one was excused. The machine makes breaks of its own when
+  other work runs beside the check, and the rule rightly excuses those too.
+- **Bit:** the street's guard, 14 excused for 1, the street kept as it should be, and a push refused before the runners, 22 December
+  2026; alone it passed three times of three.
+- **Enforced by:** the check asks for one or more, and that the street was kept (`tools/snd_guard_check.js`); it had no counterexample,
+  and has `audio.guard_excuse`. The rule: ask exactly only of what the check itself does, and at least of what the machine adds to.
+
+### L70 A sign that the answer may have changed, taken for the answer
+- **Cause:** static `bake` could not run the page, so it failed on what it could see: a function the set-up ran had changed since
+  the bake. The set-up runs in `game()`, which nearly every change touches, so the sign was nearly always there and the answer (what
+  the set-up computes) nearly always the same.
+- **Bit:** about 50 failures over fifteen causes in docs/FAILURES.md, on every page branch of December 2026; 95 commits of a bake made
+  again, 73 of the 83 that can be compared with the one before byte for byte alike; and a record of 575 KB two branches could not merge.
+- **Enforced by:** the sign only asks the question now. `tools/check.sh` has the page compute it (40 s here, the target `bake` on the
+  runners) and only another output is a failure; static `bakeplan` holds the plan to asking (counterexamples `static.bakeplan`,
+  `bake.code`). The rule: a check that fails on a stand-in for its question is measured by how often the two agree.
+
+### L71 A rule is at the commit unless it is slow, not when somebody lists it
+- **Cause:** the static rules the commit plays were a list of names in `tools/check.sh`, and a new rule was not on it. The default was
+  to be found late.
+- **Bit:** 50 rules that take a tenth of a second (cjk.css behind its sheets, a word one language lacks, a data note read as a line,
+  a dead counterexample's file) were first heard before the push, and until 21 December from the runners; and the hook did not look
+  at a commit of data or words alone.
+- **Enforced by:** `LATER` in `tools/check.sh` names the slow ones instead, and `tools/check.sh --times` measures them; static
+  `mutants` fails on a name there that no check has (counterexample `static.mutants_later`). 80 rules in six seconds, for 30 in three.
+
+### L72 An anchor in what a build writes is lost at the next build
+- **Cause:** a counterexample finds its place by a piece of text copied from the file. In code that is right: the text moves only when
+  somebody changes that line. In `web/data/` it is a build's output: a regrading, a road pass or a repack writes the same thing with
+  other bytes, on another branch, and the anchor is gone though what it stood for is there.
+- **Bit:** `static.roadwidth`, `static.buslines` and their kin, "its anchor is found 0 times" (docs/FAILURES.md, December 2026), after each
+  pass over the roads; all 26 counterexamples in built data were held by bytes, `static.ground` by thirty rows of base64.
+- **Enforced by:** static `mutants` refuses a text anchor in `web/data/`; the edit names its place in the data (`"data"`, python over the
+  file's JSON: `one(d['npcs'], lambda n: n['id'] == 'chloe')['at'][0] = 362.0`) and is tried at the commit. Counterexample
+  `static.mutants_bytes`. All 26 were converted and seen to fail their check.
+
+### L73 A measure waits for the play that wrote its subject down
+- **Cause:** whether the interface fits a phone's screen and can be read is measured on screens a play writes to files. The measure
+  reads files and takes seconds; it was reached only by playing an episode for them, and it laid them over the live page, whose title
+  takes a minute, though what lays the interface out (`edges.js`, `hud.js`, the sheets) reads nothing of the game.
+- **Bit:** 87 failures in docs/FAILURES.md (words over a button at 360 px, the frame count pale over paving), the latest on 21 December
+  2026, each heard after 15 to 25 minutes and a queue. (How many came from a sheet alone, not a word or a script, was not counted.)
+- **Enforced by:** `tools/screens_kept.js`: a play keeps its screens (in the clone, and from main on `check-passes`), and
+  `tools/check.sh --preflight` lays them out again under the sheets as they are, on a page without the game, when a sheet,
+  `index.html`, `hud.js` or `edges.js` changed: 190 screens in under a minute, by the same two measures as after the play.
+  Counterexamples `budget.screens_read`, `walk.screens_fit`. A screen whose words or markup changed is still the play's to judge.
+- **The class:** anything a play writes down and a tool judges afterwards (beats' counts, routes, screens) is judged again before
+  the push, and needs no page of the game.
+
+### L74 A new meaning for an event, and a rule that still reads the old one
+- **Cause:** every push of a branch played its checks, so the workflow kept one run a branch and let a newer push stop the older. Then
+  a push came to play only when `tools/check.sh` asked, and that was decided inside the run, after the group had acted: a push that
+  asked for nothing still stopped the one that had been asked for. In the same way twenty such pushes filled the twenty runs the plan
+  looks through for passes.
+- **Bit:** run 50925078436, 22 December 2026, stopped 44 minutes in with 13 shards passed by a push to keep the branch
+  (50931472552), while AGENTS.md said to push as often as one likes.
+- **Enforced by:** static `defer`: a branch's runs share no group, and the plan of a run asked for and not deferred stops the older ones
+  still going, itself; the passes are looked for in the last twenty runs that played. Counterexamples `static.plain_push_stops`,
+  `static.asked_stops`. The rule: when an event comes to mean something else, every place that acts on it is read again.
+
+### L90 A loop cut at a length the music was not played at
+- **Cause:** `tools/load_cue.js` cut its loop at eight bars of 54, a figure of its own, while the score played the bars
+  at what its state made of the tempo (54.2 at that hour). And it let the score go on writing through the seconds it
+  rendered for the last notes to ring, so the ninth bar was in the tail it laid over the first.
+- **Bit:** the loading screen's music, from November to 22 December 2026: each turn 0.15 s late with two first bars at once.
+  `tools/load_score.js` compared the samples at the join, which were smooth.
+- **Enforced by:** `tools/load_cue.js` reads the cue's tempo and refuses another; target `audio`
+  (`tools/music_check.js`) compares the file with the cue as it is now, half a second at a time. Counterexample:
+  `audio.cue_stale`.
+
+### L91 A score that changes its state and not its music
+- **Cause:** each frame told the score which frame it was, and the engine under it, made for a map of many cities, could
+  turn that only into one more note. The story's calls were right, their stings were checked, and nobody asked what the
+  layer under them played: the same two progressions, without a rest, for the whole evening.
+- **Bit:** the story's score, from November to 22 December 2026. The check of it asked whether each render differed from the
+  others, and noise in the hands' timing was difference enough.
+- **Enforced by:** static `score_cues` (`tools/music_check.js --static`), which reads the notes and not the samples: what each
+  frame plays, how much of the tune it knows, its rest, the Stop, the bar a cue begins on, and what is left unsaid under a
+  voice. Counterexamples: `static.score_cues`, `static.score_voice`, `static.score_after_stop`.
 
 ### L60 A rule two sides read must be asked from both sides
 - **Cause:** a rule of precedence said in its comment that of two exactly one goes, and nobody had asked it of a pair both

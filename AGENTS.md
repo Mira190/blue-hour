@@ -244,8 +244,8 @@ The owner should not be the one who finds the bug.
   as it was. So:
   - copy an anchor from the file as it is now (`grep -n`, `sed -n`), never from memory, and leave out pairs that change
     nothing;
-  - make one change with the editor's own edit, which says at once when it does not apply; keep a script for
-    changes that have to be made together, check every anchor before writing any file, and print the one that failed;
+  - make one change with the editor's own edit, which says at once when it does not apply; changes that have to be made
+    together go through `tools/edit_batch.py`, which writes nothing unless every anchor fits (L02);
   - a `//` comment put into the middle of a line comments out the rest of it (five times the game's script): held by
     static `midline`, L01;
   - chain what depends on the edit with `&&`, and after a batch look for one of its own new lines (`grep -c`) before
@@ -315,6 +315,10 @@ thirty is drawn). So:
   Playwright and Chromium are already installed.
 - Serve `web/` as a light job (`JOB_LIGHT=1 tools/job.sh run serve -- python3 -m http.server 8800 --directory web`),
   which outlives the turn, and check that it answers before each run. `tools/check.sh` starts its own.
+- `git config core.hooksPath tools/hooks` (`tools/check.sh` sets it too, where nothing else is set): the owner's commit rules
+  and the static rules of a second or two are held at the commit (`tools/check.sh --quick`), every static rule and a phone's
+  sound before the push (`--preflight`). A new lesson goes to the earliest of these that can see it (docs/LEARNING.md,
+  "Shift left"). Don't go past them (`--no-verify`, `CHECK_PREFLIGHT=0`) to save time: the runner says the same an hour later.
 - Wait on a job with `tools/job.sh wait <name>` (`tools/check.sh --wait` for the checks), not with a loop of your own
   or `pgrep -f`, which matches its own command line.
 - `git push -u origin <branch>`, so that the branch has an upstream. It plays no checks: `tools/check.sh` asks for those.

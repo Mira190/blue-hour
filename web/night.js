@@ -740,11 +740,15 @@ void main() {
       // the inland water reflects (inland.js glints)
       heads: () => ({ pos: Float32Array.from({ length: 3 * nL }, (_, k) => (k % 3 === 0 ? L.x : k % 3 === 1 ? L.z : L.y)[(k / 3) | 0] * (k % 3 === 2 ? -1 : 1)), colour: L.c, bright: L.b }),
       poles: bases, // x, y, z of the foot of each pole it draws
+      // every lamp that stands, its head and its brightness in the game's own x, y, z: what a body's shadow is thrown from
+      // (grounding.js). A mapped lamp where the game stood its post, and none where it stood none
+      standing: () => { const F = api.placed; return L.x.map((x, i) => { const k = 3 * (i - nGen); return i < nGen || !F ? [x, L.y[i], L.z[i], L.b[i]] : k + 2 < F.length ? [F[k], F[k + 1], F[k + 2] + MAPPED[0], L.b[i]] : null; }).filter(l => l && l[3] > 0); },
       // the mapped lamps where the game has stood their posts (game.js seats them on its ground, out of the walls and
       // the roads, and leaves some out): feet, x, y, z local metres, and each head's turn (three.js rotation.y). Each
       // lamp's point and panel go to the top of its post; the mapped lamps beyond those are put out, so no light hangs
       // where no post stands
       placeMapped(feet, yaws) {
+        api.placed = Array.from(feet);
         const pos = lampPts && lampPts.attributes.position, col = lampPts && lampPts.attributes.color, zero = new THREE.Matrix4().makeScale(0, 0, 0), touched = new Set();
         for (let i = nGen, k = 0; i < nL; i++, k++) {
           const ps = panelSlot[i], on = 3 * k + 2 < feet.length;

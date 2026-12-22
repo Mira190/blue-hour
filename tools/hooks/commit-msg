@@ -1,0 +1,4 @@
+#!/bin/sh
+# The owner's rules for a commit, before it is one: the owner's identity, a subject and a body, no trailer, no coding tool
+# named (AGENTS.md "Repository conventions"; tools/house_check.py, whose static check holds what got past this).
+cd "$(git rev-parse --show-toplevel)" && exec python3 tools/house_check.py --message "$1"

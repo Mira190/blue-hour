@@ -2587,6 +2587,24 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (withNpcs) for (const q of npcs) if (!(q.rig && q.rig.root && !q.rig.root.visible)) who.push([`npc ${q.name || q.id}`, q.x, q.y, q.x, q.y, q.z, 0]);
     return who;
   };
+  // what each body near the lens hides of the ground's light, as it stands this frame (grounding.js): everyone drawn, the
+  // guide along his spine, the cars. An afterimage of the story hides none: that is how you see that he is not there
+  const grounding = window.OEGrounding ? OEGrounding.create({ scene: world, cap: { high: 220, medium: 140 }[QC.name] || 70, reach: { high: 70, medium: 55 }[QC.name] || 38, shadows: QC.name === 'high' ? 2 : 1,
+    lamps: Wd.night && Wd.night.standing ? Wd.night.standing() : [], floor: (x, y, z) => { const f = nav.floorAt(x, y, z + 0.5); return f ? f.z : null; } }) : null;
+  const groundLight = { night: 0, sun: 0 };
+  const groundGather = add => {
+    if (player.mode === 'foot' && player.rig && player.rig.root.visible) add.body(player.x, player.y, player.z);
+    for (const f of storyFigs) if (!f.ghost && f.rig && f.rig.root && f.rig.root.visible) add.body(f.x, f.y, f.z);
+    for (const q of npcs) if (q.rig && q.rig.root && q.rig.root.visible) add.body(q.x, q.y, q.z);
+    const gd = guideSeg(); if (gd) add.body(gd[0], gd[1], gd[5], 0.12, 0.6, gd[2], gd[3]);
+    if (crowd && crowd.P) for (let i = 0, m = Math.min(crowd.active, crowd.P.length); i < m; i++) {
+      const q = crowd.P[i];
+      if ((q.line >= 0 || q.pz) && !(crowdDraw && !crowdDraw.shows(i))) add.body(q.rx ?? q.x, q.ry ?? q.y, q.rz ?? q.z ?? 0);
+    }
+    const c = camera.position;
+    for (const b of carBoxes(c.x, -c.z, 70)) if (b.hl) add.car(b);
+  };
+  const groundBodies = () => { if (!grounding) return; groundLight.night = Wd.night && Wd.night.on ? Wd.night.on() : 0; groundLight.sun = Wd.sunDir.y; grounding.frame(camera, groundLight, groundGather); };
   // The last guard, each frame before it is drawn: one of the crowd drawn inside the player, one of the story's people or
   // the guide (within 0.45 m), whatever brought it there (the world held in a Stop, where nobody can step aside; someone
   // set down by the story beside a held waiter; the crowd not stepped at all), is moved out of them and not drawn this
@@ -3226,7 +3244,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     cut: () => dlg.cut(), // (a call cut off by the Stop) // (log: kept in the evening's log)
     hush: on => { if (A.hush) A.hush(on); if (on && window.speechSynthesis) window.speechSynthesis.cancel(); }, // (a platform's spoken announcement is the browser's own voice, past the tape: cut at a Stop)
     // the score under the story (music.js), set to the scene: {slot: 'evening' | 'night', hour, rain, mode: 'foot' | 'ride' | 'heli'}
-    score: state => { if (!window.OEMusic || !A.ctx) return; if (!storyMusic) { cueOut(); storyMusic = OEMusic.create(); storyMusic.start(A.ctx, A.musicBus()); } storyMusic.set(Object.assign({ palette: G.story.palette || 'tokyo' }, state)); },
+    score: state => { if (!window.OEMusic || !A.ctx) return; if (!storyMusic) { cueOut(); storyMusic = OEMusic.create({ speech: () => (dlg.open ? (dlg.hasChoices ? 2 : 1) : 0) }); storyMusic.start(A.ctx, A.musicBus()); } storyMusic.set(Object.assign({ palette: G.story.palette || 'tokyo' }, state)); },
+    // the piece the evening ends on (tools/coda_render.js; docs/SOUND.md "The coda"), once, over the last card: a file, so
+    // that on a phone it is a media element's and nothing of it is the audio thread's
+    coda: () => { if (coda) return true; if (A.tunes) coda = A.tune(CODA); else if (window.OEMusic && A.ctx) coda = OEMusic.loop(A.ctx, A.musicBus(), CODA, 0, 0, 3); return !!coda; },
     sting: kind => { if (storyMusic) storyMusic.sting(kind); }, // (a phrase of the score at a beat of the story: music.js's stings)
     // the story's own sound (audio.js): a cue by name, and the still chord of time held
     sfx: name => { if (name === 'wrong' || (name === 'right' && talkPrint)) talkPrint = true; else if (name === 'right') talkPrint = false; if (A.sfx) A.sfx(name); if (gamepad && (name === 'stop' || name === 'shutter')) gamepad.rumble(name); }, // (an answer judged: the line after it is a closer single; and the pad's rumble, where it has one)
@@ -3786,6 +3807,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (p) [player.x, player.y, player.z] = p;
   }
   let heliWait = null; // (and before it: on its pad, seen, { then: E beside it gets you in, idle: its rotor turning over } (story ctx board)
+  let coda = null; const CODA = 'assets/story/late/coda.mp3';
   let storyMusic = null; // (the score under the story: music.js, started with the first scene)
   let joy = { x: 0, y: 0 }, touchLift = 0, uiOpen = () => (window.OEMetro && OEMetro.isOpen()) || !$('#g-menu').hidden || !$('#g-bigmap').hidden || !$('#g-pass').hidden || !$('#g-title').hidden || !!(life && life.open) || !!(fish && fish.api && fish.api.logOpen()) || !!(finds && finds.isOpen);
   const k = c => keys.has(c);
@@ -4205,7 +4227,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // lets the loading cue go as it sets out; opts.walk, opts.fill: the walk's film, and what its type's {tokens} say)
   // (a phone's music plays on media elements, one at a time, audio.js tune: the loading cue is let go as the film's score
   // begins, so that score has its own bed; issue 166)
-  makeFilm = (ov, guideAt = null, opts = {}) => OEOverture.create({ G: Object.assign({}, G, { overture: ov && ov.score && !opts.own && ((cue && !A.tunes) || storyMusic) ? Object.assign({}, ov, { score: Object.assign({}, ov.score, { under: true }) }) : ov }), guideAt, scene, CITY, W, world, camera, stage, cine, get live() { return live; }, handOver: (k, f) => handOver(k, f),
+  makeFilm = (ov, guideAt = null, opts = {}) => OEOverture.create({ G: Object.assign({}, G, { overture: ov && ov.score && !opts.own && ((cue && !A.tunes) || (storyMusic && !storyMusic.state.held)) ? Object.assign({}, ov, { score: Object.assign({}, ov.score, { under: true }) }) : ov }), guideAt, scene, CITY, W, world, camera, stage, cine, get live() { return live; }, handOver: (k, f) => handOver(k, f),
     walk: !!opts.walk, fill: opts.fill || null, levelReady: () => levelReady(), get levelWait() { return LEVEL_WAIT_S; }, // (both read when played: they are declared further on)
     junctions, crowd, faceShare, footNet, crowdNet, nav, clock, setClock: (y, m, d, min) => setClock(y, m, d, min, !clock.own), player, spawn, tier: QC.name, reduced, sun: () => sun, U, DSM, Wd, weather, show, get atmos() { return atmos; },
     walkIn: (j, inS) => { junctions.walkIn(j, inS); if (inS > 0) { cars.clearBox(j.x, j.y, 45); musterScramble(); } }, holdForLevel: done => holdForLevel(done) });
@@ -4393,6 +4415,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (stopFx) stopFx.dispose(); // (the held world and the scene's air: a fresh title has neither)
     if (atmos && atmos.composer && 'keepPings' in atmos.composer) atmos.composer.keepPings = false; // (the camera effect's target a Stop keeps, let go eight seconds on: atmosphere.js; under the title nothing sets it again)
     if (storyMusic) { const m = storyMusic; storyMusic = null; m.stop(); }
+    if (coda) { coda.stop(1); coda = null; }
     if (lensWas != null) cam.dist = lensWas;
     lensWas = null; lensWide = false; storySnapBase = null; storyFlown = -1; talkShot = null; talkPrint = false;
     for (const o of [storyBeacon, storyHere]) if (o) { world.remove(o); o.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material) q.material.dispose(); }); }
@@ -4589,7 +4612,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const m = storyMusic, bus = A.musicBus(), c = A.ctx;
       storyMusic = null;
       try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(0, c.currentTime, 2); } catch (e) { /* the context closed */ }
-      setTimeout(() => { m.stop(); try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(1, c.currentTime + 0.8, 0.05); } catch (e) { /* the context closed */ } }, 8500);
+      const c1 = !A.tunes && coda; // (a phone's plays to its end over the first of the walk: an iPhone's element cannot be faded, only cut)
+      setTimeout(() => { m.stop(); if (c1) c1.stop(0); try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(1, c.currentTime + 0.8, 0.05); } catch (e) { /* the context closed */ } }, 8500);
     }
     try { performance.mark('oe:walk', { detail: { view: 'game', city: cityId, hour: 'here', sky: walk.w, from: 'story' } }); } catch (e) { /* no User Timing */ }
     { const gs = $('#gm-story'), again = () => { if (gs && gs.firstChild) gs.firstChild.textContent = OEI18n.t('game.menu.play_again'); }; again(); OEI18n.on(again); } // (the case is closed: the menu's way back into it is the story again)
@@ -4983,7 +5007,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (sndCueOut && street) { sndCueOut = false; cueOut(); }
         if (sndBed && street) { sndBed.stop(3); sndBed = null; }
         else if (sndBed && stopNow) { sndBed.stop(0); sndBed = null; } // (time held: the music is time's, and a bed of it is the walk's tune, out of the graph and so never braked; it stops under the Stop's cue)
-        else if (!sndBed && !cue && !stopNow && !(radio && radio.on) && !(pastimes && pastimes.music) && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
+        else if (!sndBed && !cue && !(coda && (coda.playing || !walk)) && !stopNow && !(radio && radio.on) && !(pastimes && pastimes.music) && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
       }
     } else if (sndQuiet) { // (a phone's context is made once the opening's film is over, or two seconds into a start that has none: audio.js quiet)
       const film = !!(overture && overture.active); if (film) sndQuiet = 2;
@@ -5113,6 +5137,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     mirrorTick();
     if (window.OEVis) { const sy = Wd.sunDir.y; OEVis.cot = sy > 0.03 ? Math.sqrt(1 - sy * sy) / sy : 0; } // (how far a shadow reaches, for the crowd's and the cars' culling)
     if (window.OEVis) OEVis.at(camera); // what cannot be seen from here is left out (visibility.js)
+    groundBodies();
     // (a phone: the roofs' kit, the stair huts, tanks and plant on them, only from a camera above the street. From the
     // street it is behind the parapets, and its instanced meshes, each over a cell of the map, were never out of view:
     // 72,000 triangles of every frame on foot. On a roof, in a lift's glass and from the helicopter the camera is up)

@@ -4450,3 +4450,18 @@ another: a runner's CPU, slowed more for the same phone (x5.6 at a bench of 86 m
 10th frame. What is left above the steady frame: the first second after Play (the
 crowd placed round you and its walls, the far city's geometry, the guide's routes joining their pieces), and the player's
 car built at the story's order.
+
+## What a deploy sends (22 December 2026)
+
+The page's scripts are written to be read, and they were sent that way: 180 files, 3.3 MB gzipped, of which most come before
+the title, and two fifths of it comments and spaces. `tools/minify_site.js` takes those out at the deploy, before the stamp
+(`tools/vercel_build.sh`, `.github/workflows/pages.yml`): 3,302 kB to 1,915 kB gzipped over all of `web/`.
+
+- **Names are never shortened.** three.js keys a patched shader program by the text of the function that patches it, so two
+  patches with their names shortened could read alike and share a program. A player's error is also read by its names. The tool
+  reads each script's words again after, in order, and refuses one that differs. The first tool tried renamed a variable that
+  shadowed another (`m` to `m2`) though told to leave names alone, and this comparison is what found it.
+- **Statements are never rewritten**, only comments and spaces. Shortening names as well would save a few per cent more.
+- terser (BSD-2-Clause) is fetched at the deploy, held to a version and a hash by `tools/minify/package-lock.json`. When it
+  cannot be had the scripts go out as they are, and the deploy says so.
+- The checks and a session play `web/` as written. Held by static `minify` (counterexample `static.minify`).

@@ -1213,3 +1213,35 @@ day lit by its clouds, about an eighth darker in a street between towers (luma 5
 had moved on or a lost context made the sky again. `light` now has the sky's light made again, once, where the
 cover is no longer the one it was made under (`skyStale`). Found from the game check's lost-context step, which
 held or failed by the hour the run had reached: at night the two skies are alike.
+
+## Bodies on the ground
+
+Before 22 December 2026 nothing said that a person stood on the paving once the sun was down. The sun's shadow map ends with
+the sun; the ambient occlusion (`web/game/ao.js`) is gathered from half a screen's depth, on the desktop's and the middle tier
+only; the lamps cast no shadows. So at the hours the story is told, dusk into night, the crowd and the cars floated on evenly
+lit ground, and on a phone they did at any hour.
+
+`web/game/grounding.js` darkens the ground by what each body near the lens hides from it, worked out and not painted:
+
+- **The sky.** An upright body of radius r and height h, at a distance d, hides asin(r/d)/π of the way round and
+  h²/(h²+d²) of an even sky's light on level ground. That leaves about half at a person's feet, nine tenths half a metre off
+  and all of it before two metres. The guide is the same shape laid along his spine.
+- **A car.** Nearly all the sky under its floor, half at its sills, none a metre off.
+- **The lamps** (after dark). A shadow away from the lamp that lights the spot most, and on the high tier a second from the
+  next, as long as the lamp's height makes it, softer the further from the feet, and as strong as that lamp's share of the
+  light there. The lamps are `night.js` `standing()`: where they are drawn, the mapped ones moved to their posts.
+- In the sun its share falls by three fifths, since the shadow map draws the shadow there.
+- An afterimage in the story's Stop hides nothing. He is not there, and that is one way to see it.
+
+It is one draw of small quads that multiply what is under them: no texture, no pass, no colour of its own. The cap and the reach
+are the tier's (220 bodies within 70 m on high, 140 within 55 m on medium, 70 within 38 m on low); with more bodies than the cap
+the reach draws in, so that the nearest are the ones drawn. The quads lie on the ground's slope as the walk's floor has it, and
+their depth is taken 5 cm nearer, since that floor and the drawn paving are a few centimetres apart.
+
+The survey: screen-space occlusion needs the depth of the whole picture and cannot see under a car from a person's eyes; a shadow
+map a lamp is a pass a lamp; a baked blob is right at one hour. Occlusion worked out from simple shapes is a well-known method
+(Iñigo Quilez's articles on the occlusion of a sphere and a box give the closed forms). The cylinder's form and the lamps' part
+here are our own working, and no code was copied.
+
+Held by `tools/grounding_check.js`: two seconds on a page with no map, before the push when these files change, and in `mem`. It reads the
+light left on a floor, on both kinds of depth buffer, on a slope and with the walk's floor 3.5 cm off the drawn one.

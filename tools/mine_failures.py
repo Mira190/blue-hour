@@ -33,6 +33,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.environ.get('MINE_REPO', 'Mira190/blue-hour')
@@ -41,14 +42,27 @@ OFFLINE = '--offline' in sys.argv
 SKIP_JOBS = {'plan', 'result', 'report', 'passes'}
 
 
+GONE = object()      # GitHub says there is no such thing any more (404, 410)
+REFUSED = []         # what GitHub said each time it would not answer: a rate limit, a permission, a network fault
+
+
 def gh(path, raw=False):
+    """the answer; GONE where GitHub says the thing is gone; None where it would not answer, which is no word on the thing.
+    The two were one until 21 December 2026: the weekly digest was refused every log it asked for, wrote "log gone" for
+    all 1,742 failed shards, kept that in its cache, and ranked it as the causes (docs/LESSONS.md L51)"""
     for n in range(4):
+        if len(REFUSED) >= 40:   # (it is refusing everything: ask no more this run)
+            return None
         r = subprocess.run(['gh', 'api', path], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         if r.returncode == 0:
             return r.stdout.decode('utf-8', 'replace') if raw else json.loads(r.stdout)
         err = r.stderr.decode('utf-8', 'replace')
-        if '404' in err or '410' in err or 'Gone' in err:
-            return None
+        if re.search(r'HTTP (404|410)\b', err):
+            return GONE
+        if re.search(r'rate limit|HTTP (403|429)\b', err):
+            break
+        time.sleep(n)
+    REFUSED.append(err.strip().split('\n')[-1][:160])
     return None
 
 
@@ -79,11 +93,12 @@ def runs():
         page = 1
         while True:
             d = gh(f'repos/{REPO}/actions/workflows/{wid}/runs?per_page=100&page={page}')
-            rs = (d or {}).get('workflow_runs') or []
+            rs = (d if isinstance(d, dict) else {}).get('workflow_runs') or []
             new = 0
             for r in rs:
                 if r['status'] != 'completed':
                     continue
+                r['head_branch'] = clean(r['head_branch'] or '')
                 k = {x: r[x] for x in ('id', 'head_branch', 'head_sha', 'event', 'conclusion', 'run_attempt', 'created_at')}
                 if r['id'] not in out or out[r['id']] != k:
                     new += 1
@@ -101,21 +116,25 @@ def jobs(run):
         out, page = [], 1
         while True:
             d = gh(f"repos/{REPO}/actions/runs/{run['id']}/jobs?filter=all&per_page=100&page={page}")
-            js = (d or {}).get('jobs') or []
+            if d is None:
+                return None   # (not answered: asked again next time, never kept as a run with no jobs)
+            js = (d if isinstance(d, dict) else {}).get('jobs') or []
             out += [{x: j.get(x) for x in ('id', 'name', 'conclusion', 'run_attempt', 'started_at', 'completed_at')} for j in js]
             if len(js) < 100:
-                return out if d else None
+                return out
             page += 1
     return cached(f"jobs/{run['id']}-{run['run_attempt']}.json", fetch) or []
 
 
 TS = re.compile(r'^\d{4}-\d\d-\d\dT[\d:.]+Z ')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from house_check import BRANCH as TOOL
 from game_titles import PATTERN as TITLE  # (a log can quote what a check found: another game's title stays out of the ledger)
 
 
 def clean(line):
-    return TITLE.sub('(another game)', line)
+    # (nor a coding tool's name, which the branches sessions make begin with: AGENTS.md, held by static house)
+    return TOOL.sub('', TITLE.sub('(another game)', line))
 
 
 def fails(job):
@@ -123,12 +142,20 @@ def fails(job):
     def fetch():
         log = gh(f"repos/{REPO}/actions/jobs/{job['id']}/logs", raw=True)
         if log is None:
-            return {'gone': True, 'fail': [], 'flaky': []}
+            return None
+        if log is GONE:
+            return {'gone': 'said by GitHub', 'fail': [], 'flaky': []}
         L = [TS.sub('', l) for l in log.split('\n')]
         return {'fail': [clean(l)[:300] for l in L if l.startswith('FAIL ')][:20],
                 'flaky': [clean(l)[:300] for l in L if re.match(r'^(FLAKY|ok\s+\S+.*FLAKY)', l)][:20],
                 'error': [clean(l)[:300] for l in L if l.startswith('##[error]')][:5]}
-    d = cached(f"logs/{job['id']}.json", fetch)
+    p = f"logs/{job['id']}.json"
+    d = cached(p, fetch)
+    if d and d.get('gone') is True:   # (kept before a refusal was told from a log that is gone: asked again)
+        if OFFLINE:
+            return None
+        os.remove(os.path.join(CACHE, p))
+        d = cached(p, fetch)
     return d and {k: [clean(x) for x in v] if isinstance(v, list) else v for k, v in d.items()}
 
 
@@ -182,7 +209,11 @@ def main():
     failed = [(r, j) for r in rs for j in J[r['id']] if j['conclusion'] == 'failure' and j['name'] not in SKIP_JOBS]
     print(f'{len(failed)} failed shards; reading their logs', file=sys.stderr)
     with cf.ThreadPoolExecutor(8) as ex:
-        F = dict(zip([j['id'] for _, j in failed], ex.map(lambda rj: fails(rj[1]), failed)))
+        # (the newest first: where GitHub stops answering, what is left unread is the oldest)
+        F = dict(zip([j['id'] for _, j in reversed(failed)], ex.map(lambda rj: fails(rj[1]), reversed(failed))))
+    unread = sum(1 for _, j in failed if F.get(j['id']) is None)
+    if unread:
+        print(f"{unread} of {len(failed)} logs not read: {'; '.join(sorted(set(REFUSED))[:3]) or 'offline'}", file=sys.stderr)
 
     # every shard's outcome by (commit, shard): a flake is a commit on which a shard both failed and passed
     by = collections.defaultdict(list)
@@ -216,7 +247,9 @@ def main():
     cl = collections.defaultdict(lambda: {'n': 0, 'shards': set(), 'branches': set(), 'first': None, 'last': None, 'example': '', 'main': [], 'flaky': 0})
     flaky_ids = {(f['run'], f['shard']) for f in flakes}
     for r, j in failed:
-        d = F.get(j['id']) or {}
+        d = F.get(j['id'])
+        if d is None:   # (a log not read says nothing of the cause: counted as unread, never as a cause)
+            continue
         lines = d.get('fail') or (['FAIL ' + j['name'] + ' (no FAIL line: ' + ('log gone' if d.get('gone') else (d.get('error') or ['the job failed before a check spoke'])[0]) + ')'])
         for x in {signature(x): x for x in reversed(lines)}.values():
             l = signature(x)
@@ -254,7 +287,7 @@ def main():
         if nxt:
             log = git('log', '--format=%h %s', f'{sha}..{nxt[1]}')
             commits = [l for l in log.split('\n') if l]
-            c['fix'] = {'passed': nxt[1][:10], 'at': nxt[0], 'commits': len(commits), 'last': commits[0][:120] if commits else ''}
+            c['fix'] = {'passed': nxt[1][:10], 'at': nxt[0], 'commits': len(commits), 'last': clean(commits[0])[:120] if commits else ''}
         else:
             c['fix'] = None
         # relapses: a failure on main after main passed that shard on a commit containing an earlier failure, on a commit
@@ -268,7 +301,7 @@ def main():
 
     out = {'made': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'runs': len(rs),
            'from': rs[0]['created_at'] if rs else None, 'to': rs[-1]['created_at'] if rs else None,
-           'failed_shards': len(failed),
+           'failed_shards': len(failed), 'unread': unread, 'refused': sorted(set(REFUSED))[:3],
            'checks': {k: dict(v, rate=round(v['flaky'] / v['runs'], 3) if v['runs'] else 0) for k, v in sorted(per.items())},
            'clusters': sorted(({'step': k[0], 'signature': k[1], 'n': c['n'], 'flaky': c['flaky'], 'shards': sorted(c['shards']),
                                 'branches': len(c['branches']), 'on_main': len(c['main']), 'first': c['first'], 'last': c['last'],
@@ -319,6 +352,7 @@ def markdown(o):
          f"Written by `python3 tools/mine_failures.py` from every run of `.github/workflows/checks.yml` ({o['runs']} runs, "
          f"{(o['from'] or '')[:10]} to {(o['to'] or '')[:10]}; made {o['made']}). Do not edit by hand: run it again. Why it exists:",
          "docs/LEARNING.md, \"Mine the failures\". The data behind it is `docs/failures.json`.",
+         *([f"**{o['unread']} of {o['failed_shards']} failed shards' logs were not read** ({'; '.join(o.get('refused') or []) or 'offline'}): the causes below are of the others."] if o.get('unread') else []),
          '',
          'A **flake** is a shard that failed and passed on the same commit (a re-run of the job, or another run of the',
          'commit): a noisy reward. Its **flake rate** is flakes over the shard\'s runs. A **cause** is a FAIL line with its',
@@ -361,11 +395,43 @@ def markdown(o):
     return '\n'.join(L) + '\n'
 
 
+def unit():
+    """a refusal told from a log that is gone, on made-up answers (static mine, docs/LESSONS.md L51)"""
+    global CACHE, OFFLINE
+    import tempfile
+    from unittest import mock
+    bad, OFFLINE = [], False
+    with tempfile.TemporaryDirectory() as CACHE:
+        def answer(code, out=b'', err=b''):
+            REFUSED.clear()
+            return mock.patch.object(subprocess, 'run', lambda *a, **k: subprocess.CompletedProcess(a, code, out, err))
+        def want(what, ok):
+            if not ok:
+                bad.append(what)
+        os.makedirs(os.path.join(CACHE, 'logs'))
+        json.dump({'gone': True, 'fail': [], 'flaky': []}, open(os.path.join(CACHE, 'logs/1.json'), 'w'))
+        with answer(1, err=b'gh: API rate limit exceeded for installation ID 404410. (HTTP 403)'):
+            want('a refusal is read as a log that is gone', fails({'id': 1}) is None and fails({'id': 2}) is None)
+            want('a refusal is kept in the cache', not os.path.exists(os.path.join(CACHE, 'logs/2.json')))
+            want('a run whose jobs were refused is kept as a run with none', jobs({'id': 5, 'run_attempt': 1}) == [] and not os.path.exists(os.path.join(CACHE, 'jobs/5-1.json')))
+        with answer(0, b'2026-12-21T10:29:10.0752618Z FAIL roads  the drive to 109: stuck'):
+            want('a log refused before is not read once GitHub answers', (fails({'id': 1}) or {}).get('fail') == ['FAIL roads  the drive to 109: stuck'])
+        with answer(1, err=b'gh: Not Found (HTTP 404)'):
+            want('a log that is gone is not said to be', (fails({'id': 3}) or {}).get('gone'))
+    for b in bad:
+        print(f'FAIL mine     {b}')
+    if not bad:
+        print('ok   mine     the failure miner tells a log GitHub refused from one that is gone, and keeps no refusal')
+    return 1 if bad else 0
+
+
 def md(s):
     return s.replace('|', '/').replace('\n', ' ')
 
 
 if __name__ == '__main__':
+    if 'unit' in sys.argv:
+        sys.exit(unit())
     if '--closed' in sys.argv:
         write(json.load(open(os.path.join(ROOT, 'docs', 'failures.json'))))
     else:
