@@ -92,7 +92,7 @@ const [,, out = '/tmp/guide-body', size = '1440x900'] = process.argv;
   const gaitIs = gait => p.evaluate(gait => { window.__game.player.walking = gait === 'walk'; }, gait);
   // ONLY=wall: the wall's case alone; WALL_N=n: it n times over, the street moved on two seconds between (the crowd
   // elsewhere each time, which is what his way round you is planned through: how often the case fails, in one load)
-  const ONLY = process.env.ONLY || '', WALL_N = +(process.env.WALL_N || 1);
+  const ONLY = process.env.ONLY || '', WALL_N = +(process.env.WALL_N || 1), WALL_TURN = +(process.env.WALL_TURN || 0) * Math.PI / 180;
   const led = async () => {
     await set([S[0], S[1] - 3, 0], null); await gaitIs('run');
     await p.evaluate(S => { const d = window.__dog; d.place(S[0], S[1], Math.PI / 2); d.met(); d.lead([S[0], S[1] + 25], 3); }, S);
@@ -128,10 +128,10 @@ const [,, out = '/tmp/guide-body', size = '1440x900'] = process.argv;
     if (ONLY === 'ledwall') await led(); // (ONLY=ledwall: each of them straight from leading, as the whole play comes to it)
     // he sits against it, side on, and the player walks into him straight at the wall
     const wx = S[0] + wall.ux * (wall.r - 0.3), wy = S[1] + wall.uy * (wall.r - 0.3), a = Math.atan2(wall.ux, wall.uy);
-    await set([wx - wall.ux * 3, wy - wall.uy * 3, a], [wx, wy, Math.atan2(wall.ux, -wall.uy), 'sit']);
+    await set([wx - wall.ux * 3, wy - wall.uy * 3, a], [wx, wy, Math.atan2(wall.ux, -wall.uy) + n * WALL_TURN, 'sit']);
     await gaitIs('walk');
     const r = await run(90, ['KeyW'], a);
-    judge(`sitting against a wall ${wall.r.toFixed(1)} m from the light, pushed into it${WALL_N > 1 ? ` (${n + 1} of ${WALL_N})` : ''}`, r);
+    judge(`sitting against a wall ${wall.r.toFixed(1)} m from the light, ${WALL_TURN ? `turned ${Math.round(n * WALL_TURN * 180 / Math.PI)}, ` : ''}pushed into it${WALL_N > 1 ? ` (${n + 1} of ${WALL_N})` : ''}`, r);
     if (!n) await snap('wall');
   } if (!wall) console.log('(no wall within 20 m of the light: the wall case not run)');
   console.log(errors.length ? `${errors.length} page errors` : 'no page errors');
