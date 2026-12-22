@@ -279,11 +279,13 @@ window.OEDog = (function () {
     }
 
     // ---- the street: heads come round to him as he goes by, and now and then somebody says so
+    // (the day's own word is up, dogstage.js: the street holds its tongue)
+    const dayTalks = () => { const e = g.stage.querySelector('.g-dogday .g-walk-bark'); return !!e && +e.style.opacity > 0; };
     function look(p, secs) { eyes.set(p, st.t + secs); p.eye = eyeV; }
     function street(dt) {
       eyeV.copy(W(player.x, player.y, player.z + 0.6));
       gaspT -= dt;
-      if (st.v > 2) around(3.2, (x, y, p, i) => { if (i < 0) return; if (!eyes.has(p)) { look(p, 1.4 + Math.random()); if (gaspT <= 0 && sayT <= 0 && st.t > 2) { gaspT = 5 + Math.random() * 5; say(pick(words().street), () => [p.rx ?? p.x, p.ry ?? p.y, player.z + 1.95], 1.6); } } });
+      if (st.v > 2) around(3.2, (x, y, p, i) => { if (i < 0) return; if (!eyes.has(p)) { look(p, 1.4 + Math.random()); if (gaspT <= 0 && sayT <= 0 && st.t > 2 && !dayTalks()) { gaspT = 5 + Math.random() * 5; say(pick(words().street), () => [p.rx ?? p.x, p.ry ?? p.y, player.z + 1.95], 1.6); } } });
       for (const [p, t] of eyes) if (st.t > t) { if (p.eye === eyeV) p.eye = null; eyes.delete(p); }
     }
     function marks(dt) {
