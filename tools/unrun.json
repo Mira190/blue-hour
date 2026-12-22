@@ -315,10 +315,6 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
- "still_check.js": {
-  "kind": "probe",
-  "why": "a probe: whether two pages of one STILL_SEED are one street. They are not yet when files come at different moments (docs/CHECKS.md, \"The street on its own\"); no check's verdict rests on it"
- },
  "stopfx_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"

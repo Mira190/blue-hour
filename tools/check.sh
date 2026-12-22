@@ -857,7 +857,7 @@ X=; command -v xvfb-run >/dev/null && X="xvfb-run -a"
 # The checks that read where the cars, the crowd and the signals are, and no picture: played on tools/still_page.js, whose
 # page draws nothing and deals its clock and its dice from SEED (docs/CHECKS.md, "The street on its own"). STILL=0 plays
 # them on the drawn page as before.
-STILL_JS=" $(for k in junction_flow road_traffic_watch street_watch box_way walk_crawl box_full box_lanes lane_strand follow_slot pole_lanes lanes_on trips_probe bus_lane_hold berth_play pilot_knot side_step hero_barred car_rail deck_drive; do printf "tools/%s.js " $k; done)"
+STILL_JS=" $(for k in still_check junction_flow road_traffic_watch street_watch box_way walk_crawl box_full box_lanes lane_strand follow_slot pole_lanes lanes_on trips_probe bus_lane_hold berth_play pilot_knot side_step hero_barred car_rail deck_drive; do printf "tools/%s.js " $k; done)"
 if [ -z "${CHECK_SLOW:-}" ]; then CHECK_SLOW=1.6; grep -qm1 '6975P' /proc/cpuinfo 2>/dev/null && CHECK_SLOW=1; fi
 timeout() {
   local lim=$1; shift
@@ -1170,6 +1170,8 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # of their own until issue 204: timed on main after issue 196, six drives of seven were inside them (46 to 161 s) and
   # one took 193, the Scramble's red and then the walk at 109 both met, which is the signals' time and not a car
   # standing. The fourth start drives back across the Scramble, from Bunkamura-dori to Miyamasuzaka)
+  # (and the page these are played on: a seed deals the traffic and the crowd too, tools/still_page.js)
+  st_room "$RL"; if ! timeout 600 $X node tools/still_check.js 4 >"$OUT/roads-still.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the street on its own: $(grep '^FAIL\|pageerror' "$OUT/roads-still.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-still.log)"; fi &
   wait; [ -e "$OUT/roads-failed" ] && ok=0
   drive() { GAME_TIME=${GAME_TIME:-17:57} TIMED=1 TRACE=1 TO=268,-998.6 FROM="372,-1041;480,-722;560,-1100;247,-964>505,-996" timeout 2400 $X node tools/road_drive.js "$MAP" >"$OUT/roads-drive.log" 2>&1; }
   if ! drive; then

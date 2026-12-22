@@ -797,8 +797,6 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** the build: a strap is one tight band round the trunk in one plane (`taut`), and `ribbon` stops at a step over
   10 cm. And practice: a dark line nobody can name in a still is looked up, not explained.
 
-- **Enforced by:** `tools/still_page.js`, held by `tools/still_check.js` before the push (`street.still_frames`).
-
 ### L65 A sweep of seeds counts once if the runs come out alike
 - **Cause:** a seed was dealt to one source of chance, and what the sweep was about drew from another.
 - **Bit:** twelve seeds of `tools/pilot_knot.js` on the still page (22 December 2026) all passed, their logs the same to
