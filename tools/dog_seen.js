@@ -27,7 +27,7 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
     const F = window.__fr;
     const g = window.__game, d = g.dogPlay, R = g.renderer, H = 240, Wd = Math.round(H * innerWidth / innerHeight), rt = new THREE.WebGLRenderTarget(Wd, H), px = new Uint8Array(Wd * H * 4), flat = new THREE.MeshBasicMaterial({ color: 0xff00ff, toneMapped: false, fog: false });
     if (brk === 'peek') Object.defineProperty(d, 'peek', { get: () => () => [0, 3, 0, 0] });
-    window.__step = (hand, draw) => { let x = 0, y = 0; if (hand) { const a = Math.atan2(hand[0] - g.player.x, hand[1] - g.player.y) - g.cam.yaw; x = Math.sin(a) * hand[2]; y = Math.cos(a) * hand[2]; } g.stick(x, y); window.__draw.all = !!draw; window.__draw.frames = 1; F.t += 1000 / 30; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); };
+    window.__step = (hand, draw) => { let x = 0, y = 0; if (hand) { const a = Math.atan2(hand[0] - g.player.x, hand[1] - g.player.y) - g.cam.yaw; x = Math.sin(a) * hand[2]; y = Math.cos(a) * hand[2]; } g.stick(x, y); window.__draw.all = !!draw || d.caught; window.__draw.frames = 1; F.t += 1000 / 30; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); };
     const count = () => { R.setRenderTarget(rt); R.setClearColor(0x000000, 1); R.clear(); R.render(g.world, g.camera); R.readRenderTargetPixels(rt, 0, 0, Wd, H, px); let n = 0, y0 = H, y1 = -1; for (let i = 0; i < Wd * H; i++) if (px[i * 4] > 200 && px[i * 4 + 1] < 60 && px[i * 4 + 2] > 200) { n++; const y = i / Wd | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { n, tall: y1 < 0 ? 0 : (y1 - y0 + 1) / H, low: y0 / H }; };
     window.__seen = () => {
       const was = [], D = d.dog.root, bg = g.world.background, sh = R.shadowMap.autoUpdate, on = window.__draw.on; window.__draw.on = true; R.shadowMap.autoUpdate = false; g.world.background = null;
@@ -43,32 +43,40 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
       const A = d.after ? d.after().map(q => [q[0], q[1]]) : []; let near5 = 0, edge = 0; for (const [x, y] of A) { if (Math.hypot(x - X.x, y - X.y) < 5) near5++; for (const z of [0.4, 1, 1.5]) { v.set(x, X.z + z, -y); const c = v.clone().applyMatrix4(g.camera.matrixWorldInverse); if (c.z > -0.3) continue; v.project(g.camera); if (Math.abs(v.x) < 1 + 0.3 / -c.z && Math.abs(v.y) < 1) edge = 1; } }
       // (is he whole in it: his nose and his tail inside its sides)
       let whole = 1; for (const o of [0.26, -0.22]) { v.set(X.x + sn * o, X.z + 0.25, -(X.y + cs * o)).project(g.camera); if (Math.abs(v.x) > 1) whole = 0; }
-      return { whole, near5, edge, eyes, before, bare: bare / 280, share: all.n ? got.n / all.n : 0, tall: all.tall, low: all.low, v: d.state.v, owner: d.state.owner, intro: d.intro };
+      let inLook = 0; if (d.look > 0.9) for (const q of d.ran) { v.set(q.rx ?? q.x, X.z + 1.3, -(q.ry ?? q.y)); const c = v.clone().applyMatrix4(g.camera.matrixWorldInverse); if (c.z > -0.3) continue; v.project(g.camera); if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1) inLook++; }
+      return { look: d.look, inLook, whole, near5, edge, eyes, before, bare: bare / 280, share: all.n ? got.n / all.n : 0, tall: all.tall, low: all.low, v: d.state.v, owner: d.state.owner, intro: d.intro };
     };
   }, process.env.BREAK || '');
   await p.evaluate(() => window.OEDogFirst && OEDogFirst.gone); // (he stands still till the first dog has handed over)
   await p.waitForFunction(() => window.__fr.cbs.length, null, { polling: 50, timeout: 60000 });
-  const L = []; let shots = 0, worst = null, low = false;
+  const L = []; let shots = 0, worst = null, low = false, looked = 0, photo = 0, rounds = 1; const short = process.env.SCENE === 'short';
   const still = async n => { for (let k = 0; k < 4; k++) await p.evaluate(() => window.__step(window.__hand, true)); await p.screenshot({ path: path.join(out, `${String(++shots).padStart(2, '0')}-${n}.png`), timeout: 300000 }); };
   const FILM = !!process.env.FILM; let fn = 0;
   for (let i = 0; i < SECS * 5; i++) {
     const q = await p.evaluate(([i, film]) => {
-      const g = window.__game, d = g.dogPlay, t = i / 5, M = window.__m = window.__m || {}, X = g.player.x, Y = g.player.y, J = g.junctions.J.find(j => j.scramble && Math.hypot(j.x - X, j.y - Y) < 90), o = d.owner;
+      const g = window.__game, d = g.dogPlay, M = window.__m = window.__m || {}, t = i / 5 - (M.at0 ? M.at0 - 2 : 0), X = g.player.x, Y = g.player.y, J = g.junctions.J.find(j => j.scramble && Math.hypot(j.x - X, j.y - Y) < 90), o = d.owner;
       let hand = null; // (0 to 5 the opening; stands; trots and runs at people; 28 the theft and the chase; stands till she has it back, and after her for it)
       const at = () => { if (!M.to || t > M.until || Math.hypot(M.to[0] - X, M.to[1] - Y) < 1) { const P = g.crowd.P.slice(0, g.crowd.active).filter(q => (q.line >= 0 || q.pz) && Math.hypot(q.x - X, q.y - Y) > 3 && Math.hypot(q.x - X, q.y - Y) < 11 && Math.hypot(q.x - J.x, q.y - J.y) < 24); const c = P[(i * 7) % Math.max(1, P.length)]; M.to = c ? [c.x, c.y] : [J.x, J.y]; M.until = t + 2; } return M.to; };
       if (t > 5 && t < 8) hand = [...at(), 1]; else if (t >= 11 && t < 18) hand = [...at(), 0.55]; else if (t >= 18 && t < 28) hand = [...at(), 1];
       else if (t >= 28 && !M.took) { hand = [o.x, o.y, Math.hypot(o.x - X, o.y - Y) < 3 ? 0.5 : 1]; if (Math.hypot(o.x - X, o.y - Y) < 1.5) { d.mouth(); M.took = d.state.mouth ? t : 0; } } else if (M.took && t < M.took + 10) hand = [...at(), 0.9];
       else if (d.state.grabs && !d.state.mouth) { hand = [o.x, o.y, 1]; if (d.state.said && Math.hypot(o.x - X, o.y - Y) < 1.5 && !o.to) d.mouth(); } else if (d.state.grabs) hand = [...at(), 0.9]; // (she has had it back off him: after her for it, and away)
-      if (window.__scene === 'round') M.round = true; // (one round of it: he runs with it till everybody is after him, 50 s, stops, and they have him)
+      if (/^(round|short)$/.test(window.__scene)) M.round = true; if (window.__scene === 'short' && M.took) d.state.thefts = 5; // (short: all of them after him at once, 12 s of it)
+      // (one round of it: he runs with it till everybody is after him, 50 s, stops, and they have him)
       if (window.__scene === 'second' || M.round) { // (the second theft: the street joins in; he runs them about, stops in the middle of them, barks, is off, and stands till she has it)
         if (!M.round) d.state.thefts = Math.max(1, d.state.thefts); // (through them, as somebody running for it does: every two seconds towards the thickest of the crowd 7 to 22 m off, not back the way he came)
         if (!M.w || t > M.wt || Math.hypot(M.w[0] - X, M.w[1] - Y) < 2) { const Q = g.crowd.P.slice(0, g.crowd.active).filter(q => (q.line >= 0 || q.pz) && Math.hypot(q.x - J.x, q.y - J.y) < 24); let best = null, most = -1; for (const q of Q) { const D = Math.hypot(q.x - X, q.y - Y); if (D < 7 || D > 22) continue; const back = Math.cos(Math.atan2(q.x - X, q.y - Y) - d.state.h), k = Q.filter(r => Math.hypot(r.x - q.x, r.y - q.y) < 4).length + 6 * back; if (k > most) { most = k; best = [q.x, q.y]; } } M.w = !best || Math.hypot(X - J.x, Y - J.y) > 15 ? [J.x, J.y] : best; M.wt = t + 2; } const w = M.w;
         if (t < 5) hand = null; else if (d.state.grabs && !d.state.mouth && t < (M.g = M.g || t) + 4.5) hand = null; else if (!d.state.mouth) { hand = [o.x, o.y, Math.hypot(o.x - X, o.y - Y) < 3 ? 0.6 : 1]; if (Math.hypot(o.x - X, o.y - Y) < 1.5) { d.mouth(); if (d.state.mouth && !M.took) M.took = t; } }
-        else if (d.state.grabs) hand = [...w, 0.9]; else if (M.round) hand = t - M.took < 50 ? [...w, 0.95] : null; else { const u = t - M.took; hand = u < 16 || u > 22 && u < 34 ? [...w, 0.9] : null; if (u > 19 && !M.b1) { M.b1 = 1; d.bark(); } if (u > 20.5 && !M.b2) { M.b2 = 1; d.bark(); } }
+        else if (d.state.grabs) hand = [...w, 0.9]; else if (M.round) hand = t - M.took < (window.__scene === 'short' ? 12 : 70) ? [...w, 0.95] : null; else { const u = t - M.took; hand = u < 16 || u > 22 && u < 34 ? [...w, 0.9] : null; if (u > 19 && !M.b1) { M.b1 = 1; d.bark(); } if (u > 20.5 && !M.b2) { M.b2 = 1; d.bark(); } }
       }
-      window.__hand = hand; if (film) return null; for (let k = 0; k < 6; k++) window.__step(hand, false); return Object.assign(window.__seen(), { t });
+      if (hand && d.look > 0.02) hand = [X + Math.sin(d.state.h) * 6, Y + Math.cos(d.state.h) * 6, 0.95]; // (the lens before him: nobody aims by it, the stick is held as it was)
+      window.__hand = hand; if (film) return null; for (let k = 0; k < 6; k++) window.__step(hand, false); return Object.assign(window.__seen(), { t: i / 5 });
     }, [i, FILM]);
+    if (FILM && !photo && await p.evaluate(() => !!window.__game.dogPlay.photo)) photo = i; if (FILM && photo && i > photo + 18) break; // (three and a half seconds of the photograph)
     if (FILM) { for (let k = 0; k < 3; k++) { await p.evaluate(() => { window.__step(window.__hand, false); window.__step(window.__hand, true); }); await p.screenshot({ path: path.join(out, `f${String(fn++).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 300000 }); } if (i % 50 === 0) say(`${i / 5} s filmed`); continue; }
+    if (q.look > 0.9) { if (!(q.inLook <= looked)) { looked = q.inLook; await still(`look-${q.inLook}`); } } else looked = 0;
+    if (!photo) { const u = await p.evaluate(() => { const c = window.__game.dogPlay.photo; return c ? c.toDataURL('image/png') : null; }); if (u) { photo = q.t; fs.writeFileSync(path.join(out, `photo${rounds}.png`), Buffer.from(u.split(',')[1], 'base64')); await still('card'); } }
+    else if (q.t > photo + 1 && rounds >= +(process.env.ROUNDS || 1) && short) break;
+    else if (rounds < +(process.env.ROUNDS || 1) && q.t > photo + 1) { rounds++; photo = 0; await p.click('.dog-ui .shot [data-k=again]'); await p.evaluate(t => { window.__m = { at0: t }; }, q.t); }
     L.push(q); if (!worst || q.share < worst.share) { worst = q; }
     if ((process.env.EVERY ? i % process.env.EVERY === 0 : [2, 9, 16, 24, 48, 75, 125, 160, 215, 280].includes(i)) || q.share < 0.35 && !low && (low = true)) await still(`${q.t.toFixed(0)}s-${Math.round(q.share * 100)}`);
   }
@@ -79,6 +87,7 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
   console.log(`dog_seen ${size}: over 70 % of him in ${(100 * ok).toFixed(0)} % of ${n} pictures; the longest under 40 % ${long.toFixed(1)} s; the least ${(100 * worst.share).toFixed(0)} % at ${worst.t.toFixed(1)} s`);
   console.log(`his height in the picture: ${(100 * mid(slow)).toFixed(0)} % at rest and at a trot, ${(100 * mid(fast)).toFixed(0)} % at a run, never under ${(100 * least).toFixed(0)} %`);
   console.log(`his face to the lens in ${(100 * L.filter(q => q.eyes && q.share > 0.6).length / n).toFixed(0)} % of the pictures (${(100 * L.filter(q => q.eyes && q.share > 0.6 && q.intro >= 4.6).length / Math.max(1, P.length)).toFixed(0)} % after the opening)`);
+  { const k = L.filter(q => q.look > 0.9).sort((x, y) => x.inLook - y.inLook); if (k.length) console.log(`looked back at: ${k[k.length - 1].inLook} of those after him in the picture at the most, ${k[k.length >> 1].inLook} in the middle one of ${k.length}; the photograph at ${photo} s, ${JSON.stringify(await p.evaluate(() => window.__game.dogPlay.state.group || null), null, 1)}`); }
   { const R = P.filter(q => q.v > 3 && q.owner !== 'wait'); if (R.length) console.log(`running with it: 12 people or more within 15 m before him in ${(100 * R.filter(q => q.before >= 12).length / R.length).toFixed(0)} % of the pictures (${mid(R.map(q => ({ tall: q.before })))} in the middle one); two or more after him within 5 m ${(100 * R.filter(q => q.near5 >= 2).length / R.length).toFixed(0)} %, some of one in the picture ${(100 * R.filter(q => q.edge).length / R.length).toFixed(0)} %; ground with nobody on it ${(100 * mid(R.map(q => ({ tall: q.bare })))).toFixed(0)} % of the frame; ${await p.evaluate(() => { const s = window.__game.dogPlay.state; return `${s.startled || 0} startled, ${s.filmed || 0} took his picture`; })}; against a leg ${(await p.evaluate(() => window.__game.dogPlay.state.brushed)).toFixed(1)} s`); }
   { const w = L.filter(q => q.whole).length / n; console.log(`whole in the picture, nose to tail, in ${(100 * w).toFixed(0)} % of the pictures`); if (w < 0.97) fails.push('cut by the side of the picture'); }
   if (ok < 0.95) fails.push('seen'); if (long > 0.5) fails.push('hidden too long'); if (!(mid(slow) >= 0.25 && mid(slow) <= 0.35)) fails.push('height at rest'); if (least < 0.18) fails.push('height at a run');
