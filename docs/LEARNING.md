@@ -228,6 +228,10 @@ of it: the storage keys were read off the source in the launch check, twelve fai
 Static `lessons` fails on a lesson that does not say what holds it, or that names a static check nothing plays, and prints the
 ones held by practice alone.
 
+**When the same thing is asked for again and again** (a list to bring up to date, a file to build again, a number to copy), the fault
+is that a person is asked at all: whatever works out the right answer to compare with it writes it instead (L55). **When a
+part is hard to try**, the fault is its seams: it is given its own blank page first (L56).
+
 **When the ledger is brought up to date** (docs/FAILURES.md), a cause under `static` that a branch met on the runners means the
 preflight was gone past; a cause under a browser check is asked the three questions above.
 

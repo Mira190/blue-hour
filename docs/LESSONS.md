@@ -498,3 +498,29 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** found by reading, 21 December 2026, while the rule was written; not tied to a noise the owner reported.
 - **Enforced by:** static `audio_thread`: `resume()` and `suspend()` of the context are `audio.js`'s, and `music.js`'s only for
   a context it made itself. Counterexample: `static.audio_resume`.
+
+### L54 A look that was never there is no regression, so no check says it
+- **Cause:** every check of the picture compares it with something: a budget, the build before, a list of known faults. What
+  the picture never had fails none of them. Each part was right by itself (a shadow map for the sun, occlusion for the
+  tiers that can pay for it) and nobody asked what grounds a body when neither is there.
+- **Bit:** everyone and every car on evenly lit ground after sunset, and on a phone at every hour, from the first episode to
+  22 December 2026, with every check green. Found by looking at one still and asking what a photograph would have there.
+- **Enforced by:** `tools/grounding_check.js` (before the push, and target `mem`; counterexamples `mem.grounding`, `mem.grounding_all`)
+  for this one. For the class, practice: when a look is judged, list what light does in a photograph of the place (contact,
+  bounce, reflection, haze, falloff) at each hour and on each tier, and name what draws each. A blank in that table is the find.
+
+### L55 A list kept by hand beside what it repeats
+- **Cause:** `tools/check_cache.py` listed the scripts each target runs, and `tools/check.sh` runs them. The check that compared the
+  two had to work the right answer out to say that the list was wrong, and then asked a person to type it in.
+- **Bit:** "runs X, not in its harness", 18 failures over seven causes (docs/FAILURES.md); where the check did not look, a target's
+  Python tools (`beat_hitch.py` under `budget2`, `bc_check.py` under `astc`) were missing and a change to them kept the pass.
+- **Enforced by:** the list is read off `check.sh` now (`ran_by`), so it cannot be behind; static `reach` holds the reading
+  (counterexample `static.reach_sh`). The rule: a check that can work out the right answer should write it, not ask for it.
+
+### L56 A small thing tried only inside the whole game
+- **Cause:** a part drawn by one module was tried by loading the map and taking stills, five to ten minutes a try on a session's
+  machine, so there were few tries and the numbers were judged by eye.
+- **Bit:** most of a session's hours (docs/CHECKS.md); the grounding's floor offset would have been one still in many.
+- **Enforced by:** practice, no check can see it: a new drawn part takes what it needs as arguments (`create({ scene, ... })`), reads no
+  global of the game, and has a blank page that measures it in seconds before its first still in the game. Pattern:
+  `tools/grounding_check.js`.

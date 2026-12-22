@@ -192,18 +192,22 @@ SOUND_JS="snd_probe_check snd_guard_check el_stall_check audio_shed_check audio_
 SOUND_FILES='^web/game/(audio|music|radio|overture)\.js$|^web/film-score\.js$|^web/assets/(story/late|radio)/|^tools/(snd_|el_stall|audio_|reverb_|tune_levels|score_)'
 [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ -z "$(git config core.hooksPath)" ] && git config core.hooksPath tools/hooks   # (the commit's rules: tools/hooks)
 lanes() { local n; n=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1); [ "$n" -gt 4 ] && n=4; echo "$n"; }
-sound_unit() {   # one of SOUND_JS, on the server at PORT
-  if timeout 300 node "tools/$1.js" >"$OUT/pre-$1.log" 2>&1; then echo "ok   audio    $1"
-  else echo "FAIL audio    $1: $(grep '^FAIL\|Error' "$OUT/pre-$1.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/pre-$1.log)"; fi
+GROUND_FILES='^web/game/(grounding|game)\.js$|^web/night\.js$|^tools/grounding_check\.js$'   # (bodies on the ground: two seconds)
+blank_unit() {   # a check that opens a page of its own and no map, on the server at PORT
+  if timeout 300 node "tools/$1.js" >"$OUT/pre-$1.log" 2>&1; then echo "ok   blank    $1"
+  else echo "FAIL blank    $1: $(grep '^FAIL\|Error' "$OUT/pre-$1.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/pre-$1.log)"; fi
 }
 preflight() {
-  local out="$OUT/preflight.txt" t0 mb srv k; t0=$(date +%s)
+  local out="$OUT/preflight.txt" t0 mb srv k js=; t0=$(date +%s)
   ( ST_LANES=$(lanes); statics ) >"$out"
   mb=$(git merge-base HEAD origin/main 2>/dev/null)
-  if { git diff --name-only "${mb:-HEAD}"; git ls-files --others --exclude-standard; } 2>/dev/null | grep -qE "$SOUND_FILES"; then
+  { git diff --name-only "${mb:-HEAD}"; git ls-files --others --exclude-standard; } >"$OUT/preflight-files.txt" 2>/dev/null
+  grep -qE "$SOUND_FILES" "$OUT/preflight-files.txt" && js="$SOUND_JS"
+  grep -qE "$GROUND_FILES" "$OUT/preflight-files.txt" && js="$js grounding_check"
+  if [ -n "$js" ]; then
     python3 -u -m http.server "$((PORT + 90))" --directory web >"$OUT/server-pre.log" 2>&1 & srv=$!
     for k in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://localhost:$((PORT + 90))/version.js" && break; sleep 0.3; done
-    ( PORT=$((PORT + 90)); export PORT; for k in $SOUND_JS; do st_room 3; sound_unit "$k" & done; wait ) >>"$out"
+    ( PORT=$((PORT + 90)); export PORT; for k in $js; do st_room 3; blank_unit "$k" & done; wait ) >>"$out"
     kill "$srv" 2>/dev/null; wait "$srv" 2>/dev/null
   fi
   sed -n 's/^FAIL /FAIL preflight  /p' "$out"
@@ -366,6 +370,7 @@ statics() {   # every static check, the longest first
     st edits edit_batch - '^FAIL|Error' python3 tools/edit_batch.py --unit
     st mine mine - '^FAIL|Error' python3 tools/mine_failures.py unit   # (a log GitHub refused told from one that is gone)
     st camsign camsign - '^FAIL|Error' python3 tools/camera_sign_check.py   # (a size from the projection is its absolute value: a cube's camera)
+    st minify minify - '^FAIL|Error' node tools/minify_site.js unit   # (a deploy's scripts: less, and the same words)
     st storage storage - '^FAIL|Error' node tools/storage_keys_check.js   # (a storage key in web/ is the page's own)
     st poseover poseover - '^FAIL|Error' python3 tools/pose_over_check.py   # (a turn laid over a pose is put back first)
     wait
@@ -1264,6 +1269,9 @@ run_mem() {
   if AT=${AT:-521.9,-1074.1} timeout 1800 $X node tools/mem_check.js "$MAP" >"$OUT/mem.log" 2>&1; then
     echo "ok   mem    $(grep -o 'GPU peak [0-9]* MB ([0-9.]* MB under its [0-9]*' "$OUT/mem.log" | head -1)), $(grep -o '[0-9]* at the end after a collection' "$OUT/mem.log" | head -1) heap"
   else echo "FAIL mem    $(grep -o 'over [0-9]*' "$OUT/mem.log" | paste -sd ';' - | head -c120)   (see $OUT/mem.log)"; fi
+  # (everyone and every car on the ground they stand on, off a page with no map: two seconds; before the push too)
+  if timeout 300 $X node tools/grounding_check.js >"$OUT/grounding.log" 2>&1; then echo "ok   mem    bodies darken the ground they stand on, on both depths and off the walk's floor"
+  else echo "FAIL mem    bodies on the ground: $(grep '^FAIL' "$OUT/grounding.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/grounding.log)"; fi
   # (the walkers' and the cars' objects each laid out one way, issue 130: a field first set on one outside the literal that
   # makes it splits the layouts, and every read of a field in the crowd's and the traffic's steps goes the slow way,
   # 59 ms a step for 17 on a desktop, with nothing else to show it; docs/PERFORMANCE.md, "The crowd's script")

@@ -3,7 +3,7 @@
 //
 //   node tools/stamp.js --commit <sha> --version <v> [--release <r>] [--root web] [--layer <dir>]... [--out <dir>]
 //
-// Nothing is compiled: web/ is served as it is. So a returning browser's cache (Vercel: an hour and a day of
+// web/ is served as it is, its scripts without their comments and spaces (tools/minify_site.js, before this). So a returning browser's cache (Vercel: an hour and a day of
 // stale-while-revalidate for data, assets and vendor; GitHub Pages: ten minutes for everything) answered the new
 // scripts with the packs and models it kept. The stamp gives every file's address the hash of its content:
 //   - web/index.html's guard (the script at its top) gets the commit and { path: hash } for every file under web/;

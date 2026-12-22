@@ -2822,5 +2822,37 @@
     "new": "fill: [{ at: [368.7, -1000.6], z: 12, w: 60, h: 56, colour: '#fff0e2', k: 0.5 }, ...((G.look || {}).fill || [])],"
    }
   ]
+ },
+ {
+  "name": "mem.grounding",
+  "check": "mem",
+  "why": "a body that hides nothing of the ground's light: everyone afloat on evenly lit paving after sunset, as the street was until 22 December 2026 (L54)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/grounding_check.js",
+  "expect": "FAIL grounding reversed depth: a person takes",
+  "edits": [
+   {
+    "file": "web/game/grounding.js",
+    "old": "    o = round * h * h / (h * h + d * d)",
+    "new": "    o = 0.0 * round * h * h / (h * h + d * d)"
+   }
+  ]
+ },
+ {
+  "name": "mem.grounding_all",
+  "check": "mem",
+  "why": "a kind of body drawn on the street and not told to what grounds it: the crowd afloat, everyone else not (L54)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/grounding_check.js",
+  "expect": "not of the crowd",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    if (crowd && crowd.P) for (let i = 0, m = Math.min(crowd.active, crowd.P.length); i < m; i++) {\n      const q = crowd.P[i];\n      if ((q.line >= 0 || q.pz) && !(crowdDraw && !crowdDraw.shows(i))) add.body(q.rx ?? q.x, q.ry ?? q.y, q.rz ?? q.z ?? 0);\n    }\n",
+    "new": ""
+   }
+  ]
  }
 ]

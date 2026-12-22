@@ -340,14 +340,14 @@
  {
   "name": "static.preflight",
   "check": "static/reach",
-  "why": "a script a target runs left out of its harness list, found only on the runners after a queue (hero_barred.js under ride2, ride_pass.js under ride1, 12 December 2026): the preflight before the push, which plays every static rule, must refuse it",
+  "why": "a rule broken that only the runners used to say, after a queue (a probe left out of a target's harness, twice on 12 December 2026): the preflight before the push, which plays every static rule, must refuse it",
   "run": "tools/check.sh --preflight",
   "expect": "FAIL preflight  reach",
   "edits": [
    {
     "file": "tools/check_cache.py",
-    "old": "'clip': ['tools/clip_check.js']",
-    "new": "'clip': []"
+    "old": "set(re.findall(r'node (?:\\S*/)?(tools/[A-Za-z_0-9]+\\.m?js)', body))",
+    "new": "set()"
    }
   ],
   "timeout": 600
@@ -823,13 +823,13 @@
  {
   "name": "static.reach_sh",
   "check": "static/reach",
-  "why": "a shell harness a target runs left out of its list: look's tools/saloon_window.sh and the measure it joins into the page, so a change to the measure kept look's pass and was never played (December 2026)",
+  "why": "the shell harnesses a target runs no longer read off its command: look's tools/saloon_window.sh and the measure it joins into the page, so a change to the measure kept look's pass and was never played (December 2026)",
   "expect": "FAIL look runs tools/saloon_window.sh",
   "edits": [
    {
     "file": "tools/check_cache.py",
-    "old": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/saloon_window.sh', 'tools/far_bands.js', 'tools/edges_unit.js']",
-    "new": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/far_bands.js', 'tools/edges_unit.js']"
+    "old": "tools/[A-Za-z_0-9]+\\.(?:sh|py))\\b",
+    "new": "tools/[A-Za-z_0-9]+\\.(?:py))\\b"
    }
   ]
  },
@@ -1119,6 +1119,19 @@
     "file": "docs/LESSONS.md",
     "old": "static `poseover` (`tools/pose_over_check.py`",
     "new": "static `poseovr` (`tools/pose_over_check.py`"
+   }
+  ]
+ },
+ {
+  "name": "static.minify",
+  "check": "static/minify",
+  "why": "a deploy's tool that shortens names: two shader patches that read alike share one program, and a player's error loses the names it is read by",
+  "expect": "not the same words after",
+  "edits": [
+   {
+    "file": "tools/minify_site.js",
+    "old": "mangle: false, format: {",
+    "new": "mangle: true, format: {"
    }
   ]
  }

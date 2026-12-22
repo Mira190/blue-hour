@@ -2587,6 +2587,24 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (withNpcs) for (const q of npcs) if (!(q.rig && q.rig.root && !q.rig.root.visible)) who.push([`npc ${q.name || q.id}`, q.x, q.y, q.x, q.y, q.z, 0]);
     return who;
   };
+  // what each body near the lens hides of the ground's light, as it stands this frame (grounding.js): everyone drawn, the
+  // guide along his spine, the cars. An afterimage of the story hides none: that is how you see that he is not there
+  const grounding = window.OEGrounding ? OEGrounding.create({ scene: world, cap: { high: 220, medium: 140 }[QC.name] || 70, reach: { high: 70, medium: 55 }[QC.name] || 38, shadows: QC.name === 'high' ? 2 : 1,
+    lamps: Wd.night && Wd.night.standing ? Wd.night.standing() : [], floor: (x, y, z) => { const f = nav.floorAt(x, y, z + 0.5); return f ? f.z : null; } }) : null;
+  const groundLight = { night: 0, sun: 0 };
+  const groundGather = add => {
+    if (player.mode === 'foot' && player.rig && player.rig.root.visible) add.body(player.x, player.y, player.z);
+    for (const f of storyFigs) if (!f.ghost && !(f.rig && f.rig.root && !f.rig.root.visible)) add.body(f.x, f.y, f.z);
+    for (const q of npcs) if (!(q.rig && q.rig.root && !q.rig.root.visible)) add.body(q.x, q.y, q.z);
+    const gd = guideSeg(); if (gd) add.body(gd[0], gd[1], gd[5], 0.12, 0.6, gd[2], gd[3]);
+    if (crowd && crowd.P) for (let i = 0, m = Math.min(crowd.active, crowd.P.length); i < m; i++) {
+      const q = crowd.P[i];
+      if ((q.line >= 0 || q.pz) && !(crowdDraw && !crowdDraw.shows(i))) add.body(q.rx ?? q.x, q.ry ?? q.y, q.rz ?? q.z ?? 0);
+    }
+    const c = camera.position;
+    for (const b of carBoxes(c.x, -c.z, 70)) if (b.hl) add.car(b);
+  };
+  const groundBodies = () => { if (!grounding) return; groundLight.night = Wd.night && Wd.night.on ? Wd.night.on() : 0; groundLight.sun = Wd.sunDir.y; grounding.frame(camera, groundLight, groundGather); };
   // The last guard, each frame before it is drawn: one of the crowd drawn inside the player, one of the story's people or
   // the guide (within 0.45 m), whatever brought it there (the world held in a Stop, where nobody can step aside; someone
   // set down by the story beside a held waiter; the crowd not stepped at all), is moved out of them and not drawn this
@@ -5113,6 +5131,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     mirrorTick();
     if (window.OEVis) { const sy = Wd.sunDir.y; OEVis.cot = sy > 0.03 ? Math.sqrt(1 - sy * sy) / sy : 0; } // (how far a shadow reaches, for the crowd's and the cars' culling)
     if (window.OEVis) OEVis.at(camera); // what cannot be seen from here is left out (visibility.js)
+    groundBodies();
     // (a phone: the roofs' kit, the stair huts, tanks and plant on them, only from a camera above the street. From the
     // street it is behind the parapets, and its instanced meshes, each over a cell of the map, were never out of view:
     // 72,000 triangles of every frame on foot. On a roof, in a lift's glass and from the helicopter the camera is up)
