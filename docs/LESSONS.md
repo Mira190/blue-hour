@@ -546,3 +546,19 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** `tools/dog_play.js`, 22 December 2026: 2.7 s of 30 within a metre of anybody.
 - **Enforced by:** `tools/dog_play.js` runs straight at the thickest of the people near, and fails when too little of the
   run was by anybody. With the steering taken out: 1.4 s of 30 against a leg, 0.1 with it.
+
+### L150 A thing said is not a thing seen
+- **Cause:** the play of the dog's day asked the stage what it had said and done, and the stage answered from its own books. What the
+  page then did with it was somebody else's rule: every layer and thing of the walk is hidden wherever nobody walks, and he does not.
+- **Bit:** the play passed twice, "0 of 51 beats found nobody", while no word of the day was on the picture and the shops' boards were
+  not drawn. Found in the stills, 22 December 2026.
+- **Enforced by:** `tools/dogday_play.js` reads each word's own box on the page and whether the loose things are drawn. The rule: a
+  play that counts what happened counts it where the player would see it, never from the script that did it.
+
+### L151 A pusher of another height is another blow
+- **Cause:** the street's loose things were tuned for a walker, who meets them above their middle and at a walk. A dog meets them below
+  it and at seven metres a second, and the same rule for how fast a thing may go let it have all of his pace.
+- **Bit:** a shop's board he ran into stood up and went twenty metres into the road; with his pace capped it was shoved ten, still
+  standing. 22 December 2026.
+- **Enforced by:** practice: `loose.js` tips a board he runs into and lets him over it, tried from three sides in the page. A new kind of
+  body for a mover is tried on each kind of thing it can meet, and what is looked at is where the thing lies afterwards.

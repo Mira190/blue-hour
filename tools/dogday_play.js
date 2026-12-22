@@ -4,6 +4,7 @@
 // game's time, and draws only the ones it keeps. Fails if:
 //   - more than 15 s go by without a beat that somebody or something in the street played within notice of him;
 //   - more than one beat in ten finds nobody to play it; more than ten people are held for the day at once;
+//   - a word is said and is not on the picture (its box empty, or off it), or the street's loose things are not drawn;
 //   - anything the day made is left in the street once it is over; or the page throws.
 // Which of the twelve were begun is told, not judged: one play does not come by them all.
 //   JOB_LIGHT=1 tools/job.sh run serve -- python3 -m http.server 8800 --directory web
@@ -39,7 +40,7 @@ const SHOTS = (E.SHOTS || '').split(',').filter(Boolean), DO = Object.fromEntrie
   }
   for (const f of ['dogday', 'dogstage']) await p.addScriptTag({ url: `game/${f}.js?${Date.now()}` });
   await p.evaluate(async ([seed, from, DO]) => {
-    const g = window.__game, P = g.dogPlay, Y = g.dogDay, only = Object.keys(DO), D = window.__dd = { t: 0, beats: [], most: 0 };
+    const g = window.__game, P = g.dogPlay, Y = g.dogDay, only = Object.keys(DO), D = window.__dd = { t: 0, beats: [], most: 0, said: 0, unseen: [], hidden: 0 };
     await Y.again({ from, only: only.length ? only : null });
     let s = seed * 7919; const rnd = () => { s = (s + 0x6D2B79F5) | 0; let q = Math.imul(s ^ (s >>> 15), 1 | s); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
     const loop = [[378, -1044], [392, -1036], [402, -1030], [390, -1022], [364, -986], [364, -974], [346, -976], [338, -1006], [368, -1056]];
@@ -63,7 +64,10 @@ const SHOTS = (E.SHOTS || '').split(',').filter(Boolean), DO = Object.fromEntrie
       while (way.length && far(way[0], m) < 0.7) way.shift();
       stuck = way.length && P.state.v < 0.3 && wait <= 0 ? stuck + 0.05 : 0; if (stuck > 2) { way = []; stuck = 0; wait = 0.3; }
       frame(wait > 0 ? null : way[0] || null, draw); D.t += 0.05;
-      if (Y.day) { const L = Y.day.played(), miss = Y.stage.state().missed; for (; seen < L.length; seen++) D.beats.push(Object.assign({ d: far(L[seen].at, me()), missed: miss.some(q => q === `${L[seen].event}.${L[seen].part} (${L[seen].who})`) }, L[seen])); const st = Y.stage.state(); D.most = Math.max(D.most, st.lent + st.made.length); }
+      if (Y.day) { const L = Y.day.played(), miss = Y.stage.state().missed; for (; seen < L.length; seen++) D.beats.push(Object.assign({ d: far(L[seen].at, me()), missed: miss.some(q => q === `${L[seen].event}.${L[seen].part} (${L[seen].who})`) }, L[seen])); const st = Y.stage.state(); D.most = Math.max(D.most, st.lent + st.made.length);
+        // (as drawn: the word's own box, not what the stage says it said)
+        if (st.line && st.line !== D.line) { D.line = st.line; D.said++; const r = document.querySelector('.g-dogday .g-walk-bark').getBoundingClientRect(); if (!(r.width > 8 && r.height > 8 && r.left > -2 && r.top > -2 && r.right < innerWidth + 2 && r.bottom < innerHeight + 2)) D.unseen.push(st.line); }
+        if (Y.loose && !Y.loose.root.visible) D.hidden++; }
     };
     window.__board = () => { const L = Y.loose; return L && L.items.find(q => q.id === 'board1'); };
     D.warm = () => frame(null, true);
@@ -79,12 +83,13 @@ const SHOTS = (E.SHOTS || '').split(',').filter(Boolean), DO = Object.fromEntrie
       await p.screenshot({ path: `${OUT}/${tag}-${name}-${seen}.png`, timeout: 120000 }).catch(() => console.log(`(no still ${name})`));
     } }
   }
-  const R = await p.evaluate(() => { const D = window.__dd, Y = window.__game.dogDay, o = { t: D.t, beats: D.beats, most: D.most, stage: Y.stage.state(), all: Y.data.events.map(e => e.id), owner: window.__game.dogPlay.state.owner }; Y.end(); const left = []; window.__game.world.traverse(q => { if (/^dogday/.test(q.name || '')) left.push(q.name); }); return Object.assign(o, { left, after: Y.stage.state() }); });
+  const R = await p.evaluate(() => { const D = window.__dd, Y = window.__game.dogDay, o = { t: D.t, beats: D.beats, most: D.most, said: D.said, unseen: D.unseen, hidden: D.hidden, stage: Y.stage.state(), all: Y.data.events.map(e => e.id), owner: window.__game.dogPlay.state.owner }; Y.end(); const left = []; window.__game.world.traverse(q => { if (/^dogday/.test(q.name || '')) left.push(q.name); }); return Object.assign(o, { left, after: Y.stage.state() }); });
   const got = R.beats.filter(b => !b.missed && b.d <= 45); let gap = 0, at = 0, prev = 0; for (const s of [...got.map(b => b.t), R.t]) { if (s - prev > gap) { gap = s - prev; at = prev; } prev = s; }
   for (const b of R.beats) console.log(`     ${b.t.toFixed(1).padStart(6)}  ${b.event}.${b.part}  ${b.cue || ''}${b.missed ? '  NOBODY' : ''}  ${b.d.toFixed(0)} m`);
   (gap > 15 && !E.DO ? fail : ok)(`${tag}: the longest silence ${gap.toFixed(1)} s, from ${at.toFixed(0)} s (${got.length} beats in ${R.t.toFixed(0)} s; ${Math.round((Date.now() - t0) / 1000)} s of the wall's)`);
   const miss = R.beats.filter(b => b.missed).length; (miss > R.beats.length / 10 ? fail : ok)(`${tag}: ${miss} of ${R.beats.length} beats found nobody to play them`);
   const begun = new Set(R.beats.map(b => b.event)), not = R.all.filter(e => !begun.has(e)); console.log(`${not.length ? 'note' : 'ok  '} ${tag}: ${R.all.length - not.length} of ${R.all.length} events begun${not.length ? `; not: ${not.join(', ')}` : ''}`);
+  (R.unseen.length || R.hidden > 20 ? fail : ok)(`${tag}: ${R.said - R.unseen.length} of ${R.said} words on the picture${R.unseen.length ? `; not: ${R.unseen.slice(0, 4).join(', ')}` : ''}${R.hidden > 20 ? `; the loose things not drawn in ${R.hidden} frames` : ''}`);
   (R.most > 10 ? fail : ok)(`${tag}: ${R.most} people held for it at the most, ${R.stage.pictures} pictures taken of him`);
   (R.left.length || R.after.lent || R.after.made.length ? fail : ok)(`${tag}: nothing left in the street afterwards${R.left.length ? `: ${R.left.join(', ')}` : ''}`);
   if (!PAGE) await b.close(); console.log(bad ? `${bad} failure(s)` : 'dogday_play: all passed'); process.exit(bad ? 1 : 0);

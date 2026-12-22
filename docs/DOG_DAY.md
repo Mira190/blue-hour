@@ -6,6 +6,8 @@ rest of the day is a plan on paper until the owner has played that stretch.
 
 - `web/game/dogbus.js`: the one signal between the dog and everything that answers him.
 - `web/game/dogday.js`: the director: which event comes next, where, and what is left of it afterwards.
+- `web/game/dogstage.js`, `web/game/dogwire.js`: what a beat looks like in the street, and the joining to the game.
+- `web/game/dog.js`: the dog himself ([DOG.md](DOG.md)).
 - `tools/dogday_unit.js`: the check on density, twenty days walked at random and by greed.
 
 ## What was learned, by design
@@ -240,5 +242,11 @@ greed, one who lies still and one who never stops. It fails on fifteen seconds w
 three things at once, on anything played twice, and on fewer than three things within fifteen metres of him. A trail of scent
 that passes there counts as one of the three. He walks straight between places: walls are not in it.
 
-`tools/dogday_play.js` walks a stand-in through the page on the walk's own ways, and counts the beats nobody was there to play.
-It is run by hand until the playable dog is in.
+`tools/dogday_play.js` plays it in the page, the dog driven as a player drives him (`web/game/dog.js`), and counts the beats nobody was
+there to play and the words that were not on the picture. It is run by hand (`tools/unrun.json`): the day is behind its switch.
+
+### How it is joined
+
+`web/game/dogwire.js`, called by `game.js` beside the dog's own `begin()`: under `?dog=1` the walk has not run, so what it would have
+made of the street (its regulars, its loose things) is made there for him. The stretch keeps its own clock: 40 minutes of the
+street in 300 seconds, on 10 October 2025. After it the street goes on and nothing more is called.
