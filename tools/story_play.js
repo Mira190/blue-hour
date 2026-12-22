@@ -1432,14 +1432,14 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       if (s.fi === 0 && T.stand && T.subject && !seen.has('taught')) {
         seen.add('taught');
         const G = await p.evaluate(() => window.__game.story.state.fr.task.goals);
-        const look = () => p.evaluate(() => { const g = window.__game, st = g.story.state; return { goal: document.querySelector('#g-story-goal span').textContent, formed: st.relic ? +st.relic.k.toFixed(2) : -1, off: 'off' in document.getElementById('g-story-finder').dataset, here: g.lights().here, ready: !!st.ready, cam: !!st.cam, btn: document.getElementById('g-story-cam').classList.contains('on') }; });
+        const look = () => p.evaluate(() => { const g = window.__game, st = g.story.state; return { goal: document.querySelector('#g-story-goal span').textContent, formed: st.relic ? +st.relic.k.toFixed(2) : -1, off: 'off' in document.getElementById('g-story-finder').dataset, here: g.lights().here, light: !!g.lights().story, ready: !!st.ready, cam: !!st.cam, btn: document.getElementById('g-story-cam').classList.contains('on') }; });
         const side = await p.evaluate(([st, sub]) => { const g = window.__game, pl = g.player, dx = sub[0] - st[0], dy = sub[1] - st[1], l = Math.hypot(dx, dy) || 1, r = (g.story.state.fr.task.within_m || 4) * 2 + 1; pl.x = st[0] + dy / l * r; pl.y = st[1] - dx / l * r; return r; }, [T.stand, T.subject]);
         await face(T.subject); await raise(true); await frames(24); await p.waitForTimeout(1200);
         const off = await look(); await snap(`${s.fi + 1}-off-the-light`);
         console.log(`frame ${s.fi + 1} taught, raised ${side} m off the light:`, JSON.stringify(off));
         // (the camera comes up only in the light: off it the raise is refused, the goal stays the light, and the button
         // is not offered. It was offered at once, where the talk's words had been, and the talk's last tap raised it)
-        if (off.goal !== G.stand || off.cam || off.btn || off.formed !== 0 || off.here || off.ready) { errors.push(`frame ${s.fi + 1}: raised off the light, ${JSON.stringify(off)} (the camera still down and no button for it, the goal the light to stand in, nothing of 1964 formed, no light underfoot)`); console.log(errors[errors.length - 1]); }
+        if (off.goal !== G.stand || !off.light || off.cam || off.btn || off.formed !== 0 || off.here || off.ready) { errors.push(`frame ${s.fi + 1}: raised off the light, ${JSON.stringify(off)} (the camera still down and no button for it, the goal the light to stand in and the light lit, nothing of 1964 formed, no light underfoot)`); console.log(errors[errors.length - 1]); }
         await raise(false); await frames(4);
         await goTo(T.stand, 0.6); await face(T.subject); await frames(6); await p.waitForTimeout(600);
         // (each state looked for until it comes, up to a minute of the wall's: on a phone's tier a drawn frame carries little of
@@ -1925,6 +1925,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // both screens with a toast counted as a line said, had one stretch over 3 s: frame 5's flight, 3.2 s, the film coming in)
   { const BLANK_MAX = +(process.env.BLANK_MAX || 5), dead = (await require('./story_blank').report(p, BLANK_MAX).catch(() => []));
     for (const x of dead) errors.push(`a dead moment: frame ${x.f}, ${x.beat}, ${x.s} s of the game's with nothing on the screen to read, do or watch (at ${x.t0.toFixed(1)})`); }
+  { const cut = (await require('./story_blank').short(p).catch(() => [])); // (a line given by the story's clock stays by it: L103)
+    for (const x of cut) errors.push(`frame ${x.f}: a line went after ${x.s} s of the story's clock, and takes ${x.due} s to read ("${x.text}")`); }
   if (+process.env.FROM === 4) { const W = await p.evaluate(() => window.__flightWait).catch(() => null); console.log(`frame 5, the flight's wait for its film: ${W ? `${(W.wait / 10).toFixed(1)} s, ${(W.empty / 10).toFixed(1)} s of it with no goal on screen` : 'not read'}`);
     if (W && W.empty > 10) { errors.push(`frame 5: the flight's wait for its film left the screen with no goal for ${(W.empty / 10).toFixed(1)} s`); console.log(errors[errors.length - 1]); } }
   { const bl = await require('./story_blank').report(p).catch(() => []); console.log(`the story's blank moments over ${process.env.BLANK_S || 3} s: ${bl.length ? bl.map(x => `frame ${x.f} ${x.beat} ${x.s} s (at ${x.t0.toFixed(1)})`).join('; ') : 'none'}`); console.log(`the screen's tenths of a second in the case, by what was on it: ${JSON.stringify(await require('./story_blank').tally(p).catch(() => ({})))}`); }

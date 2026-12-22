@@ -1328,7 +1328,7 @@ window.OERoute = (function () {
   const THIN = 0.62; // the band's width, against the widths the planner asks for
   function line(world, color) {
     const U = { uHead: { value: 0 }, uLen: { value: 1 }, uTime: { value: 0 }, uWidth: { value: 0.8 }, uFlat: { value: 1 }, uMin: { value: 0.002 },
-      uFade: { value: 0 }, uNight: { value: 0 }, uFar: { value: new THREE.Vector2(40, 320) },
+      uFade: { value: 0 }, uNight: { value: 0 }, uFar: { value: new THREE.Vector2(40, 320) }, uFloor: { value: 0.22 },
       uDusk: { value: new THREE.Color('#e38f24') }, // the night tint: a deeper, softer amber, as sodium light on stone
       uRim: { value: new THREE.Color('#6b4210') }, uHi: { value: new THREE.Color('#fff1d2') } }; // a dark amber edge to hold on pale stone, and the chevrons' cream
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -1344,7 +1344,7 @@ nrm = length(nrm) > 1e-4 ? normalize(nrm) : vec3(1.0, 0.0, 0.0);
 transformed += nrm * aSide * max(uWidth, vDist * uMin) * 0.5;
 vS = aS; vSide = aSide;`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform float uHead, uLen, uTime, uFade, uNight; uniform vec2 uFar; uniform vec3 uRim, uHi, uDusk; varying float vS, vSide, vDist;`).replace('#include <color_fragment>', `#include <color_fragment>
+uniform float uHead, uLen, uTime, uFade, uNight; uniform vec2 uFar; uniform float uFloor; uniform vec3 uRim, uHi, uDusk; varying float vS, vSide, vDist;`).replace('#include <color_fragment>', `#include <color_fragment>
 if (vS < uHead - 0.5) discard;
 float across = abs(vSide);
 float ch = fract((vS - uTime * 1.1) / 4.0 + across * 0.35);
@@ -1353,7 +1353,7 @@ float rim = smoothstep(0.55, 0.85, across) * (1.0 - smoothstep(40.0, 160.0, vDis
 vec3 base = mix(diffuseColor.rgb, uDusk * 0.8, uNight);
 diffuseColor.rgb = mix(mix(base, uRim, rim * 0.55), mix(uHi, uDusk * 1.2, uNight * 0.75), chev * (1.0 - rim) * 0.42);
 diffuseColor.a *= (1.0 - smoothstep(0.7, 1.0, across)) * (0.62 + 0.12 * chev) * mix(1.0, 0.82, uNight)
-  * mix(1.0, 0.22, smoothstep(uFar.x, uFar.y, vDist))
+  * mix(1.0, uFloor, smoothstep(uFar.x, uFar.y, vDist))
   * smoothstep(uHead + 1.0, uHead + 9.0, vS) * (1.0 - smoothstep(uLen - 10.0, uLen - 1.0, vS)) * uFade;`);
     };
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
@@ -1363,7 +1363,7 @@ diffuseColor.a *= (1.0 - smoothstep(0.7, 1.0, across)) * (0.62 + 0.12 * chev) * 
     world.add(mesh);
     let P = null, cum = null, at = 0;
     // pts: [[x, y, z]] in the game's frame (x east, y north, z up)
-    function set(pts, { flat = true, width = 0.8, min = flat ? 0.003 : 0.0045 } = {}) {
+    function set(pts, { flat = true, width = 0.8, min = flat ? 0.003 : 0.0045, walk = false } = {}) {
       P = pts && pts.length > 1 ? pts : null;
       at = 0;
       if (!P) { mesh.visible = false; U.uFade.value = 0; return; }
@@ -1393,7 +1393,8 @@ diffuseColor.a *= (1.0 - smoothstep(0.7, 1.0, across)) * (0.62 + 0.12 * chev) * 
       mesh.geometry.dispose();
       mesh.geometry = g;
       U.uLen.value = cum[n - 1]; U.uHead.value = 0; U.uWidth.value = width * THIN; U.uFlat.value = flat ? 1 : 0; U.uMin.value = min * THIN;
-      U.uFar.value.set(flat ? 40 : 120, flat ? 320 : 900); // in the air it fades much further off
+      if (walk) { U.uWidth.value = 0.22; U.uMin.value = 0.001; U.uFar.value.set(9, 20); U.uFloor.value = 0; } // (on foot: a thin line that gives the next few paces and goes, not a band over a whole square)
+      else { U.uFar.value.set(flat ? 40 : 120, flat ? 320 : 900); U.uFloor.value = 0.22; } // in the air it fades much further off
     }
     // where you are along the line: moves its start up to you; returns how far you are from it
     // (with z, in three dimensions), Infinity when there is none

@@ -584,7 +584,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     function aimAt(at, turn, kind) { st.target = at; st.kind = kind || 'go'; mark.dataset.kind = st.kind; guideTo(at); light(null); if (!at) mark.classList.remove('on'); else { if (turn && ctx.look) ctx.look(at); markTick(0); } } // (turn: the view is brought round to it, so that a new goal is in front of you)
     // the light standing in the street, set only when it changes
     // (a standpoint's light has the size of the place: its edge on the ground at task.within_m, so that inside it can be seen)
-    function light(at, kind) { const k = at ? `${at}|${kind}` : ''; if (k === st.lightK) return; st.lightK = k; const T = st.fr && st.fr.task, r = at && kind === 'stand' && T && T.stand && Math.hypot(at[0] - T.stand[0], at[1] - T.stand[1]) < 0.5 ? T.within_m || 4 : 0; ctx.beacon(at, kind, r); }
+    function light(at, kind) { const tall = !!at && (!!st.lost || st.hint >= 3), k = at ? `${at}|${kind}|${tall}` : ''; if (k === st.lightK) return; st.lightK = k; const T = st.fr && st.fr.task, r = at && kind === 'stand' && T && T.stand && Math.hypot(at[0] - T.stand[0], at[1] - T.stand[1]) < 0.5 ? T.within_m || 4 : 0; ctx.beacon(at, kind, r, tall); }
     // Who shows the way. A dog going ahead of you is the way, and anything else that says where to go is a second voice
     // saying it: a column of light over the street, a gold line on the paving, a ring at the edge of the frame with
     // its metres. Each draws the eye off him to a sign, and he becomes something walking beside the instructions. So
@@ -629,7 +629,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       // reached the seek spent 104 s there and left for the title, docs/PLAYERS.md "Frame 1 up close")
       if (SEEK_GROW && st.lost && st.beat === 'seek' && !st.seekTurned && ctx.look) { st.seekTurned = true; ctx.look(to); }
       st.guided = led && !st.lost;
-      light((st.guided && !(st.hint >= 3)) || st.kind === 'frame' ? null : to, via ? 'go' : st.kind); // (the third hint is the light, his lead or not)
+      light((st.guided && !(st.hint >= 3) && st.kind !== 'stand') || st.kind === 'frame' ? null : to, via ? 'go' : st.kind); // (the third hint is the light, his lead or not; and a place to stand in, which the goal calls a light: he sits by it, and it was not lit)
       let k = via || (person && !talk) ? 'go' : st.kind;
       // Where the signs show the way (he is not leading), the mark is of the way, not of the goal as the crow flies: on
       // the paving by the Shibuchika stair the arrow pointed up and right at the lift "127 m" off, over the station's
@@ -1328,7 +1328,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       if (st.fr.task.both && ctx.clearRound) for (const g of [st.ghost, st.ghost2]) if (g) ctx.clearRound(g.x, g.y, 3.5); // (each alone on their kerb)
       if (st.fr.task.both && st.fr.task.hint_at && ctx.clear) for (const g of [st.ghost, st.ghost2]) if (g) ctx.clear(st.fr.task.hint_at, [g.x, g.y]); // (the held crowd out of the two ways from the corner the hints lead to: two figures among umbrellas forty metres off were not to be found in the print)
       { const T = st.fr.task, from = T.stand || [ctx.player.x, ctx.player.y]; if (ctx.clear) for (const c of T.clear || []) ctx.clear(from, c); if (T.clear_round && ctx.clearRound && T.relic) ctx.clearRound(T.relic.at[0], T.relic.at[1], T.clear_round); } // (task.clear: the way on past the thing kept clear too, to points beyond it; task.clear_round: a ring round it. Frame 2's stool had a held walker a metre off and the crowd standing on it from behind)
-      if (st.fr.task.relic && ctx.relic && !st.relic) st.relic = ctx.relic(Object.assign({ from: st.fr.task.stand }, st.fr.task.relic)); // (what the camera sees here that tonight does not have; from: where it is seen from)
+      if (st.fr.task.relic && ctx.relic && !st.relic) st.relic = ctx.relic(Object.assign({ from: st.fr.task.stand, trace: !!st.fr.task.line }, st.fr.task.relic)); // (what the camera sees here that tonight does not have; from: where it is seen from)
       { const R = st.fr.task.relic; finder.dataset.year = (R ? R.year || 1964 : st.fr.afterimage && st.fr.afterimage.year) || ''; } // (the year the finder shows is the year of what it sees: a thing of 1964 even where the one who asks for it is of 2024) // (the year the finder shows: the camera sees the evening it was loaded for)
       st.cam = false; camLabel(); camBtn.classList.remove('up', 'on'); st.camAfter = performance.now() + 700; // (the button comes up in the tick, when the camera may: camCan)
       // (the guide goes to sit where the picture is taken from, or beside what it is of, looking at it)
@@ -1357,8 +1357,23 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     // stool under the print's edge. One too big for the print (the dome in its tower, the river under the street) is judged
     // by its point. And the release is ready once it has come up in the lines (past.js, 0.8 s), never before: in the place,
     // the camera raised, the lens turned onto it, it forms, and then it is taken
+    // How nearly the old day and tonight lie on each other from here (task.line; docs/STORY.md, "The finder answers by
+    // degrees"). The thing is seen from here in one direction and at one size, and was seen from where that person stood in
+    // another; e is how far apart the two are, 1 at the edge of what counts as one: LINE_DEG of turn, or LINE_SIZE of size (a
+    // fifth larger or smaller), more by touch. So any place the two lie on each other from is the place, not one point of the
+    // ground. q: 1 in line, 0 where nothing of it helps; by: from there to here, what the second image is moved by (past.js trace)
+    const LINE_DEG = 8, LINE_SIZE = 0.2, LINE_TOUCH = 1.3;
+    function lineUp(T, from = null) {
+      const R = T.relic.at, S = T.stand, p = from ? { x: from[0], y: from[1] } : ctx.player, ax = R[0] - p.x, ay = R[1] - p.y, bx = R[0] - S[0], by = R[1] - S[1], a = Math.hypot(ax, ay) || 1e-3, b = Math.hypot(bx, by) || 1e-3;
+      const turn = Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / (a * b)))) * 180 / Math.PI, wide = ctx.touch ? LINE_TOUCH : 1;
+      const e = Math.hypot(turn / (LINE_DEG * wide), Math.log(a / b) / (LINE_SIZE * wide));
+      // (shown, the second image keeps inside the lines however far off the place is, on the side and at the size it truly has,
+      // and the two meet as they come to count as one: through a lens of 20 degrees the true picture left the finder at 10)
+      const ox = p.x - S[0], oy = p.y - S[1], far = Math.hypot(ox, oy) || 1e-3, room = Math.min(1, (T.lens || 40) * 0.6 / Math.max(0.1, turn), a * 0.4 / far), c = (1 - 1 / Math.max(1, e)) * room;
+      return { e, q: Math.max(0, Math.min(1, 1 - Math.log2(Math.max(1, e)) / 4)), by: [ox * c, oy * c, 0] }; // (q: each halving of what is between them is a step)
+    }
     function framed() {
-      const T = st.fr.task, placed = !T.stand || near(T.stand, T.within_m || 4);
+      const T = st.fr.task, placed = !T.stand || (T.line ? lineUp(T).e <= 1 : near(T.stand, T.within_m || 4));
       let aimed, formed = true;
       if (!st.cam) aimed = false; // (nothing is framed with the camera down)
       else if (T.relic) {
@@ -1706,7 +1721,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         const dogN = st.dog ? (st.ep.guide || {}).name || tr('story.dog_lc') : '', only = ctx.touch && !(ctx.padOn && ctx.padOn()), how = !goalText ? '' : st.beat === 'meet' ? (dogN ? tr('story.how.meet_dog', { dog: dogN }) : tr('story.how.meet')) : st.beat === 'approach' ? (fr.find && !st.lit ? tr('story.how.no_ring', { roll: ctx.touch ? tr('story.how.tap_it') : K('Tab') }) : dogN ? tr('story.how.follow', { dog: dogN }) : tr('story.how.follow_ring')) : st.beat === 'seek' ? `${st.walked ? '' : `${ctx.padOn && ctx.padOn() ? tr('story.how.walks_pad') : ctx.touch ? tr('story.how.walks_touch') : tr('story.how.walks_key', { key: K('W') })} `}${SEEK_GROW && st.lost ? tr('story.how.seek_lost', { ctl: ctl('turn') }) : st.dog ? tr('story.how.seek_dog', { dog: (st.ep.guide || {}).name || tr('story.dog_lc') }) : tr('story.how.seek_ring')}`
           : st.beat === 'job' ? (!st.jobReady ? (only ? tr('story.how.call') : tr('story.how.call_key', { key: K('E') })) : !st.cam ? (only ? tr('story.how.raise_touch') : tr('story.how.raise_key', { key: K('R') })) : !(st.jobT > 0) ? tr('story.how.turn_in', { ctl: ctl('turn') }) : only ? tr('story.how.shutter_touch') : tr('story.how.shutter_key', { key: K('F') }))
           : st.beat === 'ride' ? (st.inCar ? ((ctx.rideNow() || {}).arrived ? (ctx.touch ? tr('story.how.there_touch') : tr('story.how.there_key', { key: K('E') })) : (ctx.touch ? tr('story.how.skip_touch') : tr('story.how.skip_key', { key: K('F') }))) : (ctx.touch ? tr('story.how.car_touch') : tr('story.how.car_key', { key: K('E') })))
-          : st.beat === 'board' ? tr(`dyn.story.how.board${dogN ? '_dog' : ''}_${ctx.touch ? 'touch' : 'key'}`, { dog: dogN, key: K('E') }) : f ? (!f.placed ? (fr.task.find && !st.lit ? tr('story.how.find_raise', { ctl: ctl('raise') }) : tr('story.how.stand_light', { ctl: ctl('walk') })) : !st.cam ? tr('story.how.cam_hand', { ctl: ctl('raise') }) : !f.aimed ? (fr.task.relic ? tr('story.how.relic', { ctl: ctl('turn') }) : tr('story.how.turn_in', { ctl: ctl('turn') })) : only ? tr('story.how.shutter_touch') : tr('story.how.shutter_key', { key: K('F') })) : '';
+          : st.beat === 'board' ? tr(`dyn.story.how.board${dogN ? '_dog' : ''}_${ctx.touch ? 'touch' : 'key'}`, { dog: dogN, key: K('E') }) : f ? (!f.placed ? (fr.task.find && !st.lit ? tr(fr.task.line ? st.cam ? 'story.how.line_walk' : 'story.how.line_raise' : 'story.how.find_raise', { ctl: ctl('raise') }) : tr('story.how.stand_light', { ctl: ctl('walk') })) : !st.cam ? tr('story.how.cam_hand', { ctl: ctl('raise') }) : !f.aimed ? (fr.task.relic ? tr('story.how.relic', { ctl: ctl('turn') }) : tr('story.how.turn_in', { ctl: ctl('turn') })) : only ? tr('story.how.shutter_touch') : tr('story.how.shutter_key', { key: K('F') })) : '';
         if (how !== st.how) { st.how = how; goalEl.querySelector('em').textContent = how; placeSlip(); }
         const hk = hunting() && st.hint < 3 && !st.mov ? `${tr(st.hint ? 'story.hint.another' : 'story.hint.a')}<i>${'●'.repeat(st.hint)}${'○'.repeat(3 - st.hint)}</i>${ctx.touch && !(ctx.padOn && ctx.padOn()) ? '' : `<kbd>${K('H')}</kbd>`}` : '';
         if (hk !== st.hk) { st.hk = hk; hintBtn.innerHTML = hk; hintBtn.classList.toggle('on', !!hk); }
@@ -1788,7 +1803,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         }
         chipYield();
         const inPlace = st.beat !== 'shoot' || !fr.task || framed().placed;
-        if (ctx.finder) ctx.finder(st.beat === 'shoot' && st.cam ? finderRect() : null, inPlace);
+        if (ctx.finder) ctx.finder(st.beat === 'shoot' && st.cam ? finderRect() : null, inPlace, st.beat === 'shoot' && fr.task && fr.task.line && !inPlace ? lineUp(fr.task) : null);
         if (st.beat === 'shoot') { if (inPlace) delete finder.dataset.off; else finder.dataset.off = ''; }
         if (st.beat === 'shoot') { // the goal says where to stand, then when the lens is on it, and the button shows it
           const T = fr.task, G = T.goals || {}, f = framed(), on = f.placed && f.aimed;
@@ -1806,10 +1821,12 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
           // patch that only warmed within 9 m said nothing to a player 44 m off, and nothing about which way was nearer)
           // (every frame with a place, lit or found: the first frame's light teaches the line that the later frames are found by)
           if (T.stand) {
-            const w = T.within_m || 4, d = Math.hypot(T.stand[0] - ctx.player.x, T.stand[1] - ctx.player.y), fix = f.placed ? 'on' : d < Math.max(w * 3, 14) ? 'near' : 'far'; // (nearer within a stone's throw: from the wrong blossom of four, the right one is twelve metres off)
-            const split = f.placed ? 0 : 30 * (1 - Math.exp(-Math.max(0, d - w) / 14));
+            const w = T.within_m || 4, d = Math.hypot(T.stand[0] - ctx.player.x, T.stand[1] - ctx.player.y), L1 = T.line ? lineUp(T) : null, fix = f.placed ? 'on' : (L1 ? L1.e < 3.2 : d < Math.max(w * 3, 14)) ? 'near' : 'far'; // (nearer within a stone's throw: from the wrong blossom of four, the right one is twelve metres off)
+            const split = f.placed ? 0 : L1 ? 30 * (1 - L1.q) + 3 : 30 * (1 - Math.exp(-Math.max(0, d - w) / 14));
             finder.style.setProperty('--split', split.toFixed(1));
-            if (finder.dataset.fix !== fix) { finder.dataset.fix = fix; finder.querySelector('.rf small').textContent = tr(fix === 'on' ? 'story.finder.here' : fix === 'near' ? 'story.finder.nearer' : 'story.finder.far'); }
+            finder.classList.toggle('line', !!L1);
+            if (L1 && st.cam && fix !== finder.dataset.fix && fix === 'near') sfx('word'); // (the two begin to close: heard)
+            if (finder.dataset.fix !== fix) { finder.dataset.fix = fix; finder.querySelector('.rf small').textContent = tr(fix === 'on' ? 'story.finder.here' : L1 ? (fix === 'near' ? 'story.finder.two_near' : 'story.finder.two_far') : fix === 'near' ? 'story.finder.nearer' : 'story.finder.far'); }
             if (f.placed && !st.placedOnce) { st.placedOnce = true; if (!st.lit) { sfx('found'); say(tr('story.say.place')); } }
             // (stepping into the light: said, and heard, each time it is come into after a while out of it)
             if (f.placed !== st.wasPlaced) { if (f.placed && lit0(T)) st.miss = 0; /* (a word that sent you to the light goes once you are in it) */ if (f.placed && st.lit && st.t - (st.outAt ?? -9) > 2) { sfx('goal'); say(tr('story.say.in_light')); } if (!f.placed) st.outAt = st.t; st.wasPlaced = f.placed; }
@@ -1854,6 +1871,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       tidy() { if (st.ep && !kept()) forget(); }, // (before the log restores its lines: a case that is not taken up has none)
       get resumes() { return !!(st.ep && kept()); }, // (a case kept at a later frame: Continue takes it up there, with no opening film, game.js open)
       get stopped() { return st.phase === 'stop'; },
+      lineUp: at => { const T = st.fr && st.fr.task; return T && T.line && T.relic ? lineUp(T, at) : null; }, // (how nearly the two days lie on each other from a point of the map: tools/finder_line.js)
       get guided() { return !!st.guided; }, // the dog shows the way, and nothing else does: the game draws no gold line
       // the story's own film (the guide coming to you, meetGuide): the lens's place, what it looks at (the map's x, y and
       // height) and its angle, while it plays; and its end, at once, with him beside you

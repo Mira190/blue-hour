@@ -647,3 +647,12 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** a phone held on its side, the first camera of the story: *the planetarium's board* over the office's kerb, a clue given
   away. Unseen for a month, as the world stopped 0.8 s after the raise; the picture the player now takes left it there to read.
 - **Enforced by:** `tools/opening_play.js` holds the finder's subject to the job's while the job is framed. Counterexample: `launch.job_subject`.
+
+### L103 What is given by one clock and taken away by another leaves a hole on a slow page
+- **Cause:** the lines said after a frame come on the story's clock, 4.2 s apart, and each was taken off by a timer of the wall's.
+  On a page slower than real time a line was gone early in the story's time; where one slow frame outlasted a line, the gaps on
+  either side of it were one. The limit of 5 s was right, and the wait was not in any one beat.
+- **Bit:** *a dead moment*, 5.1 to 5.7 s after frames 1 and 5, on the runners (budgetm1, budgetm2), December 2026. Frame 5's flight
+  (story2, 5.1 to 5.3 s) read alike and was another cause, mended before: its goal was cleared before its film began.
+- **Enforced by:** `tools/story_blank.js` times every line by the story's clock, and `tools/story_play.js` fails one gone before it
+  could be read. Counterexample: `story.line_short`.
