@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#223}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/","three-mesh-bvh":"./vendor/three-mesh-bvh/index.module.min.js"}}</script>
+<script>window.OEV = u => u;</script>
+<script src="game/body.js"></script>
+<script type="module">
+import * as T from 'three'; import { GLTFLoader } from './gltf.js';
+T.ColorManagement.enabled = false; window.THREE = Object.assign({}, T, { GLTFLoader });
+const Q = new URLSearchParams(location.search), who = Q.get('who') || 'R_Female_Adult_04', sex = /Female|_W/.test(who) ? 'f' : 'm';
+const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
+const S = new T.Scene(); S.background = new T.Color('#8a94a6'); S.add(new T.HemisphereLight('#fff', '#667', 2.2)); const L = new T.DirectionalLight('#fff', 2); L.position.set(3, 6, 2); S.add(L);
+const grid = new T.GridHelper(40, 80, '#334', '#556'); S.add(grid); const gm = new T.Mesh(new T.PlaneGeometry(40, 40), new T.MeshBasicMaterial({ color: '#9aa', polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })); gm.rotation.x = -Math.PI / 2; S.add(gm);
+const cam = new T.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 80), load = u => new GLTFLoader().loadAsync(u);
+const [m, run, idle] = await Promise.all([load(`assets/people/${who}.glb`), load(`assets/people/R_clips_field_${sex}.glb`), load(`assets/people/R_clips_${sex}.glb`)]);
+const root = new T.Group(); root.rotation.order = 'YXZ'; root.add(m.scene); S.add(root); m.scene.traverse(o => { o.frustumCulled = false; });
+const mix = new T.AnimationMixer(m.scene), act = {}; for (const c of [...run.animations, ...idle.animations]) act[c.name] = mix.clipAction(c); act.Run.play();
+const dog = new T.Mesh(new T.BoxGeometry(0.16, 0.3, 0.5), new T.MeshLambertMaterial({ color: '#c84' })); dog.position.set(0, 0.17, 0); S.add(dog);
+const p = { x: 0, y: 0, z: 0, h: +(Q.get('h') || 0.4), v: +(Q.get('v') || 4.2) }, rig = { root, character: who };
+const body = OEBody.create({ THREE: window.THREE, floor: () => 0, max: 2 }); await body.load();
+const man = { rig, at: () => p, put: (x, y, h) => { p.x = x; p.y = y; p.h = h; } };
+window.S = { T, S, cam, R, p, rig, body, man, mix, act, t: 0, F: null,
+  step(dt) { body.unlay(); this.t += dt; if (!this.F || this.F.ph === 'done') { p.x += Math.sin(p.h) * p.v * dt; p.y += Math.cos(p.h) * p.v * dt; } body.step(dt); root.position.set(p.x, 0, -p.y); root.rotation.y = Math.PI - p.h; mix.update(dt); body.lay(); },
+  go() { const a = p.h + 0.25; this.at = [p.x + Math.sin(a) * 3, p.y + Math.cos(a) * 3]; this.F = body.fall(man, { v: [Math.sin(p.h) * p.v, Math.cos(p.h) * p.v], look: () => [this.at[0] + 1.5 * this.t, this.at[1], 0.3] }); return !!this.F; },
+  draw(side) { dog.position.set(this.at ? this.at[0] : 0, 0.17, this.at ? -this.at[1] : 0); const a = p.h + side, d = 3.4; cam.position.set(p.x + Math.sin(a) * d, 0.9, -(p.y + Math.cos(a) * d)); cam.lookAt(p.x, 0.55, -p.y); R.render(S, cam); } };
+window.ready = true;
+</script>
