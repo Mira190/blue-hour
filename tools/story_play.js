@@ -648,7 +648,16 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     // (the lines given to the dialogue for the story's people, as they are given: every line of a talk is shown, one press at a time;
   // read from the call, not the screen, where a line passed between two looks was missed)
   const listen = () => p.evaluate(() => { const d = window.__game.dlg, show = d.show, H = window.__heard = window.__heard || { lines: [] };
-    d.show = function (npc, lines, ...rest) { if (npc && npc.log) H.lines.push(...lines); return show.call(this, npc, lines, ...rest); }; });
+    // (a call said hands-free ends when somebody is spoken to: what it had still to say was never said, so it is not heard.
+    // Budget1 failed on the office's second line, 22 December 2026)
+    const said = () => window.__game.storyLog.entries.filter(q => q.kind === 'line' || q.kind === 'q').length;
+    let call = null;
+    d.show = function (npc, lines, ...rest) {
+      if (call && d.free) { const n = Math.max(1, said() - call.was); H.lines.splice(call.from + n, Math.max(0, call.n - n)); }
+      call = npc && npc.log ? { from: H.lines.length, n: lines.length, was: window.__game.storyLog ? said() : 0 } : null;
+      if (call) H.lines.push(...lines);
+      return show.call(this, npc, lines, ...rest);
+    }; });
   await listen();
   // (the job sheet in the hand, seen by the page itself the moment it comes up with its ink: it goes away on the wall clock,
   // 14 s after the ink, and a loop that first saw its beat late, or a still that took longer than that, found it already gone)
