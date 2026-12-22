@@ -159,7 +159,7 @@ PORT=${PORT:-8870}
 OUT=${CHECK_OUT:-/tmp/oe-check}
 TIER=${CHECK_TIER:-fast}
 # the browser checks, in the order they run: the quick ones first, so that a failure there is known in minutes
-KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 ride6 flat finds secrets air pursuit roads night story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game sidep gates"
+KINDS="bake i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 ride6 flat finds secrets air pursuit roads night story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game sidep gates"
 ALL="i18n look hold launch story storyp storyl budget guide walk ride flat air roads night mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
 plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # On a session's machine a run is a job of the machine, not a child of the shell that asked for it (tools/job.sh;
@@ -167,7 +167,7 @@ plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # page checks for 40 to 60 there. The same command asked again while the run goes attaches to it and prints what it has
 # done since: a run is never started twice, nor beside another job. --wait [s] waits on it again, --status and --stop.
 # On a runner (CI), without setsid (macOS) or with CHECK_INLINE=1 the run is played here, in the foreground.
-if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && [ "${1:-}" != --preflight ] && [ "${1:-}" != --quick ] && command -v setsid >/dev/null; then
+if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && [ "${1:-}" != --preflight ] && [ "${1:-}" != --quick ] && [ "${1:-}" != --times ] && command -v setsid >/dev/null; then
   case "${1:-}" in
     --wait) exec tools/job.sh wait check "${2:-${JOB_WAIT:-540}}" ;;
     --status) exec tools/job.sh status check ;;
@@ -187,7 +187,11 @@ mkdir -p "$OUT"
 # (a minute). Four of them were played here until 21 December 2026, and what the others say was heard from the runners,
 # after a queue of up to an hour. CHECK_PREFLIGHT=0 skips it; tools/check.sh --preflight plays it alone, and --quick the
 # static rules that take under a second or two, as the commit's hook does (tools/hooks/pre-commit).
-QUICK="house mutants lessons edit_batch mine camsign poseover storage audio_thread midline shell spread glsync release obc_compose dupkeys batchframe pmrem stills answers typed take walk_intro prompt_tap offer_wait world_clock unrun credits score_files radio_files"
+# (the commit plays every static check but those named here, each over about a second on a session's machine, or, as bake and
+# budget, answered by a play: a list of the quick ones was kept by hand, and a third of the rules that take a tenth of a second
+# were not on it: cjkfloor, reach's kin, i18n, voice, each met on the runners instead. A new check is at the commit unless it is
+# put here: docs/LESSONS.md L71. tools/check.sh --times prints what each takes)
+LATER="passes firstdrive float guide_knot roadground vis press roadwidth crowd_bends decks titles levels minify lobby reach signclear roadplan guide_spin stop_gap ground night seams footways air_courses type_floor railclear hero_albedo platforms walktalk signs steps flight flight_frames railgauge pack_decode heroground governor rings busways apron_kit herosolid parts bake bakeplan budget"
 SOUND_JS="snd_probe_check snd_guard_check el_stall_check audio_shed_check audio_graph_check reverb_check tune_levels"
 SOUND_FILES='^web/game/(audio|music|radio|overture)\.js$|^web/film-score\.js$|^web/assets/(story/late|radio)/|^tools/(snd_|el_stall|audio_|reverb_|tune_levels|score_)'
 [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ -z "$(git config core.hooksPath)" ] && git config core.hooksPath tools/hooks   # (the commit's rules: tools/hooks)
@@ -216,12 +220,13 @@ preflight() {
   echo "ok   preflight  $(wc -l <"$out") rules held here before the push, in $(( $(date +%s) - t0 )) s"
 }
 st_room() { while [ "$(jobs -rp | wc -l)" -ge "$1" ]; do wait -n 2>/dev/null || sleep 0.1; done; }   # (a lane free)
-st() {   # (ST_LANES of them side by side, each its line as it ends; ST_ONLY: the names to play, all without it)
-  case " ${ST_ONLY:-$2} " in *" $2 "*) ;; *) return 0 ;; esac
+st() {   # (ST_LANES of them side by side, each its line as it ends; ST_ONLY: the names to play, all without it; ST_NOT: those left out)
+  case " ${ST_ONLY:-$2} " in *" $2 "*) ;; *) return 0 ;; esac; case " ${ST_NOT:-} " in *" $2 "*) return 0 ;; esac
   if [ "${ST_LANES:-1}" -gt 1 ]; then st_room "$ST_LANES"; st_one "$@" & else st_one "$@"; fi
 }
 st_one() {
-  local name=$1 log="$OUT/$2.log" ok=$3 pat=$4; shift 4
+  local name=$1 log="$OUT/$2.log" ok=$3 pat=$4 key=$2 t0; shift 4
+  if [ -n "${ST_TIMES:-}" ]; then t0=$(date +%s%N); "$@" >"$log" 2>&1; echo "$(( ($(date +%s%N) - t0) / 1000000 )) ms $key$(case " $LATER " in *" $key "*) echo ' (later)' ;; esac)"; return 0; fi
   if "$@" >"$log" 2>&1; then [ "$ok" = - ] && tail -1 "$log" || printf 'ok   %-8s %s\n' "$name" "$ok"
   else printf 'FAIL %-8s %s   (see %s)\n' "$name" "$(grep -E "$pat" "$log" | head -2 | cut -c1-150 | paste -sd ';' -)" "$log"; fi
 }
@@ -264,6 +269,7 @@ statics() {   # every static check, the longest first
     st pack pack "the packs up to date" '^FAIL' python3 pipeline/pack.py --check
     st pack pack_decode "the packs decode to their JSON" '^FAIL|Error' node tools/pack_check.js
     st bake bake - '^FAIL' node tools/bake_setup.js --check
+    st bake bakeplan "a plan with code the bake ran changed since gives the target bake a runner: static leaves the answer to it there" '^FAIL' bash -c 'env -u CHECK_OUT BAKE_MOVED=1 CI=1 tools/check.sh --plan all | grep -qx bake || { echo "FAIL the plan has no target bake"; exit 1; }'
     st vis vis "the sweep hides nothing an exact ray reaches" '^FAIL|Error' env EYES=12 node tools/vis_unit.js
     st vis visdraw "every draw of the city judged from its own camera's eye: a film's camera placed in the draw, a cube's" '^FAIL|Error' node tools/vis_draw_unit.js
     st budget budget - '^FAIL' budgets_kept
@@ -381,26 +387,32 @@ export NODE_PATH=${NODE_PATH:-$(npm root -g 2>/dev/null)}
 # (every node a check starts: a browser that will not close is killed at its deadline, and the harness goes on to its own
 # verdict, not to the check's timeout: ride2's car_rail said ok and was killed at 1200 s, 4 December 2026. tools/close_deadline.js)
 case " ${NODE_OPTIONS:-} " in *close_deadline.js*) ;; *) export NODE_OPTIONS="--require $PWD/tools/close_deadline.js ${NODE_OPTIONS:-}" ;; esac
-# (the two modes that need no routing, no job and no runner)
-[ "${1:-}" = --preflight ] && { preflight; exit $?; }
-[ "${1:-}" = --quick ] && { ST_ONLY="$QUICK"; ST_LANES=$(lanes); statics >"$OUT/quick.txt"; grep '^FAIL' "$OUT/quick.txt" && exit 1; grep -q '^ok' "$OUT/quick.txt" || { echo "FAIL quick  nothing was played"; exit 1; }; echo "ok   quick  $(wc -l <"$OUT/quick.txt") rules"; exit 0; }
-# The set-up's bake, made again here first when what it was baked from has changed since: its packs, its scene, or a function
-# of the page that ran before it was done (tools/bake_setup.js --check). Each branch's bake held its own page, and a nav.js change
-# met another branch's ground only on main, which carried a stale setup.bin (December 2026); fourteen of main's thirty merges
-# before it changed a function the bake ran, so the bake is not left to the session: it is made from the page at this commit and
-# committed on the branch, before anything is routed or pushed. On a runner nothing is committed: static's bake check stands.
-if [ -z "${CI:-}" ] && [ $plan -eq 0 ] && [ "${CHECK_BAKE:-1}" != 0 ] && ! node tools/bake_setup.js --check >"$OUT/bake-check.log" 2>&1; then
-  bbr=$(git symbolic-ref -q --short HEAD)
-  if [ -n "$bbr" ] && [ "$bbr" != main ] && [ -z "$(git status --porcelain)" ]; then
-    echo "checks: the set-up's bake is stale at this commit ($(grep -m1 '^FAIL' "$OUT/bake-check.log" | cut -c14-200)): baked again first, a few minutes" >&2
-    bx=; command -v xvfb-run >/dev/null && bx="xvfb-run -a"
-    if timeout 1500 $bx node tools/bake_setup.js --if-stale >"$OUT/rebake.log" 2>&1 && node tools/bake_setup.js --check >/dev/null 2>&1; then
-      git add -A web/data tools/bakes && git commit -q -m "The set-up baked again, from the page at this commit
+# The set-up's bake, settled here first when what it was baked from has changed since: its packs, its scene, or a function of
+# the page that ran before it was done (tools/bake_setup.js --check). Each branch's bake held its own page, and a nav.js change
+# met another branch's ground only on main, which carried a stale setup.bin (December 2026), so it is not left to the session.
+# Where only code changed the page is asked first whether it computes anything else (40 s), and mostly it does not: nothing is
+# written then, nothing committed (docs/LESSONS.md L70). What did change is baked and committed on the branch, before anything is
+# routed or pushed. On a runner nothing is committed: there the target bake compares, below.
+bake_settle() {
+  [ -z "${CI:-}" ] && [ $plan -eq 0 ] && [ "${CHECK_BAKE:-1}" != 0 ] || return 0
+  node tools/bake_setup.js --check >"$OUT/bake-check.log" 2>&1 && return 0
+  local bbr bx=; bbr=$(git symbolic-ref -q --short HEAD)
+  [ -n "$bbr" ] && [ "$bbr" != main ] && [ -z "$(git status --porcelain)" ] || return 0
+  echo "checks: the set-up's bake is asked again at this commit ($(grep -m1 '^FAIL' "$OUT/bake-check.log" | cut -c14-160)): a minute" >&2
+  command -v xvfb-run >/dev/null && bx="xvfb-run -a"
+  if PORT=$((PORT + 95)) timeout 1500 $bx node tools/bake_setup.js --if-stale >"$OUT/rebake.log" 2>&1 && node tools/bake_setup.js --check >/dev/null 2>&1; then
+    if [ -z "$(git status --porcelain -- web/data tools/bakes)" ]; then echo "checks: what the set-up computes is as baked: nothing to commit" >&2; return 0; fi
+    git add -A web/data tools/bakes && git commit -q -m "The set-up baked again, from the page at this commit
 
 tools/check.sh found the bake stale: $(grep -m1 '^FAIL' "$OUT/bake-check.log" | cut -c14-300)" && echo "checks: baked again and committed as $(git rev-parse --short HEAD)" >&2
-    else echo "checks: the set-up could not be baked again here (see $OUT/rebake.log): static's bake check will say why" >&2; fi
-  fi
-fi
+  else echo "checks: the set-up could not be baked again here (see $OUT/rebake.log): static's bake check will say why" >&2; fi
+  return 0
+}
+# (the modes that need no routing, no job and no runner)
+[ "${1:-}" = --times ] && { ST_LANES=1; ST_TIMES=1; statics | sort -rn; exit 0; }   # (each static check's seconds, alone: what LATER is made from)
+[ "${1:-}" = --preflight ] && { bake_settle; preflight; exit $?; }
+[ "${1:-}" = --quick ] && { ST_NOT="$LATER"; ST_LANES=$(lanes); statics >"$OUT/quick.txt"; grep '^FAIL' "$OUT/quick.txt" && exit 1; grep -q '^ok' "$OUT/quick.txt" || { echo "FAIL quick  nothing was played"; exit 1; }; echo "ok   quick  $(wc -l <"$OUT/quick.txt") rules"; exit 0; }
+bake_settle
 # (macOS has no timeout: there a check runs for as long as it takes)
 command -v timeout >/dev/null || timeout() { shift; "$@"; }
 
@@ -414,7 +426,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; gates) echo 700 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 2400 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride6) echo 4500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 2100 ;; secrets) echo 1700 ;; roads) echo 900 ;; night) echo 1800 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; gates) echo 700 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 2400 ;; audio) echo 680 ;; mem) echo 1200 ;; bake) echo 150 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride6) echo 4500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 2100 ;; secrets) echo 1700 ;; roads) echo 900 ;; night) echo 1800 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; sidep) echo 600 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -645,6 +657,12 @@ else
   is_in walk "$want" && want=$(printf '%s\n' $want | grep -vx 'walk1\|walk2\|walk3\|walk4' | paste -sd ' ' -)   # (both pages already)
   [ "$skipped" -gt 0 ] && echo "$skipped files changed since the last pass are main's, as main has it: the static checks for them, the rest on main (CHECK_FULL=1 plays them here)" >&2
 fi
+
+# (code the set-up's bake ran has changed since, by this branch or by main merged in, whatever the router made of either: the
+# page is asked whether it still computes what is baked, tools/bake_setup.js; the static check leaves it to this target on a
+# runner, so every plan with the static checks in it carries it. Held by static bakeplan)
+bake_moved() { [ $static -eq 1 ] && ! is_in bake "$want" && { [ $plan -eq 1 ] || [ -n "${CI:-}" ]; } && [ "$*" != static ] && node tools/bake_setup.js --moved >/dev/null 2>&1; }
+bake_moved "$@" && add bake
 
 if [ $plan -eq 1 ]; then   # the targets of this run, each one an argument to this script: a runner's shard
   [ $static -eq 1 ] && [ "${CHECK_STATIC:-1}" != 0 ] && echo static
@@ -1361,8 +1379,11 @@ run_mem() {
   else echo "FAIL mem    $(grep '^FAIL' "$OUT/frame_gl.log" | head -1 | cut -c7-230)   (see $OUT/frame_gl.log)"; fi
   # (and the set-up's bake, here because mem loads the whole page and so is played wherever the set-up's code changes, against the page computing it, map and district: a change to the code it runs that changes what the set-up
   # computes asks for a rebake, tools/bake_setup.js; issue 194)
-  if timeout 900 $X node tools/bake_setup.js --compare >"$OUT/bake.log" 2>&1; then grep '^ok' "$OUT/bake.log"
-  else echo "FAIL bake   $(grep -A1 '^FAIL' "$OUT/bake.log" | head -4 | sed 's/^FAIL bake *//' | cut -c1-170 | paste -sd ';' -)   (see $OUT/bake.log)"; fi
+  run_bake
+}
+run_bake() {   # what the page's set-up computes now against its bake: alone where code it ran has changed (bake_moved), and in mem
+  if timeout 900 $X node tools/bake_setup.js --compare >"$OUT/bakecmp.log" 2>&1; then grep '^ok' "$OUT/bakecmp.log"
+  else echo "FAIL bake   $(grep -A1 '^FAIL' "$OUT/bakecmp.log" | head -4 | sed 's/^FAIL bake *//' | cut -c1-170 | paste -sd ';' -)   (see $OUT/bakecmp.log)"; fi
 }
 # every sound on the audio thread, as an iPhone makes it (docs/SOUND.md "Every sound on the audio thread")
 run_audio() {
@@ -1602,7 +1623,7 @@ cache_on() { [ "${CHECK_CACHE:-1}" != 0 ] && [ -z "${CHECK_FULL:-}" ] && [ "$TIE
 # rest of the script (a change to the walk's function is no change to how the story is run)
 fnkey() {
   local body h; body=$(declare -f "run_$1")
-  for _ in 1 2 3; do for h in story_part budget_part beats_of walk_on twice why fails_of run_guide1 run_guide2 guide_ways budgetm_part; do
+  for _ in 1 2 3; do for h in run_bake story_part budget_part beats_of walk_on twice why fails_of run_guide1 run_guide2 guide_ways budgetm_part; do
     case "$body" in *"$h ()"*) ;; *"$h"*) body="$body
 $(declare -f "$h")" ;; esac
   done; done
@@ -1615,7 +1636,8 @@ kept() {
   if [ ! -s "$f" ]; then
     mkdir -p "$OUT/keep"
     # (what this script does for it is in the key too: the target's function and the helpers it calls, not the rest)
-    if ! cache_on; then printf 'played\n\n' >"$f"
+    # (bake: its record of the code it ran is its own cache, and holds main's lines too, which a pass here leaves to main)
+    if ! cache_on || [ "$k" = bake ]; then printf 'played\n\n' >"$f"
     elif hit=$(CHECK_FN=$(fnkey "$k") python3 tools/check_cache.py hit "$k"); then
       # (a play kept, and its beats counted then: over a budget as the budgets are now, it is played again and counted
       # again, not failed on counts of the page as it was; main may have made the beat lighter and its budget with it)

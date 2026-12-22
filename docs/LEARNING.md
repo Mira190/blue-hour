@@ -212,7 +212,7 @@ lesson is finished when it is held at the **earliest place that can see it**, no
 
 | Where | What it can see | Command |
 |---|---|---|
-| the commit | what the source or the message says by itself, in seconds | `tools/hooks/`; `tools/check.sh --quick` |
+| the commit | what the source or the message says by itself: every static rule but the slow ones (`LATER`), 80 in six seconds | `tools/hooks/`; `tools/check.sh --quick` |
 | before the push | every static rule; a phone's sound without the map, when what sounds changed | `tools/check.sh --preflight`, and first in `tools/check.sh` |
 | the runners | what only the page shows: the beats, the drives, the memory, the opening's sound | `tools/check.sh` |
 | main | two branches together, the full tier | `checks.yml` |
@@ -222,7 +222,7 @@ The hooks are the clone's: `tools/check.sh` points `core.hooksPath` at `tools/ho
 set there (`git config core.hooksPath tools/hooks` by hand). `CHECK_QUICK=0` goes past the static ones for one commit.
 
 **When a lesson is written**, ask in this order: can the thing be made impossible (a module everyone goes through, as
-`tools/press.js`)? Can the source be read for it (a static check, and into `QUICK` if it takes a second or two)? Can it be tried
+`tools/press.js`)? Can the source be read for it (a static check: at the commit by itself, unless it is slow and named in `LATER`)? Can it be tried
 on a blank page (as the sound's are)? Only then is it a step in a play. A step of a play that reads only files is moved out
 of it: the storage keys were read off the source in the launch check, twelve failed shards, and are static `storage` now.
 Static `lessons` fails on a lesson that does not say what holds it, or that names a static check nothing plays, and prints the

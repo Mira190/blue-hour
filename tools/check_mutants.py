@@ -128,6 +128,11 @@ def listed():
             if not e.get('edits') and not e.get('run') and not any(re.search(r'env\.' + re.escape(k) + r'\b|\$\{?' + re.escape(k) + r'\b', open(p, encoding='utf-8', errors='replace').read())
                                               for p in glob.glob(os.path.join(ROOT, 'tools', '*.*'))):
                 bad.append(f'{n}: its switch {k} is read by no file of tools/')
+    # (LATER, the static checks too slow for the commit: a name no check has any more hides nothing and says it does)
+    m = re.search(r'^LATER="([^"]*)"', check_sh(), re.M)
+    for c in (m.group(1).split() if m else ['(no LATER in tools/check.sh)']):
+        if c not in st:
+            bad.append(f'LATER in tools/check.sh names {c}, which is no static check')
     have = {e.get('check') for e in reg}
     for c in ['static/' + k for k in st] + ts:
         if c not in have:

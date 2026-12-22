@@ -2603,6 +2603,22 @@
   "expect": "the set-up's foot from the bake is not the one computed"
  },
  {
+  "name": "bake.code",
+  "check": "bake",
+  "why": "a function the set-up ran changed what it computes (the room a road needs under a deck) and setup.bin kept from before: the page from the bake lays its decks another way than the page computing (docs/LESSONS.md L70)",
+  "edits": [
+   {
+    "file": "web/game/decks.js",
+    "old": "    const ROOM = { rail: 5.5, road: 4.7, foot: 2.5 };",
+    "new": "    const ROOM = { rail: 5.5, road: 4.2, foot: 2.5 };"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/bake_setup.js --compare",
+  "expect": "the set-up's output changed"
+ },
+ {
   "name": "ride.regulars_seen",
   "check": "ride",
   "why": "a regular lent where the clock puts them though the camera sees the place: walked at from across the open square, the busker appeared out of nothing in front of you (regulars.js, December 2026)",

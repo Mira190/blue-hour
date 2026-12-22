@@ -524,3 +524,22 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** practice, no check can see it: a new drawn part takes what it needs as arguments (`create({ scene, ... })`), reads no
   global of the game, and has a blank page that measures it in seconds before its first still in the game. Pattern:
   `tools/grounding_check.js`.
+
+### L70 A sign that the answer may have changed, taken for the answer
+- **Cause:** static `bake` could not run the page, so it failed on what it could see: a function the set-up ran had changed since
+  the bake. The set-up runs in `game()`, which nearly every change touches, so the sign was nearly always there and the answer (what
+  the set-up computes) nearly always the same.
+- **Bit:** about 50 failures over fifteen causes in docs/FAILURES.md, on every page branch of December 2026; 95 commits of a bake made
+  again, 73 of the 83 that can be compared with the one before byte for byte alike; and a record of 575 KB two branches could not merge.
+- **Enforced by:** the sign only asks the question now. `tools/check.sh` has the page compute it (40 s here, the target `bake` on the
+  runners) and only another output is a failure; static `bakeplan` holds the plan to asking (counterexamples `static.bakeplan`,
+  `bake.code`). The rule: a check that fails on a stand-in for its question is measured by how often the two agree.
+
+### L71 A rule is at the commit unless it is slow, not when somebody lists it
+- **Cause:** the static rules the commit plays were a list of names in `tools/check.sh`, and a new rule was not on it. The default was
+  to be found late.
+- **Bit:** 50 rules that take a tenth of a second (cjk.css behind its sheets, a word one language lacks, a data note read as a line,
+  a dead counterexample's file) were first heard before the push, and until 21 December from the runners; and the hook did not look
+  at a commit of data or words alone.
+- **Enforced by:** `LATER` in `tools/check.sh` names the slow ones instead, and `tools/check.sh --times` measures them; static
+  `mutants` fails on a name there that no check has (counterexample `static.mutants_later`). 80 rules in six seconds, for 30 in three.

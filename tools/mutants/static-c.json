@@ -1134,5 +1134,17 @@
     "new": "mangle: true, format: {"
    }
   ]
+ },
+ {
+  "name": "static.mutants_later",
+  "check": "static/mutants",
+  "why": "a check renamed and its old name left in LATER: the renamed one is played at the commit or not by nobody's decision",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "LATER=\"passes firstdrive",
+    "new": "LATER=\"passes first_drive_gone firstdrive"
+   }
+  ]
  }
 ]

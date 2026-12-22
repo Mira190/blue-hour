@@ -404,6 +404,9 @@
   "name": "static.bake_code",
   "check": "static/bake",
   "why": "a function the set-up ran before its bake was done changed (a deck's plan) and setup.bin kept from before it: the page reads a set-up its own code no longer computes (walk-drawn-tiles' nav.js on main, December 2026)",
+  "env": {
+   "CI": ""
+  },
   "edits": [
    {
     "file": "web/game/decks.js",
@@ -412,6 +415,18 @@
    }
   ],
   "expect": "the set-up's code changed since its bake: web/game/decks.js"
+ },
+ {
+  "name": "static.bakeplan",
+  "check": "static/bakeplan",
+  "why": "static leaves a bake whose code changed to the target bake on a runner, and the plan does not give it one: nothing compares the two, and main carries a stale set-up (walk-drawn-tiles, December 2026)",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "bake_moved \"$@\" && add bake",
+    "new": "bake_moved \"$@\" && true"
+   }
+  ]
  },
  {
   "name": "static.quality_tier_name",
