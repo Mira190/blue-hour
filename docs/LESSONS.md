@@ -863,3 +863,11 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   looked at each time; what held yours was a third one. The first fix (issue 286) had looked at the staged car too.
 - **Enforced by:** `st.swing` in `web/game/cars.js`, and the `tail` case (`roads.swing_blind`, `roads.beside_queue`). And
   practice: a check that fails only on a runner prints what it stood against, by name and place, before anybody guesses.
+
+### L175 The number stood in for the feeling
+- **Cause:** a chase felt empty, and the work went into how many ran in the picture. Nobody of them could catch him: a round
+  ended when he stood still or when its time was up, whatever the player did. More runners could not mend that.
+- **Bit:** the puppy's round, December 2026: the count, its rows and its looks back were measured for days before anybody asked
+  what a player's hands changed. The owner asked whether thirty mattered.
+- **Enforced by:** practice, before a play is tuned: script a player who does nothing clever, one who plays at random and one who
+  plays well. If the three end alike, there is no play yet, and that is the only thing to work on.

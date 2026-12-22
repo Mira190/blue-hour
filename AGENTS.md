@@ -34,6 +34,9 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
 
 - **Story first.** Work is judged by what it does for the episode a player is in: what they see, what they are asked to
   do, whether it moves them. Then the walk, which is held to the same bar. `?walk=1` is a builder's tool.
+- **The core first.** Work goes to the few things a player feels in the first minute: what their hands do changes what
+  happens, the picture runs smoothly, it is clear at once what to do. A number is a goal only if a player would miss it
+  (L175). The rest waits, however nearly done it is.
 - **A tiny level, insanely detailed.** The owner's words: "insanely detailed quality, something that looks visually like
   it can keep up with AAA; small in scope (like a tiny level) but otherwise impressive photorealistic graphics". The
   hundred metres round the Scramble (docs/HERO.md) come before the map's far corners. Depth before breadth.

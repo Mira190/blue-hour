@@ -37,7 +37,7 @@ window.OECars = (function () {
   // road widths by class (m), as the streets are drawn in game.js; a car pulls in to half of it less a car's width
   const ROADW = { motorway: 14, trunk: 12, primary: 12, secondary: 10, tertiary: 9, residential: 7, unclassified: 6, living_street: 5 };
   const LANE = 1.7; // the traffic's lane, off the centre line (actors.js)
-  const SWING_CLEAR = 0.5; // (m short of the car it goes round by which a driver is out of its line)
+  const SWING_CLEAR = 0.35; // (m short of the car it goes round by which a driver is out of its line)
   const SWING_LOCK = 0.55, SWING_V = 1.4; // (across by this much of each metre along, up to this speed, m/s: about 30 degrees to its lane, its wheels hard over)
   const WEDGE_GIVE = 20; // (s wedged against a car that won't move off, asked to again and again, neither able to back off, before a ride's driver goes on through it)
   const LOOK_STEP = 1.5, LOOK_N = 34; // a driver's way ahead, as the traffic's: points every 1.5 m from the bumper (up to 50 m)
@@ -1697,8 +1697,10 @@ if (uWeave > 0.0 && gl_FrontFacing) {
         P.at(Math.min(P.len, st.s + a), c);
         const [half, across] = reach(o, c.hx, c.hy), g = a - half - C.half;
         if (g < -0.3) continue; // (beside it already)
-        const miss = across + C.hw + 0.1 - Math.abs((o.x - c.x) * -c.hy + (o.y - c.y) * c.hx - lat(st.s + a) * keep - st.shift), run = Math.max(0, g - SWING_CLEAR);
-        if (miss > 0.3 * run) st.swing = Math.min(st.swing, SWING_V, miss > SWING_LOCK * run ? 0.05 * run / (miss - SWING_LOCK * run) : Infinity);
+        const miss = across + C.hw + 0.1 - Math.abs((o.x - c.x) * -c.hy + (o.y - c.y) * c.hx - lat(st.s + a) * keep - st.shift), run = Math.max(0, g - SWING_CLEAR),
+          // (its bonnet leads its middle out by its turn: as it is turned now, and as a circle of 4.5 m turns it by there; not all of it, the flank follows)
+          turned = Math.asin(clamp((fx * -c.hy + fy * c.hx) * Math.sign(pass), -1, 1)), lead = 0.7 * C.half * Math.sin(clamp(turned + run / 4.5, 0, Math.atan(SWING_LOCK)));
+        if (miss > 0.3 * run) st.swing = Math.min(st.swing, SWING_V, miss - lead > SWING_LOCK * run ? 0.05 * run / (miss - lead - SWING_LOCK * run) : Infinity);
       }
       st.pass = pass; st.passed = passed; // (what it goes round, for the game check)
       if (pass) st.rounded = { cars: passed.slice(), held: st.held }; // (and what it last went round, kept: the game check samples it between steps)
