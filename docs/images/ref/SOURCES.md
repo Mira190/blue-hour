@@ -26,6 +26,9 @@ CC BY-SA work, is itself under CC BY-SA 4.0.
 | Night | [File:Shibuya 10pm (49785239251).jpg](https://commons.wikimedia.org/wiki/File:Shibuya_10pm_(49785239251).jpg) | nagi usano | CC BY-SA 2.0 | 17 April 2020, 22:07 |
 | Rain | [File:渋谷スクランブル交差点 2026年6月26日の渋谷 202606262215 IMG 3925.jpg](https://commons.wikimedia.org/wiki/File:渋谷スクランブル交差点_2026年6月26日の渋谷_202606262215_IMG_3925.jpg) | ウィ貴公子 | CC BY-SA 4.0 | 26 June 2026, 22:15 |
 
+`docs/images/hero/ground-light.jpg` shows the night and the rain photographs again, reduced, beside the ground before and after the
+signs lit it; that sheet too is under CC BY-SA 4.0. Its numbers are the median brightness of the ground in each picture, of 255.
+
 No openly licensed photograph from 2019 on was found of rain after dark from Hachiko towards the glass tower.
 
 ## What could not be found, and what was tried
