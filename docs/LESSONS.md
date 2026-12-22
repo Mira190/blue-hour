@@ -536,6 +536,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Cause:** a lit face's picture is held under the tone curve so that its letters read; its light on the street was then
   worked out from that figure, beside lamps given at their real strength.
 - **Bit:** the screens (`neon.js` `SPILL`), then every shop front and sign of the Scramble's bake, 22 December 2026.
+  And the other way about: a light's real strength in a mirror's image, brighter than the light is drawn: a white burst before
+  QFRONT's windows, and the screens' reflections on wet paving as slabs of violet and cyan (`neon.js`), the same day.
 - **Enforced by:** static `street_emitters` for the list of the lights (`pipeline/street_emitters.py --check`; counterexample
   `static.street_emitters`); their strength (`night.js` `SHOP_LIGHT`) by eye, on stills.
 
