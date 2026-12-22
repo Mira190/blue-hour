@@ -30,7 +30,7 @@ WORDS = set("""line lines say then after goal goal2 hints hint aim raise held se
 wrong2 wrong_print wrong_print_by wrong_by told q lost_q again help show options text name role title eyebrow native sub
 wears facts age who why idle say_ ask bark wait back thanks follow verb call last missed up shown corner lead alone warm
 caption reading jp head to_ word small alt cap detective akira tatsuo sumiko kanbara kudo tanaka accused strikes go
-board push on_open blurb place_name now where talk yes next fail press free found ticket dry say2 hold
+board push got on_open blurb place_name now where talk yes next fail press free found ticket dry say2 hold
 local_name water_name greeting smalltalk unseen do do_touch riding early says aoi stamp""".split())
 # a value that is plainly an identifier, a reference, a time, a colour or a number
 # the notes for the builders that read as sentences: a camera shot's, the title's and the job's own, a place's on the old map

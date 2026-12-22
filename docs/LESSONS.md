@@ -625,3 +625,25 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   mirror, the same three strikes (0, 31 and 58 ms) as frames 4 and 7's; the report had it after the shutter, and it stood before.
 - **Enforced by:** `tools/sound_rec.js` places each moment by the blocks played round it; static `rec_clock`
   (`--unit`). Counterexample: `static.rec_clock`. Before a sound is called a fault, its waveform is set beside the same cue's elsewhere.
+
+### L100 A beat that waits for a voice waits for the longest thing that voice can say
+- **Cause:** the story's name waited for the office's call to pass, and the next goal for the name. Each wait was right for the
+  call as it was when written (one line); the call then carried what the Stop had cut off, up to four lines more, and nobody
+  added the waits up. Every check held each link (the name after the line, the goal after the name) and none the sum.
+- **Bit:** the first frame's end, 44.5 s from time running to the second frame's goal with nothing to do, until 22 December 2026.
+- **Enforced by:** `tools/opening_play.js` bounds the sum in the game's seconds (the name 4, the goal 16) and holds the call to
+  after the goal. Counterexample: `launch.drop_late`. The rule: what is said goes over play; a goal never waits for it.
+
+### L101 A harness's key sent to the window passes the page's own guard
+- **Cause:** `tools/first_photo.js` dispatched its keys on `window`. The story stops a key it takes on its way down (a capture
+  listener on `window`, `stopPropagation`), which holds back nothing where `window` is itself the target: every listener there
+  hears it. R raised the camera and also ran the street's *unstick*, and a still showed *Back on your feet.* over the finder.
+- **Bit:** 22 December 2026, taken for a fault of the opening, on both builds.
+- **Enforced by:** practice: a harness presses with `page.keyboard`, or dispatches on `document.body`, as a person's key arrives.
+
+### L102 A name read off the frame's data is the frame's, not the beat's
+- **Cause:** the finder's one-line goal on a short screen named the thing of the frame's task whenever a camera was raised. The first
+  frame has two cameras and two pictures; at the job's, it named the second, which nobody has heard of yet.
+- **Bit:** a phone held on its side, the first camera of the story: *the planetarium's board* over the office's kerb, a clue given
+  away. Unseen for a month, as the world stopped 0.8 s after the raise; the picture the player now takes left it there to read.
+- **Enforced by:** `tools/opening_play.js` holds the finder's subject to the job's while the job is framed. Counterexample: `launch.job_subject`.

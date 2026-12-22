@@ -8,7 +8,7 @@
 const hook = () => {
   const B = window.__blank = { runs: [], cur: null, last: null, why: {} };
   const shown = e => { if (!e || e.hidden) return false; const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
-  const IDS = ['g-story-card', 'g-story-end', 'g-story-fail', 'g-story-print', 'g-story-order', 'g-story-album', 'g-story-teach', 'g-story-spend', 'g-story-menu', 'g-story-mov', 'g-story-veil'];
+  const IDS = ['g-story-card', 'g-story-end', 'g-story-fail', 'g-story-print', 'g-story-order', 'g-story-album', 'g-story-spend', 'g-story-menu', 'g-story-mov', 'g-story-veil'];
   setInterval(() => {
     const g = window.__game, st = g && g.story && g.story.state, t = document.getElementById('g-title');
     // (the title up: nothing is asked yet. Once it has been shown and is gone, a press made, the case is under way even while the
