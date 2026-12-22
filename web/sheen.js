@@ -32,8 +32,7 @@ window.OESheen = (function () {
   const AS_DRAWN = [0.8, 0.6], LAMP_MOST = 0.7;
   // A wet street's reflection is an image, near the strength its light is drawn at, not the light it throws: at that a
   // front's streak was one white slab to the frame's foot, all of it at the most above
-  // (below the high tier no mirror draws the street a second time, web/mirror.js, and this is all of its reflections)
-  const WET = { high: 0.3, medium: 0.45, low: 0.45 };
+  const WET = 0.45;
   const N = () => COUNT[tier] || COUNT.low;
   let tier = 'low';
   const U = { uSheenP: { value: [] }, uSheenN: { value: [] }, uSheenC: { value: [] }, uSheenOn: { value: 0 } };
@@ -61,7 +60,7 @@ if (uSheenOn > 0.0) {
     float oeSM = oeSheenN(oeSW0.xz / 0.06) * 0.6 + oeSheenN(oeSW0.xz / 0.17 + 7.3) * 0.4;
     oeSB = mix(1.0, 0.35 + 2.6 * oeSM * oeSM, oeSF * smoothstep(0.08, 0.16, material.roughness) * (1.0 - smoothstep(16.0, 50.0, oeSZ))); // (a puddle is smooth)
   }
-  float oeSI = mix(${WET[tier].toFixed(2)}, 1.0, smoothstep(0.2, 0.6, material.roughness)), oeSX = 2.5 * pow2(material.roughness) + 0.12;
+  float oeSI = mix(${WET.toFixed(2)}, 1.0, smoothstep(0.2, 0.6, material.roughness)), oeSX = 2.5 * pow2(material.roughness) + 0.12;
   // (and the film's facets blur an image across as well as along: a big screen's was a rectangle with an edge, stuck on the street)
   PhysicalMaterial oeSMat = material; oeSMat.roughness = mix(material.roughness, max(material.roughness, 0.3), smoothstep(0.08, 0.16, material.roughness));
   if (oeSFlat > 0.0) for (int i = 0; i < ${n}; i++) {

@@ -1282,7 +1282,7 @@ roughness and normal map, with nothing added: 2.5 times both was chosen first, o
 in, and in full it doubled the ground's light at 21:00 (`tools/night_ground.sh` failed). After a cut the lights are in at once.
 
 A reflection is never brighter than its light as it is drawn (`AS_DRAWN`): taken at the strength a front throws, a window's
-gleam on dry paving seen low was a white burst many times the window. On a wet street it is an image: at a share of that strength (`WET`; more below the high tier, where no mirror draws the rest),
+gleam on dry paving seen low was a white burst many times the window. On a wet street it is an image: at a share of that strength (`WET`),
 and broken by the stone's grain except in a puddle, which is smooth.
 
 **The rain on a level's own paving.** The Scramble's paving was wetted as a wall is, two fifths of the gloss and no puddles, and
