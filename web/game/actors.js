@@ -3289,7 +3289,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       narrowTries: undefined, narrowRevS: undefined, revT: undefined, inHeld: undefined, behindT: undefined,
       squeezing: undefined, postHeld: undefined, boSpent: undefined, lnHeld: undefined, zebraT: undefined, youKnotAt: undefined,
       dwell: undefined, lastStop: undefined, stopAhead: undefined, deliver: undefined, berth: undefined, berthStood: undefined, anyLane: undefined, passBy: undefined,
-      passFace: undefined, faceSq: undefined, backoff: undefined, postPass: undefined, exN: undefined,
+      passFace: undefined, faceSq: undefined, backoff: undefined, postPass: undefined, exN: undefined, outOf: undefined, outT: undefined, outSeen: undefined, outAt: undefined,
       why: undefined, youBy: undefined, front: undefined, who: undefined, heldBy: undefined, pw: undefined,
       sg: undefined, vWas: undefined, hWas: undefined, youT: undefined, toLine: undefined, lineEx: undefined,
       wallChk: undefined, wbT: undefined, wbCar: undefined, boxT: undefined, mvT: undefined, nearT: undefined,
@@ -3697,6 +3697,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       c.park = c.parking = null; c.wantPark = 0; c.deliver = false;
       c.berth = c.berthStood = null; c.dwell = 0; c.lastStop = null; c.stopAhead = false;
       c.passBy = null; c.passFace = false; c.faceSq = 0; c.faceT = 0; c.waitOn = 0; c.backoff = 0; c.boSpent = 0;
+      c.outOf = null; c.outT = c.outSeen = c.outAt = -1e9; // (theirs)
       c.stuck = c.still = c.idle = 0; c.boxT = c.boxHold = c.roomT = 0; c.postT = c.postHeld = c.postPass = 0;
     }
     // car c stands at the kerb of line at s from now (kerbFree said so: its pose is in tmp)
@@ -4056,6 +4057,25 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const own = 2 * c.half + 2.5, ok = free - (need - own) >= Math.min(own, reach - 1);
       if (!ok) c.roomBy = by || byIn; // (the car the room waits on: the traffic's graph of who waits on whom, knots)
       return ok;
+    }
+    // is the next place on way out m another's, who has waited for it longer than c, come by arm a? Each car at its line keeps
+    // since when it has waited for room there (no), or for a movement across it bound the same way (outOf, outT), and the
+    // longest waiting of them has the way out's claim (m.rwC). The time runs on through a red, at which a claim holds nobody
+    // back: counted in its greens alone, a claimant at a scramble's 15 s green never came to its 15 s; and counted from when
+    // the claim came free, each new head of one arm had it before the car that had stood there all along. A car that
+    // crosses two close junctions together claims beyond the second as one at that one's own line does: 804's head had none
+    // on 803's way out to 800, 803's arm 2 took each place, and six cars stood 150 s behind it (L68)
+    function theirs(c, m, a, no, go, atLine, red, t) {
+      const waits = no || (go && c.why === 'cross' && c.xBy && c.xBy.mv && c.xBy.mv.e && c.xBy.mv.e.m === m), mine = c.outOf === m && t - c.outSeen < 1;
+      if (atLine && (waits || (red && mine))) {
+        if (!mine) { c.outOf = m; c.outT = t; }
+        c.outSeen = t; if (waits) c.outAt = t;
+        const o = m.rwC;
+        if (o !== c && !(o && o.line >= 0 && o.outOf === m && t - o.outSeen < 1 && o.outT <= c.outT)) { m.rwC = c; m.rwA = a; }
+        return false;
+      }
+      const o = m.rwC;
+      return !!(go && o && o !== c && o.line >= 0 && o.outOf === m && t - o.outAt < 1 && (m.rwA !== a ? t - o.outT > 15 : (o.ln || 0) !== (c.ln || 0) && t - o.outT > 5));
     }
     // is car c's way across the junction at arm a (its line toLine ahead of its centre; its way ahead P,
     // np points step apart from its bumper) blocked by a ride or your car standing in it? That car, or null
@@ -5037,13 +5057,8 @@ if (first(c, o, d, d2, i, j)) continue;
               // And from the other lane of its own arm where the two zip into one, after 5 s: a bus at junction 1974 needing
               // most of the 16 m before the Scramble's arm 3 stood 78 s while the cars from the lane beside it took each
               // car's length as it came free, issue 224)
-              { const m = jEx.m, atLine = toLine - c.half < 2.5 && c.v < 0.6;
-                // (kept while it waits at its line for this way out for the movement across it too, not only for room: at 109's fork
-                // the turn from 803's arm 2 into 1649 waited by turns for room there and for the cars of arm 1 going straight into
-                // it; each change of reason dropped its claim and began the 15 s again, and arm 1 sent every car onto 1649, issue 306)
-                const waits = noRoom || (go && c.why === 'cross' && c.xBy && c.xBy.mv && c.xBy.mv.e && c.xBy.mv.e.m === m);
-                if (waits && atLine) { if (m.rwC !== c && !(m.rwC && m.rwC.line >= 0 && t - m.rwSeen < 1)) { m.rwC = c; m.rwT = t; } if (m.rwC === c) m.rwSeen = t; }
-                else if (go && m.rwC && m.rwC !== c && m.rwC.line >= 0 && t - m.rwSeen < 1 && (m.rwC.lineArm !== jArm ? t - m.rwT > 15 : (m.rwC.ln || 0) !== (c.ln || 0) && t - m.rwT > 5)) { go = false; noRoom = true; } }
+              const atL = toLine - c.half < 2.5 && c.v < 0.6;
+              if (theirs(c, jEx.m, jArm, noRoom, go, atL, lt != null && lt !== 'g', t)) { go = false; noRoom = true; }
               let narrowOut = false;
               if (go && narrowComing(c, jEx)) { go = false; noRoom = narrowOut = true; } // (and after 5 s, another way out, as for room, below)
               // keep the box clear: not in while its way across is blocked by a ride or your car standing in the
@@ -5067,9 +5082,11 @@ if (first(c, o, d, d2, i, j)) continue;
               let light2 = false; // (held by that one's light: waiting for it, as at a red here, not for room)
               if (a2) {
                 if (!c.ex2 || c.ex2.a !== a2) c.ex2 = { a: a2, e: JN.choose(a2, c.hw, c.half, tripOf(c), c.bus, c) };
-                const lt2 = JN.light(a2, c.ex2.e);
+                const lt2 = JN.light(a2, c.ex2.e); let no2 = false;
                 if (!c.ex2.e || !(lt2 == null || lt2 === 'g') || a2.sign === 'stop') go = false;
-                else if (!room(c, c.ex2.e)) { go = false; noRoom = true; } // (no room beyond the second: another way out after 5 s, as for the first's, below; Shinjuku's 1103 arm 0 stood 198 s for room past 1105, #331)
+                else if (!room(c, c.ex2.e)) { go = false; no2 = true; } // (no room beyond the second: another way out after 5 s, as for the first's, below; Shinjuku's 1103 arm 0 stood 198 s for room past 1105, #331)
+                if (c.ex2.e && theirs(c, c.ex2.e.m, a2, no2, go, atL, lt2 != null && lt2 !== 'g', t)) { go = false; no2 = true; } // (and its place beyond the second is the longest waiting's too)
+                if (no2) noRoom = true;
                 if (c.ex2.e && lt2 && lt2 !== 'g') light2 = true;
                 // (held at this line by the next one's light: a call for its phase, as if at its line, and the time
                 // counted lost on this green, junctions.js; a 6 s green at Shinjuku's 1105 went by on 1103's red, #264)

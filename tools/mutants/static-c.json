@@ -1342,6 +1342,18 @@
   ]
  },
  {
+  "name": "static.still_one_seed",
+  "check": "static/still_seed",
+  "why": "a seed dealt to Math.random alone: the traffic and the crowd draw from a deal of their own, and twelve seeds of a sweep were one street (22 December 2026)",
+  "edits": [
+   {
+    "file": "tools/still_page.js",
+    "old": "if (SEED !== 1) a.reseed(SEED * 104729 + 1);",
+    "new": ""
+   }
+  ]
+ },
+ {
   "name": "static.brief_none",
   "check": "static/brief",
   "why": "a thousand lines of what a player gets, built with nothing said of what it is after or what it is least sure of (the dog's first page)",

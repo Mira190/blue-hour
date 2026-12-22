@@ -772,6 +772,48 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `tools/still_page.js`, as far as it goes: the clock, the dice and the frames are the harness's, the moment a file comes is not
   yet (`tools/still_check.js` parts under load). The belief that it was one street had been tried on a machine at rest alone.
 
+### L65 A sweep of seeds counts once if the runs come out alike
+- **Cause:** a seed was dealt to one source of chance, and what the sweep was about drew from another.
+- **Bit:** twelve seeds of `tools/pilot_knot.js` on the still page (22 December 2026) all passed, their logs the same to
+  the byte: `Math.random` was dealt from the seed, and the traffic and the crowd have a deal of their own. No car of
+  seed 2 stood a metre from its place in seed 1 for the first half minute. Six plain plays before them were one street too.
+- **Enforced by:** static `still_seed` (`tools/still_seed_unit.js`): each seed deals the page's dice and the traffic's and the
+  crowd's own (`static.still_one_seed`), and `tools/still_check.js` in roads: another seed is another street from the first
+  second (`roads.still_one_seed`). Of a sweep by hand no check can tell: compare the logs before counting the passes.
+
+### L66 A thing put somewhere new brought what it was doing where it was
+- **Cause:** each way of putting a car on the map (a street, a berth, the kerb, a check's hand) cleared a list of its own, written
+  out by hand, and a new field was cleared on some. Two checks had already cleared it themselves and said nothing.
+- **Bit:** a bus moved out of its berth stood its layover, 187 s, in the road by the Scramble, with the way through two
+  junctions held: 20 vehicles stood behind it (seed 6 of `tools/road_traffic_watch.js`, 22 December 2026). The watch did not
+  name it: a vehicle standing on purpose is left out of its count.
+- **Enforced by:** one list, `anew` (actors.js), and what stands for something else than a junction asks for no way across it.
+  `tools/berth_play.js` stages both (`roads.bus_layover_carried`, `roads.bus_stop_holds`); `tools/road_traffic_watch.js` fails on
+  any vehicle that stands at a stop with a way held.
+
+### L67 A long thing was given the room its middle needs
+- **Cause:** what must keep clear of the traffic was measured from the way a vehicle's middle takes, widened by its half width. A
+  bus's nose is 6 m on from there and swings out as it turns.
+- **Bit:** 20 poles and walk posts in a bus's way. At junction 1974 the bus stopped at one each time it turned, in the box
+  (a runner's roads and seed 6, 22 December 2026).
+- **Enforced by:** `noseBy` in junctions.js, and `tools/pole_lanes.js` over every turn a bus takes, before the push too
+  (`roads.pole_nose`).
+
+### L68 The longest waiting goes first, and nobody had counted the wait
+- **Cause:** a rule gave the next place to whoever had waited longest, and kept one wait for all of them, begun when the last
+  holder let go. Whoever came up first after that had it, and a car that waited one junction further back was never counted.
+- **Bit:** 804's head at 109's fork: the other arm's cars took each place on the 7.6 m to 800, up to 7 before it, 35 s of its
+  greens (22 December 2026; the likely cause of the six cars that stood 150 s there on two runners, which were not made again).
+- **Enforced by:** each car keeps since when it has waited (`theirs`, actors.js), and `tools/next_place.js` in roads stages the
+  fork (`roads.next_place`).
+
+### L69 The replay was of another hour
+- **Cause:** a script set the hour for all of its checks, and each check named another as its default, which never applied. The
+  command handed on to make a runner's fault again was read off the default.
+- **Bit:** `tools/road_traffic_watch.js` on the runners plays 10:00 and 170 cars, not 17:57 and 200 (`GAME_TIME`, exported by
+  `tools/check.sh`): a day of replays of one fault were of another street, and a fix was credited with it (22 December 2026).
+- **Enforced by:** practice: before a cause is claimed, the replay shows the runner's own car and place, to the digit.
+
 ### L172 A check that passes here because this machine has more than the runner
 - **Cause:** a session's machine finds the browser's library from any folder; the runner of the static checks has none. A check that
   loads it, even for a part that opens no page, passes here and fails there.
@@ -797,33 +839,7 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** the build: a strap is one tight band round the trunk in one plane (`taut`), and `ribbon` stops at a step over
   10 cm. And practice: a dark line nobody can name in a still is looked up, not explained.
 
-### L65 A sweep of seeds counts once if the runs come out alike
-- **Cause:** a seed was dealt to one source of chance, and what the sweep was about drew from another.
-- **Bit:** twelve seeds of `tools/pilot_knot.js` on the still page (22 December 2026) all passed, their logs the same to
-  the byte: `Math.random` was dealt from the seed, and the traffic and the crowd have a deal of their own. No car of
-  seed 2 stood a metre from its place in seed 1 for the first half minute. Six plain plays before them were one street too.
-- **Enforced by:** `tools/still_check.js` in roads: another seed has most of its cars and its crowd elsewhere from the
-  first second (`roads.still_one_seed`). Of a sweep by hand no check can tell: compare the logs before counting the passes.
-
-### L66 A thing put somewhere new brought what it was doing where it was
-- **Cause:** each way of putting a car on the map (a street, a berth, the kerb, a check's hand) cleared a list of its own, written
-  out by hand, and a new field was cleared on some. Two checks had already cleared it themselves and said nothing.
-- **Bit:** a bus moved out of its berth stood its layover, 187 s, in the road by the Scramble, with the way through two
-  junctions held: 20 vehicles stood behind it (seed 6 of `tools/road_traffic_watch.js`, 22 December 2026). The watch did not
-  name it: a vehicle standing on purpose is left out of its count.
-- **Enforced by:** one list, `anew` (actors.js), and what stands for something else than a junction asks for no way across it.
-  `tools/berth_play.js` stages both (`roads.bus_layover_carried`, `roads.bus_stop_holds`); `tools/road_traffic_watch.js` fails on
-  any vehicle that stands at a stop with a way held.
-
-### L67 A long thing was given the room its middle needs
-- **Cause:** what must keep clear of the traffic was measured from the way a vehicle's middle takes, widened by its half width. A
-  bus's nose is 6 m on from there and swings out as it turns.
-- **Bit:** 20 poles and walk posts in a bus's way. At junction 1974 the bus stopped at one each time it turned, in the box
-  (a runner's roads and seed 6, 22 December 2026).
-- **Enforced by:** `noseBy` in junctions.js, and `tools/pole_lanes.js` over every turn a bus takes, before the push too
-  (`roads.pole_nose`).
-
-### L68 The costly line of a profile was billed for somebody else's work
+### L173 The costly line of a profile was billed for somebody else's work
 - **Cause:** a profile names who waited, not who made the wait. A box read from the layout took a seventh of a desktop's script
   and a third of a phone's; the work was the stage's style, thrown away each frame by eight writes that changed nothing.
 - **Bit:** the box was called the fault in November, kept for a tenth of a second, and undone, since the camera then missed its

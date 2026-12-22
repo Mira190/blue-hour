@@ -3425,5 +3425,24 @@
     "new": "v === false) return;"
    }
   ]
+ },
+ {
+  "name": "roads.next_place",
+  "check": "roads",
+  "why": "a car that crosses two close junctions together with no claim to a place beyond the second: at 109's fork 4 to 7 cars of the other arm went before it, and it stood 35 s of its greens for room (December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "node -r ./tools/still_page.js tools/next_place.js 2",
+  "expect": "FAIL the car at 804's line",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "if (c.ex2.e && theirs(c, c.ex2.e.m, a2, no2,",
+    "new": "if (false && theirs(c, c.ex2.e.m, a2, no2,"
+   }
+  ]
  }
 ]
