@@ -153,7 +153,8 @@ window.OEDogDay = (function () {
       tick, noses, GAP,
       state: () => ({ t, on: cur ? { id: cur.e.id, out: cur.out, t: cur.t, at: cur.at } : null, quiet: t - last, met: [...book.values()].filter(r => r.st === 'done').map(r => [r.e.id, r.how]), open: [...book.values()].filter(r => r.st === 'open').map(r => r.e.id), echoes: echoes.length }),
       played: () => played.slice(), left: () => echoes.slice(),
-      end() { off(); bus.busy = false; for (const s of data.trails) bus.unscent(`trail-${s.id}`); if (cur && cur.e.offer) bus.withdraw(cur.e.offer); cur = null; },
+      // (keep: the stretch is over and he is still out in it: what he smells stays)
+      end(keep) { off(); bus.busy = false; if (!keep) for (const s of data.trails) bus.unscent(`trail-${s.id}`); if (cur && cur.e.offer) bus.withdraw(cur.e.offer); cur = null; },
     };
   }
   return { create, GAP, CARRY };

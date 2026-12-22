@@ -251,6 +251,22 @@ there to play and the words that were not on the picture. It is run by hand (`to
 made of the street (its regulars, its loose things) is made there for him. The stretch keeps its own clock: 40 minutes of the
 street in 300 seconds, on 10 October 2025. After it the street goes on and nothing more is called.
 
+### The road
+
+A dog may be anywhere on the crossing when the light turns, and nobody jokes about traffic by danger. A driver's rule for a person
+(`actors.js` `passPerson`) takes one more thing of the person asked about, `room` (3 m for him, nothing for anyone else): he is
+seen from 45 m, slowed for by how far off he is and how fast he comes, stopped for three metres short of where he is and will
+be in a second and a half, and waited on for as long as he stays, whatever the light. A car near him may crawl by at a walk. One
+who has waited a while says something, four times in a day at the most. `tools/dog_road.js` (target `ride1`) runs him out into the
+cars' green again and again, stands him a minute in front of one, and fails on a car faster than a walk within 2.5 m of him, on
+braking over 4.5 m/s², and on one that turns round or goes on.
+
+### The smells drawn
+
+`web/game/dogscent.js`: while he has his nose down the street's colour draws back, and the nearest five people or dishes stand in
+the air as short threads near the ground, drifting towards whoever left them; over somebody who is there they go up. The day's
+trails stay when the five minutes are over.
+
 ### As played, 22 December 2026
 
 On a session's machine, WebGL in software, each the whole five minutes by a hand that goes by greed:
@@ -263,6 +279,6 @@ On a session's machine, WebGL in software, each the whole five minutes by a hand
 ![Desktop: the bronze, Saki, the tissue hander, Haru](images/dog_day_desk.jpg)
 ![Phone: the man who waits](images/dog_day_phone.jpg)
 
-**Not yet:** the smells are said and nobody draws them. The pictures people take of him are noted (who, from where, when) and not
+**Not yet:** the pictures people take of him are noted (who, from where, when) and not
 kept as pictures. The man who waits carries no flowers. What a frame costs on a phone against its budget is not measured, nor is
-anything on a real phone or a real GPU. A light that has gone red with him on the crossing lets cars pass near him.
+anything on a real phone or a real GPU.

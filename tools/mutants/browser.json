@@ -1080,6 +1080,28 @@
   ]
  },
  {
+  "name": "ride.dog_road",
+  "check": "ride",
+  "part": "ride1",
+  "why": "a dog loose in the road given the room a person is: a car comes on to half a metre of him, or brakes hard when he runs out in front of it",
+  "serve": true,
+  "timeout": 900,
+  "env": {
+   "SEED": "5",
+   "RUNS": "4",
+   "STAND": "0"
+  },
+  "run": "xvfb-run -a node tools/dog_road.js",
+  "expect": "FAIL (a car moving within|braked harder)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "room: 3, fixed: true, vx:",
+    "new": "room: 0, fixed: true, vx:"
+   }
+  ]
+ },
+ {
   "name": "ride.pass_beside",
   "check": "ride",
   "part": "ride1",

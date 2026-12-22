@@ -50,7 +50,7 @@ window.OEGameDogWire = function (g, play) {
     if (g.loose) g.loose.tick(dt, { player: { x: p.x, y: p.y, z: p.z, h: p.h, mode: 'dog' }, car: null, cars: g.carBoxes(p.x, p.y, 26), view: { x: g.camera.position.x, y: -g.camera.position.z, yaw: g.cam.yaw } });
     if (!day) { if (data && g.crowd && g.crowd.P) open(); return; }
     t += dt;
-    if (t < data.clock.secs) day.tick(dt); else if (!day.over) { day.over = true; day.end(); g.clock.scale = 1; } // (the stretch over: the street goes on, and what is out goes as it came)
+    if (t < data.clock.secs) day.tick(dt); else if (!day.over) { day.over = true; day.end(true); g.clock.scale = 1; } // (the stretch over: the street goes on, and what is out goes as it came)
     stage.tick(dt, false); if (scent) scent.tick(dt);
   }
   // (a harness: the stretch from its beginning, or from `opt.from`, by the scripts as they are now; opt.only: those events alone)

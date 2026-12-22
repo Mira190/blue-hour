@@ -1197,6 +1197,9 @@ run_ride1() {   # frame 6's ride, on a small page: no car in a person on any ste
   # the Scramble's crossers on its kerbs' edge; abeam of you it is down to the traffic's walk, actors.js passPerson)
   if GAME_TIME=17:57 timeout 900 $X node tools/ride_pass.js "$MAP" >"$OUT/ride-pass.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/ride-pass.log" | sed 's/^ok   //' | head -1)"
   else echo "FAIL ride   a person beside its way: $(grep '^FAIL\|pageerror' "$OUT/ride-pass.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ride-pass.log)"; fi
+  # (and a dog loose in the road, ?dog=1: seen early, stopped for and waited on, whatever the light: actors.js passWary)
+  if SEED=5 RUNS=5 timeout 900 $X node tools/dog_road.js >"$OUT/dog-road.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/dog-road.log" | sed 's/^ok   //' | head -1)"
+  else echo "FAIL ride   a dog loose in the road: $(grep '^FAIL\|pageerror' "$OUT/dog-road.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/dog-road.log)"; fi
   # (and a ride behind a car stood for good in its lane goes round it when the lane beside drives on its way, and waits
   # for one coming: cars.js gapAhead, issue 328 item 8, staged on the chauffeur alone)
   if timeout 300 $X node tools/pass_queue.js >"$OUT/ride-passq.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/ride-passq.log" | sed 's/^ok   //' | head -1)"

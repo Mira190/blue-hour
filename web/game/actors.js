@@ -3214,20 +3214,21 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   // 2026). c: { x, y, hw, half, pw }; (fx, fy) its heading; P: np points step apart along its way from the bumper; the
   // person at (px, py), body radius pr; onRoad(key): out in the carriageway; walking; always: slowed for wherever they
   // stand. out.gap: as far as it may go (Infinity: not in its way), out.v: the speed it may pass them at, out.hold
-  const PASS_OUT = { gap: Infinity, v: Infinity, hold: false, now: Infinity };
+  const PASS_OUT = { gap: Infinity, v: Infinity, hold: false, now: Infinity, soft: 0 };
   // (one who asks for more room than a person does, `wary`: { room, vx, vy }, a dog loose in the road, dog.js. Seen early:
   // slowed for by how far off they are, whichever side they come from, so that a driver is at a crawl before they are near;
   // looked for where they are and where they will be in WARY_T s; stopped for `room` metres short, and waited on for as long
   // as they stay, with no edging on. On the footway they are only slowed for, as one who may step out)
-  const WARY_T = [0, 0.7, 1.4], WARY_B = 1.5, WARY_D = 6, WARY_V = 1.2, WARY_KERB = 3, WARY_SOFT = 3;
+  const WARY_T = [0, 0.7, 1.4], WARY_B = 1.5, WARY_D = 6, WARY_V = 1.2, WARY_KERB = 1.5, WARY_SOFT = 3;
   function passWary(c, fx, fy, P, np, step, px, py, w, onR, out) {
     out.now = Infinity; // (the gap to where he is now: what may be braked hard for, if it must; where he will be is braked for softly)
     const ax = px - c.x, ay = py - c.y, along = ax * fx + ay * fy, side = Math.abs(ay * fx - ax * fy), d = Math.hypot(ax, ay) - c.half;
-    const R = c.hw + w.room, R2 = R * R;
+    const R = c.hw + w.room, R2 = R * R, nearer = Math.max(0, -(ax * w.vx + ay * w.vy) / (Math.hypot(ax, ay) || 1)); // (how fast he comes at it: a second and a half of that is as good as gone)
+    out.soft = WARY_SOFT + Math.min(1.2, nearer * 0.2); // (firmer for one running at it)
     if (onR && Math.abs(along) < c.half + 0.5 && side < c.hw + 1.5) { out.gap = 0; out.hold = true; return out; } // (at its side: it does not move off with him there)
     if (along < -c.half * 0.5) return out; // (behind it: it goes on, away)
     if (!onR && side > 14) return out;
-    out.v = Math.sqrt((onR ? WARY_V : WARY_KERB) ** 2 + 2 * WARY_B * Math.max(0, d - (onR ? WARY_D : 2)));
+    out.v = Math.sqrt((onR ? WARY_V : side < c.hw + 6 ? WARY_KERB : WARY_KERB * 2) ** 2 + 2 * (onR ? WARY_B : WARY_B * 0.6) * Math.max(0, d - nearer * 1.5 - (onR ? WARY_D : 3)));
     if (!onR && !(w.vx || w.vy)) return out;
     for (const t of WARY_T) {
       const x = px + w.vx * t, y = py + w.vy * t;
@@ -4609,7 +4610,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         }
         c.inAhead = !!c.mv && api.extra.length > 1 && api.extra.some(o => o.ahead && boxIn(c, o)); // (in a junction, in where a ride backing out will be)
         const left = c.dir > 0 ? l.len - c.s : c.s, nl = c.nx ? c.nx[0] : -1, nd = c.nx ? (c.nx[1] === 0 ? 1 : -1) : 0;
-        let gap = 40, byCar = false, swerve = 0, front = null, why = '', walker = -1, vPass = Infinity, vWary = Infinity, nowWary = Infinity, sideHold = false; // (vPass: the speed it may have now to pass the people beside its way, PASS_*)
+        let gap = 40, byCar = false, swerve = 0, front = null, why = '', walker = -1, vPass = Infinity, vWary = Infinity, nowWary = Infinity, softWary = 0, sideHold = false; // (vPass: the speed it may have now to pass the people beside its way, PASS_*)
         c.roomBy = null; // (set again by room() while it waits for room this frame: knots)
         // the road ends ahead in nothing (a stub at the map's edge, a dead end): it slows to turn round there
         if (!c.nx && !arm && left + 4 < gap) { gap = left + 4; why = 'end'; }
@@ -4827,7 +4828,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               const pp = passPerson(c, fx, fy, P, np, step, w.x, w.y, 0.3, w.road, w, false, true, PASS_OUT, w);
               if (pp.gap < gap) { gap = pp.gap; byCar = false; front = null; why = 'wary'; walker = -1; }
               if (pp.v < vWary) vWary = pp.v;
-              nowWary = Math.min(nowWary, pp.now);
+              nowWary = Math.min(nowWary, pp.now); softWary = Math.max(softWary, pp.soft);
             }
           }
         }
@@ -5400,8 +5401,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           dv = Math.min(dv, idm(c.v, gap, vl, 2.6, 0.8 * WXT.headway, 2.5, 3) * dt); // (a longer time gap in the wet)
         }
         // (for one seen early it is slowed for softly, and stopped for softly too, but where the room left asks for more)
-        if (why === 'wary') dv = Math.max(dv, -Math.max(WARY_SOFT, Math.min(6, c.v * c.v / (2 * Math.max(0.3, nowWary - 2.6)))) * dt);
-        if (c.v > vWary) dv = Math.min(dv, Math.max(-WARY_SOFT * dt, vWary - c.v)); else if (vWary < Infinity) dv = Math.min(dv, vWary - c.v);
+        if (why === 'wary') dv = Math.max(dv, -Math.max(softWary, Math.min(6, c.v * c.v / (2 * Math.max(0.3, nowWary - 2.6)))) * dt);
+        if (c.v > vWary) dv = Math.min(dv, Math.max(-softWary * dt, vWary - c.v)); else if (vWary < Infinity) dv = Math.min(dv, vWary - c.v);
         if (c.dodgeBrake) dv = Math.min(dv, -6.5 * dt); // (an emergency stop for your car)
         // (its brake lights: braking at 1.2 m/s² or more, or held at a stand; kept on a third of a second, not flickering)
         c.brk = dv < -1.2 * dt || (c.v < 0.15 && want < 0.1) ? 0.35 : Math.max(0, (c.brk || 0) - dt);

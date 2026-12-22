@@ -11,11 +11,11 @@
 //   create({ THREE, world, bus, ground(x, y, z) -> z, lens() -> the lens or null, lean }) -> { tick(dt), state(), end() }
 'use strict';
 window.OEDogScent = (function () {
-  const SEE = 24, STEP = 0.55, SAT = 0.45, EV = 0.72, GLOW = 2.4, MOST = 5; // m: trails seen within this; one thread every so much of a trail; the street's colour and light while he sniffs; how bright a thread is; and how many trails at once, the nearest: more are a tangle nobody can follow
+  const SEE = 24, STEP = 0.55, SAT = 0.45, EV = 0.72, GLOW = 1.7, MOST = 5; // m: trails seen within this; one thread every so much of a trail; the street's colour and light while he sniffs; how bright a thread is; and how many trails at once, the nearest: more are a tangle nobody can follow
   const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
   function create(ctx) {
-    const { THREE, bus } = ctx, dog = bus.dog, MAX = ctx.lean ? 260 : 560, SEG = 12;
+    const { THREE, bus } = ctx, dog = bus.dog, MAX = ctx.lean ? 240 : 420, SEG = ctx.lean ? 14 : 22;
     let k = 0, t = 0, at = null, n = 0, trim = null, seen = [];
     const base = new THREE.PlaneGeometry(1, 1, SEG, 1), g = new THREE.InstancedBufferGeometry();
     g.index = base.index; g.setAttribute('position', base.attributes.position);
@@ -30,12 +30,12 @@ window.OEDogScent = (function () {
           float u = position.x + 0.5, s = aAt.w, up = aWay.w, life = fract( uT * ( 0.13 + 0.07 * s ) + s * 7.0 );
           vec3 way = mix( vec3( aWay.x, 0.0, aWay.y ), vec3( 0.0, 1.0, 0.0 ), up );
           vec3 across = mix( vec3( -aWay.y, 0.0, aWay.x ), vec3( cos( s * 40.0 ), 0.0, sin( s * 40.0 ) ), up );
-          float w = u * 6.0 + uT * ( 0.9 + s ) + s * 31.0;
+          float w = u * 3.6 + uT * ( 0.9 + s ) + s * 31.0;
           vec3 p = aAt.xyz + way * ( ( u - 0.5 ) * aWay.z + ( life - 0.5 ) * mix( 1.5, 0.9, up ) );
-          p += across * sin( w ) * 0.075 * ( 0.4 + u ); p.y += sin( w * 0.7 + 1.3 ) * 0.05 * ( 1.0 - up );
-          vec3 tan = normalize( way + across * cos( w ) * 0.3 );
+          p += across * sin( w ) * 0.09; p.y += sin( w * 0.7 + 1.3 ) * 0.05 * ( 1.0 - up );
+          vec3 along = normalize( way * aWay.z + across * cos( w ) * 0.32 ); // (the thread's own way here: the wave's slope in it, or its edge folds at a bend)
           vec4 mv = viewMatrix * vec4( p, 1.0 );
-          vec3 side = normalize( cross( ( viewMatrix * vec4( tan, 0.0 ) ).xyz, normalize( mv.xyz ) ) );
+          vec3 side = normalize( cross( ( viewMatrix * vec4( along, 0.0 ) ).xyz, normalize( mv.xyz ) ) );
           float d = distance( p.xz, uMe.xz );
           // (thin in the middle distance too: never under a pixel and a half or so, and never a rope near)
           mv.xyz += side * position.y * clamp( -mv.z * 0.0055, 0.016, 0.07 ) * ( 0.35 + 0.65 * sin( 3.14159 * u ) );
