@@ -1160,5 +1160,18 @@
     "new": "if (false) return toward(me, who, { text: then.next ||"
    }
   ]
+ },
+ {
+  "name": "static.world_clock_breath",
+  "check": "static/world_clock",
+  "expect": "the prompt read in the same breath",
+  "why": "the room's button read in the task that steps the world: the page's own frame had not written it, and it was \"not offered\" on a slow runner alone (flat on a phone, issue 330)",
+  "edits": [
+   {
+    "file": "tools/furnish_play.js",
+    "old": "for (let i = 0; i < 4; i++) g.frame(0.05); });",
+    "new": "for (let i = 0; i < 4; i++) g.frame(0.05); return !document.querySelector('#gp-alt').hidden; });"
+   }
+  ]
  }
 ]

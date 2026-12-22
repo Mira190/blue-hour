@@ -383,6 +383,9 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   loop in the page. static `world_clock` fails a loop whose condition reads one of those systems and counts the harness's
   steps or the wall's sleeps, or reads them through a helper (`R()`, the ramen's state: its bowl did not come under two
   checks side by side); a load says so (`wall-clock:`). Counterexamples: `static.world_clock_page`, `static.world_clock_helper`.
+- **In one breath:** the prompt's words and buttons are written by the page's own frame too, so a task that steps the world and then
+  reads them reads the frame before ("Arrange the room" not offered, flat on a phone, issue 330). static `world_clock` fails it
+  (counterexample `static.world_clock_breath`); none was left on 22 December 2026.
 
 ### L43 A harness waiting for a place's offer took the walk's other offer for it
 - **Cause:** purse_play stood the player before a vending machine and stepped the world until the walk offered
@@ -559,7 +562,7 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   reads files and takes seconds; it was reached only by playing an episode for them, and it laid them over the live page, whose title
   takes a minute, though what lays the interface out (`edges.js`, `hud.js`, the sheets) reads nothing of the game.
 - **Bit:** 87 failures in docs/FAILURES.md (words over a button at 360 px, the frame count pale over paving), the latest on 21 December
-  2026, most of them after a line of a style sheet and each heard after 15 to 25 minutes and a queue.
+  2026, each heard after 15 to 25 minutes and a queue. (How many came from a sheet alone, not a word or a script, was not counted.)
 - **Enforced by:** `tools/screens_kept.js`: a play keeps its screens (in the clone, and from main on `check-passes`), and
   `tools/check.sh --preflight` lays them out again under the sheets as they are, on a page without the game, when a sheet,
   `index.html`, `hud.js` or `edges.js` changed: 190 screens in under a minute, by the same two measures as after the play.
