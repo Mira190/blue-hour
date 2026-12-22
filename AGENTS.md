@@ -119,5 +119,6 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
 
 - What is built is never edited by hand or hand-merged: packs, split models, `web/data/shibuya/d/`, bakes. Change the
   source and build again; `python pipeline/pack.py` packs what is stale (L24).
+- Before a model of a living thing is begun or changed: docs/ANIMALS.md, in its order (photographs and numbers, the face, the coat, the clips).
 - docs/PIPELINE.md has every build and the order of the passes. Read it before a step that writes `buildings.json`,
   `game.json` or a shared model.

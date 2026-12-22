@@ -9,7 +9,8 @@ import os
 import struct
 import sys
 
-A = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "assets", "animals", "akita_pup")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+A = os.path.join(ROOT, "web", "assets", "animals", "akita_pup")
 SIDES = ("upper_f", "lower_f", "thigh", "shank", "foot", "ear", "eye", "lid", "brow", "cheek")
 BONES = {"AkitaRig", "hips", "spine", "neck", "head", "jaw", "tongue", "tongue_tip", "tail1", "tail2", "tail3"} | {f"{b}.{s}" for b in SIDES for s in "LR"}
 MESHES = {"Akita", "Guard hairs", "Muzzle whiskers"}
@@ -44,6 +45,8 @@ def main():
     b = open(A + ".glb", "rb").read()
     j, lod = json.loads(b[20:20 + struct.unpack_from("<I", b, 12)[0]]), json.load(open(A + ".lod.json"))
     out, desk, phone = faults(j, lod, len(b))
+    got, want = j["asset"].get("extras", {}).get("measures", {}), json.load(open(os.path.join(ROOT, "contracts", "animals.json")))["pup"]["measures"]
+    out += [f"{k}: {got.get(k)}, the photographs {lo} to {hi}" for k, (lo, hi, _) in want.items() if not lo <= got.get(k, -1) <= hi]   # (docs/ANIMALS.md, 2)
     lost = copy.deepcopy(j)
     lost["animations"] = [a for a in lost["animations"] if a["name"] != "run"]
     next(n for n in lost["nodes"] if n.get("name") == "jaw")["name"] = "Bone.007"

@@ -12,7 +12,7 @@ outside geometry or picture went into the model.
 
 | | the pups | him |
 |---|---|---|
-| the eyes' middles, of the head's width | 0.30 to 0.37 | 0.36 |
+| the eyes' middles, of the head's width | 0.30 to 0.37 | 0.32 (0.36 off a still) |
 | eyes | small, dark, three-cornered, the outer corner a little up | the same, a little larger than life |
 | over each eye | a clean white spot, nearer the nose | the same |
 | ears | thick, at the corners of the skull, folding forward: they stand later | the same; each on its bone |
@@ -47,8 +47,8 @@ the corner the skin shares the turn. The slit is cut a little open, to be a slit
 | | the adult | the puppy | at most |
 |---|---|---|---|
 | the file | 2.79 MB | 1.47 MB | 1.8 MB |
-| triangles, a desktop | 126,000 | 46,771 | 60,000 |
-| triangles, a phone | | 21,522 | 25,000 |
+| triangles, a desktop | 126,000 | 47,378 | 60,000 |
+| triangles, a phone | | 21,743 | 25,000 |
 | draws | 5 | 10 | |
 | a phone's pixels filled, today's lens, screens | 0.21 | 0.09 | |
 | the same, a lens brought down to him, screens | 1.05 | 0.39 | |
