@@ -706,7 +706,7 @@ class Glb:
 
 
 # ------------------------------------------------------------------ building him
-JAW_SHUT = math.radians(1.3)      # (the slit is cut a little open, to be a slit; he is bound with it shut)
+JAW_SHUT = math.radians(2.0)      # (the slit is cut a little open, to be a slit; he is bound with it shut)
 
 
 def shut(v, skin):

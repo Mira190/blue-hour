@@ -46,9 +46,9 @@ the corner the skin shares the turn. The slit is cut a little open, to be a slit
 
 | | the adult | the puppy | at most |
 |---|---|---|---|
-| the file | 2.79 MB | 1.47 MB | 1.8 MB |
-| triangles, a desktop | 126,000 | 47,378 | 60,000 |
-| triangles, a phone | | 21,743 | 25,000 |
+| the file | 2.79 MB | 1.48 MB | 1.8 MB |
+| triangles, a desktop | 126,000 | 47,869 | 60,000 |
+| triangles, a phone | | 22,113 | 25,000 |
 | draws | 5 | 10 | |
 | a phone's pixels filled, today's lens, screens | 0.21 | 0.09 | |
 | the same, a lens brought down to him, screens | 1.05 | 0.39 | |
