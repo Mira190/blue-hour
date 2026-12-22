@@ -95,9 +95,11 @@ def main():
             why.append(f"between the pools the night is {m['between']:.2f} of the dusk (at most {lim['between']})")
         if m["pools"] > lim["pools"]:
             why.append(f"in the pools the night is {m['pools']:.2f} of the dusk (at most {lim['pools']})")
+        if m["veil"] < b.get("lit", 0.0):
+            why.append(f"between the pools the night's light is {m['veil']:.3f} of noon's (at least {b['lit']}): the signs over the street light none of it")
         if m["contrast"] < lim["contrast"]:
             why.append(f"the pools are {m['contrast']:.2f} times the ground between them (at least {lim['contrast']}): an even wash")
-        line = f"{base}: between {m['between']:.2f}, pools {m['pools']:.2f}, contrast {m['contrast']:.2f}"
+        line = f"{base}: between {m['between']:.2f}, pools {m['pools']:.2f}, contrast {m['contrast']:.2f}, lit {m['veil']:.3f}"
         if why:
             print(f"FAIL night_ground {line}: " + "; ".join(why))
             bad += 1

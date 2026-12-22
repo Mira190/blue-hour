@@ -421,15 +421,18 @@ void main() {
     // The signs over the shops of a level that lists its lit faces (game.hero[].lights): most of the light over a crossing at
     // night is theirs, and the ground had none of it. Each in its own colour, with the lamps' pools: a soft patch of red
     // before a red sign, and where they overlap the crossing's own mixed light (docs/LOOK.md, "The ground at night")
-    if (lit) for (const l of lit.lights) {
-      if (l[10] !== 0 || l[2] < low) continue;
-      const i0 = Math.max(0, Math.floor((l[0] - HIGH_REACH - fr.x[0]) / mpp)), i1 = Math.min(mw - 1, Math.ceil((l[0] + HIGH_REACH - fr.x[0]) / mpp));
-      const j0 = Math.max(0, Math.floor((l[1] - HIGH_REACH - fr.y[0]) / mpp)), j1 = Math.min(mh - 1, Math.ceil((l[1] + HIGH_REACH - fr.y[0]) / mpp));
+    const high = lit ? lit.lights.filter(l => l[10] === 0 && l[2] >= low) : [];
+    if (high.length) {
+      const span = (k, f0, n) => [Math.max(0, Math.floor((Math.min(...high.map(l => l[k])) - HIGH_REACH - f0) / mpp)), Math.min(n - 1, Math.ceil((Math.max(...high.map(l => l[k])) + HIGH_REACH - f0) / mpp))];
+      const [i0, i1] = span(0, fr.x[0], mw), [j0, j1] = span(1, fr.y[0], mh);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const x = fr.x[0] + (i + 0.5) * mpp, y = fr.y[0] + (j + 0.5) * mpp, d = Math.hypot(x - l[0], y - l[1]);
-        if (d >= HIGH_REACH) continue;
-        const e = thrown(l, x - l[0], y - l[1], l[2] - (footGround ? S.terrainTri(footGround, x, y) : 0)) * HIGH_SIGN * (1 - (d / HIGH_REACH) ** 4), o = (j * mw + i) * 3;
-        for (let c = 0; c < 3; c++) acc[o + c] += l[7 + c] * e;
+        const x = fr.x[0] + (i + 0.5) * mpp, y = fr.y[0] + (j + 0.5) * mpp, z = footGround ? S.terrainTri(footGround, x, y) : 0, o = (j * mw + i) * 3;
+        for (const l of high) {
+          const dx = x - l[0], dy = y - l[1], d2 = (dx * dx + dy * dy) / (HIGH_REACH * HIGH_REACH);
+          if (d2 >= 1) continue;
+          const e = thrown(l, dx, dy, l[2] - z) * HIGH_SIGN * (1 - d2 * d2);
+          for (let c = 0; c < 3; c++) acc[o + c] += l[7 + c] * e;
+        }
       }
     }
     for (let i = 0, o = 0; i < acc.length; i += 3, o += 4) {
