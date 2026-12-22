@@ -157,7 +157,7 @@
 #g-story-card.drop small::after { display: none; }
 /* (the words over whatever the street is under them, white stripes too: a soft shade behind the words alone, as the
    walk's cards have it, #g-walk-told; and the script under the name in the paper's colour, larger than a mono eyebrow) */
-#g-story-card.drop div { position: relative; }
+#g-story-card.drop div { position: relative; left: var(--drop-x, 0px); }
 #g-story-card.drop div::before { content: ""; position: absolute; z-index: -1; inset: -30px -80px -34px; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(4, 8, 18, 0.62), rgba(4, 8, 18, 0.38) 52%, transparent 100%); pointer-events: none; }
 #g-story-card.drop small { font: 400 12px/1 var(--f-body); color: rgba(244, 239, 230, 0.86); letter-spacing: 0.42em; margin-right: -0.42em; }
 
@@ -560,7 +560,7 @@
 #g-story-end .first { display: grid; justify-items: center; gap: 16px; margin: 6px 0 4px; }
 #g-story-end .first .dev { position: relative; display: block; overflow: hidden; }
 #g-story-end .first figure { padding-bottom: 10px; }
-#g-story-end .first img { width: min(82vw, 520px); transform-origin: var(--at, 50% 50%); }
+#g-story-end .first img { width: min(calc(92vw - 72px), 520px); transform-origin: var(--at, 50% 50%); }
 /* (the second picture is a part of the first, taken again through a longer lens: it lies on that part all the way in, and
    comes up over it: the same street, and more of it to see) */
 #g-story-end .first img.near { position: absolute; inset: 0; height: 100%; transform: scale(var(--k, 1)); opacity: 0; }

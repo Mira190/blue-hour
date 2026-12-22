@@ -328,7 +328,7 @@ window.OEStory = (function () {
       if (on && (!st.jobReady || camWait())) return; // (not before the office has asked for the picture, nor on a press that passed a line)
       if (on) fitFinder(); // (the same lines as every frame's: inside the print)
       st.cam = on; st.jobT = 0; if (on) st.raised = (st.raised || 0) + 1; camLabel(); camBtn.classList.toggle('up', on); finder.classList.toggle('on', on); shutter.classList.toggle('on', on); if (!on) shutter.classList.remove('ready');
-      if (st.fr.job.lens && ctx.lens) ctx.lens(on ? st.fr.job.lens : null);
+      if (st.fr.job.lens && ctx.lens) { const P = printRect(); ctx.lens(on ? st.fr.job.lens * (P[3] - P[1] > 0.95 ? 0.68 : 1) : null); } // (the same picture on both screens: a wide screen's angle is up and down, a phone's across, game.js lensOf)
       say(on ? tr('story.cam.up') : tr('story.cam.down')); sfx(on ? 'cam-up' : 'cam-down');
     }
     // her corner inside the frame lines, and near enough to be the picture of it
@@ -508,9 +508,11 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       const d = st.dog, heads = ctx.heads ? ctx.heads(d && d.x != null ? [{ x: d.x, y: d.y, z: d.z, h: 0.62, r: 0.42 }] : []) : [];
       const low = Math.max(H * 0.12, 72), high = H * 0.48, x0 = Wd / 2 - bw / 2, x1 = Wd / 2 + bw / 2;
       const hits = b => { const top = H - b - bh, bot = H - b; let n = 0; for (const q of heads) { const cx = Math.max(x0, Math.min(x1, q.x)), cy = Math.max(top, Math.min(bot, q.y)); if (Math.hypot(q.x - cx, q.y - cy) < q.r + 6) n++; } return n; };
-      let best = Math.max(H * 0.16, 96), bn = Infinity;
+      let best = Math.max(H * 0.16, 96), bn = Infinity; card.style.setProperty('--drop-x', '0px');
       st.dropHeads = heads.length;
       for (let b = low; b <= high; b += 12) { const n = hits(b); if (n === 0) { st.dropHits = 0; return Math.round(b); } if (n < bn) { bn = n; best = b; } }
+      // (a screen as low as a phone's on its side has no clear band across its middle: then to a side of it, where the street is clear)
+      for (const sx of [-0.22, 0.22, -0.3, 0.3]) { const dx = Math.max(-(Wd - bw) / 2, Math.min((Wd - bw) / 2, Wd * sx)); for (let b = low; b <= high; b += 12) { const top = H - b - bh, bot = H - b, n = heads.filter(q => Math.hypot(q.x - Math.max(x0 + dx, Math.min(x1 + dx, q.x)), q.y - Math.max(top, Math.min(bot, q.y))) < q.r + 6).length; if (n < bn) { bn = n; best = b; card.style.setProperty('--drop-x', `${Math.round(dx)}px`); } if (n === 0) { st.dropHits = 0; return Math.round(b); } } }
       st.dropHits = bn === Infinity ? 0 : bn; // (for the checks: heads it could not keep clear of, tools/opening_play.js)
       return Math.round(best);
     }
