@@ -542,5 +542,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   the hue of one texel is the compression's, not the cloth's, so neighbours were drawn to different hues: purple and
   green patches on one pair of jeans.
 - **Bit:** jeans and blouses on both tiers, worst on a phone's half-size pictures (22 December 2026).
-- **Enforced by:** practice, seen on `tools/cast_check.js`'s stills: a rule that chooses by hue takes the hue from a smaller
-  mip of the picture (people.js DRESS_GLSL `cs`), and only the lightness from the texel.
+- **Bit again:** the first cure, a bias on the mip drawn, read a wider share of the body the further off it stood: jeans navy
+  near were khaki at 12 m, 23 of a phone's figures.
+- **Enforced by:** `tools/far_tone.js` (`hold`) for near against far; the patches by practice, on `tools/cast_check.js`'s
+  stills. A rule that chooses by hue reads it from the picture at one fixed scale (people.js DRESS_GLSL `cs`), and only the
+  lightness from the texel.

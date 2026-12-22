@@ -732,6 +732,11 @@ one suit under one face. The cast is the same seventeen bodies (eight on a phone
   taken to the face it wears.
 - *a person over that*: a shade of skin and of hair, the skull a few hundredths longer or broader, a height and a build.
 
+Measured: a phone's cast 2.67 MB to 2.43 and 63,600 triangles to 62,900, a desktop's 5.69 to 5.53 MB and 136,200 to
+136,900; the far copies' triangles 12,300 to 10,900 and 27,100 to 25,100 over the cast; the people a load asks for before
+the title 31 to 247 KB less, by tier. On a phone two women with a ponytail, two with a bob and four men with short hair
+make 24 people of eight.
+
 **Hands of the face** (22 December 2026). `match_skin` had never matched a swapped head's body (docs/LESSONS.md L80); it
 moves all the bare skin the mask finds by one gain, in linear light, and every person in use is built again with it.
 

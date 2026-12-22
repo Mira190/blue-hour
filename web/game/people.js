@@ -2430,7 +2430,8 @@ transformed = crowdPose(transformed, false);`);
     #endif
     // (the cloth's hue is the cloth's, read from the picture some texels round (cs), its folds and weave from the texel's own
     // lightness. Read texel by texel, the small wanderings of colour a compressed picture has in grey denim and khaki were
-    // each drawn to whichever of the street's hues lay nearest, and jeans came out in purple and green patches, L81)
+    // each drawn to whichever of the street's hues lay nearest, and jeans came out in purple and green patches, L81. cs is the
+    // picture at 64 texels a body, whatever it is drawn at: near, far and on a phone one garment is given one hue)
     #ifdef OE_SKIN_MASK
     cs.rgb = mix(cs.rgb, c, clamp((1.0 - cs.a) * 5.0, 0.0, 1.0)); // (beside skin, the texel's own: no arm's colour in a cuff)
     #endif
@@ -2441,7 +2442,7 @@ transformed = crowdPose(transformed, false);`);
     vec2 t = dress.xy / max(keep, 1e-4), h = vec2(I * t.x - Q * t.y, I * t.y + Q * t.x) / max(ch, 1e-5);
     // (drawn to the street's hues, most to the nearest; the wine to dark cloth alone, a pale one being a mauve)
     vec4 S0 = vec4(-0.860, 0.511, 1.0, 0.0), S1 = vec4(0.995, 0.095, 1.0, 0.0), S2 = vec4(0.718, -0.696, 0.55, 0.0), S3 = vec4(0.920, 0.393, 0.3, 0.0);
-    vec4 hd = vec4(dot(h, S0.xy), dot(h, S1.xy), dot(h, S2.xy), dot(h, S3.xy)), hw = vec4(S0.z, S1.z, S2.z, S3.z * (1.0 - smoothstep(0.05, 0.16, Y))) * exp(12.0 * (hd - max(max(hd.x, hd.y), max(hd.z, hd.w))));
+    vec4 hd = vec4(dot(h, S0.xy), dot(h, S1.xy), dot(h, S2.xy), dot(h, S3.xy)), hw = vec4(S0.z, S1.z, S2.z, S3.z * (1.0 - smoothstep(0.05, 0.16, Y))) * exp(7.0 * (hd - max(max(hd.x, hd.y), max(hd.z, hd.w))));
     float w0 = hw.x, w1 = hw.y, w2 = hw.z, w3 = hw.w, ws = w0 + w1 + w2 + w3;
     vec2 hs = (w0 * S0.xy + w1 * S1.xy + w2 * S2.xy + w3 * S3.xy) / max(ws, 1e-4); // (their mean, not made whole again: a hue half way between two is greyer than either, as worn cloth is, and no patch flips from one to the other)
     // (how much colour that hue has on the street at this lightness: navy 0.8 dark to 0.12 light, brown 0.75 to 0.22,
@@ -2513,7 +2514,7 @@ transformed = crowdPose(transformed, false);`);
       if (own) own.call(m, sh, r);
       sh.uniforms.uDress = m.userData.dress; sh.uniforms.uDye = m.userData.dye; sh.uniforms.uSkinK = m.userData.skinK;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uDress;\nuniform vec2 uDye;\nuniform vec3 uSkinK;')
-        .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 dress = uDress, skinK = uSkinK; vec2 dye = uDye; vec4 cs = texture2D(map, vMapUv, 5.5);\n${DRESS_GLSL} }`);
+        .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 dress = uDress, skinK = uSkinK; vec2 dye = uDye; vec4 cs = textureLod(map, vMapUv, max(log2(float(textureSize(map, 0).x)) - 6.0, 0.0));\n${DRESS_GLSL} }`);
     };
     if (masked) m.defines = Object.assign({}, m.defines, { OE_SKIN_MASK: '' });
     m.customProgramCacheKey = () => `dress8${masked ? 'm' : ''}|${key ? key.call(m) : ''}`;
@@ -2537,7 +2538,7 @@ transformed = crowdPose(transformed, false);
 vDress = iDress; vDye = iDye;`)
         .replace('#include <common>', '#include <common>\nattribute vec3 iDress;\nattribute vec2 iDye;\nvarying vec3 vDress;\nvarying vec2 vDye;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDress;\nvarying vec2 vDye;')
-        .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 dress = vDress, skinK = vec3(1.0); vec2 dye = vDye; vec4 cs = texture2D(map, vMapUv, 1.0);\n${DRESS_GLSL} }`); // (the clothes this walker wears: DRESS)
+        .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 dress = vDress, skinK = vec3(1.0); vec2 dye = vDye; vec4 cs = textureLod(map, vMapUv, max(log2(float(textureSize(map, 0).x)) - 6.0, 0.0));\n${DRESS_GLSL} }`); // (the clothes this walker wears: DRESS)
     };
     const pwOn = !!L.geometry.getAttribute('pw'); // (each corner's share of its limb: crowdPose, OE_PARTW)
     mat.defines = Object.assign(ex.mask ? { OE_SKIN_MASK: '' } : {}, pwOn ? { OE_PARTW: '' } : {});
