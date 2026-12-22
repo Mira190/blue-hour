@@ -462,3 +462,41 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   measured); the plant holds every sole point within SOLE_M of the lowest, so a heavier sole is held by its build, not
   by the probe's. Counterexamples `walk.plant_held`, `walk.plant_eight` and `walk.plant_low_ask`. A probe that reads a
   model loads the one the beat it judges loads, on the tier it is drawn at, or it says which it read.
+
+### L60 A rule two sides read must be asked from both sides
+- **Cause:** a rule of precedence said in its comment that of two exactly one goes, and nobody had asked it of a pair both
+  ways round. A copy of it, for the traffic among itself, had fallen behind.
+- **Bit:** the traffic's `first` (December 2026): of two million random pairs 22,153 both waited and 22,305 both went, two
+  cars nose to nose among them. Clocks were added one after another to part the pairs that stood.
+- **Enforced by:** one file says who goes first (web/game/rightofway.js), pure, with no page needed. Static `right_of_way`
+  asks a million pairs both ways round in two seconds; counterexample `static.right_of_way`. That no second copy is
+  written elsewhere is held by review only: a copy has no name to look for.
+
+### L61 A step refused whole stops what was free to move
+- **Cause:** a move with two parts (along and across, or toward and beside) was tested as one, and refused as one when
+  only one part of it met somebody.
+- **Bit:** twice in one week's traces. A car moving over to its lane stood 165 s beside your car with the street ahead of
+  it empty (the drives to 109, start 2); a walker between a bus and a car stood 40 s, 8 cm to spare on either side (issue
+  336).
+- **Enforced by:** `tools/side_step.js` in roads (`roads.side_step`), `tools/stray_clear.js`'s bus case (`roads.stray_bus`),
+  and the walker's step in static `right_of_way` (`static.stray_lean`).
+
+### L62 A counterexample proves a check only where it was last seen to fail
+- **Cause:** a check of one spot was staged where a runner had left a walker, and its counterexample failed the day it was
+  written. The case leaned on how the world stood there, and later on it passed with the bug put back.
+- **Bit:** `roads.stray_tail` (December 2026), found by running it on the train as it stood. A property stated over a pure
+  function and tried on thousands of random cases needs no spot, no browser and no luck: static `right_of_way` took its
+  place.
+- **Enforced by:** the weekly counterexample run (.github/workflows/mutants.yml) for what is on main. On a branch, by the
+  rule that a change to what a check holds runs its counterexamples (AGENTS.md); no static check can tell that one has
+  gone dead without playing it.
+
+### L63 A check that waits for the world counts the world's clock, and stages an empty street
+- **Cause:** a harness read the state of a page it had not given time, or put a body down where another stood, and the
+  game was blamed for it.
+- **Bit:** budgetm1 failed the guide for not coming in 20 s of the wall, about 0.7 s of the game's; car_rail failed one
+  drive of 76 when your car was pushed 3.4 m in a tenth of a second, most likely out of a car of the traffic, into the
+  rail (train-5-next, 21 December 2026).
+- **Enforced by:** `tools/story_play.js` waits for the guide by the game's clock and says how much of it ran;
+  `tools/car_rail.js` clears the traffic before each drive. No general check: whether a wait means the wall or the game
+  is in its intent, not its form.
