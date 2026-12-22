@@ -35,7 +35,8 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
       if (window.OELens) OELens.peek(...d.peek()); const got = count();
       const hid = g.world.children.filter(c => c !== D && c.visible); for (const c of hid) c.visible = false; const all = count(); for (const c of hid) c.visible = true;
       for (const [o, m, v] of was) { o.material = m; o.visible = v; } R.setRenderTarget(null); g.world.background = bg; R.shadowMap.autoUpdate = sh; window.__draw.on = on;
-      return { share: all.n ? got.n / all.n : 0, tall: all.tall, low: all.low, v: d.state.v, owner: d.state.owner, intro: d.intro };
+      const T = d.dog.bone('tongue'), Q = d.dog.bone('tongue_tip'); let eyes = 0; if (T && Q) { const a = new THREE.Vector3(), b = new THREE.Vector3(); d.dog.root.updateMatrixWorld(true); T.getWorldPosition(a); Q.getWorldPosition(b); b.sub(a).normalize(); a.subVectors(g.camera.position, a).normalize(); eyes = a.dot(b) > 0.2 ? 1 : 0; }
+      return { eyes, share: all.n ? got.n / all.n : 0, tall: all.tall, low: all.low, v: d.state.v, owner: d.state.owner, intro: d.intro };
     };
   }, process.env.BREAK || '');
   await p.waitForFunction(() => window.__fr.cbs.length, null, { polling: 50, timeout: 60000 });
@@ -67,6 +68,7 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
   const P = L.filter(q => q.intro >= 4.6), slow = P.filter(q => q.v < 3 && q.owner === 'wait'), fast = P.filter(q => q.v >= 3), least = fast.reduce((m, q) => Math.min(m, q.tall), 1);
   console.log(`dog_seen ${size}: over 70 % of him in ${(100 * ok).toFixed(0)} % of ${n} pictures; the longest under 40 % ${long.toFixed(1)} s; the least ${(100 * worst.share).toFixed(0)} % at ${worst.t.toFixed(1)} s`);
   console.log(`his height in the picture: ${(100 * mid(slow)).toFixed(0)} % at rest and at a trot, ${(100 * mid(fast)).toFixed(0)} % at a run, never under ${(100 * least).toFixed(0)} %`);
+  console.log(`his face to the lens in ${(100 * L.filter(q => q.eyes && q.share > 0.6).length / n).toFixed(0)} % of the pictures (${(100 * L.filter(q => q.eyes && q.share > 0.6 && q.intro >= 4.6).length / Math.max(1, P.length)).toFixed(0)} % after the opening)`);
   if (ok < 0.95) fails.push('seen'); if (long > 0.5) fails.push('hidden too long'); if (!(mid(slow) >= 0.25 && mid(slow) <= 0.35)) fails.push('height at rest'); if (least < 0.18) fails.push('height at a run');
   console.log(fails.length ? `dog_seen: FAIL ${fails.join(', ')}` : 'dog_seen: ok'); await b.close(); process.exit(fails.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
