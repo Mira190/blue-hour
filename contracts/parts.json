@@ -1603,7 +1603,9 @@
      "uploadBuffers",
      "uploadFrom",
      "uploadRest",
+     "uploadRush",
      "uploadSliced",
+     "uploadStats",
      "uploadUrgent",
      "warmPasses"
     ]

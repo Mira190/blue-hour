@@ -21,6 +21,7 @@ window.OEQuality = (function () {
   };
   const ORDER = ['high', 'medium', 'low', 'still'];
   const NAMES = { high: 'High', medium: 'Medium', low: 'Low', still: 'Still picture' };
+  const DOG = /[?&]dog=1\b/.test(location.search);
   let caps = null;
 
   function probe() {
@@ -148,6 +149,9 @@ window.OEQuality = (function () {
     // each time: the memory a browser reports is capped at 8 GB, so its deaths are the signal there is, December 2026)
     const down = !o && a !== 'still' && a !== 'low' && !lean(c) ? Math.max(stepped().down, Math.min(2, died())) : 0;
     let name = o || (down ? ORDER[Math.min(ORDER.indexOf('low'), ORDER.indexOf(a) + down)] : a);
+    // (the dog's toy, ?dog=1: a middling machine's tier at the most, whatever the machine; the governor gives pixels back where frames are fast. The
+    // owner's own computer picked high for it and it was far too slow, 22 December 2026)
+    if (DOG && !o && name === 'high') name = 'medium';
     if (!c.gl2) name = 'still';
     const t = name === 'still' ? null : Object.assign({}, TIERS[name]);
     if (t) {
@@ -165,7 +169,7 @@ window.OEQuality = (function () {
   // pixel ratio within the tier's cap and its budget of device pixels
   function pixelRatio(t, w, h) {
     const c = probe();
-    return Math.max(0.75, Math.min(t.prMax, c.dpr, Math.sqrt(t.budget / Math.max(1, w * h))));
+    return Math.max(0.75, Math.min(DOG ? Math.min(1.25, t.prMax) : t.prMax, c.dpr, Math.sqrt(t.budget / Math.max(1, w * h))));
   }
   // what the tier asks of the GPU, in bytes: textures with their mips; the scene's target with its
   // depth and MSAA samples, the bloom's chain at half size and below, the canvas's own two buffers

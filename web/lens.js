@@ -507,6 +507,7 @@ ${t}}`);
 		vec3 oeN = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); // (the surface's own face, not the normal map's: bark's relief made a net of it)
 		float oeSide = ( 1.0 - smoothstep( 0.3, 0.6, abs( dot( oeN, oeUp ) ) ) ) * smoothstep( 0.08, 0.3, abs( dot( oeN, normalize( vViewPosition ) ) ) );
 		float oeW = oePeek.x * oeSide * ( 1.0 - smoothstep( 0.35, 0.8, abs( oeOff.x ) ) ) * ( 1.0 - smoothstep( 3.0, 4.0, oeOff.y ) ) * ( 1.0 - smoothstep( 0.8, 1.2, - oeOff.y ) ) * ( 1.0 - smoothstep( oePeek.y - 0.8, oePeek.y, oeD ) ) * step( 0.05, oeD );
+		if ( oePeek.x > 1.5 ) oeW = max( oeW, 1.4 * ( 1.0 - smoothstep( 0.8, 0.96, dot( oeN, oeUp ) ) ) * ( 1.0 - smoothstep( 1.0, 1.7, length( vViewPosition ) ) ) ); // (over 1.5: a lens that goes among people, dog.js: whoever comes within a metre and a half of it goes, softly; never the ground)
 		if ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < oeW * 0.75 ) discard; // (a quarter of it kept at most faded, and its edges fading over the band's outer half)
 	}
 #include <dithering_fragment>`);

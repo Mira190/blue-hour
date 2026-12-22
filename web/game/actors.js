@@ -786,7 +786,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   // ponytail: one distance for every lens; a long lens that fills the frame at 400 m would want it by the zoom)
   const SEEN_STREET = 420;
   const SEEN_NEAR = 30;  // nearer than this the camera has only to turn (m)
-  function crowd(world, net, U, n, radius, makeRenderer, { benches: BN = null, ground = null, wall = null, posts: PO = null, clear = null, eye = null, shut = null, sight = wall, solidR = null } = {}) {
+  function crowd(world, net, U, n, radius, makeRenderer, { benches: BN = null, ground = null, wall = null, posts: PO = null, clear = null, eye = null, shut = null, sight = wall, solidR = null, thin = 0 } = {}) { // (thin: a scramble's crowd farther than this from the player steps every other frame, every fourth out of the picture; 0: all of it every frame)
     const P = [], tmp = {}, ahead = {}, wallAt = [null, {}, {}, {}];
     for (let i = 0; i < n; i++) P.push({ line: -1, s: 0, dir: 1, speed: 1.1 + rnd() * 0.6, phase: rnd() * 6.28, side: 0.6 + rnd() * 1.2, spread: rnd() * 2 - 1, lat: null, dodge: 0, v: 0, vx: 0, vy: 0,
       pause: 0, x: 0, y: 0, z: 0, h: 0, scale: 0.92 + rnd() * 0.16, state: 'walk', mode: 'ground', seat: null, t: 0, rest: rnd() * 30,
@@ -2544,7 +2544,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (i >= api.active) { R.hide(i); retire(p); p.off = false; continue; }
         if (p.off) { if (api.want != null && i >= api.want) { R.hide(i); continue; } p.off = false; }
         if (p.lead >= 0) groupSync(p); // (a mate: where its leader is, on a footway or at a scramble, and as it is)
-        if (p.pz) { if (p.pause > 0) p.pause -= dt; plazaStep(i, p, dt, player); p.mode = 'ground'; gait(p, dt); R.place(i, p, p.moving); continue; }
+        if (p.pz) {
+          let w = dt;
+          if (thin) {
+            const d = Math.max(Math.abs(p.x - cx), Math.abs(p.y - cy)), k = p.inPic === false ? (d > thin ? 4 : d > OUT_M ? 2 : 1) : d > thin ? 2 : 1;
+            if (k > 1 && (frame + i) % k) { if (p.ph === 'cross') p.pz.busy = (p.pz.busy || 0) + 1; R.place(i, p, p.moving); continue; } // (still out on the road, for the signals)
+            w = Math.min(0.1, k * dt);
+          }
+          if (p.pause > 0) p.pause -= w; plazaStep(i, p, w, player); p.mode = 'ground'; gait(p, w); R.place(i, p, p.moving); continue;
+        }
         if (p.line < 0 || Math.hypot(p.x - cx, p.y - cy) > radius * 1.15) respawn(p, cx, cy, p.line < 0 && (t < 1 || fresh) ? 0 : radius * 0.6);
         if (p.line < 0) { R.hide(i); continue; }
         if (p.pause > 0) p.pause -= dt;

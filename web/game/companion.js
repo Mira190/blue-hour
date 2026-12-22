@@ -96,6 +96,8 @@ window.OECompanion = (function () {
   // between them where there is room and round the edge of the crowd where there is not. Pushing off each one in turn
   // got him nowhere in a crowd shoulder to shoulder, and after a second he went through their coats
   const GRID = 0.35, BODY = 0.5, ROOM = 1.15, SPAN = 26;
+  // (played, dog.js, he is told from dark coats at dusk by the light at his outline, the street's own amber from over him, and a tone more of his own)
+  const RIM = window.OEDog ? '\n\t{ float rF = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); vec3 rU = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); totalEmissiveRadiance += diffuseColor.rgb * 0.22 + vec3(1.0, 0.8, 0.56) * (rF * rF * rF * (0.35 + 0.65 * clamp(dot(normalize(normal), rU) * 0.5 + 0.5, 0.0, 1.0)) * 0.5); }' : '';
   function create({ url, world, W, ground, player, people = null, route = null, slide = null, stand = null, edge = null, wall = null, held = null, speeds = { walk: 0.95, trot: 2.3, run: 6 }, height = 1, lean = false, eye = null, warm = null }) {
     const RUN = speeds.run || speeds.trot * 2.6;
     const root = new THREE.Group(); root.rotation.order = 'YXZ'; // (turned about the vertical alone, as a person's root: people.js)
@@ -120,10 +122,11 @@ window.OECompanion = (function () {
         if (o.isBone && o.name === 'head') head = o;
         if (o.isBone && o.name === 'neck') neck = o;
         if (!o.isMesh) return;
-        o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false;
+        o.castShadow = !(window.OEDog && o.name === 'Guard_hairs'); o.receiveShadow = false; o.frustumCulled = false;
+        o.material.userData.noPeek = true; // (he is who the lens looks past things at: lens.js peek)
         // (it carries a little light of its own, as whoever moves in a stopped world does: a dark coat on a wet night
         // street is not lost among the people standing in it)
-        o.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.3;'); };
+        o.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.3;' + RIM); };
         if (/whisker/i.test(o.material.name || '')) thin(o);
         mats.push(o.material);
       });

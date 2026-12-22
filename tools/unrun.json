@@ -380,6 +380,14 @@
   "kind": "probe",
   "why": "looks at the fitting's colour on a phone frame by frame, the rig worn and its wardrobe (walk2's 'navy ... not on it', run 49332407587); walk_play's fitting step holds it"
  },
+ "dog_cost.js": {
+  "kind": "manual",
+  "why": "a measure: what a frame of ?dog=1 costs the page and what it uses for the first time after the loader, to set beside itself before and after a change (docs/DOG.md, Smooth before pretty)"
+ },
+ "dog_seen.js": {
+  "kind": "manual",
+  "why": "is the dog of ?dog=1 seen (docs/DOG.md, He is seen): run by hand with its counterexample (BREAK=peek) on a change to his lens, until the owner keeps the toy or not"
+ },
  "dog_play.js": {
   "kind": "manual",
   "why": "plays the toy behind ?dog=1 (web/game/dog.js, docs/DOG.md), which no player is given: run by hand on a change to it, until the owner keeps the toy or not"

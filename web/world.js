@@ -57,7 +57,7 @@ window.OEWorld = (function () {
     // scales with the district, not with the map (issues 443 and 335). ?district=off: the whole map's packs, to
     // compare (?map=whole too, which also builds its buildings whole: create() below); ?district=on: the district on
     // any device.
-    const QL = window.OEQuality ? OEQuality.city() : null, query = new URLSearchParams(location.search), distQ = query.get('district');
+    const QL = window.OEQuality ? OEQuality.city() : null, query = new URLSearchParams(location.search), distQ = query.get('district') || (query.get('dog') === '1' ? 'on' : null); // (the dog's toy: the crossing's district on any device, dog.js)
     const LP = game && entry.lean_pack && query.get('map') !== 'whole' && distQ !== 'off' && (distQ === 'on' || (QL && QL.lean)) ? entry.lean_pack : null;
     const CUT = ['scene', 'buildings', 'places', 'landmarks', 'game'];
     const want = LP ? LP.bytes : (entry.load_bytes || {})[game ? 'game' : 'model'] || 0, mb = b => (b / 1e6).toFixed(1);
@@ -1027,7 +1027,7 @@ vec3 steepRock(vec3 c, float k) {
     // whether there is land past the frame to draw (farland.js), before the haze is written
     const farMeta = window.OEFarLand && new URLSearchParams(location.search).get('far') !== 'off'
       ? await fetch(D.DATA + 'far.json').then(r => (r.ok ? r.json() : null), () => null) : null;
-    const farOn = !!farMeta;
+    const farOn = !!farMeta && !window.OEDog; // (from a dog's height nothing past the frame is seen: neither its land nor its towers, 240 thousand triangles a frame)
     // clarity: how much clearer than the default the city's air is (Queenstown's alpine air): every haze
     // distance stretches by it, so the mountains across the lake stand out as they do in a photograph
     const clarity = (farMeta && farMeta.clarity) || 1;
@@ -3623,9 +3623,12 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // background's hundreds of pictures, queued once the late models were in, stood ahead of a body asked for a moment after,
   // a frame each. ?wq=fifo keeps the old order, to measure against.
   const sent = new WeakSet(), queue = [], WQ_FIFO = /[?&]wq=fifo\b/.test(location.search);
-  let pumping = false, seq = 0, from = null, upN = 0, upSlots = 0, lastSlot = 0;
+  let pumping = false, rush = false, seq = 0, from = null, upN = 0, upSlots = 0, lastSlot = 0;
   const wqStats = { "-1": [], 0: [], 0.5: [], 1: [], 2: [] }; // (-1: what the player is about to touch, upload now; 0.5: a character the crowd's pick waits on, people.js lib.urge)
-  const later = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 16));
+  // (behind a loader nobody waits on a frame: uploadRush(true) sends the queue in slots of 40 ms, one after another, until it is
+  // called with false: the dog's toy, docs/DOG.md)
+  const uploadRush = on => { rush = !!on; };
+  const later = f => rush ? setTimeout(f, 0) : (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 16));
   // How much one frame's slot sends (issue 261): pictures until their texels pass a budget, or UP_MS of the page's own
   // time has gone in the calls. Not the idle time the browser gives: in a busy game there is none, every slot is the one
   // forced at 250 ms, and a budget held to it sent one picture a slot as before. One picture a frame, whatever its
@@ -3680,7 +3683,9 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       // a picture a slot as before: sent by the budget too, a level was ready whole at once and the story's Play drew nine
       // programs new to the screen in one frame on a runner, over its cap of six)
       for (let u = takeUrged(); u >= 0 && px + texels(queue[u].tex) <= upTexels() * k && performance.now() - t0 < UP_MS * k; u = takeUrged()) send(queue.splice(u, 1)[0]);
+      while (rush && queue.length && performance.now() - t0 < 40) send(queue.splice(take(), 1)[0]);
       upSlots++;
+      if (rush) { pump(); return; }
       requestAnimationFrame(pump); // (the next ones in another frame)
     });
   }
@@ -3690,6 +3695,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // each class's jobs sent so far: how many, and how long they waited (ms: p50, p90, max)
   // (whether a picture asked for now waits in the queue: your car's, a taken car's, a level's first. The guide's routes are built
   // in a gentle share of the main thread while one does, route.js, so that its slots are not held up behind the build's)
+  const uploadWaiting = () => queue.map(j => `${j.cls} ${j.tex.name || (j.tex.image && (j.tex.image.src || '').split('/').pop()) || j.tex.type}`); // (for the checks)
   const uploadUrgent = () => queue.some(j => j.cls < 0);
   function uploadStats() {
     const q = (v, f) => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return Math.round(s[Math.min(s.length - 1, Math.floor(f * s.length))]); };
@@ -4402,5 +4408,5 @@ if (dot(vRailT, vRailT) > 0.25) { vec3 oeT = normalize(vRailT), oeV = normalize(
       next();
     });
   }
-  return { turn: ownTurn, load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadUrgent, uploadSliced, uploadBuffers, bufStats, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
+  return { turn: ownTurn, load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadWaiting, uploadRush, uploadUrgent, uploadSliced, uploadBuffers, bufStats, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
 })();

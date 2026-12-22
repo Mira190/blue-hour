@@ -29,8 +29,48 @@ Stick half over, a trot (2.6 m/s); all the way, a run (7.2). Two buttons: bark (
 The numbers are at the top of `dog.js`. His pace limits his turn, his feet slide out as he turns, and turned back on
 himself at a run he skids and comes round. Clips are the guide's own (idle, walk, trot, run); the model had a gallop.
 
-The lens is 0.9 m up and 2.5 m back, 62 degrees and 74 at a run. When somebody is after him it drops back and to one
-side, and they run on the other: directly behind him, a pursuer is between him and the lens, and hid him.
+## He is seen
+
+The owner played it on a computer in December 2026 and could not see the dog: the lens was at the height of his back, among
+legs, and the loader went before his programs were ready, so that the first street had no dog in it. So, before anything else:
+
+- **The lens looks down on him.** 1.6 to 2 m up and 2.4 to 3.5 m back (the numbers are `CAM` in `dog.js`, a wide screen's and
+  a tall one's; standing, running, chased): the ground is behind him and not legs, and he is a quarter to a third of the picture's
+  height, never under 18 % at a run. By a wall it rises over him instead of waiting behind it.
+- **Whoever is between goes softly.** `lens.js` OEPeek drops a share of the fragments of whatever stands between the lens and him,
+  and of anyone within a metre and a half of the lens; he himself is left out of it. The crowd keeps a clear patch round him
+  and off the line from the lens to him.
+- **A lifted tone and a rim** on his coat (`companion.js` RIM, this page only).
+- **The first five seconds are his.** The loader stands until he is drawn (`ready`). Then he is alone in the open, close, facing you; he
+  barks, shakes his coat out, and the lens swings round behind him. A hand on the stick swings it at once.
+
+`tools/dog_seen.js` plays a minute and holds it: over 70 % of him in 95 % of the pictures, never under 40 % for longer than half a second,
+and his height. `BREAK=peek` is its counterexample.
+
+## Smooth before pretty
+
+The same player found it too slow. The town was simulated and drawn whole for a dog who sees a hundred metres of it, and most of
+what he saw was sent to the GPU while he ran. Under `?dog=1`:
+
+- the phone's district on every machine; 280 people within 110 m and 36 cars within 220 (it was 1567 and 196); the scramble's
+  crowd past 18 m steps every other frame, every fourth out of the picture (`actors.js` thin); no trains, no helicopter, no far land
+  or skyline, nothing on the roofs;
+- the medium tier at the most, 1.25 pixels to the point at the most (`quality.js` DOG), the governor free to go lower;
+- behind the loader (`dog.js` ready): the late parts and the crowd's whole cast in, every picture sent in long slots
+  (`world.js` uploadRush), the footways' dead ends worked out, and the street drawn once all the way round.
+
+`tools/dog_cost.js` measures it: the page's own work a frame, the GPU's drawing left out.
+
+| a desktop's page, 1440x900, one machine, everything in | the build the owner played (7da42b31, high tier) | now (medium) |
+|---|---|---|
+| a frame, median / 95th / longest | 37.0 / 64.4 / 82.4 ms | 13.1 / 18.2 / 28.9 ms |
+| frames over 50 ms | 18 of 120 | 0 of 180 |
+| triangles, a frame at the mean / at the most | 2.90 M (one frame) | 1.09 / 1.19 M |
+| people, cars | 1568, 196 | 274, 35 |
+
+The old build is measured 45 s after its loader went, since its pictures were still going up in the first minute; the new one from the
+first frame. They are to be set beside each other, not read as a player's milliseconds: no GPU was in it, and how it feels on
+a middling laptop is still to be seen on one.
 
 The crowd steps aside by the rule it has for the guide, with one difference (`soft`, `actors.js` and `game.js`
 crowdKeep): the guide's rule puts whoever is where he will be in half a second out of the way at once, which at a run
@@ -47,7 +87,6 @@ threw people aside at up to 15 m/s, and the last guard hid them for a frame or s
 | a right angle at a full run | 264 ms |
 | standing to 5 m/s | 429 ms |
 | 30 s run straight at people (phone) | held up 0 times; 0.1 s against a leg; 5.5 m/s on average |
-| a frame at his height | desktop 396 draws, 2.39 M triangles; phone 276 draws, 0.64 M |
 
 The theft goes in rounds: she keeps up for some ten seconds, tires, stops with her hands to her knees and looks round for
 him, and is off again when he comes near. Where he stands with it she reaches for it and misses. Let go of, it is not picked up until
