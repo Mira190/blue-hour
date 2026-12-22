@@ -922,7 +922,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the big screens light the street, the crowd and the buildings across from them (neon.js)
   const neon = window.OENeon ? await OENeon.create(Wd, renderer, { tier: QC.name, gain: (G.look || {}).neon ?? 1, fill: (G.look || {}).fill || [], ground: (x, y) => Math.max(0, nav.terrain(x, y)), pool: (G.hero || []).map(h => [h.at[0], h.at[1], h.r || 100]) }) : null;
   // the lamps, the shop fronts and the signs gleam on the ground from where they stand (sheen.js)
-  const sheen = window.OESheen ? OESheen.create({ levels: G.hero || [], lamps: Wd.night && Wd.night.standing ? () => Wd.night.standing() : null, screens: neon && !neon.count ? neon.screens : null, seen: (x, y, z) => { const c = camera.position; return !nav.col.pick(c.x, -c.z, c.y, x, y, z); } }) : null;
+  const sheen = window.OESheen ? OESheen.create({ levels: G.hero || [], lamps: Wd.night && Wd.night.standing ? () => Wd.night.standing() : null, screens: neon && !neon.count ? neon.screens : null, seen: (x, y, z) => { const c = camera.position; return !nav.col.pick(c.x, -c.z, c.y, x, y, z); },
+    signals: () => junctions.heads && junctions.heads.glows, cars: () => cars.live }) : null;
   // a wet street mirrors the city (mirror.js, high tier): the ground, the paving and the road markings take it
   if (window.OEMirror) {
     mirror = OEMirror.create(Wd, renderer, camera, { tier: QC.name, ground: (x, y) => { const z = Math.max(0, nav.terrain(x, y)), f = nav.floorAt(x, y, z + 0.5); return f ? f.z : z; } });

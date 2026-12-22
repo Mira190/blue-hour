@@ -6,6 +6,7 @@
 //   - a joint's two sides lit alike by a low light (no relief);
 //   - anything at all by day, from a light behind a wall, or from a front that faces away;
 //   - a phone's places given to lights out of its frame;
+//   - a signal's red or a braking car's lamps left out, or left behind;
 //   - a level's paving or its paint wetted as a wall is, or left dry (weather.js dressOf);
 //   - a reflection brighter than its light as drawn; a shader that asks for a texture of its own.
 //   PORT=8800 node tools/sheen_check.js        [OUT=dir: the stills, for the eye]
@@ -77,6 +78,16 @@ const HTML = `<!doctype html><meta charset="utf-8"><body><script type="importmap
     G.update(cam, 0.1, { night: 1, hour: 19 }); return G.slots.filter(s => s.e && Math.abs(s.e.x) < 9).length;
   });
   check(kept === 5, `a phone's tall frame has the lights before it among its own (${kept} of 5)`);
+  // a signal's red and a braking car's lamps are among them, and go as they do
+  const red = await p.evaluate(() => {
+    OESheen.setTier('low'); const cam = new THREE.PerspectiveCamera(55, 1.6, 0.1, 500); cam.position.set(0, 1.65, 0); cam.lookAt(0, 1, -12); cam.updateMatrixWorld(true);
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([3, 5, -25]), 3)).setAttribute('color', new THREE.BufferAttribute(new Float32Array([0.3, 0.02, 0.01]), 3));
+    const car = { x: -2, y: 14, z: 0, h: 0, half: 2.2, line: 1, brk: 1 }, live = [car], G = OESheen.create({ signals: () => ({ geometry: g }), cars: () => live });
+    const go = () => { for (let i = 0; i < 20; i++) G.update(cam, 0.1, { night: 1 }); return G.slots.map((s, i) => [s.e, OESheen.uniforms.uSheenC.value[i]]).filter(([e, c]) => e && c.w > 0); };
+    const on = go(), tail = on.find(([e]) => e.x < 0), sig = on.find(([e]) => e.x > 0), out = { n: on.length, sig: sig && sig[1].x / sig[1].y, tail: tail && tail[1].x, at: tail && tail[0].y };
+    car.brk = 0; const off = go().find(([e]) => e.x < 0); out.eased = off && off[1].x; g.attributes.color.array.fill(0); live.length = 0; out.gone = go().length; return out;
+  });
+  check(red.n === 2 && red.sig > 5 && Math.abs(red.at - 11.75) < 0.1 && red.eased < red.tail * 0.5 && red.gone === 0, `a red signal and a braking car's tail, and neither once they are off (${JSON.stringify(red)})`);
   const late = await run({ hour: 23.9 }, 'SHOP');
   check(late.on < shop.on * 0.3, `the shop fronts' gleam goes as they shut (${f(late.on)} at 23:54, ${f(shop.on)} at 19:00)`);
   check(shop.samplers === 0, `no texture of its own (${shop.samplers})`);

@@ -111,8 +111,38 @@ ${NOISE}`)
 
   // levels: game.hero; lamps: night.js standing(); screens: neon.js's, or none where it has area lights for them; seen(x, y, z):
   // whether the camera sees that place; street: a level's share of the city's lamps (hero.js uStreet)
-  function create({ levels = [], lamps = null, screens = null, seen = null } = {}) {
+  function create({ levels = [], lamps = null, screens = null, seen = null, signals = null, cars = null } = {}) {
     const list = [];
+    // what moves or changes: the traffic signals' lit lamps (signals(): their glow's points, junctions.js, whose colours are
+    // already nought where a lantern faces away) and the cars' lamps (cars(): the traffic). The same few places as the rest:
+    // a red lamp over a wet crossing or a car braking before you has one, by what it is worth there
+    const moving = [], lampOf = [], endsOf = new WeakMap();
+    const entry = (w, h, most) => ({ x: 0, y: 0, z: 0, n: [0, 0, 1], w, h, c: [0, 0, 0], most, lum: 0, area: 4 * w * h, ok: 1, at: 0 });
+    const level = (e, r, g, b) => { e.c[0] = r; e.c[1] = g; e.c[2] = b; e.lum = 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const NEAR = 60, SIGNAL = 260, TAIL = 70, HEAD = 420; // how far off (m); their light, on the lamps' scale (pipeline/light_levels.json), brakes on
+    function gather(x, y) {
+      moving.length = 0;
+      const G = signals && signals(), P = G && G.geometry.attributes.position, C = G && G.geometry.attributes.color;
+      if (P) for (let i = 0; i < P.count; i++) {
+        const k = Math.max(C.getX(i), C.getY(i), C.getZ(i));
+        if (k < 0.02) continue;
+        const ex = P.getX(i), ey = -P.getZ(i), dx = x - ex, dy = y - ey, d = Math.hypot(dx, dy);
+        if (d > NEAR || d < 0.5) continue;
+        const e = lampOf[i] || (lampOf[i] = entry(0.15, 0.15, 0.6));
+        e.x = ex; e.y = ey; e.z = P.getY(i); e.n[0] = dx / d; e.n[1] = 0; e.n[2] = -dy / d;
+        level(e, C.getX(i) / k * SIGNAL, C.getY(i) / k * SIGNAL, C.getZ(i) / k * SIGNAL); moving.push(e);
+      }
+      for (const c of (cars && cars()) || []) {
+        const dx = x - c.x, dy = y - c.y;
+        if (c.line < 0 || c.park || dx * dx + dy * dy > NEAR * NEAR) continue;
+        let E = endsOf.get(c); if (!E) endsOf.set(c, E = [entry(0.7, 0.06, 0.6), entry(0.7, 0.05, 0.45)]);
+        const fx = Math.sin(c.h), fy = Math.cos(c.h), front = dx * fx + dy * fy > 0, e = E[front ? 0 : 1], s = front ? 1 : -1, half = (c.half || 2.2) + 0.05;
+        e.x = c.x + fx * half * s; e.y = c.y + fy * half * s; e.z = (c.z || 0) + 0.7; e.n[0] = fx * s; e.n[2] = -fy * s;
+        if (front) level(e, HEAD, HEAD * 0.95, HEAD * 0.85); else { const k = c.brk > 0 ? TAIL : TAIL * 0.35; level(e, k, k * 0.05, k * 0.03); }
+        moving.push(e);
+      }
+      return moving;
+    }
     for (const h of levels) for (const l of h.lights || []) {
       const lamp = l[10] === 2, k = LIGHT[l[10]] * (lamp ? h.bake ?? 1 : 1);
       list.push({ x: l[0], y: l[1], z: l[2], n: lamp ? [0, -1, 0] : [l[3], 0, -l[4]], w: l[5], h: l[6], c: [l[7] * k, l[8] * k, l[9] * k], most: lamp ? LAMP_MOST : Math.max(l[7], l[8], l[9]) * AS_DRAWN[l[10]], shop: l[10] === 1 });
@@ -147,6 +177,8 @@ ${NOISE}`)
         const foot = Math.asin(Math.min(1, Math.max(-1, -fwd.y))) + (camera.fov || 50) * Math.PI / 360;
         const side = Math.atan(Math.tan((camera.fov || 50) * Math.PI / 360) * (camera.aspect || 1));
         tick++;
+        for (let i = near.length - 1; i >= 0; i--) if (near[i].moves) near.splice(i, 1);
+        for (const e of gather(x, y)) { e.moves = true; near.push(e); }
         for (const e of near) {
           const dx = e.x - x, dy = e.y - y, dz = e.z - z, d2 = dx * dx + dy * dy, d = Math.sqrt(d2) || 1e-3;
           e.fade = 1 - Math.min(1, Math.max(0, (Math.sqrt(d2 + dz * dz) - REACH * 0.67) / (REACH * 0.33)));

@@ -1292,6 +1292,10 @@ high tier; a phone's wet night was a dry one a little darker. One rule says it n
 Not done: a wall and a person take no gleam from it (the people's shaders are their own); the ground outside the level has the
 lamps alone, since only the Scramble lists its lit faces.
 
+**What moves.** The traffic signals' lit lamps and the cars' within 60 m of the lens are among the lights to choose from: a red
+over a wet crossing, a tail lamp that brightens as it brakes. They take a place only where they are worth more than what has it.
+Their strengths are estimates on the lamps' scale.
+
 Held by `tools/sheen_check.js`, seconds on a page with no map: a gleam on the way to a lamp and not beside it, a wet one
 brighter and less than half as wide, the joints lit unevenly, and nothing by day, from behind a wall, from the back of a front
 or after the shops shut.
