@@ -24,7 +24,7 @@ window.OEDogDay = (function () {
   const CALL = 8, OTHER = 16;                        // s from the catch: it tries again; it ends by itself
   const BREATH = 4, BREATH_BIG = 8;                  // s after an ending before the next, at the least
   const SOON = 4;                                    // s: beats of two things within it are two at once, and a third waits
-  const STAY = 2.5, COME = 1.6;                      // s stood still by it; m, walked right up to it
+  const STAY = 2.5, STAY_BY = 5, COME = 1.6;         // s stood still by it, and by something he could take; m, walked right up to it
   const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 
   function create(ctx) {
@@ -83,10 +83,10 @@ window.OEDogDay = (function () {
     }
     // ---- what he did, told to the one that is on
     const off = bus.on('*', a => {
-      const r = cur; if (!r || r.out) return;
+      const r = cur; if (!r || (r.out && !(a.act === 'take' && r.soft))) return; // (he sat or stood by it a while, and then took it after all: taken)
       const o = r.e.does[a.act]; if (!o) return;
       if (a.act === 'take' ? !(a.thing && a.thing.id === r.e.offer) : a.act === 'knock' ? !(a.id === r.e.thing) : dist(r.at) > r.e.r) return;
-      decide(r, o);
+      decide(r, o); r.soft = a.act === 'sit';
     });
 
     function echo(force) {
@@ -113,7 +113,7 @@ window.OEDogDay = (function () {
         r.t += dt;
         const d = dist(r.at);
         if (!r.out) {
-          if (r.e.does.stay && still > STAY && d < r.e.r) decide(r, r.e.does.stay);
+          if (r.e.does.stay && still > (r.e.offer ? STAY_BY : STAY) && d < r.e.r) { decide(r, r.e.does.stay); r.soft = true; }
           else if (r.e.does.come && d < COME) decide(r, r.e.does.come);
           else if (!heard(r)) { r.st = 'open'; cur = null; }
           else if (r.k === 0 && r.t >= CALL) { r.k = 1; say(r.e.id, 'call', r.e.call, r.at, r.e.who); }

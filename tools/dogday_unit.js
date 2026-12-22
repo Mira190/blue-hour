@@ -45,7 +45,7 @@ function live(kind, seed) {
   for (let i = 0; i <= S.secs / DT; i++, t = i * DT) {
     const on = day.state().on;
     if (kind === 'greed') { // (to whatever has caught him, and one thing done about it)
-      if (on && !on.out && acted !== on.id) { to = on.at; pace = 3; if (Math.hypot(to[0] - dog.x, to[1] - dog.y) < 1.8) { const e = data.events.find(q => q.id === on.id), a = pick(Object.keys(e.does)); if (a === 'knock') bus.did('knock', { id: e.thing }); else if (a === 'stay' || a === 'come') wait = 3; else act(a); acted = on.id; to = null; } }
+      if (on && !on.out && acted !== on.id) { to = on.at; pace = 3; if (Math.hypot(to[0] - dog.x, to[1] - dog.y) < 1.8) { const e = data.events.find(q => q.id === on.id), a = pick(Object.keys(e.does)); if (a === 'knock') bus.did('knock', { id: e.thing }); else if (a === 'stay' || a === 'come') wait = e.offer ? 6 : 3; else act(a); acted = on.id; to = null; } }
       else if (!to && wait <= 0) { to = LOOP.slice().sort((a, b) => Math.hypot(a[0] - dog.x, a[1] - dog.y) - Math.hypot(b[0] - dog.x, b[1] - dog.y))[1 + Math.floor(rnd() * 3)]; pace = 1.4; }
     } else if (kind === 'runs') { if (!to) { to = pick(LOOP); pace = 5.5; } }
     else if (kind === 'random') { if (!to && wait <= 0) { to = pick(LOOP); pace = 0.9 + rnd() * 2.6; } if (t > nextAct) { nextAct = t + 3 + rnd() * 9; act(pick(ACTS)); if (rnd() < 0.3) { to = null; wait = 1 + rnd() * 5; } } }

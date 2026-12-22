@@ -65,9 +65,10 @@ const SHOTS = (process.env.SHOTS || '').split(',').filter(Boolean), SECS = +(pro
         const d = Math.hypot(on.at[0] - dog.x, on.at[1] - dog.y);
         if (d > 1.7 && !(D.aim === on.id && !way.length && wait <= 0) && D.aim !== on.id) { D.aim = on.id; go(on.at); pace = 3; }
         const th = DO[on.id] === 'take' && bus.things.find(q => q.whose === data.events.find(e => e.id === on.id).who);
-        if (th && !way.length && Math.hypot(th.at[0] - dog.x, th.at[1] - dog.y) > 0.8) way = [[th.at[0], th.at[1]]]; // (right up to what he takes)
+        if (th && Math.hypot(th.at[0] - dog.x, th.at[1] - dog.y) > 0.8) { if (D.aim === on.id) { if (!way.length) way = [[th.at[0], th.at[1]]]; } } // (right up to what he takes)
         else if (d < 2.4 || (D.aim === on.id && !way.length && d < 5)) { const e = data.events.find(q => q.id === on.id), k = Object.keys(e.does); let a = DO[e.id] || k[Math.floor(rnd() * k.length)]; way = []; if (a === 'knock') a = e.thing === 'board1' ? 'dash' : 'knock'; if (a === 'take') { if (!bus.take()) wait = 3; } else if (a === 'stay' || a === 'come') wait = 3.2; else { bus.did(a, { id: e.thing }); if (a === 'sit') wait = 4; } acted = on.id; }
-      } else if (!way.length && (wait -= dt) <= 0) { go(loop[Math.floor(rnd() * loop.length)]); pace = 1.6; }
+      } else if (on && on.out && only) { way = way.length > 1 ? [] : way; } // (played one by one: he stays to see it)
+      else if (!way.length && (wait -= dt) <= 0) { go(loop[Math.floor(rnd() * loop.length)]); pace = 1.6; }
       if (dog.mouth && rnd() < dt / 9) bus.drop();
       if (way.length) { const q = way[0], dx = q[0] - dog.x, dy = q[1] - dog.y, d = Math.hypot(dx, dy), st = pace * dt; dog.h = Math.atan2(dx, dy); if (d <= st) { dog.x = q[0]; dog.y = q[1]; way.shift(); } else { dog.x += dx / d * st; dog.y += dy / d * st; } dog.speed = pace; if (dog.sit) bus.did('up'); } else dog.speed = 0;
       dog.z = floor(dog.x, dog.y, g.player.z);
