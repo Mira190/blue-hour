@@ -426,6 +426,16 @@ landmarks' meshes, which went on being solid and being stood on where they had b
   climbs to the coping, it is still up to 14 cm under). Tokyo's stands on its paving; seven single points of its
   crowd's lines meet a wall, and Shibuya's meet one where two footways go down a subway stair (issue 496).
 
+### The crossing with its shops, its rooms and its light (December 2026)
+
+Dusk, 21:00 and 21:00 in the rain, before on the left of each pair (`tools/views/street-faces.json`, `mid`):
+
+![The crossing, desktop](images/hero/crossing-desktop.jpg)
+![The crossing, phone](images/hero/crossing-phone.jpg)
+
+Still owed: on the high tier the zebra is all but lost in the wet, before and after alike (the mirror lies over the paint);
+QFRONT's and the towers' curtain walls repeat; the signs down the lanes are few.
+
 ### The shops behind the glass (December 2026)
 
 The longest band at eye level round the junction was bare white rooms: four trades, each used twice, drawn from one place
