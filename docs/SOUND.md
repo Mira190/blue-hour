@@ -751,6 +751,23 @@ a bus lower and rougher; given up at level 2. Softened as the rain was: 0.63 acu
 moving car is 40 to 90 m off in the simulation, so the red is still mostly quiet: the traffic there is sparser than
 the place's own, which is the traffic's to fix, not the sound's.
 
+**What a red light sounds like** (22 December 2026; `tools/street_probe.js`, the world stepped through a signal's cycle at
+Hachiko's kerb). The red was quiet because only what moved had a voice: 15 to 30 m from the ear stood two to four cars
+in the queue, seen and silent. So a car at a light has its engine's idle, one pulling away has it under load, and a bus come to
+rest from driving lets the air out of its brakes (`airBrake`, a one-shot under the voices' cap). All of it is on the
+three voices the traffic had, with no node added that stays, and one taken away (an engine's two saws are one
+wave now): the traffic's share of a block on a phone's page went from 6.2 to 5.7 %, a session's machine; what moves takes a voice before what stands. What does not sound,
+and why: a taxi and every second car at a stand (a hybrid's engine is off), and whatever has stood a minute and a half (parked,
+its engine off, as Tokyo asks); a case on wheels (nobody in the crowd has one); other people's steps (drawn up and
+dropped in November, at the owner's word: no new system); a bed of any kind. The walk signal's birds stop with the green, as they
+do there, and the stop is heard for what it is.
+
+Measured on one list of what the game asked for, played with and without what stands (`tools/street_listen.js`: the
+world stepped by its own clock, since a software-drawn page runs it at a fifth of its pace and a recording of that is a street
+slowed down): the middle of the red, 8 s at -79 to -97 dBFS RMS, is now an idle at -63 to -66; the queue leaving goes from
+-48 to -43; the green's gaps between the birds from -68 to -85 to about -67. The first try had three engines at one pitch and 13 dB
+more, and was a hum: a bed by another name. Each engine has its own pitch since. The page to judge it from is `docs/score/street.html`.
+
 ## Trains
 
 A train going by is told from a jet by its wheels. What the ear takes for a train, from the way railway noise is made
