@@ -80,7 +80,9 @@ const SHOTS = (E.SHOTS || '').split(',').filter(Boolean), DO = Object.fromEntrie
   await p.evaluate(async () => { for (let i = 0; i < 24; i++) { window.__dd.warm(); await new Promise(r => setTimeout(r, 60)); } }); // (what a page that never drew has still to compile and send)
   const t0 = Date.now(); let seen = 0, n = 0, end = false; const S = await p.evaluate(() => window.__game.dogDay.data.clock.secs), secs = Math.min(S, +(E.SECS || S));
   const count = async sniff => { await p.evaluate(s => { if (s) window.__game.dogPlay.bus.did('sniff'); for (let i = 0; i < 12; i++) window.__dd.step(false); for (let i = 0; i < 3; i++) window.__dd.warm(); }, sniff);
-    await require('./beat_count').begin(p); await p.evaluate(() => window.__dd.warm()); const c = await require('./beat_count').end(p); if (sniff) await p.evaluate(() => window.__game.dogPlay.bus.did('unsniff')); counts.push(Object.assign({ t: await p.evaluate(() => Math.round(window.__dd.t)), sniff }, c)); };
+    await require('./beat_count').begin(p); await p.evaluate(() => window.__dd.warm()); const c = await require('./beat_count').end(p); if (sniff) await p.evaluate(() => window.__game.dogPlay.bus.did('unsniff')); counts.push(Object.assign({ t: await p.evaluate(() => Math.round(window.__dd.t)), sniff }, c));
+    // (as beat_budget.py has it: what the scene and the passes shade, in canvases)
+    const q = counts[counts.length - 1], px = await p.evaluate(() => { const c = document.querySelector('#game-gl'); return c.width * c.height; }); q.px_x = +(((q.pass_px || 0) + (q.scene_px || 0)) / px).toFixed(2); };
   let nextCount = 8;
   while (!end) {
     if (COUNT && await p.evaluate(() => window.__dd.t) > nextCount) { nextCount += 20; await count(false); if (counts.length % 4 === 1) await count(true); }
@@ -104,7 +106,7 @@ const SHOTS = (E.SHOTS || '').split(',').filter(Boolean), DO = Object.fromEntrie
   if (COUNT) { // (against the heaviest of the story's own beats on this tier: tools/budgets)
     const B = JSON.parse(fs.readFileSync(require('path').join(__dirname, 'budgets', 'shibuya.json'), 'utf8'))[phone ? 'phone' : 'desktop'], L = Object.values(B.beats || B).filter(q => q && q.draws);
     for (const c of counts) console.log(`     at ${c.t} s${c.sniff ? ', sniffing' : ''}: ${['draws', 'tris', 'passes', 'px_x', 'tex_mb', 'gpu_mb'].map(k => `${k} ${c[k]}`).join(', ')}`);
-    for (const k of ['draws', 'tris', 'passes', 'px_x', 'tex_mb', 'gpu_mb']) { const v = counts.map(c => +c[k] || 0).sort((x, y) => y - x), h = v[1] ?? v[0], m = L.reduce((a, q) => Math.max(a, q[k] || 0), 0); (h > m ? fail : ok)(`${tag}: ${k} ${h} (the second heaviest of ${v.length} frames), the story's heaviest beat is allowed ${m}`); }
+    for (const k of ['draws', 'tris', 'passes', 'px_x', 'tex_mb', 'gpu_mb']) { if (!counts.length || counts.some(c => !(+c[k] > 0))) { fail(`${tag}: ${k} was not counted`); continue; } const v = counts.map(c => +c[k]).sort((x, y) => y - x), h = v[1] ?? v[0], m = L.reduce((a, q) => Math.max(a, q[k] || 0), 0); (h > m ? fail : ok)(`${tag}: ${k} ${h} (the second heaviest of ${v.length} frames), the story's heaviest beat is allowed ${m}`); }
   }
   if (!PAGE) await b.close(); console.log(bad ? `${bad} failure(s)` : 'dogday_play: all passed'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
