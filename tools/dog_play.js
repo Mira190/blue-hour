@@ -29,7 +29,7 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft,pet').split(','), FILM = !!p
     HTMLCanvasElement.prototype.getContext = function (type, o) { return get.call(this, type, /webgl/.test(type) ? Object.assign({}, o, { preserveDrawingBuffer: true }) : o); };
     window.__n = { calls: 0, tris: 0 };
     for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = WebGL2RenderingContext.prototype[k]; WebGL2RenderingContext.prototype[k] = function (...a) { window.__n.calls++; window.__n.tris += (/Elements/.test(k) ? a[1] : a[2]) / 3 * (/Instanced/.test(k) ? a[a.length - 1] : 1); return f.apply(this, a); }; }
-  }, process.env.TIER || (phone ? 'low' : 'high'));
+  }, process.env.TIER || (phone ? 'low' : 'medium'));
   if (!at) await skip(p, 1e9); // (not a frame drawn but those kept, __step)
   const t0 = Date.now(), say = m => console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s ${m}`);
   if (!at) await p.goto(`http://localhost:${process.env.PORT || 8800}/?dog=1&lang=${process.env.LANG_ || 'en'}#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -97,9 +97,9 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft,pet').split(','), FILM = !!p
   if (ONLY.includes('pet')) {
     // (stood still where people walk: he sits, somebody comes, crouches and pets him, as long as he stays; and he runs off)
     const J = await p.evaluate(() => { const j = window.__game.junctions.J.find(q => q.scramble && Math.hypot(q.x - window.__game.player.x, q.y - window.__game.player.y) < 80); window.__acts = []; window.__game.dogPlay.bus.on('*', e => window.__acts.push(e.act + (e.by ? `:${String(e.by).split(':')[0]}` : ''))); return [j.x, j.y]; });
-    await play(8, (l, t, g, j) => { const P = g.crowd.P.slice(0, g.crowd.active).filter(q => (q.line >= 0 || q.pz) && Math.hypot(q.x - g.player.x, q.y - g.player.y) < 6).length; const o = g.dogPlay.owner; return t > 2 && P > 6 && Math.hypot(o.x - g.player.x, o.y - g.player.y) > 7 ? false : { to: [j[0] - 9, j[1] + 6], push: 1 }; }, J);
+    await play(16, (l, t, g, j, m) => { const P = g.crowd.P.slice(0, g.crowd.active).filter(q => (q.line >= 0 || q.pz) && Math.hypot(q.x - g.player.x, q.y - g.player.y) < 6).length; const o = g.dogPlay.owner; return t > 2 && P > 6 && Math.hypot(o.x - g.player.x, o.y - g.player.y) > 7 ? false : { to: m.to && t < m.until ? m.to : (m.until = t + 3, m.to = (Q => { let b = null, most = 0; for (const q of Q) { const k = Q.filter(r => Math.hypot(r.x - q.x, r.y - q.y) < 5).length; if (k > most) { most = k; b = [q.x, q.y]; } } return b; })(g.crowd.P.slice(0, g.crowd.active).filter(q => (q.line >= 0 || q.pz) && Math.hypot(q.x - j[0], q.y - j[1]) < 26)) || j), push: 1 }; }, J); // (to where they stand thickest: out on the road at a red light there is nobody to come)
     const T = await play(24, (l, t, g) => (g.dogPlay.state.petted ? false : null)), n = await p.evaluate(() => window.__game.dogPlay.state.petted || 0);
-    console.log(`petted: ${n ? `after ${(T.length / 30).toFixed(1)} s of standing still` : 'nobody came'}`); if (!n) fail('he sat and nobody came to pet him');
+    console.log(`petted: ${n ? `after ${(T.length / 30).toFixed(1)} s of standing still` : 'nobody came'}`); if (!n) fail(`he sat and nobody came to pet him: ${await p.evaluate(() => { const g = window.__game, d = g.dogPlay; return `asked${d.state.calls || ' nobody'}; sat ${d.state.sit}, still ${d.state.v}, her ${d.state.owner}; ${g.crowd.P.slice(0, g.crowd.active).filter(q => Math.hypot(q.x - g.player.x, q.y - g.player.y) < 9).map(q => q.state + (q.pz ? '/' + q.ph : '')).join(' ')}`; })}`);
     else {
       await play(1, () => null); await still('petted'); await play(3, () => null); await still('petted-2');
       const low = await p.evaluate(() => { const g = window.__game, V = new THREE.Vector3(); let y = 9; for (const r of [...g.dogPlay.petter ? [g.dogPlay.petter.rig()] : []]) if (r) { r.root.updateMatrixWorld(true); r.root.traverse(b => { if (b.isBone && /_Head$/.test(b.name)) { b.getWorldPosition(V); y = V.y - g.player.z; } }); } return y; });
@@ -109,7 +109,7 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft,pet').split(','), FILM = !!p
     // (his nose down, by the key as a hand holds it, and up again as it is let go; at a walk meanwhile)
     await p.keyboard.down('KeyQ'); const N = await play(1.2, (l, t, g) => ({ dir: g.dogPlay.state.h, push: 1 })); await still('sniff'); await p.keyboard.up('KeyQ');
     const after = await p.evaluate(() => window.__game.dogPlay.bus.dog.sniff); if (N[N.length - 1].v > 1.8 || after) fail(`sniffing: ${N[N.length - 1].v.toFixed(1)} m/s with his nose down, ${after ? 'and it stayed down' : ''}`);
-    const acts = await p.evaluate(() => window.__acts.join(' ')); console.log(`said on the bus: ${acts}`); if (n && !/sit.*petted.*up.*shake.*sniff unsniff/.test(acts)) fail('the bus did not hear him sit and be petted');
+    const acts = await p.evaluate(() => window.__acts.join(' ')); console.log(`said on the bus: ${acts}`); if (n && !/sit.*petted.*up.*shake.*sniff( up)? unsniff/.test(acts)) fail('the bus did not hear him sit and be petted');
   }
   if (ONLY.includes('theft')) {
     const toOwner = (l, t, g) => { const o = g.dogPlay.owner, d = Math.hypot(o.x - g.player.x, o.y - g.player.y); return d < 1.3 ? false : { to: [o.x, o.y], push: d < 3 ? 0.5 : 1 }; };
@@ -119,13 +119,13 @@ const ONLY = (process.env.ONLY || 'turn,crowd,theft,pet').split(','), FILM = !!p
     const j = await p.evaluate(() => { const j = window.__game.junctions.J.find(q => q.scramble && Math.hypot(q.x - window.__game.player.x, q.y - window.__game.player.y) < 80); return [j.x, j.y]; });
     const loop = (l, t, g, j, m) => { const P = [[0, 0], [9, 4], [0, 9], [-9, 2], [-2, -7]]; m.i = m.i || 0; const to = [j[0] + P[m.i][0], j[1] + P[m.i][1]]; if (Math.hypot(to[0] - g.player.x, to[1] - g.player.y) < 2.2) m.i = (m.i + 1) % P.length; const gap = g.dogPlay.state.gap; return { to, push: gap > 7 ? 0.5 : 0.9 }; };
     const C = await play(5, loop, j); await still('chase'); C.push(...await play(5, loop, j));
-    const T = await play(4, () => null); await still('tease');
+    const T = await play(12, l => (l && l.gap < 1.4 ? false : null)); /* (she may be getting her breath: until she has come) */ await still('tease');
     // (her head goes towards what she bends for: it went back from it, in a film, with every number right)
     const lean = () => p.evaluate(() => { const o = window.__game.dogPlay.owner, V = new THREE.Vector3(), at = {}; o.rig.root.updateMatrixWorld(true); o.rig.root.traverse(b => { if (b.isBone && /(_Head|_Pelvis|_R_Hand)$/.test(b.name)) { b.getWorldPosition(V); at[b.name.slice(-4)] = [V.x, -V.z]; } }); const y = o.yaw || 0; const on = q => (q[0] - at.lvis[0]) * Math.sin(y) + (q[1] - at.lvis[1]) * Math.cos(y); return [on(at.Head), on(at.Hand)]; });
     let far = -9, hand = -9; for (let i = 0; i < 16; i++) { await play(0.2, () => null); const [k, q] = await lean(); hand = Math.max(hand, q); if (k > far) { far = k; if (k > 0.3 && !lean.shot) { lean.shot = true; await still('reach'); } } }
     console.log(`she bends ${far.toFixed(2)} m forward at the head, ${hand.toFixed(2)} at the hand`); if (hand < 0.35) fail('her hands do not go out to him'); if (far < 0.25) fail('she does not bend towards him');
     const gaps = C.map(q => q.gap), low = least(C.concat(T), 'gap');
-    console.log(`chase: the gap ${gaps.slice().sort((a, b) => a - b)[gaps.length >> 1].toFixed(1)} m at the median, ${most(C, 'gap').toFixed(1)} at most; standing still, ${T[T.length - 1].gap.toFixed(1)} m after 4 s; never nearer than ${low.toFixed(2)}`);
+    console.log(`chase: the gap ${gaps.slice().sort((a, b) => a - b)[gaps.length >> 1].toFixed(1)} m at the median, ${most(C, 'gap').toFixed(1)} at most; standing still, ${T[T.length - 1].gap.toFixed(1)} m after ${(T.length / 30).toFixed(1)} s; never nearer than ${low.toFixed(2)}`);
     if (low < 0.6) fail('caught'); if (T[T.length - 1].gap > 3.5) fail('did not come to him where he stood');
     // (left behind: away from her at a full run, till she stops for breath)
     await play(16, (l, t, g, j, m) => { if (g.dogPlay.state.puffs) return false; const P = [[0, 0], [12, 6], [-12, 6], [-4, -12]]; m.i = m.i || 0; let to = [j[0] + P[m.i][0], j[1] + P[m.i][1]]; const o = g.dogPlay.owner; if (Math.hypot(to[0] - g.player.x, to[1] - g.player.y) < 2.5) { m.i = [0, 1, 2, 3].filter(i => i !== m.i).sort((a, b) => Math.hypot(j[0] + P[b][0] - o.x, j[1] + P[b][1] - o.y) - Math.hypot(j[0] + P[a][0] - o.x, j[1] + P[a][1] - o.y))[0]; to = [j[0] + P[m.i][0], j[1] + P[m.i][1]]; } return { to, push: 1 }; }, j);

@@ -24,7 +24,7 @@ window.OEDog = (function () {
   // The lens: how far back, how high, and its angle, at rest, at a run, and with somebody after him; upright, a phone's. He is a third of the
   // picture's height at rest, never under a fifth, with the ground behind him: from 0.9 m up he stood against a crowd's legs, a sixth of it,
   // and the owner could not see him (22 December 2026; held by tools/dog_seen.js)
-  const CAM = { wide: { back: [2.75, 3.05, 3.55], up: [1.6, 1.7, 1.95], fov: [52, 60, 58] }, tall: { back: [2.35, 2.4, 2.7], up: [1.6, 1.65, 1.9], fov: [68, 74, 74] } };
+  const CAM = { wide: { back: [2.85, 3.05, 3.55], up: [1.6, 1.7, 1.95], fov: [52, 60, 58] }, tall: { back: [2.35, 2.4, 2.7], up: [1.6, 1.65, 1.9], fov: [68, 74, 74] } };
   const CHASE = { near: 2.1, far: 16, lost: 30, top: 6.9, jog: 2.6, spent: 4.4, wind: 10, start: 0.55 };
   const OWNER = 'R_Business_Female_04_f003';
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * k;
@@ -237,6 +237,7 @@ window.OEDog = (function () {
       if (owner && Math.hypot(owner.x - player.x, owner.y - player.y) < 6) { const at = spot(owner.x, owner.y); return { by: 'glove', ph: 'come', t: 0, sex: 'f', x: () => owner.x, y: () => owner.y, rig: () => owner.rig, step: () => { const e = Math.hypot(at[0] - owner.x, at[1] - owner.y); if (e > 0.25) owner.walkTo(at[0], at[1], 1.2); else owner.to = null; return e <= 0.3; }, done: () => {} }; }
       const C = g.crowd, reg = { goal: { x: 0, y: 0, face: null, pace: 0.95 }, there: false };
       const p = C.enlist(q => { const d = Math.hypot(q.x - player.x, q.y - player.y); return d > 1.6 && d < 9 && Math.abs(q.z - player.z) < 0.5 && !!g.rigOf(C.P.indexOf(q)); }, player.x, player.y, player.z, 0, reg, true);
+      st.calls = (st.calls || '') + (p ? ` ${Math.hypot(p.x - player.x, p.y - player.y).toFixed(1)}m` : ' none'); // (for the check: whom he waited for)
       if (!p) { petCool = 1; return null; }
       const at = spot(p.x, p.y), i = C.P.indexOf(p); reg.goal.x = at[0]; reg.goal.y = at[1];
       return { by: p.id != null ? `crowd:${p.id}` : 'crowd', ph: 'come', t: 0, sex: sexOf(p.look && p.look.character), x: () => p.rx ?? p.x, y: () => p.ry ?? p.y, rig: () => g.rigOf(i), step: () => { const e = Math.hypot(at[0] - p.x, at[1] - p.y); if (e < 0.3) { reg.goal.x = p.x; reg.goal.y = p.y; reg.goal.face = Math.atan2(player.x - p.x, player.y - p.y); } return reg.there && e < 0.45; }, done: () => { reg.goal.face = null; C.dismiss(p); } };
@@ -245,7 +246,7 @@ window.OEDog = (function () {
     function wear(q, c) { const r = q.rig(); if (!r || !r.setLook) return; if (q.on !== r) { if (q.on && q.on.setLook) q.on.setLook({ clip: null }); q.on = r; q.clip = null; r.borrow(files[q.sex].clips); } if (q.clip !== c) { q.clip = c; r.setLook({ clip: c }); } }
     function pet(dt) {
       const q = petter; q.t += dt; const next = ph => { q.ph = ph; q.t = 0; };
-      if (q.ph === 'come') { if (q.step()) next('in'); else if (q.t > 8) { q.done(); petter = null; petCool = 2; } return; }
+      if (q.ph === 'come') { if (q.step()) next('in'); else if (q.t > 8) { st.calls = (st.calls || '') + ` gave up at ${Math.hypot(q.x() - player.x, q.y() - player.y).toFixed(1)}m`; q.done(); petter = null; petCool = 2; } return; }
       if (q.ph === 'in') { wear(q, 'CrouchIn'); if (q.t > IN) { next('pet'); st.petted = (st.petted || 0) + 1; bus.did('petted', { by: q.by }); say(pick(words().pet), () => [q.x(), q.y(), player.z + 1.35], 3); } }
       else if (q.ph === 'pet') { wear(q, 'CrouchPet'); hand(q, Math.min(1, q.t / 0.7)); if (q.t > PET) leave(false); }
       else { hand(q, Math.max(0, 1 - q.t / 0.4)); wear(q, 'CrouchOut'); if (q.t > OUT) { wear(q, null); q.done(); petter = null; petCool = 6; } }
@@ -461,7 +462,7 @@ window.OEDog = (function () {
     let me = null;
     function swap(next) { if (owner) owner.remove(); if (glove) g.world.remove(glove); if (ui) ui.remove(); st.on = false; const n = next.create(Object.assign(Object.create(Object.getPrototypeOf(g), Object.getOwnPropertyDescriptors(g)), { guide: () => dog, bus: (bus.withdraw('glove'), bus) })); for (const k of ['begin', 'step', 'lens', 'key', 'on', 'state', 'bark', 'mouth', 'owner', 'petter', 'dog', 'glove', 'swap']) Object.defineProperty(me, k, { get: () => n[k], configurable: true }); n.home(home); }
     let home = null;
-    return me = { bus, ready, peek, get room() { return intro < INTRO ? 1.6 : st.v < 2 ? 0.75 : 0.2; }, get intro() { return intro; }, begin, home(h) { Object.assign(player, h); begin(); intro = INTRO; st.upMs = 1; }, swap, step, lens, key, get on() { return st.on; }, state: st, bark, mouth, get owner() { return owner; }, get petter() { return petter; }, get dog() { return dog; }, get glove() { return glove; } };
+    return me = { bus, ready, peek, get room() { return intro < INTRO ? 1.6 : petter ? 0.15 : st.v < 2 ? 0.75 : 0.4; } /* (whoever comes to pet him has to reach him) */, get intro() { return intro; }, begin, home(h) { Object.assign(player, h); begin(); intro = INTRO; st.upMs = 1; }, swap, step, lens, key, get on() { return st.on; }, state: st, bark, mouth, get owner() { return owner; }, get petter() { return petter; }, get dog() { return dog; }, get glove() { return glove; } };
   }
   return { create };
 })();
