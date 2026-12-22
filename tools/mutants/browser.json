@@ -2854,5 +2854,21 @@
     "new": ""
    }
   ]
+ },
+ {
+  "name": "audio.cue_stale",
+  "check": "audio",
+  "why": "the first frame's cue changed and the loading screen's file not made again: the load ends on one piece of music and the frame begins on another",
+  "serve": false,
+  "timeout": 300,
+  "run": "node tools/music_check.js",
+  "expect": "the loading cue",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "rest: 4, ch: [0, 5, 2, 6, 0, 3, 5, 4], tune: [[4, HER, 'glow', 1], [12, HER, 'glow', 1]] },",
+    "new": "rest: 4, ch: [0, 3, 2, 6, 0, 3, 5, 4], tune: [[4, HER, 'glow', 1], [12, HER, 'glow', 1]] },"
+   }
+  ]
  }
 ]

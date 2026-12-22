@@ -2,7 +2,9 @@
 // "Before the first frame"): eight bars of the story's score as it is before a frame is taken, bounced by the score's
 // own code, the tail of the render (the room, the releases past the last bar) laid over its start so that it loops
 // without a seam, then LEAD seconds of its end before it and of its start after it, so that one turn of the loop can
-// be taken from LEAD in whatever a decoder pads the file with. Run it again after a change to the bluehour palette.
+// be taken from LEAD in whatever a decoder pads the file with. Run it again after a
+// change to the first frame's cue (music.js CUES), which these are the first eight bars of: tools/music_check.js fails
+// until it is. The tempo is the cue's own: rendered at 54.2 and cut at 54, each turn came in 0.15 s late (L90).
 //   node tools/load_cue.js          (needs ffmpeg with libmp3lame)
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -10,15 +12,17 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const STATE = { palette: 'bluehour', slot: 'evening', hour: 17.2, theme: 0 }, BARS = 8, BPM = 54, TAIL = 6, LEAD = 0.25, RATE = 44100;
+const STATE = { theme: 0 }, BARS = 8, BPM = 54, TAIL = 6, LEAD = 0.25, RATE = 44100;
 const OUT = path.join(__dirname, '..', 'web', 'assets', 'story', 'late', 'cue.mp3');
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage();
   await p.addScriptTag({ path: path.join(__dirname, '..', 'web', 'game', 'music.js') });
   const len = BARS * 240 / BPM;
+  const cue = (await p.evaluate(() => window.OEMusic.cues))[0];
+  if (cue.bpm !== BPM) throw new Error(`the first cue is at ${cue.bpm}, the loop is cut at ${BPM}`);
   const r = await p.evaluate(async ([state, len, tail, lead, rate]) => {
-    const buf = await window.OEMusic.bounce(len + tail, state, rate), n = Math.round(len * rate), k = Math.round(lead * rate);
+    const buf = await window.OEMusic.bounce(len, state, rate, tail), n = Math.round(len * rate), k = Math.round(lead * rate);
     const pcm = new Int16Array((n + 2 * k) * 2); let peak = 0;
     for (let ch = 0; ch < 2; ch++) {
       const a = buf.getChannelData(ch), turn = Float32Array.from(a.subarray(0, n));
