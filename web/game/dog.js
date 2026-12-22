@@ -445,7 +445,7 @@ window.OEDog = (function () {
           look(p, 1);
         }
         const by = wayTo(w.x, w.y)[0]; if (w.m.length && !(w.locked && (by < -0.5 || w.t > 11)) && d < 40) return true;
-        if (w.locked && d < 8) { st.met = (st.met || 0) + 1; for (const q of w.m) { q.lunge = 0; herd.push(q); if (!q.met) st.joined = (st.joined || 0) + 1; q.met = false; } while (herd.length > Math.max(1, want() - 1 - MOST)) { let b = -1, bd = 0; herd.forEach((h, i) => { const a = wayTo(h.p.x, h.p.y)[0]; if (a < bd) { bd = a; b = i; } }); if (b < 0) break; const h = herd.splice(b, 1)[0]; h.reg.goal.face = null; g.crowd.resume(h.p); } } // (as many as there are to be: the last behind him give up)
+        if (w.locked && d < 8) { st.met = (st.met || 0) + 1; for (const q of w.m) { q.lunge = 0; if (q.met) { q.met = false; herd.push(q); } else if (many() < want()) { herd.push(q); st.joined = (st.joined || 0) + 1; } else { q.reg.goal.face = null; g.crowd.resume(q.p); } } } // (as many as there are to be; the rest give up as he is by. The number never falls: those before them gave up for them, and it went from 12 to 7)
         else for (const q of w.m) { q.lunge = 0; if (q.met) { herd.push(q); continue; } q.reg.goal.face = null; g.crowd.resume(q.p); }
         return false;
       });
