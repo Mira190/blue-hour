@@ -3016,6 +3016,22 @@
   ]
  },
  {
+  "name": "hold.bag",
+  "check": "hold",
+  "why": "a bag's corners taken for the body again: arms pushed off a pack nowhere near them, with a jerk (L82)",
+  "serve": true,
+  "timeout": 200,
+  "run": "CHARS=R_Male_Adult_18_daypack CLIPS=Photo,Walk xvfb-run -a node tools/hold_check.js",
+  "expect": "a jerk",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "(bags && k === 'T' && bagAt(sw, i))",
+    "new": "(false && k === 'T' && bagAt(sw, i))"
+   }
+  ]
+ },
+ {
   "name": "mem.cast_deal",
   "check": "mem",
   "why": "the crowd's bodies drawn each by its own number and not dealt: people who walk together in one suit under one face (issue 321, L80)",

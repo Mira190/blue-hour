@@ -768,3 +768,22 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   by the frames, decides who may come out where. So no fault could be made again, and a rerun that passed looked like a fix.
 - **Bit:** `roads` failed 201 of 516 shards and `pursuit` 118 of 314 (docs/FAILURES.md); `pilot_knot`'s was called one in four plays.
 - **Enforced by:** `tools/still_page.js`, held by `tools/still_check.js` before the push (`street.still_frames`).
+
+### L82 A thing hung on a moving body is placed by where the body goes, not by how it stands
+- **Cause:** the crowd's shoulder bags were hung by eye on a body in its bind pose, arms out, where the side of the hip is
+  free. In every clip that side is where an arm hangs: the forearm was 3 to 4 cm in the bag at each step. And the check that
+  holds arms out of bodies (`tools/hold_check.js`) played only the clips in which something is held, not the walk, so it
+  passed; the story's play found it, on the runners.
+- **Bit:** story2 and story3 on the people-near landing (22 December 2026): two bodies there, a third in the run, and a pack
+  that jerked the arms, seen by hold_check once it played every clip.
+- **Enforced by:** the build (`swept`, `room`: a bag is turned round the hip, then made smaller, till it is 1 cm clear of all
+  the forearms and hands pass through in every clip, or the build stops); `tools/hold_check.js` through the walk, the run
+  and every waiting clip, before the push and in `hold` (counterexample `hold.bag`).
+
+### L83 A shape laid point by point, each found by its own ray, goes where one ray misses
+- **Cause:** a pack's strap was laid on the cloth by a ray a point. One missed the chest and met a shoe from below, and the
+  strap followed it: a black band from a man's back to the ground between his legs. It was in several stills and was taken
+  for the leg of someone behind him.
+- **Bit:** the crowd's hooded walker on both tiers, one commit to the next, 22 December 2026.
+- **Enforced by:** the build: a strap is one tight band round the trunk in one plane (`taut`), and `ribbon` stops at a step over
+  10 cm. And practice: a dark line nobody can name in a still is looked up, not explained.
