@@ -422,7 +422,6 @@ FRONTS = {
 # hangs them on its own fronts (Level.SIGNED, by the building's OpenStreetMap way), only on the faces the frame looks
 # at, a few to a building: the street is busy, but each sign is one a tenant put up, never a pattern laid over a wall.
 STAND = (521.9, -1074.1)                 # frame 5's standpoint (city.json frame 5 task.stand): the faces turned to it
-BLADES = 8                               # the tall signs' faces in the atlas
 BOX_H, BOXES = 41, 6                     # a lit box's face in the atlas: BOXES of them, one over another, to a cell
 # the lit boxes over the shops: (words, ground, letters); invented, of the trades on such a street, BOXES to a cell
 BOX_SIGNS = [("ドラッグストア", "#ffffff", "#0050a0"), ("らーめん 宮益", "#ffe600", "#c8000a"), ("CAFE  珈琲", "#3a2a20", "#f4e2c8"),
@@ -438,22 +437,59 @@ def _city():
     return C
 
 
-def draw_blade(k):
-    """A tall sign's face: five or six tenants, one to a panel, set vertically (city.py's tenant stacks)."""
+# A building's tall sign is its tenants, a panel each, one over another (袖看板): so it is made of panels, by trade, and
+# what hangs on a wall says who is behind its windows (TENANTS_UP). (words, ground, letters); all invented or plain trades
+PANELS = {"office": [("法律事務所", "#f4f4f0", "#1f3a5f"), ("不動産", "#1d5fa8", "#ffffff"), ("税理士", "#e8ecee", "#2b2b2b"), ("旅行", "#0f8a6a", "#ffffff")],
+          "salon": [("美容室", "#2a2428", "#f0c8b0"), ("ネイル", "#ffd6e6", "#c2185b"), ("エステ", "#f0e6da", "#8a5a3c"), ("まつげ", "#3a1f4a", "#ffc8f0")],
+          "class": [("英会話", "#0a6ebd", "#ffffff"), ("学習塾", "#ffe14a", "#c01820"), ("ダンス", "#1a1a1e", "#58e0ff"), ("音楽教室", "#f6f0e0", "#6a2a7a")],
+          "izakaya": [("居酒屋", "#7a1410", "#ffe0a0"), ("焼鳥", "#1c1410", "#ff8a3a"), ("もつ鍋", "#c01c14", "#fff4e0"), ("立呑み", "#f2e2b8", "#2a1810")],
+          "other": [("カラオケ", "#e0102a", "#ffffff"), ("まんが喫茶", "#ffd400", "#b0101c"), ("歯科", "#ffffff", "#2a7ab8"), ("占い", "#3a1a5a", "#ffd76a"), ("BAR", "#10101e", "#ff5fd2"),
+                    ("寿司", "#f8f6f0", "#111111"), ("焼肉", "#b80d0d", "#ffffff"), ("ダーツ", "#101014", "#2ad0ff"), ("整体", "#2f7a4a", "#ffffff"), ("眼科", "#e8f6ff", "#0070c0"),
+                    ("麻雀", "#14502e", "#f4e6b0"), ("古着", "#c86a1e", "#fff8e6"), ("ホルモン", "#ffd400", "#111111"), ("ゲーム", "#4a1690", "#7af0ff"), ("らーめん", "#ffe600", "#c8000a"), ("カフェ", "#3a2a20", "#f4e2c8")]}
+PANEL_PX, PANEL_M = (44, 60), (0.95, 1.3)
+PANEL_KEYS = [f"{t}{i}" for t, l in PANELS.items() for i in range(len(l))]
+
+
+def draw_panel(trade, i):
+    """One tenant's panel, its words down it (the long vowel mark turned with the line)."""
     def draw(img, r):
-        from PIL import ImageDraw
+        from PIL import Image, ImageDraw
         C = _city()
         x, y, w, h = r
+        txt, bg, fg = PANELS[trade][i]
         d = ImageDraw.Draw(img)
-        rng = np.random.default_rng(5700 + k)
-        picks = [C.TENANTS[j] for j in rng.choice(len(C.TENANTS), int(rng.integers(5, 7)), replace=False)]
-        ph = h / len(picks)
-        d.rectangle([x, y, x + w - 1, y + h - 1], fill=(30, 30, 34))
-        for i, (txt, bg, fg) in enumerate(picks):
-            y0 = y + i * ph
-            d.rectangle([x + 2, y0 + 2, x + w - 3, y0 + ph - 2], fill=bg)
-            C.draw_vertical(d, txt, x + w / 2, y0 + 4, y0 + ph - 4, "rocknroll" if len(txt) > 3 or txt.isascii() else "mincho", fg, width=w - 8)
+        d.rectangle([x, y, x + w - 1, y + h - 1], fill=bg)
+        n = len(txt)
+        size = int(min((h - 8) / n * 0.98, (w - 8) * 0.92))
+        f = C.font("mincho" if n <= 3 and i % 2 else "rocknroll", size)
+        for k, ch in enumerate(txt):
+            cx, cy = x + w / 2, y + 4 + (k + 0.5) * (h - 8) / n
+            if ch == "ー":
+                g = Image.new("L", (size, size), 0)
+                ImageDraw.Draw(g).text((size / 2, size / 2), ch, font=f, fill=255, anchor="mm")
+                img.paste(Image.new("RGB", (size, size), fg), (int(cx - size / 2), int(cy - size / 2)), g.rotate(-90))
+            else:
+                d.text((cx, cy), ch, font=f, fill=fg, anchor="mm")
+        a = (np.asarray(img.crop((x, y, x + w, y + h)), float) / 255.0) ** 2.2
+        _paste(img, r, (a * min(1.0, LEVELS["sign"]["most"] / float((a @ LUMA).mean()))) ** (1 / 2.2) * 255)
     return draw
+
+
+def draw_fan(img, r):
+    """A condenser's face: its fan behind a wire guard, dark, all but no light of its own."""
+    from PIL import ImageDraw
+    x, y, w, h = r
+    d = ImageDraw.Draw(img)
+    d.rectangle([x, y, x + w - 1, y + h - 1], fill=(120, 122, 120))
+    c, m = (x + w * 0.42, y + h / 2), h * 0.42
+    d.ellipse([c[0] - m, c[1] - m, c[0] + m, c[1] + m], fill=(26, 28, 30))
+    for k in range(1, 5):
+        q = m * k / 5
+        d.ellipse([c[0] - q, c[1] - q, c[0] + q, c[1] + q], outline=(84, 86, 86))
+    for k in range(6):
+        d.line([c, (c[0] + m * math.cos(k * 1.047), c[1] + m * math.sin(k * 1.047))], fill=(84, 86, 86))
+    a = np.asarray(img.crop((x, y, x + w, y + h)), float)
+    _paste(img, r, a * 0.55)
 
 
 def draw_boxes(c):
@@ -929,7 +965,7 @@ class Level:
         walk = self.roads.union(self.pave).intersection(Point(*c).buffer(70))
         x0, y0, x1, y1 = walk.bounds
         self.eyes = [np.array([x, y]) for x in np.arange(x0, x1, 7.0) for y in np.arange(y0, y1, 7.0) if walk.contains(Point(x, y))]
-        allp = unary_union([p for p, _ in near]).buffer(0.3)
+        self.allp = allp = unary_union([p for p, _ in near]).buffer(0.3)
         # what the landmarks hang on these walls (signs, prints, screens, their boxes and frames): the skin leaves the
         # wall behind each alone, so that nothing of it stands in front of a picture (tools/sign_clear.py's rule)
         M = L["materials"]
@@ -986,6 +1022,7 @@ class Level:
                 self.front(F, Ln, self.T(*(mid + n * 0.8)) + LIFT, top, wall, rep, ribbon, rng, self.behind(F, Ln))
                 G.walls.append((a + n * OUT, b + n * OUT, self.T(*mid), top))
                 n_faces += 1
+        print(f"tall signs: {getattr(self, 'towers', 0)}")
         print(f"fronts: {n_faces} walls dressed, seen from {len(self.eyes)} places ({getattr(self, 'slivers', 0)} slivers' edges left bare)")
 
     standing = None   # (scramble.Plan's test of what stands on the ground; a level under a deck gives its own)
@@ -1070,11 +1107,14 @@ class Level:
 
     def sign_cells(self):
         """The signs' faces, where the atlas has room (no bigger an atlas on a phone)."""
+        for t, l in PANELS.items():
+            for i in range(len(l)):
+                self.A.free(f"panel_{t}{i}", *PANEL_PX, draw_panel(t, i))
+        self.A.free("fan", 46, 34, draw_fan)
+        self.A.free("strip", 8, 8, lambda img, r: _paste(img, r, np.full((r[3], r[2], 3), (212, 202, 178), float)))   # (a line of light, at the table's most for a sign)
         if not self.SIGNED:
             return
         A = self.A
-        for k in range(BLADES):
-            A.free(f"blade{k}", 44, 248, draw_blade(k))
         for c in range(len(BOX_SIGNS) // BOXES):
             A.free(f"boxes{c}", 176, BOXES * BOX_H, draw_boxes(c))
         for osm, sp in self.SIGNED.items():
@@ -1137,15 +1177,77 @@ class Level:
             b0, b1 = g + gf + 0.4, g + gf + 0.4 + h
             if not free(u - 0.3, u + 0.3, b0, b1):
                 continue
-            key = f"blade{(sum(ord(ch) for ch in osm) + done['blades'] * 3) % BLADES}"
-            u0, u1, q0, q1 = u - 0.09, u + 0.09, o + 0.12, o + 1.02
-            PT.fbox(G, "metal_alu", F, u0, u1, o, q0, b0 + 0.6, b0 + 0.75, faces=("front", "left", "right", "top", "bottom"))   # its brackets
-            PT.fbox(G, "metal_alu", F, u0, u1, o, q0, b1 - 0.75, b1 - 0.6, faces=("front", "left", "right", "top", "bottom"))
-            PT.fbox(G, "wall_char", F, u0, u1, q0, q1, b0, b1, faces=("front", "top", "bottom"))
-            e = 0.005
-            lit(key, F.P(u0 - e, q0, b0), F.P(u0 - e, q1, b0), F.P(u0 - e, q1, b1), F.P(u0 - e, q0, b1))   # read from one way up the street
-            lit(key, F.P(u1 + e, q1, b0), F.P(u1 + e, q0, b0), F.P(u1 + e, q0, b1), F.P(u1 + e, q1, b1))   # and from the other
+            self.tower(F, u, b0, [PANEL_KEYS[(sum(ord(ch) for ch in osm) * 7 + done["blades"] * 11 + k * 5) % len(PANEL_KEYS)] for k in range(int(h // (PANEL_M[1] + 0.04)))])
             done["blades"] += 1
+
+    def tower(self, F, u, z, keys):
+        """A tall sign standing out from a wall at u, from z up: a panel to each tenant, lit on both its faces, and on the
+        narrow edge it turns to the pavement in its own ground's colour; arms to the wall every other panel."""
+        G, A, o = self.geo, self.A, OUT
+        (w, h), t = PANEL_M, 0.1
+        u0, u1, q0, q1 = u - t, u + t, o + 0.16, o + 0.16 + w
+        for k, key in enumerate(keys):
+            a, b, c = z + k * (h + 0.04), z + k * (h + 0.04) + h, f"panel_{key}"
+            emit = (A.mean[c], 1.0)
+            G.quad("glow_shop", F.P(u0, q0, a), F.P(u0, q1, a), F.P(u0, q1, b), F.P(u0, q0, b), uv=A.uv(c), emit=emit)   # read from one way along the street
+            G.quad("glow_shop", F.P(u1, q1, a), F.P(u1, q0, a), F.P(u1, q0, b), F.P(u1, q1, b), uv=A.uv(c), emit=emit)   # and from the other
+            x, y, _, ph = A.cells[c]
+            e = [((x + 2.5) / A.size, 1 - (y + ph - 2.5) / A.height)] * 4
+            G.quad("glow_shop", F.P(u0, q1, a), F.P(u1, q1, a), F.P(u1, q1, b), F.P(u0, q1, b), uv=e, n=F.N)
+            if k % 2 == 0:
+                PT.fbox(G, "metal_alu", F, u - 0.03, u + 0.03, o, q0, a + h * 0.5 - 0.03, a + h * 0.5 + 0.03, faces=("left", "right", "bottom"))
+        top = z + len(keys) * (h + 0.04)
+        PT.fbox(G, "wall_char", F, u0, u1, q0, q1, z - 0.05, top, faces=("top", "bottom"))
+
+    def tenants(self, who, f):
+        """The tenant of a building's floor f over its shops: (its rooms or None, how late it keeps, its trade for a sign)."""
+        let = np.random.default_rng(who * 131 + f)
+        kinds = TENANTS_UP[int(let.choice(len(TENANTS_UP), p=LOW if f < 2 else HIGH))]
+        keep = int(let.choice(8, p=OFFICE_KEEPS))
+        trade = None if kinds is None else kinds[0] if kinds[0] in PANELS else "other"
+        if trade == "office" and let.random() < 0.6:           # (a clinic, a karaoke, a mahjong parlour has windows as an office has)
+            trade = "other"
+        return kinds, keep, trade and f"{trade}{int(let.integers(len(PANELS[trade])))}"
+
+    def dress(self, F, Ln, g, gf, floors, st, top, who, wins, ribbon, hung):
+        """What hangs on a front over its shops: its tenants' tall signs at its ends, standing out over the pavement, and
+        between the windows what the building runs on: a rainwater pipe, a cable duct, the condensers of who has none on
+        the roof."""
+        from shapely.geometry import Point
+        G, A, o = self.geo, self.A, OUT
+        rng = np.random.default_rng(who * 389 + int(abs(F.a[0] * 11 + F.a[1] * 17)))
+        clear = lambda u0, u1, z0, z1: not any(u0 < h[1] and u1 > h[0] and z0 < h[3] and z1 > h[2] for h in hung)
+        keys, seen = [], set()
+        for f in range(min(floors, 9)):
+            t = self.tenants(who, f)[2]
+            if t and t not in seen:
+                seen.add(t)
+                keys.append(t)
+        z = g + gf + 0.45
+        keys = keys[:int((top - z) // (PANEL_M[1] + 0.04))]
+        tall = len(keys) * (PANEL_M[1] + 0.04)
+        signed = (self.cur or {}).get("osm") in self.SIGNED
+        n = 0
+        for u in ((0.42, Ln - 0.42) if Ln > 11 else (0.42,) if rng.random() < 0.5 else (Ln - 0.42,)):
+            tip = F.a + F.t * u + F.n * (o + 1.3)
+            # (not over a picture's face or beside one, where it would stand before it; nor into a neighbour's wall)
+            if signed or Ln < 4.0 or len(keys) < 2 or not clear(u - 1.8, u + 1.8, z - 0.3, z + tall + 0.3) or self.allp.contains(Point(*tip)) or self.allp.contains(Point(*(tip + F.t * 0.5))) or self.allp.contains(Point(*(tip - F.t * 0.5))):
+                continue
+            self.tower(F, u, z, keys if u < Ln / 2 else keys[::-1])
+            n += 1
+        if not ribbon:
+            u = 0.16 if rng.random() < 0.5 else Ln - 0.16
+            if clear(u - 0.1, u + 0.1, g + gf, top):
+                G.tube("metal_alu", [F.P(u, o + 0.07, g + gf), F.P(u, o + 0.07, top)], 0.05, segs=6)                       # the rainwater pipe
+            if Ln > 7 and clear(Ln * 0.5 - 0.1, Ln * 0.5 + 0.1, g + gf, top) and not any(w[0] < Ln * 0.5 + 0.08 and w[1] > Ln * 0.5 - 0.08 for w in wins):
+                PT.fbox(G, "metal_guard", F, Ln * 0.5 - 0.07, Ln * 0.5 + 0.07, o, o + 0.07, g + gf, top - 0.6, faces=("front", "left", "right"))   # a cable duct between two windows
+            for (u0, u1, z0, _, _, k, _) in wins:                                                                        # a condenser on its brackets under a window
+                if k in ("dark", "office", "meeting") or rng.random() > 0.45 or z0 - 0.75 < g + gf:
+                    continue
+                c = u0 + 0.5
+                PT.fbox(G, "metal_guard", F, c - 0.4, c + 0.4, o + 0.06, o + 0.36, z0 - 0.72, z0 - 0.14, faces=("left", "right", "top", "bottom"))
+                G.quad("glow_shop", F.P(c - 0.4, o + 0.36, z0 - 0.72), F.P(c + 0.4, o + 0.36, z0 - 0.72), F.P(c + 0.4, o + 0.36, z0 - 0.14), F.P(c - 0.4, o + 0.36, z0 - 0.14), uv=A.uv("fan"), n=F.N)
+        self.towers = getattr(self, "towers", 0) + n
 
     def behind(self, F, Ln):
         """The parts of a wall that a landmark's picture hangs on: [(u0, u1, z0, z1)] in the wall's frame, for each
@@ -1251,9 +1353,7 @@ class Level:
             zf = g + gf + f * st
             sill, head = zf + (0.85 if ribbon else 0.95), zf + st - 0.4
             # (a floor is one tenant's, on every side of the building, and lit or dark as they keep it)
-            let = np.random.default_rng(who * 131 + f)
-            kinds = TENANTS_UP[int(let.choice(len(TENANTS_UP), p=LOW if f < 2 else HIGH))]
-            keep = int(let.choice(8, p=OFFICE_KEEPS))
+            kinds, keep, _ = self.tenants(who, f)
             bay = np.random.default_rng(who * 977 + f * 31 + int(abs(F.a[0] * 7 + F.a[1] * 13)))
             for j in range(nb):
                 u0, u1 = j * bw + pier, (j + 1) * bw - pier
@@ -1310,7 +1410,9 @@ class Level:
             z0 += (z1 - z0 - w * FASCIA_PX[1] / FASCIA_PX[0]) / 2
             G.quad("glow_shop", *(F.P(u, OUT + 0.14, z) for u, z in ((a, z0), (b, z0), (b, z0 + w * FASCIA_PX[1] / FASCIA_PX[0]), (a, z0 + w * FASCIA_PX[1] / FASCIA_PX[0]))),
                    uv=A.uv(f"fascia{k}"), n=F.N, emit=(A.mean[f"fascia{k}"], 1.0))
+            G.quad("glow_shop", F.P(a, OUT + 0.15, z0 - 0.05), F.P(b, OUT + 0.15, z0 - 0.05), F.P(b, OUT + 0.15, z0 - 0.01), F.P(a, OUT + 0.15, z0 - 0.01), uv=[A.uv("strip")[0]] * 4, n=F.N)   # the line of light along its foot
         self.boards = bool(shop_of)
+        self.dress(F, Ln, g, gf, floors, st, top, who, wins, ribbon, hung)
         PT.fbox(G, "metal_alu", F, -0.05, Ln + 0.05, -0.3, OUT + 0.1, top + 0.5, top + 0.62, faces=("front", "left", "right", "top", "bottom"))
         self.hang(F, Ln, g, top, hung)
 
