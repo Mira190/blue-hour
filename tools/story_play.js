@@ -1240,17 +1240,21 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         await p.waitForFunction(() => { const st = window.__game.story.state; window.__jobMax = Math.max(window.__jobMax || 0, st.jobT || 0); return st.phase !== 'go' || st.jobT > 1; }, null, { timeout: 120000, polling: 100 }).catch(() => {});
         const held = await p.evaluate(() => +(window.__jobMax || 0).toFixed(2)), ran = await p.evaluate(() => ({ phase: window.__game.story.state.phase, ready: document.getElementById('g-story-shutter').classList.contains('ready') }));
         if (ran.phase !== 'go' || !ran.ready) { errors.push(`frame 1: the kerb framed and nothing pressed, ${JSON.stringify(ran)} (the world running, the shutter ready)`); console.log(errors[errors.length - 1]); }
-        await snap('1-office-framed'); await shoot();
+        await snap('1-office-framed'); await drawAll(true); await shoot(); // (drawn whole till its picture is read, a moment into the Stop: taken in a frame not drawn it was black in every play, and nothing said so)
         await p.waitForFunction(() => window.__game.story.state.phase !== 'go', null, { timeout: 60000, polling: 100 }).catch(() => {});
         const st0 = await p.evaluate(h => ({ phase: window.__game.story.state.phase, finder: !!window.__game.story.finder, cut: document.getElementById('gd').classList.contains('cut'), held: h }), held);
         console.log('frame 1: her corner held in the finder:', JSON.stringify(st0));
         if (st0.phase !== 'stop' || !st0.finder) { errors.push(`frame 1: her corner held in the finder, ${JSON.stringify(st0)} (the world stopped, seen in the lens)`); console.log(errors[errors.length - 1]); }
         // (the office's picture: kept, and the old woman at the kerb in it, whom nobody names until the last card looks again)
-        await p.waitForFunction(() => { const q = window.__game.story.state.jobShot; return !!(q && q.src); }, null, { timeout: 60000, polling: 200 }).catch(() => {});
+        await p.waitForFunction(() => { const q = window.__game.story.state.jobShot; return !!(q && q.src); }, null, { timeout: 60000, polling: 200 }).catch(() => {}); await drawAll(false);
         const pic = await p.evaluate(() => { const q = window.__game.story.state.jobShot; return q ? { src: q.src || '', her: q.her } : null; });
         console.log(`frame 1: the office's picture: ${pic && pic.src ? 'taken' : 'none'}, the old woman ${pic && pic.her ? `in it at ${pic.her.join(', ')}` : 'not in it'}`);
         if (!pic || !pic.src || !pic.her) { errors.push(`frame 1: the office's picture was ${pic && pic.src ? 'taken without the old woman in it' : 'not taken'}, and the last card looks at her in it`); console.log(errors[errors.length - 1]); }
-        else fs.writeFileSync(`${out}/1-office-picture.jpg`, Buffer.from(pic.src.split(',')[1], 'base64'));
+        else {
+          fs.writeFileSync(`${out}/1-office-picture.jpg`, Buffer.from(pic.src.split(',')[1], 'base64'));
+          const top = await p.evaluate(src => new Promise(r => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 72; c.height = 48; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 72, 48); r(x.getImageData(0, 0, 72, 48).data.reduce((m, v, i) => (i % 4 === 3 ? m : Math.max(m, v)), 0)); }; im.onerror = () => r(0); im.src = src; }), pic.src);
+          if (top < 40) { errors.push(`frame 1: the office's picture is black (its brightest ${top} of 255)`); console.log(errors[errors.length - 1]); }
+        }
         await snap('1-stop-in-the-finder');
         if (process.env.HEARD) console.log('call at the Stop:', JSON.stringify(await p.evaluate(() => { const st = window.__game.story.state; return { cut: st.cutCall, left: st.callLeft, rest: st.callRest }; })));
       }

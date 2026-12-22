@@ -466,7 +466,7 @@
 #g-story-print.job { place-items: center end; padding: 0 max(28px, env(safe-area-inset-right)) 12vh 0; box-sizing: border-box; }
 #g-story-print.job.on { animation-duration: 11s; }
 #g-story-print.job figure { width: min(30vw, 400px, calc((100vh - 420px) * 1.5)); }
-@media (pointer: coarse), (max-width: 640px) { #g-story-print.job { place-items: start end; padding: max(168px, calc(env(safe-area-inset-top) + 168px)) max(16px, env(safe-area-inset-right)) 0 0; } #g-story-print.job figure { width: min(52vw, 220px); } }
+@media (pointer: coarse), (max-width: 640px) { #g-story-print.job { place-items: start end; padding: max(168px, calc(env(safe-area-inset-top) + 168px), calc(var(--goal-foot, 0px) + 20px)) max(16px, env(safe-area-inset-right)) 0 0; /* (under the goal as it stands, hud.js under(): at 360 px its last words lay behind the picture) */ } #g-story-print.job figure { width: min(52vw, 220px); } }
 @media (prefers-reduced-motion: reduce) { #g-story-print.on, #g-story-print.on .pm { animation-duration: 6.4s; animation-timing-function: step-end; } #g-story-print.on .dev img { animation: none; } }
 
 /* ---- the camera sees another year: the year over the finder's frame; what it shows of that year is drawn in the

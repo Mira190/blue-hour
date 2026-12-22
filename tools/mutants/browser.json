@@ -1442,6 +1442,36 @@
   ]
  },
  {
+  "name": "budget.job_print_fixed",
+  "check": "budget",
+  "part": "budget1",
+  "why": "the office's picture hung at a fixed 168 px on a phone: the goal over it has the height of its words, and at 360 px, or with larger words, its last lines lay behind the picture",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": ", calc(var(--goal-foot, 0px) + 20px)) max(16px, env(safe-area-inset-right)) 0 0;",
+    "new": ") max(16px, env(safe-area-inset-right)) 0 0;"
+   }
+  ]
+ },
+ {
+  "name": "story.job_black",
+  "check": "story",
+  "part": "story1",
+  "why": "the office's picture taken in a frame the check does not draw: black in every play for its first day, kept as a still, and nothing said so",
+  "serve": true,
+  "timeout": 1800,
+  "run": "PHONE=1 TIER=low UPTO=1 STILLS=0 DRAW=1000 LIMIT=1500 xvfb-run -a node tools/story_play.js /tmp/job-black 390x844",
+  "expect": "the office's picture is black",
+  "edits": [
+   {
+    "file": "tools/story_play.js",
+    "old": "await snap('1-office-framed'); await drawAll(true); await shoot();",
+    "new": "await snap('1-office-framed'); await shoot();"
+   }
+  ]
+ },
+ {
   "name": "budget.notice_by_slip",
   "check": "budget",
   "part": "budget2",
