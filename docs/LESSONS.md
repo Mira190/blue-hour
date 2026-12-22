@@ -538,3 +538,12 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** the screens (`neon.js` `SPILL`), then every shop front and sign of the Scramble's bake, 22 December 2026.
 - **Enforced by:** static `street_emitters` for the list of the lights (`pipeline/street_emitters.py --check`; counterexample
   `static.street_emitters`); their strength (`night.js` `SHOP_LIGHT`) by eye, on stills.
+
+### L112 A mark read in one list and not in the walk that dresses the rest
+- **Cause:** `web/game/weather.js` wets ground by the mark `userData.paving`, asked only over the landmarks' own materials. A hero level
+  sets the same mark, and its ground came to the general walk over the scene, which did not ask it and wetted it as a wall:
+  two fifths of the gloss, no puddles. Its zebra paint says that the rain wets it (`oeDecal`), and was left dry by the next
+  condition, on depth. On the high tier the mirror drew its own picture over both, so only the lower tiers showed it.
+- **Bit:** the Scramble's paving and paint in the rain, medium and low, until 22 December 2026.
+- **Enforced by:** `tools/sheen_check.js`, which asks `weather.js` `dressOf` how it wets a material of each kind.
+  Counterexample: `mem.sheen_wet`.

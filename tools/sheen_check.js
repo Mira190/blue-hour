@@ -5,6 +5,7 @@
 //   - a wet floor whose gleam is not brighter and narrower than the dry one's;
 //   - a joint's two sides lit alike by a low light (no relief);
 //   - anything at all by day, from a light behind a wall, or from a front that faces away;
+//   - a level's paving or its paint wetted as a wall is, or left dry (weather.js dressOf);
 //   - a reflection brighter than its light as drawn; a shader that asks for a texture of its own.
 //   PORT=8800 node tools/sheen_check.js        [OUT=dir: the stills, for the eye]
 'use strict';
@@ -14,7 +15,7 @@ const BASE = `http://localhost:${process.env.PORT || 8800}/`;
 let fails = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} sheen ${what}`); if (!ok) fails++; };
 const HTML = `<!doctype html><meta charset="utf-8"><body><script type="importmap">{"imports": {"three": "${BASE}vendor/three/three.module.min.js"}}</script>
-<script type="module">import * as T from 'three'; window.THREE = T; for (const f of ['night.js', 'sheen.js']) await new Promise(r => { const s = document.createElement('script'); s.src = '${BASE}' + f; s.onload = r; document.head.append(s); }); window.READY = 1;</script>`;
+<script type="module">import * as T from 'three'; window.THREE = T; for (const f of ['night.js', 'sheen.js', 'game/weather.js']) await new Promise(r => { const s = document.createElement('script'); s.src = '${BASE}' + f; s.onload = r; document.head.append(s); }); window.READY = 1;</script>`;
 (async () => {
   const b = await chromium.launch(process.env.DISPLAY ? { headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] } : { args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 640, height: 400 } });
@@ -71,6 +72,13 @@ const HTML = `<!doctype html><meta charset="utf-8"><body><script type="importmap
   const late = await run({ hour: 23.9 }, 'SHOP');
   check(late.on < shop.on * 0.3, `the shop fronts' gleam goes as they shut (${f(late.on)} at 23:54, ${f(shop.on)} at 19:00)`);
   check(shop.samplers === 0, `no texture of its own (${shop.samplers})`);
+  // every ground the rain wets is wetted as ground: a level's paving, by its mark, and the paint on it (L112)
+  const wetted = await p.evaluate(() => {
+    const how = (o, d) => { const m = new THREE.MeshStandardMaterial(o); Object.assign(m.userData, d); return OEWeather.dressOf(m, new THREE.Mesh(new THREE.BufferGeometry(), m)); };
+    return { paving: how({}, { paving: true }), paint: how({ transparent: true, depthWrite: false }, { paving: true, oeDecal: true }), wall: how({}, {}), glass: how({ transparent: true }, {}) };
+  });
+  check([wetted.paving, wetted.paint].every(w => w && +w[0].puddles > 0 && w[0].gloss == null), `the rain wets a level's paving and its paint as ground, with puddles (${JSON.stringify([wetted.paving, wetted.paint].map(w => w && w[1]))})`);
+  check(wetted.wall && !wetted.wall[0].puddles && !wetted.glass, 'and a wall as a wall, and glass not at all');
   await b.close();
   process.exitCode = fails ? 1 : 0;
 })();

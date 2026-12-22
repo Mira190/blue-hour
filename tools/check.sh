@@ -193,7 +193,7 @@ SOUND_FILES='^web/game/(audio|music|radio|overture)\.js$|^web/film-score\.js$|^w
 [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ -z "$(git config core.hooksPath)" ] && git config core.hooksPath tools/hooks   # (the commit's rules: tools/hooks)
 lanes() { local n; n=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1); [ "$n" -gt 4 ] && n=4; echo "$n"; }
 GROUND_FILES='^web/game/(grounding|game)\.js$|^web/night\.js$|^tools/grounding_check\.js$'   # (bodies on the ground: two seconds)
-SHEEN_FILES='^web/(sheen|night)\.js$|^tools/sheen_check\.js$'   # (the street's lights on the ground: a few seconds)
+SHEEN_FILES='^web/(sheen|night)\.js$|^web/game/weather\.js$|^tools/sheen_check\.js$'   # (the street's lights on the ground, and how the rain wets it: a few seconds)
 blank_unit() {   # a check that opens a page of its own and no map, on the server at PORT
   if timeout 300 node "tools/$1.js" >"$OUT/pre-$1.log" 2>&1; then echo "ok   blank    $1"
   else echo "FAIL blank    $1: $(grep '^FAIL\|Error' "$OUT/pre-$1.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/pre-$1.log)"; fi

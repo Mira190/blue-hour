@@ -21,7 +21,7 @@
 // no texture, no pass, no sampler. By day the loop is one test.
 'use strict';
 window.OESheen = (function () {
-  const COUNT = { high: 10, medium: 7, low: 4 };
+  const COUNT = { high: 12, medium: 10, low: 8 };
   // The faces are drawn dimmer than they are, so that their pictures read after the tone curve; the light they throw is a
   // lit front's, some 40 times a lamp-lit pavement's, not a poster's (night.js, whose pools of it use the same: SHOP_LIGHT)
   const LIGHT = [...OENight.SHOP_LIGHT, 1]; // by kind: a sign, a shop front, a lamp's head (its own already)
@@ -29,11 +29,14 @@ window.OESheen = (function () {
   // A mirror's image is never brighter than what it mirrors. The faces throw a lit front's light and are drawn far under it,
   // so seen low, where a rough street mirrors most, a window's gleam came out many times the window: a white burst on the
   // pavement before it. Each light's reflection comes up to a share of the light as it is drawn, softly: these, by kind
-  const AS_DRAWN = [0.7, 0.7], LAMP_MOST = 0.9;
+  const AS_DRAWN = [0.8, 0.6], LAMP_MOST = 0.7;
   // Dry paving is drawn with this much more of both than its measured roughness and its normal map give: the map is a filtered
   // picture of joints cut some millimetres deep, and its roughness a mean over stones worn smooth on top. Set on stills of
   // Hachiko Square at 21:00 beside photographs of it; a wet film is what it is, and takes none
   const DRY = 2.5;
+  // and a wet street's reflection is an image, near the strength its light is drawn at, not the light it throws: at that a
+  // front's streak was one white slab to the frame's foot, all of it at the most above
+  const WET = 0.4;
   const N = () => COUNT[tier] || COUNT.low;
   let tier = 'low';
   const U = { uSheenP: { value: [] }, uSheenN: { value: [] }, uSheenC: { value: [] }, uSheenOn: { value: 0 } };
@@ -43,6 +46,8 @@ window.OESheen = (function () {
     for (const u of [U.uSheenP, U.uSheenN, U.uSheenC]) u.value = Array.from({ length: N() }, () => new THREE.Vector4(0, 1, 0, 0));
   }
 
+  const NOISE = `float oeSheenH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float oeSheenN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(oeSheenH(i), oeSheenH(i + vec2(1, 0)), f.x), mix(oeSheenH(i + vec2(0, 1)), oeSheenH(i + vec2(1, 1)), f.x), f.y); }`;
   // after three.js's own lights: `material`, geometryNormal, geometryViewDir and the roughness the rain left are ready
   const GLSL = n => `
 #ifdef RE_Direct
@@ -50,6 +55,16 @@ if (uSheenOn > 0.0) {
   mat3 oeSV = mat3(viewMatrix);
   vec3 oeSUp = oeSV[1], oeSVd = normalize(vViewPosition);
   float oeSFlat = smoothstep(0.55, 0.85, dot(geometryNormal, oeSUp)); // (a kerb's face and a wall are lit as they were)
+  // a film of water lies on the stone's grain: its facets break a streak up, where a
+  // smooth film would show one soft band. The grain is the street's, a hand across near the eye and gone before it is a pixel
+  float oeSF = 1.0 - smoothstep(0.24, 0.44, material.roughness), oeSB = 1.0;
+  if (oeSFlat > 0.0 && oeSF > 0.0) {
+    vec3 oeSW0 = transpose(oeSV) * (-vViewPosition - viewMatrix[3].xyz);
+    float oeSZ = length(vViewPosition);
+    float oeSM = oeSheenN(oeSW0.xz / 0.11) * 0.6 + oeSheenN(oeSW0.xz / 0.37 + 7.3) * 0.4;
+    oeSB = mix(1.0, 0.35 + 2.6 * oeSM * oeSM, oeSF * smoothstep(0.08, 0.16, material.roughness) * (1.0 - smoothstep(16.0, 50.0, oeSZ))); // (a puddle is smooth)
+  }
+  float oeSI = mix(${WET.toFixed(2)}, ${DRY.toFixed(1)}, smoothstep(0.2, 0.6, material.roughness)), oeSX = 2.5 * pow2(material.roughness) + 0.12;
   float oeSG = mix(1.0, ${DRY.toFixed(1)}, smoothstep(0.3, 0.6, material.roughness));
   if (oeSFlat > 0.0) for (int i = 0; i < ${n}; i++) {
     vec4 oeSC = uSheenC[i];
@@ -61,6 +76,12 @@ if (uSheenOn > 0.0) {
     float oeSd = dot(oeSD, oeSN);
     if (oeSd <= 0.02) continue;
     float oeSA = 4.0 * oeSw * oeSh;
+    #ifndef USE_NORMALMAP
+    { // (well to the side of the way from the eye past here, by the lobe's width: nothing of it comes back. Cheap, and most are)
+      vec3 oeSc = -oeSD - oeSVd * dot(oeSVd, -oeSD); oeSc -= oeSUp * dot(oeSUp, oeSc);
+      if (dot(oeSc, oeSc) > pow2(oeSw + oeSX * length(oeSD))) continue;
+    }
+    #endif
     #ifdef USE_NORMALMAP
     {
       vec3 oeSL = oeSW * (clamp(dot(oeSD, oeSW), -oeSw, oeSw) * 0.75) + oeSH * (clamp(dot(oeSD, oeSH), -oeSh, oeSh) * 0.75) - oeSD;
@@ -76,7 +97,8 @@ if (uSheenOn > 0.0) {
     float oeS2 = dot(oeSP, oeSP); oeSP *= inversesqrt(oeS2);
     float oeSq = oeSA * saturate(-dot(oeSP, oeSN)) / (PI * oeS2 + oeSA);
     float oeSa = pow2(pow2(material.roughness)), oeSk = oeSa / (oeSa + 0.25 * oeSq); // (the lobe widened by the light's size, its energy kept)
-    vec3 oeSs = oeSC.rgb * (PI * oeSq * oeSk * oeSFlat * oeSG * saturate(dot(geometryNormal, oeSP))) * BRDF_GGX(oeSP, geometryViewDir, geometryNormal, material);
+    vec3 oeSs = oeSC.rgb * (PI * oeSq * oeSk * oeSFlat * oeSI * saturate(dot(geometryNormal, oeSP))) * BRDF_GGX(oeSP, geometryViewDir, geometryNormal, material);
+    oeSs *= oeSB;
     reflectedLight.directSpecular += oeSs / (1.0 + max(oeSs.r, max(oeSs.g, oeSs.b)) / oeSC.a); // (up to oeSC.a, as the light is drawn)
   }
 }
@@ -85,7 +107,8 @@ if (uSheenOn > 0.0) {
   function patch(sh) {
     if (sh.uniforms.uSheenOn || !U.uSheenP.value.length || !sh.fragmentShader.includes('#include <lights_fragment_end>')) return;
     Object.assign(sh.uniforms, U);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec4 uSheenP[${N()}], uSheenN[${N()}], uSheenC[${N()}]; uniform float uSheenOn;`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec4 uSheenP[${N()}], uSheenN[${N()}], uSheenC[${N()}]; uniform float uSheenOn;
+${NOISE}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${GLSL(N())}`);
   }
 
@@ -95,7 +118,7 @@ if (uSheenOn > 0.0) {
     const list = [];
     for (const h of levels) for (const l of h.lights || []) {
       const lamp = l[10] === 2, k = LIGHT[l[10]] * (lamp ? h.bake ?? 1 : 1);
-      list.push({ x: l[0], y: l[1], z: l[2], n: lamp ? [0, -1, 0] : [l[3], 0, -l[4]], w: l[5], h: l[6], c: [l[7] * k, l[8] * k, l[9] * k], most: lamp ? LAMP_MOST : Math.max(l[7], l[8], l[9]) * AS_DRAWN[l[10]] * 1.5, shop: l[10] === 1 });
+      list.push({ x: l[0], y: l[1], z: l[2], n: lamp ? [0, -1, 0] : [l[3], 0, -l[4]], w: l[5], h: l[6], c: [l[7] * k, l[8] * k, l[9] * k], most: lamp ? LAMP_MOST : Math.max(l[7], l[8], l[9]) * AS_DRAWN[l[10]], shop: l[10] === 1 });
     }
     const inLevel = (x, y) => levels.find(h => h.lights && Math.hypot(x - h.at[0], y - h.at[1]) < h.r);
     for (const s of screens || []) list.push({ x: s.c.x, y: -s.c.z, z: s.c.y, n: [s.n.x, 0, s.n.z], w: s.w / 2, h: s.h / 2, c: [0, 0, 0], most: 0.6, screen: s });
@@ -121,6 +144,7 @@ if (uSheenOn > 0.0) {
         if (Math.hypot(x - cx, y - cy) > 8) { cx = x; cy = y; near.length = 0; for (const e of list) if (Math.hypot(e.x - x, e.y - y) < REACH + 10) near.push(e); }
         camera.getWorldDirection(fwd);
         const fl = Math.hypot(fwd.x, fwd.z) || 1, fx = fwd.x / fl, fy = -fwd.z / fl, down = Math.max(0, -fwd.y);
+        const foot = Math.asin(Math.min(1, Math.max(-1, -fwd.y))) + (camera.fov || 50) * Math.PI / 360;
         tick++;
         for (const e of near) {
           const dx = e.x - x, dy = e.y - y, dz = e.z - z, d2 = dx * dx + dy * dy, d = Math.sqrt(d2) || 1e-3;
@@ -129,7 +153,9 @@ if (uSheenOn > 0.0) {
           // how far it faces the ground before the eye, and whether that ground is in the frame (all round where one looks down)
           const face = e.n[1] < 0 ? 0.6 : Math.max(0, -(e.n[0] * dx - e.n[2] * dy) / d);
           const ahead = Math.min(1, Math.max(0, ((dx * fx + dy * fy) / d - 0.35 + 1.2 * down) / 0.35));
-          e.score = e.lum * e.area * face * Math.max(ahead, d < 6 ? 1 : 0) * e.fade / (d2 + dz * dz + 60);
+          // its mirror image lies as far under the horizon as it stands over it: under the frame's foot, it is not in the picture
+          const shown = 1 - 0.8 * Math.min(1, Math.max(0, (Math.atan2(dz, d) - foot) / 0.3));
+          e.score = e.lum * e.area * face * shown * Math.max(ahead, d < 6 ? 1 : 0) * e.fade / (d2 + dz * dz + 60);
           if (e.score > 0 && seen && tick >= e.at) { e.ok = seen(e.x + e.n[0] * 0.6, e.y - e.n[2] * 0.6, e.z + (e.n[1] < 0 ? -0.4 : 0)) ? 1 : 0; e.at = tick + 20 + (e.x * 7 & 15); }
           if (!e.ok) e.score = 0;
           if (slots.some(s => s.e === e && s.want)) e.score *= 1.3; // (one that has a place keeps it unless another is well past it)

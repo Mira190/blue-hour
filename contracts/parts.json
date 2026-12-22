@@ -1408,6 +1408,11 @@
      "create",
      "uniforms"
     ],
+    "OESheen": [
+     "create",
+     "patch",
+     "setTier"
+    ],
     "OEWeather": [
      "NAMES",
      "S",

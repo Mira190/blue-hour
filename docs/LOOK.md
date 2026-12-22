@@ -1272,8 +1272,8 @@ list was made of what light does there in a photograph, and what in the code dra
 | Representative point (Karis, "Real Shading in Unreal Engine 4", SIGGRAPH 2013) | an area light's highlight from one lobe | a paper | Adopted, as `neon.js` has it for the screens |
 | Tatarchuk, "Artist-Directable Real-Time Rain Rendering in City Environments" (SIGGRAPH 2006 course) | a wet street's lights as stretched images | a paper | Not adopted as such: a GGX lobe seen low stretches by itself |
 
-**What it does.** The ground's shader is given the ten lights that matter most to the ground in view (seven on medium, four on
-low), each with its place, size and colour: the lamps, the lit faces the level lists and, on a phone, the screens. Each puts
+**What it does.** The ground's shader is given the twelve lights that matter most to the ground in view (ten on medium, eight
+on low, where one well aside is passed over first), each with its place, size and colour: the lamps, the lit faces the level lists and, on a phone, the screens. Each puts
 there its reflection by the surface's own roughness, which the rain lowers, so the same term is a sheen on a dry street and a
 streak on a wet one; and the light already there is moved to the faces of the stone that look at it. A light counts by its
 strength over its distance squared where the camera looks, and only if the camera sees it; it comes and goes over half a
