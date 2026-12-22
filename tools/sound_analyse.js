@@ -87,7 +87,7 @@ function analyse(dir, opts = {}) {
   const gated = (() => { const blocks = M.map(m => m[1]).filter(v => v > -70); if (!blocks.length) return null; const mean = v => -0.691 + pw(v.reduce((s, x) => s + Math.pow(10, (x + 0.691) / 10), 0) / v.length); const rel = mean(blocks) - 10; return +mean(blocks.filter(v => v > rel)).toFixed(1); })();
   // the loading cue's loop seams
   const seams = [];
-  for (const e of events.filter(q => q.kind === 'loop-start')) {
+  for (const e of events.filter(q => q.kind === 'loop-start' && q.detail.seconds > 0)) { // (0: a piece played once, the coda: it has no join)
     const len = e.detail.seconds, step = t => { const i = Math.round(t * rate); let mx = 0; for (let j = Math.max(2, i - Math.round(rate * 0.02)); j < Math.min(n, i + Math.round(rate * 0.02)); j++) mx = Math.max(mx, Math.abs(L[j] - 2 * L[j - 1] + L[j - 2])); return mx; };
     const end = (events.find(q => q.kind === 'score' && q.t > e.t) || { t: n / rate }).t + 5;
     for (let s = e.t + len; s < Math.min(end, n / rate - 0.1); s += len) {

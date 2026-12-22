@@ -1,205 +1,136 @@
-// Check the game's score (web/game/music.js): render it offline for every time of day, dry and in
-// rain, in every palette, and look at the samples. A render must have no NaN, peak under -8 dBFS
-// and over 0.02, sit in a sane loudness, stay dark (under 3% of its energy above 4 kHz), never fall silent for two seconds after the first two, differ
-// between dry and rain and between palettes, and come out the same when rendered twice (to within
-// float rounding: a browser sums the notes on a bus in no fixed order, so the last bits vary). Then the
-// travel modes, the talking duck, the stings, a timed change of state, and a live run on a real
-// context (start twice, set, sting, volume, stop).
-//   node tools/music_check.js [out-dir]     writes each render as a WAV into out-dir, to listen to
-//   PORT=8800 to use a server that is already up; otherwise it serves web/ itself
-const { chromium } = require('playwright');
-const { spawn } = require('child_process');
+// The story's score held to what docs/SOUND.md "The score" says of it (web/game/music.js).
+//   node tools/music_check.js --static     the notes, in Node on a context that only writes down what it is asked for
+//                                          (static score_cues, under a second):
+//     - a frame's cue has as many notes of her tune as the roll has frames and two more, in the tune's own rhythm, and no
+//       two frames have the same chords under the same piano; frame 6 has his line first, frame 7 the tune's second half
+//     - a cue is 16 bars, then its rest, in which nothing at all begins; nothing begins while time is held
+//     - no note of the tune begins while someone speaks, and the piano waits while a question does
+//     - time let run, a cue begins from its first bar within half a second, whatever bar the Stop came in
+//     - no cue asks for more voices at once than MOST (what the audio thread of a phone is given to do at a time)
+//   NODE_PATH=$(npm root -g) node tools/music_check.js [out-dir]     the sound, rendered in Chromium (target audio):
+//     - each cue and each sting: no NaN, its peak, its loudness and how much of it is over 4 kHz; silent in its rest and
+//       in a Stop and nowhere else; two renders the same
+//     - the loading screen's file (tools/load_cue.js) and the coda (tools/coda_render.js) are what the score is now
+// One run is about half a minute. (MUSIC=<file>: another music.js, for a counterexample.)
 const fs = require('fs');
 const path = require('path');
-const net = require('net');
+const ROOT = path.join(__dirname, '..'), CODE = fs.readFileSync(process.env.MUSIC || path.join(ROOT, 'web/game/music.js'), 'utf8');
+const HER = [4, 2, 1, 0, 2], HIS = [0, 2, 3, 4, 2], ANSWER = [6, 5, 4, 3, 2], AT = [0, 1, 2, 5, 6], SCALE = [0, 2, 3, 5, 7, 8, 10], MOST = 34;
+let failed = 0;
+const fail = (what, why) => { failed++; console.log(`FAIL ${what}: ${why}`); };
+const state = i => ({ palette: 'bluehour', theme: i, mode: i === 3 ? 'heli' : 'foot', rain: i === 6 ? 0.8 : 0 });
 
-const SECONDS = 16, RATE = 44100;
-const freePort = () => new Promise(r => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
-function wav(pcm, rate) {
-  const n = pcm.length / 4, buf = Buffer.alloc(44);
-  buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 4, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22);
-  buf.writeUInt32LE(rate, 24); buf.writeUInt32LE(rate * 4, 28); buf.writeUInt16LE(4, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(n * 4, 40);
-  return Buffer.concat([buf, pcm]);
+// ---- the notes ----
+function stub() { // a context that keeps every source: its pitch, when it starts and stops, how loud it gets
+  const c = { currentTime: 0, sampleRate: 8000, state: 'running', notes: [] };
+  const param = v => { const p = { value: v, peak: 0 }; for (const k of ['setValueAtTime', 'linearRampToValueAtTime', 'exponentialRampToValueAtTime', 'setTargetAtTime']) p[k] = x => { p.peak = Math.max(p.peak, Math.abs(x)); return p; }; p.cancelScheduledValues = () => p; return p; };
+  const node = o => Object.assign({ to: [], connect(d) { this.to.push(d); return d; }, disconnect() {}, gain: param(1), frequency: param(440), Q: param(1), detune: param(0), pan: param(0) }, o);
+  const source = kind => { const s = node({ kind, wave: null, setPeriodicWave(w) { this.wave = w; }, start(t) { this.t = t; c.notes.push(this); }, stop(t) { this.end = t; } }); return s; };
+  c.destination = node(); c.createGain = () => node(); c.createBiquadFilter = () => node(); c.createWaveShaper = () => node(); c.createStereoPanner = () => node(); c.createConvolver = () => node();
+  c.createOscillator = () => source('osc'); c.createBufferSource = () => source('buffer'); c.createPeriodicWave = (re, im) => ({ im });
+  c.createBuffer = (ch, n) => ({ getChannelData: () => new Float32Array(n) });
+  return c;
+}
+const midi = f => Math.round(69 + 12 * Math.log2(f / 440));
+function load() { let tick = null; const win = {}; new Function('window', 'setInterval', 'clearInterval', 'setTimeout', CODE)(win, fn => { tick = fn; return 1; }, () => {}, () => {}); return { M: win.OEMusic, tick: () => tick && tick() }; }
+// a score played live on that context, a tenth of a second at a time; `play` changes its state as it goes
+function live(seconds, first, play = () => {}, speech = () => 0) {
+  const { M, tick } = load(), c = stub(), m = M.create({ persist: false, volume: 0.6, speech: () => speech(c.currentTime) });
+  m.set(first); m.start(c, c.destination);
+  for (let n = 1; n <= seconds * 10; n++) { c.currentTime = n / 10; play(c.currentTime, m); tick(); }
+  return c.notes.filter(n => n.kind === 'osc').map(n => ({ t: n.t, end: n.end, m: midi(n.frequency.value), wave: n.wave, low: !n.wave && n.type === 'sine', to: n.to[0] }));
+}
+function sung(notes, line, oct, spb, n = 5) { // where a line is begun, in its rhythm, by its pitches
+  const out = [], want = line.slice(0, n).map(d => 61 + 12 * oct + SCALE[d]);
+  for (const a of notes) if (a.m === want[0] && want.every((m, j) => notes.some(b => b.m === m && Math.abs(b.t - a.t - AT[j] * spb) < 0.05))) out.push(a.t);
+  return out.filter((t, i) => !i || t - out[i - 1] > 1);
+}
+function statics() {
+  const { M } = load(), seen = {}, lines = [];
+  M.cues.forEach((q, i) => {
+    const name = `frame ${i + 1}`, spb = 60 / (q.bpm * (i === 6 ? 1 - 0.08 * 0.8 : 1)), bar = 4 * spb, cue = q.bars * bar, turn = cue + q.rest * bar, all = live(Math.ceil(turn + 6 * bar), state(i)), t0 = all.reduce((a, n) => Math.min(a, n.t), Infinity);
+    const notes = all.filter(n => n.t < t0 + cue - 0.02), rest = all.filter(n => n.t > t0 + cue - 0.02 && n.t < t0 + turn - 0.03), again = all.filter(n => n.t >= t0 + turn - 0.03);
+    if (rest.length) fail(name, `${rest.length} notes begin in its rest`);
+    if (!again.length) fail(name, 'the cue does not come back after its rest');
+    const glow = notes.filter(n => !n.wave), oct = 1, n = Math.min(5, 2 + i), full = sung(glow, HER, oct, spb, n), more = n < 5 ? sung(glow, HER, oct, spb, n + 1) : [];
+    if (!full.length) fail(name, `the first ${n} notes of her tune are not in it, in its rhythm`);
+    if (more.length) fail(name, `it knows ${n + 1} notes of her tune, one more than the roll has earned`);
+    if (i === 5) { const his = sung(notes, HIS, 0, spb); if (!his.length || his[0] > full[0]) fail(name, 'his line does not come before hers'); }
+    if (i === 6 && !sung(glow, ANSWER, oct, spb).length) fail(name, "the tune's second half is not in it");
+    const pads = notes.filter(n => n.wave && n.wave.im.length === 6), felts = notes.filter(n => n.wave && n.wave.im.length === 5), of = (list, step) => [...new Set(list.map(n => `${Math.round((n.t - t0) / step)}:${n.m % 12}`))].sort().join(' '), key = of(pads, 2 * bar) + '|' + of(felts, spb);
+    if (seen[key]) fail(name, `the same chords and the same piano as ${seen[key]}`); seen[key] = name;
+    let most = 0; for (const a of all) most = Math.max(most, all.filter(b => b.t <= a.t && b.end > a.t).length);
+    if (most > MOST) fail(name, `${most} oscillators at once, over ${MOST}`);
+    // someone speaks all through it; a question waits all through it
+    const spoken = live(cue - 1, state(i), undefined, () => 1), asked = live(cue - 1, state(i), undefined, () => 2), felt = asked.filter(n => n.wave && n.wave.im.length === 5);
+    if (sung(spoken.filter(n => !n.wave), HER, oct, spb, 2).length) fail(name, 'her tune begins under a voice');
+    if (!i && felt.length) fail(name, `the piano goes on while a question waits (${felt.length} notes)`);
+    // a Stop in its seventh bar, eleven seconds long, and the next frame's cue after it
+    const s = 6.4 * bar, stopped = live(s + 20, state(i), (t, m) => { if (Math.abs(t - s) < 0.05) m.set({ held: true }); if (Math.abs(t - s - 11) < 0.05) m.set(Object.assign({ held: false }, state((i + 1) % 7))); });
+    const inIt = stopped.filter(n => n.t > s + 0.35 && n.t < s + 11), after = stopped.filter(n => n.t >= s + 11);
+    if (inIt.length) fail(name, `${inIt.length} notes begin while time is held`);
+    if (!after.length || after[0].t - s - 11 > 0.6) fail(name, `the cue after a Stop begins ${after.length ? (after[0].t - s - 11).toFixed(1) + ' s' : 'never'} after time runs`);
+    lines.push(`${name}: ${n} notes of hers, ${cue.toFixed(0)} s and ${(q.rest * bar).toFixed(0)} s of rest, ${most} oscillators at most`);
+  });
+  if (process.env.VERBOSE) for (const l of lines) console.log('    ' + l);
+  console.log(failed ? `FAIL the score's cues (${failed})` : `ok   ${M.cues.length} cues, each its own, the tune as far as the roll has got, none of it under a voice, every rest and Stop empty`);
 }
 
-(async () => {
-  const out = process.argv[2];
+// ---- the sound ----
+async function sounds(out) {
+  const { chromium } = require('playwright'), { execFileSync } = require('child_process');
   if (out) fs.mkdirSync(out, { recursive: true });
-  let port = +process.env.PORT, server = null;
-  if (!port) {
-    port = await freePort();
-    server = spawn('python3', ['-m', 'http.server', String(port), '--directory', path.join(__dirname, '..', 'web')], { stdio: 'ignore' });
-    for (let i = 0; i < 50; i++) { // until it answers
-      if (await new Promise(r => { const s = net.connect(port, '127.0.0.1', () => { s.destroy(); r(true); }); s.on('error', () => r(false)); })) break;
-      await new Promise(r => setTimeout(r, 100));
+  const b = await chromium.launch(), db = v => +(20 * Math.log10(Math.max(v, 1e-9))).toFixed(1), jobs = [];
+  const cues = load().M.cues, kinds = load().M.stings;
+  cues.forEach((q, i) => jobs.push([`frame ${i + 1}`, state(i), (q.bars + q.rest + 1) * 240 / q.bpm / (i === 6 ? 0.936 : 1), q, i]));
+  jobs.push(['a Stop', [Object.assign({ at: 0 }, state(3)), { at: 14, held: true }, { at: 44, held: false }], 62]);
+  jobs.push(['the stings', [{ at: 0, theme: 6, held: true, stings: kinds.map((k, i) => [1 + i * 9, k]) }], 1 + kinds.length * 9]);
+  const page = async () => { const p = await b.newPage(); p.on('pageerror', e => fail('page', String(e).slice(0, 200))); await p.addScriptTag({ content: CODE }); await p.evaluate(() => {
+    window.__run = async (secs, st, rate) => { const buf = await OEMusic.bounce(secs, st, rate), L = buf.getChannelData(0), R = buf.getChannelData(1), W = rate / 2, win = []; let peak = 0, bad = 0, hi = 0, all = 0, l = 0, r = 0;
+      const k = 1 - Math.exp(-2 * Math.PI * 4000 / rate); let a1 = 0, a2 = 0;
+      for (let i = 0; i < L.length; i++) { const x = L[i], y = R[i]; if (!isFinite(x) || !isFinite(y)) { bad++; continue; } peak = Math.max(peak, Math.abs(x), Math.abs(y)); a1 += (x - a1) * k; a2 += (a1 - a2) * k; hi += (x - a2) * (x - a2) * (Math.abs(x) > 0 ? 1 : 0); all += x * x; l += x * x + y * y; if ((i + 1) % W === 0) { win.push(Math.sqrt(l / (2 * W))); l = 0; } }
+      window.__last = [L, R]; return { peak, bad, win, rms: Math.sqrt(all / L.length) }; };
+    window.__high = async (rate) => { const [L] = window.__last, c = new OfflineAudioContext(1, L.length, rate), s = c.createBufferSource(), nb = c.createBuffer(1, L.length, rate); nb.copyToChannel(L, 0); s.buffer = nb; let n = s; for (const q of [0.54, 1.31]) { const h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 4000; h.Q.value = q; n.connect(h); n = h; } n.connect(c.destination); s.start(); const o = (await c.startRendering()).getChannelData(0); let a = 0, e = 0; for (let i = 0; i < o.length; i++) { a += o[i] * o[i]; e += L[i] * L[i]; } return a / (e || 1); };
+  }); return p; };
+  const RATE = 24000;
+  await Promise.all(Array.from({ length: 3 }, async () => {
+    const p = await page();
+    while (jobs.length) {
+      const [name, st, secs, q, i] = jobs.shift(), r = await p.evaluate(([s, st, rate]) => window.__run(s, st, rate), [secs, st, RATE]), high = await p.evaluate(rate => window.__high(rate), RATE);
+      if (r.bad) fail(name, `${r.bad} samples are not numbers`);
+      if (r.peak > 0.4) fail(name, `peak ${db(r.peak)} dBFS, over -8`);
+      if (high > 0.03) fail(name, `${(high * 100).toFixed(1)}% of it is over 4 kHz`);
+      const over = (a, z) => r.win.slice(Math.ceil(a * 2), Math.floor(z * 2)), quiet = (a, z) => over(a, z).reduce((m, v) => Math.max(m, v), 0), least = (a, z) => over(a, z).reduce((m, v) => Math.min(m, v), Infinity);
+      if (q) {
+        const bar = 240 / q.bpm / (i === 6 ? 0.936 : 1), cue = q.bars * bar, end = (q.bars + q.rest) * bar, body = r.win.slice(4, Math.floor(cue * 2)), rms = Math.sqrt(body.reduce((a, v) => a + v * v, 0) / body.length);
+        if (db(rms) < -31 || db(rms) > -20) fail(name, `its loudness is ${db(rms)} dBFS RMS, outside -31 to -20`);
+        if (db(least(3, cue)) < -50) fail(name, `it falls silent inside the cue (${db(least(3, cue))} dBFS)`);
+        if (db(quiet(cue + 7, end)) > -60) fail(name, `its rest is not silent (${db(quiet(cue + 7, end))} dBFS)`);
+        console.log(`${name.padEnd(12)} peak ${db(r.peak)} dBFS, ${db(rms)} dBFS RMS, its rest ${db(quiet(cue + 7, end))}, over 4 kHz ${(high * 100).toFixed(3)}%`);
+      } else if (name === 'a Stop') {
+        if (db(quiet(26, 43)) > -70) fail(name, `the score still sounds while time is held (${db(quiet(26, 43))} dBFS)`);
+        if (db(quiet(48, 60)) < -40) fail(name, 'the score did not come back after time ran');
+        console.log(`${name.padEnd(12)} held ${db(quiet(26, 43))} dBFS, back at ${db(quiet(48, 60))}`);
+      } else kinds.forEach((k, j) => { const v = quiet(1 + j * 9, 6 + j * 9); if (db(v) < -45) fail(`sting ${k}`, `not heard (${db(v)} dBFS)`); });
     }
-  }
-  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  const p = await b.newPage();
-  const errors = [];
-  p.on('pageerror', e => errors.push(String(e).slice(0, 300)));
-  // a tiny page with only the score on it
-  await p.route('**/__music_check.html', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><title>music check</title><script src="game/music.js"></script>' }));
-  await p.goto(`http://localhost:${port}/__music_check.html`);
-  await p.waitForFunction('window.OEMusic');
-  await p.evaluate(() => {
-    window.__keep = {};
-    // render a state; keep its left channel under `name`; return what the samples say
-    window.__render = async (name, seconds, state, rate, pcm) => {
-      const buf = await OEMusic.bounce(seconds, state, rate), L = buf.getChannelData(0), R = buf.getChannelData(1), n = L.length;
-      let peak = 0, sum = 0, nan = 0;
-      for (let i = 0; i < n; i++) {
-        const l = L[i], r = R[i];
-        if (!(l === l) || !(r === r) || !isFinite(l) || !isFinite(r)) { nan++; continue; }
-        peak = Math.max(peak, Math.abs(l), Math.abs(r)); sum += l * l + r * r;
-      }
-      let quiet = Infinity; // the quietest two seconds after the first two
-      for (let a = 2 * rate; a + 2 * rate <= n; a += rate) { let s = 0; for (let i = a; i < a + 2 * rate; i++) s += L[i] * L[i] + R[i] * R[i]; quiet = Math.min(quiet, Math.sqrt(s / (4 * rate))); }
-      // the share of the energy above 4 kHz: a fourth-order high-pass (two biquads) over both channels
-      const w = 2 * Math.PI * 4000 / rate, cs = Math.cos(w), al = Math.sin(w) / (2 * Math.SQRT1_2), a0 = 1 + al;
-      const b0 = (1 + cs) / 2 / a0, b1 = -(1 + cs) / a0, a1 = -2 * cs / a0, a2 = (1 - al) / a0;
-      let high = 0;
-      for (const ch of [L, R]) {
-        let x1 = 0, x2 = 0, y1 = 0, y2 = 0, u1 = 0, u2 = 0, v1 = 0, v2 = 0;
-        for (let i = 0; i < n; i++) {
-          const x = ch[i], y = b0 * x + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y;
-          const v = b0 * y + b1 * u1 + b0 * u2 - a1 * v1 - a2 * v2; u2 = u1; u1 = y; v2 = v1; v1 = v;
-          high += v * v;
-        }
-      }
-      window.__keep[name] = new Float32Array(L);
-      const res = { peak, rms: Math.sqrt(sum / (2 * n)), nan, quiet, high: high / (sum || 1) };
-      if (pcm) { // interleaved 16-bit, as base64
-        const i16 = new Int16Array(n * 2);
-        for (let i = 0; i < n; i++) { i16[2 * i] = Math.max(-32768, Math.min(32767, Math.round(L[i] * 32767))); i16[2 * i + 1] = Math.max(-32768, Math.min(32767, Math.round(R[i] * 32767))); }
-        const u8 = new Uint8Array(i16.buffer); let str = '';
-        for (let i = 0; i < u8.length; i += 32768) str += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
-        res.pcm = btoa(str);
-      }
-      return res;
-    };
-    // how far apart two kept renders are (RMS of the difference)
-    window.__diff = (a, b) => { const x = window.__keep[a], y = window.__keep[b]; let s = 0; for (let i = 0; i < x.length; i++) { const d = x[i] - y[i]; s += d * d; } return Math.sqrt(s / x.length); };
-    window.__far = (a, b) => { const x = window.__keep[a], y = window.__keep[b]; let m = 0; for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i] - y[i])); return m; };
-    window.__rms = (a, t0, t1, rate) => { const x = window.__keep[a], i0 = Math.floor(t0 * rate), i1 = Math.min(x.length, Math.floor(t1 * rate)); let s = 0; for (let i = i0; i < i1; i++) s += x[i] * x[i]; return Math.sqrt(s / Math.max(1, i1 - i0)); };
-    window.__drop = () => { window.__keep = {}; };
-  });
-  const info = await p.evaluate(() => ({ slots: OEMusic.slots, palettes: OEMusic.palettes, stings: OEMusic.stings, modes: OEMusic.modes }));
-  let failed = 0;
-  const fail = (name, why) => { failed++; console.log(`FAIL ${name}: ${why}`); };
-  const db = v => (20 * Math.log10(Math.max(v, 1e-9))).toFixed(1);
-  const render = async (name, state, seconds = SECONDS) => {
-    const r = await p.evaluate(([n, s, st, rate, pcm]) => window.__render(n, s, st, rate, pcm), [name, seconds, state, RATE, !!out]);
-    if (out) { fs.writeFileSync(path.join(out, name.replace(/[^\w.-]+/g, '_') + '.wav'), wav(Buffer.from(r.pcm, 'base64'), RATE)); delete r.pcm; }
-    return r;
-  };
-  const judge = (name, r, still) => {
-    const bad = [];
-    if (r.nan) bad.push(`${r.nan} NaN samples`);
-    if (!(r.peak < 0.4)) bad.push(`peak ${r.peak.toFixed(3)} >= 0.4 (-8 dBFS)`);
-    if (!(r.high < 0.03)) bad.push(`${(r.high * 100).toFixed(2)}% of the energy is above 4 kHz`);
-    if (!(r.peak > 0.02)) bad.push(`peak ${r.peak.toFixed(4)} <= 0.02`);
-    if (!(r.rms > 0.008 && r.rms < 0.2)) bad.push(`rms ${r.rms.toFixed(4)} outside 0.008..0.2`);
-    if (!still && !(r.quiet > 0.002)) bad.push(`silent for 2 s (rms ${r.quiet.toFixed(5)})`); // (a Stop is meant to be: the score is time's, docs/SOUND.md The score)
-    if (bad.length) fail(name, bad.join('; '));
-    return !bad.length;
-  };
-
-  // every time of day, dry and in rain, in every palette
-  for (const slot of info.slots) {
-    for (const palette of info.palettes) {
-      for (const rain of [0, 0.8]) {
-        const name = `${slot}-${palette}-${rain ? 'rain' : 'dry'}`, state = { slot, palette: palette === 'default' ? null : palette, rain };
-        const r = await render(name, state);
-        await p.evaluate(([s, st, rate]) => window.__render('again', s, st, rate, false), [SECONDS, state, RATE]);
-        const far = await p.evaluate(n => window.__far(n, 'again'), name), ok = judge(name, r), same = far < 2e-5; // under a 16-bit step
-        if (!same) fail(name, `two renders of the same state differ by ${far.toExponential(1)}`);
-        const says = await p.evaluate(st => OEMusic.describe(st), state);
-        console.log(`${ok && same ? 'ok  ' : 'FAIL'} ${name.padEnd(24)} peak ${db(r.peak)} dB  rms ${db(r.rms)} dB  quietest 2 s ${db(r.quiet)} dB  above 4 kHz ${(r.high * 100).toFixed(3)}%  twice ${far ? far.toExponential(0) : '0'}  ${says}`);
-      }
-      const d = await p.evaluate(([a, c]) => window.__diff(a, c), [`${slot}-${palette}-dry`, `${slot}-${palette}-rain`]);
-      if (!(d > 0.003)) fail(`${slot}-${palette}`, `dry and rain are alike (difference ${d.toFixed(5)})`);
-    }
-    for (let i = 0; i < info.palettes.length; i++) for (let j = i + 1; j < info.palettes.length; j++) for (const wx of ['dry', 'rain']) {
-      const d = await p.evaluate(([a, c]) => window.__diff(a, c), [`${slot}-${info.palettes[i]}-${wx}`, `${slot}-${info.palettes[j]}-${wx}`]);
-      if (!(d > 0.003)) fail(`${slot}-${wx}`, `${info.palettes[i]} and ${info.palettes[j]} are alike (difference ${d.toFixed(5)})`);
-    }
-    await p.evaluate(() => window.__drop());
-  }
-
-  // travel, rooms and speech each change the evening; talking is quieter by about 5 dB
-  const base = { slot: 'evening', hour: 18.5 }, foot = await render('evening-foot', base);
-  judge('evening-foot', foot);
-  for (const [name, extra] of [['car', { mode: 'car' }], ['ride', { mode: 'ride' }], ['ferry', { mode: 'ferry' }], ['heli', { mode: 'heli' }], ['rail', { mode: 'rail' }],
-    ['indoors', { indoors: true }], ['talking', { talking: true }], ['wind', { wind: 1 }], ['snow', { snow: true }], ['event', { event: 'festival' }], ['district', { district: 'gion' }]]) {
-    const r = await render(`evening-${name}`, Object.assign({}, base, extra)), ok = judge(`evening-${name}`, r);
-    const d = await p.evaluate(([a, c]) => window.__diff(a, c), ['evening-foot', `evening-${name}`]);
-    if (!(d > 0.002)) fail(`evening-${name}`, `no different from on foot (difference ${d.toFixed(5)})`);
-    if (name === 'talking') { const drop = 20 * Math.log10(r.rms / foot.rms); if (!(drop < -4 && drop > -6)) fail('evening-talking', `ducked by ${drop.toFixed(1)} dB, not 5`); }
-    console.log(`${ok ? 'ok  ' : 'FAIL'} ${('evening-' + name).padEnd(24)} peak ${db(r.peak)} dB  rms ${db(r.rms)} dB  above 4 kHz ${(r.high * 100).toFixed(3)}%  differs from foot by ${db(d)} dB`);
-  }
-  // a palette nobody knows plays the default
-  await render('evening-unknown', Object.assign({ palette: 'nowhere' }, base));
-  const du = await p.evaluate(() => window.__diff('evening-foot', 'evening-unknown'));
-  if (!(du < 1e-5)) fail('evening-unknown', 'an unknown palette is not the default');
-  // the stings, in the key of the hour; and a morning that turns to a rainy night on the bar line
-  const stung = await render('evening-stings', Object.assign({ stings: info.stings.map((k, i) => [2 + i * 2.2, k]) }, base), 34); judge('evening-stings', stung);
-  const ds = await p.evaluate(() => window.__diff('evening-foot', 'evening-stings'));
-  if (!(ds > 0.002)) fail('evening-stings', 'the stings make no sound');
-  console.log(`${ds > 0.002 ? 'ok  ' : 'FAIL'} ${'evening-stings'.padEnd(24)} peak ${db(stung.peak)} dB  rms ${db(stung.rms)} dB  above 4 kHz ${(stung.high * 100).toFixed(3)}%  differs from foot by ${db(ds)} dB`);
-  // the story's score (the bluehour palette): its theme with two notes and with all of them and his answer, a Stop
-  // (the beat goes, the pad and the theme stay, and it comes back), and its own stings, each with room to ring
-  const sb = { slot: 'evening', hour: 17.3, palette: 'bluehour' };
-  for (const [name, states, secs] of [['story-first-frame', Object.assign({ theme: 0 }, sb), 44], ['story-last-frame', Object.assign({}, sb, { slot: 'night', theme: 6, rain: 0.8 }), 44],
-    ['story-stop', [Object.assign({ at: 0, theme: 3 }, sb), { at: 14, held: true }, { at: 44, held: false }], 62],
-    ['story-stings', Object.assign({ theme: 3, stings: ['note', 'turn', 'doubt', 'meet', 'found'].map((k, i) => [3 + i * 9, k]) }, sb), 56]]) {
-    const r = await render(name, states, secs), stop = name === 'story-stop';
-    let ok = judge(name, r, stop);
-    if (stop) { // time held from 14 s to 44 s: the score out within a bar of it and back after it
-      const held = await p.evaluate(([n, rate]) => window.__rms(n, 26, 43, rate), [name, RATE]), after = await p.evaluate(([n, rate]) => window.__rms(n, 50, 60, rate), [name, RATE]);
-      if (!(held < 0.0003)) { ok = false; fail(name, `the score still sounds while time is held (rms ${db(held)} dB, wants under -70)`); }
-      if (!(after > 0.002)) { ok = false; fail(name, `the score did not come back after time ran (rms ${db(after)} dB)`); }
-    }
-    console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(24)} peak ${db(r.peak)} dB  rms ${db(r.rms)} dB  above 4 kHz ${(r.high * 100).toFixed(3)}%  quietest 2 s ${db(r.quiet)} dB`);
-  }
-  for (const [x, y] of [['story-first-frame', 'story-stop'], ['story-first-frame', 'story-stings']]) { const d = await p.evaluate(([a, c]) => window.__diff(a, c), [x, y]); if (!(d > 0.002)) fail(y, `no different from ${x}`); }
-  const turn = await render('morning-to-night', [{ at: 0, slot: 'morning' }, { at: 8, slot: 'night', rain: 0.7 }], 32), okTurn = judge('morning-to-night', turn);
-  console.log(`${okTurn ? 'ok  ' : 'FAIL'} ${'morning-to-night'.padEnd(24)} peak ${db(turn.peak)} dB  rms ${db(turn.rms)} dB  quietest 2 s ${db(turn.quiet)} dB`);
-
-  // live, on a real context
-  const live = await p.evaluate(async kinds => {
-    const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), bus = ctx.createGain(), tap = ctx.createAnalyser();
-    bus.connect(tap); bus.connect(ctx.destination);
-    const m = OEMusic.create({ persist: false, volume: 0.6 }), said = [], wait = ms => new Promise(r => setTimeout(r, ms));
-    const before = m.playing;
-    m.set({ slot: 'evening', hour: 19, palette: 'kyoto', rain: 0.6 });
-    const a = m.start(ctx, bus), b2 = m.start(ctx, bus); // twice: the second is a no-op
-    said.push(m.describe());
-    await wait(2500);
-    let peak = 0; const d = new Float32Array(tap.fftSize);
-    for (let i = 0; i < 10; i++) { tap.getFloatTimeDomainData(d); for (const v of d) peak = Math.max(peak, Math.abs(v)); await wait(60); }
-    const stings = kinds.map(k => m.sting(k));
-    m.set({ slot: 'night', mode: 'car', talking: true, rain: 0, palette: 'tokyo' });
-    await wait(4500);
-    said.push(m.describe());
-    const v0 = m.volume(); m.volume(0); const off = m.off, offSays = m.describe(); m.volume(0.4);
-    const playing = m.playing; m.stop();
-    const res = { before, a, b2, said, peak, stings, v0, off, offSays, v1: m.volume(), playing, after: m.playing, state: ctx.state, unknown: m.sting('nothing') };
-    await ctx.close();
-    return res;
-  }, info.stings);
-  const lf = [];
-  if (live.before || !live.a || !live.b2 || !live.playing || live.after) lf.push('start/stop/playing are wrong');
-  if (live.state === 'running' && !(live.peak > 0.001)) lf.push('nothing sounded');
-  if (live.stings.some(x => !x) || live.unknown) lf.push('a sting did not play, or an unknown one did');
-  if (live.v0 !== 0.6 || !live.off || live.offSays !== 'Off' || live.v1 !== 0.4) lf.push('volume/off are wrong');
-  if (!/^Evening .* rain .* Kyoto palette .* bpm .* D in$/.test(live.said[0]) || !/^Night .* Tokyo palette .* car .* bpm .* G aeolian$/.test(live.said[1])) lf.push('describe() is wrong');
-  if (lf.length) fail('live', lf.join('; '));
-  console.log(`${lf.length ? 'FAIL' : 'ok  '} live                     context ${live.state}  peak ${db(live.peak)} dB  "${live.said[0]}" -> "${live.said[1]}"`);
-
-  for (const e of errors) fail('page', e);
+    await p.close();
+  }));
+  // twice the same; and the loading screen's file against the cue it is the first eight bars of
+  const p = await page();
+  const file = fs.readFileSync(path.join(ROOT, 'web/assets/story/late/cue.mp3')).toString('base64'), turn = 8 * 240 / cues[0].bpm;
+  const d = await p.evaluate(async ([b64, turn, rate]) => {
+    const st = { theme: 0 }, a = (await OEMusic.bounce(turn, st, rate)).getChannelData(0), a2 = (await OEMusic.bounce(turn, st, rate)).getChannelData(0); let far = 0; for (let i = 0; i < a.length; i++) far = Math.max(far, Math.abs(a[i] - a2[i]));
+    const u = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), f = (await new OfflineAudioContext(2, rate, rate).decodeAudioData(u.buffer)).getChannelData(0), W = rate / 2; let best = { worst: 1e9, at: 0 };
+    for (let ms = -60; ms <= 60; ms += 5) { const o = Math.round((0.25 + ms / 1000) * rate); let worst = 0, at = 0; // (a decoder's padding: the shift that fits best)
+    for (let w = 16; (w + 1) * W < a.length; w++) { let x = 0, y = 0; for (let i = w * W; i < (w + 1) * W; i++) { x += a[i] * a[i]; y += f[i + o] * f[i + o]; } const q = Math.abs(10 * Math.log10((y + 1e-12) / (x + 1e-12))); if (q > worst) { worst = q; at = w / 2; } }
+      if (worst < best.worst) best = { worst, at }; }
+    return Object.assign({ far }, best);
+  }, [file, turn, 44100]); // (the file's own rate: the room's noise is made a sample at a time, and another rate is another room)
+  if (d.far > 2e-5) fail('frame 1', `two renders differ by ${d.far}`);
+  if (d.worst > 1) fail('the loading cue', `its file is not the first frame's cue as it is now: ${d.worst.toFixed(1)} dB apart at ${d.at} s (run tools/load_cue.js)`);
   await b.close();
-  if (server) server.kill();
-  console.log(failed ? `${failed} FAILED` : 'music: all checks passed');
-  process.exit(failed ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+  try { console.log(execFileSync('node', [path.join(__dirname, 'coda_render.js'), '--check']).toString().trim()); } catch (e) { fail('the coda', 'its file is not what tools/coda_render.js writes'); }
+  console.log(failed ? `FAIL the score (${failed})` : `PASS the score: ${cues.length} cues and ${kinds.length} stings at their level, silent in their rests and in a Stop, the loading cue (within ${d.worst.toFixed(1)} dB) and the coda up to date`);
+}
+if (process.argv.includes('--static')) { statics(); process.exit(failed ? 1 : 0); }
+else sounds(process.argv[2]).then(() => process.exit(failed ? 1 : 0), e => { console.log(`FAIL ${String(e && e.stack || e).slice(0, 300)}`); process.exit(1); });
