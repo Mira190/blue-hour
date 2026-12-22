@@ -134,7 +134,7 @@ function level(id) {
   }
   check(await p.evaluate('window.BATCHED') > 0, 'the panes were seen as the game draws them, in a batch');
   // (the windows upstairs: the same rooms with no display. Their blinds and the turning about are by chance, a window at a time, so they are left out of the comparison)
-  await page({ ...lv.scramble.up, blinds: 0, flip: [] });
+  await page({ ...lv.scramble.up, blinds: 0, flip: [], shut: null, reveal: null });
   for (const [name, v] of Object.entries({ 'from the street under them': { at: [8, -7, 13], to: [8, 1.5, 0] }, 'along the wall': { at: [-3, 1.5, 4], to: [6, 1.5, 0] } })) {
     const r = await p.evaluate(q => look(q), v), low = Object.entries(r).filter(([, [a, n]]) => n >= 12 && a < 0.88);
     check(Object.keys(r).length > 2 && !low.length, `upstairs, ${name}: ${Object.entries(r).map(([k, [a, n]]) => `${k} ${a} of ${n}`).join(', ')}`);

@@ -250,7 +250,10 @@ vec3 ofRoom(vec3 p, vec3 d, float Hc, float D, float rowP, vec3 floorC, vec3 wal
   // of the display its distance runs over, either side of the edge). Without show_at there is no display: a window upstairs.
   // blinds: the share of its windows with a blind some of the way down, each its own; flip: the rooms that may be seen
   // turned about (nothing written in them), so that two of one kind side by side are not one picture twice
-  function pictures(mat, S) {
+  // shut: a room's closing hours by its window's class (0 to 7: whole turns of the atlas down the picture's v), late the room
+  // seen after hours; reveal_at, reveal [px, how many]: the blocks a window's reveal reads its wall's colour from, its room a
+  // whole turn along u, so that it is lit by the window and goes dark with it
+  function pictures(mat, S, { hour = { value: 20 } } = {}) {
     const f = v => { const t = String(+(+v).toFixed(5)); return /[.e]/.test(t) ? t : `${t}.0`; }, v2 = a => `vec2(${f(a[0])}, ${f(a[1])})`;
     const rows = Math.ceil(S.depth.length / S.cols);
     const SHOW = S => `vec2 s = p + d.xy * (${f(S.show_m[1])} / d.z);                                      // and the display's plane
@@ -262,11 +265,28 @@ vec3 ofRoom(vec3 p, vec3 d, float Hc, float D, float rowP, vec3 floorC, vec3 wal
         at = ${v2(S.show_at)} + prC * ${v2(S.show_pitch)} + clamp(u * ${v2(S.show)}, vec2(prF), ${v2(S.show)} - prF);
         prE = mix(prE, textureGrad(emissiveMap, at / prA, prX, prY).rgb, m);
       }`;
+    // is a window of class c in room k lit at this hour (the small hours are the night's end)
+    const SHUT = S => `
+uniform float uPrHour;
+float prLit(float k, float c) {
+  const float shut[${S.shut.length * 8}] = float[${S.shut.length * 8}](${S.shut.flat().map(f).join(', ')});
+  float h = uPrHour < 5.0 ? uPrHour + 24.0 : uPrHour;
+  return step(7.5 + 0.3 * c, h) * step(h, shut[int(k * 8.0 + mod(c, 8.0) + 0.5)]);
+}`;
+    // a reveal: its wall's colour, a matt face, and on it a share of its window's light
+    const REVEAL = S => `vec2 rv = prU * prA - ${v2(S.reveal_at)};
+      if (rv.x > 0.0 && rv.y > 0.0 && rv.x < ${f(S.reveal[0] * S.reveal[1])} && rv.y < ${f(S.reveal[0])}) {
+        float rk = floor(vEmissiveMapUv.x);
+        diffuseColor.rgb = textureLod(emissiveMap, prU, 0.0).rgb * 0.8; metalnessFactor = 0.0; roughnessFactor = 0.6;
+        vec2 rm = (${v2(S.at)} + vec2(mod(rk, ${f(S.cols)}), floor(rk / ${f(S.cols)})) * ${v2(S.pitch)} + 0.5 * ${v2(S.cell)}) / prA;
+        prE = diffuseColor.rgb * textureLod(emissiveMap, rm, 6.0).rgb * 1.6 * prLit(rk, floor(vEmissiveMapUv.y));
+      }`;
     // (upstairs) a window's own number, from where the room's corner stands in the world: the same over the whole pane
     const UP = S => `vec3 prAt = floor((vPrW - T * p.x - vec3(0.0, p.y, 0.0)) * 2.0 + 0.5);
       float r1 = fract(sin(dot(prAt, vec3(12.99, 78.23, 37.72))) * 43758.55), r2 = fract(r1 * 57.31 + 0.137);
       vec2 g = p;
-      if (r2 < 0.5 && (${(S.flip || []).map(k => `abs(id - ${f(k)}) < 0.5`).join(' || ') || 'false'})) { p.x = prO.x - p.x; d.x = -d.x; }`;
+      if (r2 < 0.5 && (${(S.flip || []).map(k => `abs(id - ${f(k)}) < 0.5`).join(' || ') || 'false'})) { p.x = prO.x - p.x; d.x = -d.x; }
+      ${S.shut ? 'float prDim = prOpen > 0.5 || r1 < 0.3 ? 1.0 : 0.08; // (one in three that is shut has the light left on behind it; the rest are dark)' : ''}`;
     // the blind: slats lit by the room behind them, let down as far as whoever sits there wanted it
     const BLIND = S => `if (r1 < ${f(S.blinds)}) {
         float r3 = fract(r1 * 91.7), down = prO.y - 0.35 - (r3 < 0.25 ? 1.9 : 0.3 + 1.1 * r3), w = max(fwidth(g.y), 0.002);
@@ -277,16 +297,18 @@ vec3 ofRoom(vec3 p, vec3 d, float Hc, float D, float rowP, vec3 floorC, vec3 wal
     const own = mat.onBeforeCompile;
     mat.onBeforeCompile = function (sh, r) {
       if (own) own.call(this, sh, r);
+      if (S.shut) sh.uniforms.uPrHour = hour;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPrW; varying vec3 vPrN;')
         .replace('#include <project_vertex>', `#include <project_vertex>
 ${worldOf('vPrW', 'vPrN')}`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPrW; varying vec3 vPrN;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPrW; varying vec3 vPrN;${S.shut ? SHUT(S) : ''}`)
         .replace('#include <emissivemap_fragment>', `#ifdef USE_EMISSIVEMAP
-  { vec2 prX = dFdx(vEmissiveMapUv), prY = dFdy(vEmissiveMapUv), prA = ${v2(S.atlas)}, prP = vEmissiveMapUv * prA - ${v2(S.at)};
+  { vec2 prX = dFdx(vEmissiveMapUv), prY = dFdy(vEmissiveMapUv), prA = ${v2(S.atlas)}, prU = ${S.shut ? 'fract(vEmissiveMapUv)' : 'vEmissiveMapUv'}, prP = prU * prA - ${v2(S.at)};
     vec2 prC = floor(prP / ${v2(S.pitch)});
     vec3 prE;
     if (min(prC.x, prC.y) < 0.0 || prC.x > ${f(S.cols - 0.5)} || prC.y > ${f(rows - 0.5)}) {
-      prE = textureGrad(emissiveMap, vEmissiveMapUv, prX, prY).rgb;
+      prE = textureGrad(emissiveMap, prU, prX, prY).rgb;
+      ${S.reveal ? REVEAL(S) : ''}
       ${S.show_at ? '' : '// '}diffuseColor.rgb = prE * 0.8; // (a sign is a painted face as well as a light: by day the street's light is what shows it)
     } else {
       const float prD[${S.depth.length}] = float[${S.depth.length}](${S.depth.map(f).join(', ')});
@@ -296,6 +318,8 @@ ${worldOf('vPrW', 'vPrN')}`);
       vec2 p = (prP - prC * ${v2(S.pitch)}) / prCell; p = vec2(p.x, 1.0 - p.y) * prO;   // metres across the opening, and up
       vec3 d = vec3(dot(V, T), V.y, max(-dot(V, N), 0.03));                              // the ray, into the shop
       float id = prC.y * ${f(S.cols)} + prC.x, prF = clamp(max(length(prX * prA), length(prY * prA)), 1.0, 16.0); // (the pixel, in the picture's)
+      ${S.shut ? `float prOpen = prLit(id, floor(vEmissiveMapUv.y));
+      if (prOpen < 0.5) { id = ${f(S.late)}; prC = vec2(mod(id, ${f(S.cols)}), floor(id / ${f(S.cols)})); } // (gone home: the room dark, a light left on behind it)` : ''}
       float D = prD[int(prC.y * ${f(S.cols)} + prC.x + 0.5)];
       ${S.blinds != null ? UP(S) : ''}
       vec2 e = (mix(vec2(0.0), prO, step(0.0, d.xy)) - p) / (sign(d.xy + 1e-6) * max(abs(d.xy), vec2(1e-4)));
@@ -306,6 +330,7 @@ ${worldOf('vPrW', 'vPrN')}`);
       prE = textureGrad(emissiveMap, at / prA, prX * k, prY * k).rgb;
       ${S.blinds != null ? BLIND(S) : ''}
       ${S.show_at ? SHOW(S) : ''}
+      ${S.shut ? 'prE *= prDim;' : ''}
     }
     totalEmissiveRadiance *= prE; }
 #endif`);

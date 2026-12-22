@@ -344,23 +344,39 @@ def shop_uv(A, key, s0, s1, h0, h1, head):
 # The rooms upstairs (docs/HERO.md, "The rooms upstairs"): six, drawn as the shops are, at their places right of them
 UPSTAIRS = json.load(open(os.path.join(HERE, "upstairs.json")))
 UP_AT, UP_PITCH, UP_COLS = (1640, 500), (136, 114), 3
-# the mean light each is drawn at (linear): what the rooms before them had for one that is lit, 0.24 to 0.42
-UP_LIGHT = {"office": 0.34, "meeting": 0.27, "salon": 0.34, "class": 0.38, "izakaya": 0.12, "late": 0.02}
-# who has a floor, by how high it is: (its rooms, how many of its windows are lit); None: a floor let to nobody or gone home
-TENANTS_UP = [(("office", "office", "meeting"), 0.68), (("salon",), 1.0), (("class", "class", "office"), 0.8), (("izakaya",), 1.0), (("late",), 0.3), (("late",), 0.12)]
-LOW, HIGH = (0.22, 0.18, 0.15, 0.25, 0.12, 0.08), (0.52, 0.06, 0.08, 0.04, 0.18, 0.12)     # their shares on the first two floors over the shops, and above
+# who has a floor, by how high it is: its rooms; None is a floor let to nobody
+TENANTS_UP = (("office", "office", "office", "meeting"), ("salon",), ("class", "class", "office"), ("izakaya",), ("late",), None)
+LOW, HIGH = (0.28, 0.2, 0.16, 0.26, 0.04, 0.06), (0.66, 0.07, 0.09, 0.04, 0.06, 0.08)     # their shares on the first two floors over the shops, and above
+# when each trade's lights go out, by how late its people keep (a window's class, 0 to 7): an office floor empties a window
+# at a time round its tenant's hour, the others shut whole (24 and over: past midnight). At 19:30 about two floors in three are
+# lit, at 22:00 about one: the page reads the hour (web/interior.js pictures)
+SHUT = {"office": (18.2, 19.2, 20.0, 20.7, 21.3, 22.0, 23.0, 26.0), "meeting": (18.5, 19.2, 20.0, 20.5, 21.0, 21.5, 22.0, 22.5),
+        "salon": (20.0, 20.5, 20.5, 21.0, 21.0, 21.5, 22.0, 22.0), "class": (20.5, 21.0, 21.0, 21.5, 21.5, 22.0, 22.0, 22.5),
+        "izakaya": (22.5, 23.0, 23.5, 24.0, 25.0, 26.0, 28.0, 29.0), "late": (0.0,) * 8}
+OFFICE_KEEPS = (0.1, 0.12, 0.16, 0.18, 0.16, 0.14, 0.09, 0.05)   # how many offices keep each class
+REVEALS = ("wall_white", "wall_cream", "wall_grey", "wall_clad", "wall_char")   # a reveal in the window's own material, so that the window lights it: its wall's colour,
+REVEAL_AT, REVEAL_PX = (1640, 480), 8                                           # a block of 8 px each
 
 
 def draw_up(k):
     from PIL import Image
     w, h = UPSTAIRS["cell"]
     a = (np.asarray(Image.open(os.path.join(HERE, "upstairs.png")).convert("RGB").crop((k * w, 0, k * w + w, h)), float) / 255.0) ** 2.2
-    return lambda img, r: _paste(img, r, lift(a, UP_LIGHT[UPSTAIRS["rooms"][k]]) ** (1 / 2.2) * 255)
+    name = UPSTAIRS["rooms"][k]
+    if name == "izakaya":      # (its lanterns' orange brought beside the bookshop's warm white, and no further)
+        w0, h0 = SHOP["cell"]
+        q = SHOP["shops"].index("books")
+        b = ((np.asarray(shop_sheet().crop((q * w0, 0, (q + 1) * w0, h0)), float) / 255.0) ** 2.2).reshape(-1, 3).mean(0)
+        m = a.reshape(-1, 3).mean(0)
+        a = np.clip(a * ((b / (b @ LUMA)) / (m / (m @ LUMA))) ** 0.85, 0, 1)
+    return lambda img, r: _paste(img, r, lift(a, LEVELS["window"]["drawn"][name]) ** (1 / 2.2) * 255)
 
 
 def up_rooms(size=(2048, 1024)):
     return {"atlas": size, "at": UP_AT, "pitch": UP_PITCH, "cols": UP_COLS, "blinds": 0.45,
-            "flip": [UPSTAIRS["rooms"].index(k) for k in ("office", "salon", "late")], **{k: UPSTAIRS[k] for k in ("cell", "depth", "opening", "eye")}}
+            "flip": [UPSTAIRS["rooms"].index(k) for k in ("office", "salon", "late")], "shut": [list(SHUT[k]) for k in UPSTAIRS["rooms"]],
+            "late": UPSTAIRS["rooms"].index("late"), "reveal_at": REVEAL_AT, "reveal": [REVEAL_PX, len(REVEALS)],
+            **{k: UPSTAIRS[k] for k in ("cell", "depth", "opening", "eye")}}
 
 
 def lift(a, want, seen=None):
@@ -371,6 +387,8 @@ def lift(a, want, seen=None):
         lo, hi = (g, hi) if float(((1 - (1 - seen) ** g) @ LUMA).mean()) < want else (lo, g)
     return 1 - (1 - a) ** g
 
+# the fronts' tones (sRGB)
+WALL_TONE = {"wall_white": (192, 192, 188), "wall_cream": (190, 180, 164), "wall_grey": (158, 160, 162), "wall_clad": (176, 180, 184), "wall_char": (62, 64, 68)}
 OUT = 0.1           # the fronts' face in front of the city's wall (m): behind the landmarks' signs, which stand 0.16 m off and more
 STOREY = 3.5
 
@@ -539,6 +557,9 @@ class Level:
         self.sign_cells()
         for k, name in enumerate(UPSTAIRS["rooms"]):
             A.place(f"up_{name}", UP_AT[0] + k % UP_COLS * UP_PITCH[0], UP_AT[1] + k // UP_COLS * UP_PITCH[1], *UPSTAIRS["cell"], draw_up(k))
+        for k, w in enumerate(REVEALS):
+            A.place(f"rev_{w}", REVEAL_AT[0] + k * REVEAL_PX, REVEAL_AT[1], REVEAL_PX, REVEAL_PX,
+                    lambda img, r, c=WALL_TONE[w]: _paste(img, r, np.full((r[3], r[2], 3), c, float)))
         A.free("up_dark", 16, 16, lambda img, r: _paste(img, r, np.full((r[3], r[2], 3), (5, 6, 8), float)))
 
     # -- helpers
@@ -1231,19 +1252,21 @@ class Level:
             sill, head = zf + (0.85 if ribbon else 0.95), zf + st - 0.4
             # (a floor is one tenant's, on every side of the building, and lit or dark as they keep it)
             let = np.random.default_rng(who * 131 + f)
-            kinds, busy = TENANTS_UP[int(let.choice(len(TENANTS_UP), p=LOW if f < 2 else HIGH))]
+            kinds = TENANTS_UP[int(let.choice(len(TENANTS_UP), p=LOW if f < 2 else HIGH))]
+            keep = int(let.choice(8, p=OFFICE_KEEPS))
             bay = np.random.default_rng(who * 977 + f * 31 + int(abs(F.a[0] * 7 + F.a[1] * 13)))
             for j in range(nb):
                 u0, u1 = j * bw + pier, (j + 1) * bw - pier
-                lit_ = bay.random()
+                kind = kinds[int(bay.integers(len(kinds)))] if kinds else "dark"
+                late = min(7, max(0, keep + int(bay.integers(-1, 2)))) if kind in ("office", "meeting") else keep
                 if u1 - u0 < 0.8 or head - sill < 1.0 or not free(u0 - 0.2, u1 + 0.2, sill - 0.25, head + 0.2):
                     continue
                 holes.append((u0, u1, sill, head))
-                wins.append((u0, u1, sill, head, zf, kinds[int(bay.integers(len(kinds)))] if lit_ < busy else "dark"))
+                wins.append((u0, u1, sill, head, zf, kind, late))
         holes += [(max(0.0, h[0]), min(Ln, h[1]), max(g, h[2]), min(top + 0.5, h[3])) for h in hung]
         PT.wall(G, wall, F, 0.0, Ln, g, top + 0.5, OUT, rep, holes=holes, sub=3.5)
         d = OUT
-        for (u0, u1, z0, z1, zf, k) in wins:
+        for (u0, u1, z0, z1, zf, k, late) in wins:
             cols = max(1, int(round((u1 - u0) / 1.5)))
             # one room to a window, at its own size: a window narrower than the room shows the middle of it
             uv = A.uv("up_dark")
@@ -1252,16 +1275,22 @@ class Level:
                 sw, tall = min(1.0, (u1 - u0) / UPSTAIRS["opening"][0]), UPSTAIRS["opening"][1]
                 zf = max(zf, z1 - tall + 0.05)              # (never stretched upward: the page tells the windows apart by where the room stands)
                 (s0, s1), (v0, v1) = ((ua + (ub - ua) * (0.5 + q * sw / 2) for q in (-1, 1)), (va + (vb - va) * (z - zf) / tall for z in (z0, z1)))
-                uv = [(s0, v0), (s1, v0), (s1, v1), (s0, v1)]
+                uv = [(s0, v0 - late), (s1, v0 - late), (s1, v1 - late), (s0, v1 - late)]   # (whole turns of the atlas: the window's class)
             G.quad("win_glass", F.P(u0, 0.02, z0), F.P(u1, 0.02, z0), F.P(u1, 0.02, z1), F.P(u0, 0.02, z1), uv=uv, n=F.N)
             for ci in range(1, cols):
                 a0 = u0 + (u1 - u0) * ci / cols
                 PT.fbox(G, "metal_alu", F, a0 - 0.025, a0 + 0.025, 0.02, 0.07, z0, z1, faces=("front", "left", "right"))
             # the reveal: sill, jambs, head
-            G.quad(wall, F.P(u0, 0.02, z0), F.P(u1, 0.02, z0), F.P(u1, d, z0), F.P(u0, d, z0), ao=0.75)
-            G.quad(wall, F.P(u1, 0.02, z1), F.P(u0, 0.02, z1), F.P(u0, d, z1), F.P(u1, d, z1), ao=0.65)
-            G.quad(wall, F.P(u0, 0.02, z0), F.P(u0, d, z0), F.P(u0, d, z1), F.P(u0, 0.02, z1), ao=0.72)
-            G.quad(wall, F.P(u1, d, z0), F.P(u1, 0.02, z0), F.P(u1, 0.02, z1), F.P(u1, d, z1), ao=0.72)
+            # in the window's material, with its room and its class: lit by the window for as long as the window is (interior.js)
+            if k == "dark" or wall not in REVEALS:
+                rm, ruv = wall, None
+            else:
+                (ra, qa), _, (rb, qb), _ = A.uv(f"rev_{wall}")
+                rm, ruv = "win_glass", [((ra + rb) / 2 + UPSTAIRS["rooms"].index(k), (qa + qb) / 2 - late)] * 4
+            G.quad(rm, F.P(u0, 0.02, z0), F.P(u1, 0.02, z0), F.P(u1, d, z0), F.P(u0, d, z0), uv=ruv, ao=0.75)
+            G.quad(rm, F.P(u1, 0.02, z1), F.P(u0, 0.02, z1), F.P(u0, d, z1), F.P(u1, d, z1), uv=ruv, ao=0.65)
+            G.quad(rm, F.P(u0, 0.02, z0), F.P(u0, d, z0), F.P(u0, d, z1), F.P(u0, 0.02, z1), uv=ruv, ao=0.72)
+            G.quad(rm, F.P(u1, d, z0), F.P(u1, 0.02, z0), F.P(u1, 0.02, z1), F.P(u1, d, z1), uv=ruv, ao=0.72)
             t = 0.045
             for (m0, m1, y0, y1) in ((u0, u1, z0, z0 + t), (u0, u1, z1 - t, z1), (u0, u0 + t, z0, z1), (u1 - t, u1, z0, z1)):
                 PT.fbox(G, "metal_alu", F, m0, m1, 0.02, 0.065, y0, y1, faces=("front", "left", "right", "top", "bottom"))
@@ -1298,8 +1327,7 @@ def build(K):
     # noise up as pink, green and blue flecks (issue 326). tint_to now refuses a tint that speckles its picture)
     for mat, key, srgb in (("ground_paver", "paver", (150, 150, 148)), ("ground_bed", "gravel", (146, 147, 142)),
                            ("ground_kerb", "granite", (160, 160, 158)), ("ground_gutter", "conc", (152, 152, 150)),
-                           ("wall_white", "tile", (192, 192, 188)), ("wall_cream", "tile", (190, 180, 164)), ("wall_grey", "clad", (158, 160, 162)),
-                           ("wall_clad", "clad", (176, 180, 184)), ("wall_char", "clad", (62, 64, 68))):
+                           *((w, materials()[w]["tex"], c) for w, c in WALL_TONE.items())):
         M[mat]["tint"] = K.tint_to(key, srgb)
     meta = {"id": ID, "at": list(CENTRE), "r": R, "z": 15.0, "glb": f"hero/{ID}.glb", "bake_gain": 1.0, "cell": 28.0,
             "sky_rays": 20, "sky_reach": 5.0, "sky_strength": 1.0}   # (the sky's light occluded, ray-cast: hero_kit.sky_occlusion)

@@ -158,7 +158,7 @@ window.OEHero = (function () {
       m.customProgramCacheKey = () => `hero|${h.id}|${name}|${own ? 'o' : ''}`;
       // (the shops drawn in its atlas are rooms the eye's ray is taken into: interior.js pictures)
       if (/^win/.test(name)) m.defines = Object.assign(m.defines || {}, { OE_PANE_ROUGH: '0.34' }); // (neon.js: the screens' light on it, a glow)
-      if (m.userData.rooms && window.OEInterior && OEInterior.pictures) OEInterior.pictures(m, JSON.parse(m.userData.rooms));
+      if (m.userData.rooms && window.OEInterior && OEInterior.pictures) OEInterior.pictures(m, JSON.parse(m.userData.rooms), { hour: uHour });
       if (Wd.byText) Wd.byText(m);
       if (/^ground/.test(name)) m.userData.paving = true;
       // (a room's floor is laid on the ground the city draws, a few centimetres over it: in front of it, as a landmark's paving is)
