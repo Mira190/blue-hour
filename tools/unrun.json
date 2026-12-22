@@ -360,10 +360,6 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
- "walk_story_unit.js": {
-  "kind": "unwired",
-  "why": "holds the walk's storyline without a browser (walktalk.js), and no target plays it: wire it into a target, or cut it"
- },
  "walkcalls_check.js": {
   "kind": "manual",
   "why": "its step (tools/walkcalls_step.js) runs in tools/game_check.js (game); this plays it alone, quicker"

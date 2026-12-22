@@ -45,7 +45,7 @@ the landmarks' paving change. The tactile blocks' places (`cities/shibuya/scramb
 in stills: `tools/game_shot.js shibuya tools/views/tactile.json out [390x844 with LEAN=1]`, from the air over Hachiko
 Square and on foot at the start, at dusk and by day.
 
-The walk's storyline without a browser: `node tools/walk_story_unit.js` plays its five stories through in their order
+The walk's storyline without a browser: static `walk_story` (`node tools/walk_story_unit.js`) plays its six stories through in their order
 from `game.json` and fails on two people with a part at once, two stories begun at once, an empty corner, a photograph
 from the roof on foot taken for the helicopter's, a story left untold, a corner's arrow that does not point the way, or
 a view of Shibuya not found (or found twice, or from the wrong height) by a photograph, or a street moment that does
@@ -1003,6 +1003,16 @@ machine). A limit is then read against what the step takes on the runners, its m
 its time or a guard that fires against the machine it ran on: hero_barred's 900 s was reached on a slow runner, and
 ride2's log, written at its end, had never said how near it ran (December 2026). Held by static `steps`
 (`tools/steps_check.py`), counterexample `static.steps`.
+
+## The last plays' screens (before the push)
+
+A target whose screens are measured after its play (`story1` to `story3`, `budget1` to `budget3`, `walk2`, `sidep`) keeps them:
+`tools/screens_kept.js keep`, one packed file a target (400 KB for 106 screens), in the clone's `oe-screens` and, from a shard of
+main that passed, on the branch `check-passes`. When what lays the interface out has changed, `--preflight` lays the newest of the
+two out again on the page without its game (`tools/blank_stage.js`) and measures it as the target does (`tools/ui_fit.js` BLANK=1,
+`tools/legible.js`). A miss fails the preflight; where a script or a word that writes the screens changed since the play, the old
+markup is no proof and the miss is a note. The targets measure as before after their play. Until main has played once with this in
+it there are none of main's, and a clone has only its own.
 
 ## The set-up's bake (issue 194)
 

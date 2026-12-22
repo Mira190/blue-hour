@@ -549,7 +549,20 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   somebody changes that line. In `web/data/` it is a build's output: a regrading, a road pass or a repack writes the same thing with
   other bytes, on another branch, and the anchor is gone though what it stood for is there.
 - **Bit:** `static.roadwidth`, `static.buslines` and their kin, "its anchor is found 0 times" (docs/FAILURES.md, December 2026), after each
-  pass over the roads; 26 of the 29 counterexamples in built data were held by bytes, `static.ground` by thirty rows of base64.
+  pass over the roads; all 26 counterexamples in built data were held by bytes, `static.ground` by thirty rows of base64.
 - **Enforced by:** static `mutants` refuses a text anchor in `web/data/`; the edit names its place in the data (`"data"`, python over the
   file's JSON: `one(d['npcs'], lambda n: n['id'] == 'chloe')['at'][0] = 362.0`) and is tried at the commit. Counterexample
   `static.mutants_bytes`. All 26 were converted and seen to fail their check.
+
+### L73 A measure waits for the play that wrote its subject down
+- **Cause:** whether the interface fits a phone's screen and can be read is measured on screens a play writes to files. The measure
+  reads files and takes seconds; it was reached only by playing an episode for them, and it laid them over the live page, whose title
+  takes a minute, though what lays the interface out (`edges.js`, `hud.js`, the sheets) reads nothing of the game.
+- **Bit:** 87 failures in docs/FAILURES.md (words over a button at 360 px, the frame count pale over paving), the latest on 21 December
+  2026, most of them after a line of a style sheet and each heard after 15 to 25 minutes and a queue.
+- **Enforced by:** `tools/screens_kept.js`: a play keeps its screens (in the clone, and from main on `check-passes`), and
+  `tools/check.sh --preflight` lays them out again under the sheets as they are, on a page without the game, when a sheet,
+  `index.html`, `hud.js` or `edges.js` changed: 190 screens in under a minute, by the same two measures as after the play.
+  Counterexamples `budget.screens_read`, `walk.screens_fit`. A screen whose words or markup changed is still the play's to judge.
+- **The class:** anything a play writes down and a tool judges afterwards (beats' counts, routes, screens) is judged again before
+  the push, and needs no page of the game.

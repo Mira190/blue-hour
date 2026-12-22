@@ -1148,5 +1148,17 @@
     "new": "\"x\": \"d['terrain']"
    }
   ]
+ },
+ {
+  "name": "static.walk_story",
+  "check": "static/walk_story",
+  "why": "what a story asked is done and the corner goes on asking for it, not naming who has the next part: the player is left where they are (its unit was written and played by nothing, issue 325)",
+  "edits": [
+   {
+    "file": "web/game/walktalk.js",
+    "old": "if (k.met && who) return toward(me, who, { text: then.next ||",
+    "new": "if (false) return toward(me, who, { text: then.next ||"
+   }
+  ]
  }
 ]

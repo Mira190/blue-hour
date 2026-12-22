@@ -197,21 +197,27 @@ SOUND_FILES='^web/game/(audio|music|radio|overture)\.js$|^web/film-score\.js$|^w
 [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ -z "$(git config core.hooksPath)" ] && git config core.hooksPath tools/hooks   # (the commit's rules: tools/hooks)
 lanes() { local n; n=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1); [ "$n" -gt 4 ] && n=4; echo "$n"; }
 GROUND_FILES='^web/game/(grounding|game)\.js$|^web/night\.js$|^tools/grounding_check\.js$'   # (bodies on the ground: two seconds)
+SCREEN_FILES='^web/index\.html$|^web/([^/]*|game/[^/]*)\.css$|^web/game/(hud|edges)\.js$|^tools/(ui_fit|ui_dump|legible|blank_stage|screens_kept)\.js$'   # (what lays the interface out: the last plays' screens under it, half a minute)
+blank_screens() {   # the screens the last plays wrote down, laid out as the sheets are now (tools/screens_kept.js)
+  timeout 400 node tools/screens_kept.js check >"$OUT/pre-screens.log" 2>&1 || { grep '^FAIL' "$OUT/pre-screens.log" || echo "FAIL screens  $(tail -1 "$OUT/pre-screens.log" | cut -c1-200)"; return 0; }
+  grep '^note' "$OUT/pre-screens.log" >&2; grep '^ok' "$OUT/pre-screens.log"
+}
 blank_unit() {   # a check that opens a page of its own and no map, on the server at PORT
   if timeout 300 node "tools/$1.js" >"$OUT/pre-$1.log" 2>&1; then echo "ok   blank    $1"
   else echo "FAIL blank    $1: $(grep '^FAIL\|Error' "$OUT/pre-$1.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/pre-$1.log)"; fi
 }
 preflight() {
-  local out="$OUT/preflight.txt" t0 mb srv k js=; t0=$(date +%s)
+  local out="$OUT/preflight.txt" t0 mb srv k js= screens=; t0=$(date +%s)
   ( ST_LANES=$(lanes); statics ) >"$out"
   mb=$(git merge-base HEAD origin/main 2>/dev/null)
   { git diff --name-only "${mb:-HEAD}"; git ls-files --others --exclude-standard; } >"$OUT/preflight-files.txt" 2>/dev/null
   grep -qE "$SOUND_FILES" "$OUT/preflight-files.txt" && js="$SOUND_JS"
   grep -qE "$GROUND_FILES" "$OUT/preflight-files.txt" && js="$js grounding_check"
-  if [ -n "$js" ]; then
+  grep -qE "$SCREEN_FILES" "$OUT/preflight-files.txt" && screens=1
+  if [ -n "$js$screens" ]; then
     python3 -u -m http.server "$((PORT + 90))" --directory web >"$OUT/server-pre.log" 2>&1 & srv=$!
     for k in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://localhost:$((PORT + 90))/version.js" && break; sleep 0.3; done
-    ( PORT=$((PORT + 90)); export PORT; for k in $js; do st_room 3; blank_unit "$k" & done; wait ) >>"$out"
+    ( PORT=$((PORT + 90)); export PORT; for k in $js; do st_room 3; blank_unit "$k" & done; wait; [ -z "$screens" ] || blank_screens ) >>"$out"
     kill "$srv" 2>/dev/null; wait "$srv" 2>/dev/null
   fi
   sed -n 's/^FAIL /FAIL preflight  /p' "$out"
@@ -306,6 +312,7 @@ statics() {   # every static check, the longest first
     st takeover takeover "a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)" '^FAIL|Error' node tools/takeover_unit.js
     st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js
     st telemetry telemetry_local "only a published page a person opened reaches the project's telemetry: no checkout, automated browser or debug page (docs/LESSONS.md L27)" '^FAIL' node tools/telemetry_local_unit.js
+    st walktalk walk_story "the walk's six stories told one at a time in their order, its views and street moments each found once" '^FAIL|Error' node tools/walk_story_unit.js
     st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js
     st locals locals "the street's regulars: their routines, every line in three languages, what they remember and say back, each reaction once" '^FAIL' node tools/locals_unit.js
     st happen happen "the street's small happenings: rare, in their hour and place, each played through, a kindness told to the regulars" '^FAIL' node tools/happen_unit.js
@@ -900,9 +907,13 @@ legible_of() {   # <target> <the screens it wrote down>
   [ -d "$2" ] || { printf 'FAIL %-6s no screens written down to measure (%s)\n' "$1" "$2"; return 0; }
   # (and two screens kept as they were, tools/legible_fixture: frame 4's print with the chip come and gone, which a still
   # measures only by its timing (train-4, 44d5b174), and frame 1's chip mid-fade, measured at its fullest)
+  keep_screens "$1" "$2"
   if timeout 900 $X node tools/legible.js "$OUT/$1-legible" "$2" tools/legible_fixture/desk >"$OUT/$1-legible.log" 2>&1; then printf 'ok   %-6s %s\n' "$1" "$(grep -o '[0-9]* lines measured on [0-9]* screens.*' "$OUT/$1-legible.log" | tail -1), each readable over paving and white"
   else printf 'FAIL %-6s %s   (see %s)\n' "$1" "$(grep '^FAIL' "$OUT/$1-legible.log" | head -2 | cut -c6-200 | paste -sd ';' -)" "$OUT/$1-legible.log"; fi
 }
+# (a play's screens, kept for the change after it: in this clone, and from main's plays on check-passes; tools/screens_kept.js.
+# Its target passed so far; one whose words fail below is played again before it is a pass, and keeps its newer screens then)
+keep_screens() { case $1 in story1|story2|story3|budget1|budget2|budget3|walk2|sidep) node tools/screens_kept.js keep "$1" "$2" >"$OUT/$1-kept.log" 2>&1 || echo "note $1   its screens were not kept: $(tail -1 "$OUT/$1-kept.log" | cut -c1-160)" ;; esac; }
 beats_of() {   # <target> <desktop|phone> <the play's counts>
   mkdir -p "$BUDGETS"; cp "$3" "$BUDGETS/$1-$2.jsonl"
   if python3 tools/beat_budget.py check "$3" "$2" --map "$MAP" >"$OUT/$1-budget.txt" 2>&1; then printf 'ok   %-6s %s beats within the %s budget\n' "$1" "$(grep -c '^ok' "$OUT/$1-budget.txt")" "$2"
@@ -942,6 +953,7 @@ run_sidep() {
   local n=sidep log="$OUT/sidep.log" ok=1 said=
   rm -rf "$OUT/$n-ui"; mkdir -p "$OUT/$n-ui"
   if CHROME_LOG="$OUT/$n-chrome.log" UI_DUMP="$OUT/$n-ui" PHONE=1 TIER=low UPTO=1 STILLS=0 DRAW=${DRAW:-1000} LIMIT=2400 timeout 3000 $X node tools/story_play.js "$OUT/$n" 844x390 >"$log" 2>&1; then
+    keep_screens sidep "$OUT/$n-ui"
     UI_SIZES=844x390,932x430 ui_fit "$OUT/$n-ui" "$n" "the story's, on its side," 0
     [ $ok -eq 1 ] && printf 'ok   %-6s frame 1 to its print played on a phone held sideways (844x390, touch); %s\n' "$n" "$said"
   else printf 'FAIL %-6s %s   (see %s)\n' "$n" "$(why "$log")" "$log"; fi
@@ -1059,7 +1071,7 @@ walk_on() {
     fi
     # (and every screen the phone's walk showed, at a phone's 390x844 and a narrow 360x740: words in their boxes and on the
     # screen, none across a button, the title's own states with them; tools/ui_fit.js, issue 318)
-    if [ -n "$dump" ]; then ui_fit "$dump" walk "the walk's"; fi
+    if [ -n "$dump" ]; then keep_screens walk2 "$dump"; ui_fit "$dump" walk "the walk's"; fi
     # (and the lower screen's two lines one lane each: a notice over Get out at 360 on the runner, walk2; seconds)
     if [ -n "$dump" ]; then if timeout 400 $X node tools/lane_unit.js >"$OUT/lane_unit.log" 2>&1; then said="${said:+$said, }$(tail -1 "$OUT/lane_unit.log" | sed 's/^ok   lane_unit: //' | cut -c1-90)"; else ok=0; echo "FAIL walk $(grep '^FAIL' "$OUT/lane_unit.log" | head -1 | cut -c1-200)   (see $OUT/lane_unit.log)"; fi; fi
   done

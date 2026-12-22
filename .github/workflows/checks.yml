@@ -313,7 +313,9 @@ jobs:
         if: success() && matrix.target != 'static' && github.event_name == 'push'
         with:
           name: passes-${{ strategy.job-index }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/passes/*.json
+          path: |
+            ${{ runner.temp }}/passes/*.json
+            ${{ runner.temp }}/passes/screens-*.json.br
           if-no-files-found: ignore
           retention-days: 1
       # (how long the play took and how many frames it ran: the same story played in 22 minutes on a session's
@@ -381,6 +383,7 @@ jobs:
           mkdir shared
           if git fetch -q --depth 1 origin check-passes 2>/dev/null; then git archive FETCH_HEAD | tar -x -C shared; fi
           cp passes-in/*.json.gz shared/
+          cp passes-in/screens-*.json.br shared/ 2>/dev/null || true   # (the screens the plays wrote down: tools/screens_kept.js)
           # (a branch Vercel sees pushed, with no vercel.json of its own: deployed, and failed, every run. Its own says
           # it is not a site: no deployment is made of it, docs/CHECKS.md "One deploy a pass")
           echo '{ "git": { "deploymentEnabled": false } }' > shared/vercel.json
