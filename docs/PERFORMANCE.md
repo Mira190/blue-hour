@@ -3665,8 +3665,10 @@ let a write of the same value go. And an endless animation of a mark, a radio or
 | a phone's page, style a frame (one page, the guard on and off in turn) | 24.05 ms, 964 elements | 1.58 ms, 27 elements |
 | `getBoundingClientRect` a frame, phone / desktop | 14.25 / 14.78 ms | 0.74 / under 0.2 ms |
 | all script a frame, phone / desktop (`tools/crowd_cost.js`) | 46.6 / 108 ms | 38.4 / 67.3 ms |
+| the 25 s after Play at a phone's CPU (`tools/play_minute.js`): the median frame's busy time | 175 ms | 147 ms |
+| in it, long frames made by style and layout | 90 of 503 | 2 of 507 |
 
-The first row is the one to go by: its blocks alternate in one page. The two pages of the last row are two plays, and the
+The first row is the one to go by: its blocks alternate in one page. The two pages of the third row are two plays, and the
 phone's second ran beside another browser. The picture is the same: nothing that changes is left unwritten. Not measured:
 a real device, Safari's own style engine.
 
