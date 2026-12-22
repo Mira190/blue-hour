@@ -250,3 +250,19 @@ there to play and the words that were not on the picture. It is run by hand (`to
 `web/game/dogwire.js`, called by `game.js` beside the dog's own `begin()`: under `?dog=1` the walk has not run, so what it would have
 made of the street (its regulars, its loose things) is made there for him. The stretch keeps its own clock: 40 minutes of the
 street in 300 seconds, on 10 October 2025. After it the street goes on and nothing more is called.
+
+### As played, 22 December 2026
+
+On a session's machine, WebGL in software, each the whole five minutes by a hand that goes by greed:
+
+| | Longest silence | Beats | With nobody to play them | Events begun | Words on the picture | People held at once |
+|---|---|---|---|---|---|---|
+| 1440x900, high | 10.0 s | 51 | 0 | 11 of 12 (not the chicken) | 22 of 22 | 4 |
+| 390x844, low | 11.0 s | 52 | 0 | 10 of 12 (not the pigeons, the statue) | 23 of 23 | 5 |
+
+![Desktop: the bronze, Saki, the tissue hander, Haru](images/dog_day_desk.jpg)
+![Phone: the man who waits](images/dog_day_phone.jpg)
+
+**Not yet:** the smells are said and nobody draws them. The pictures people take of him are noted (who, from where, when) and not
+kept as pictures. The man who waits carries no flowers. What a frame costs on a phone against its budget is not measured, nor is
+anything on a real phone or a real GPU. A light that has gone red with him on the crossing lets cars pass near him.
