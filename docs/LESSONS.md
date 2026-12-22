@@ -635,6 +635,15 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `tools/sheen_check.js` hashes the crossing's own cells and counts the values (counterexample `mem.sheen_grain`).
   The rule: what is worked out from a place is tried where the place is.
 
+### L114 A figure worked out on two machines, asked to be the same to the digit
+- **Cause:** a check worked the list of lights out again and wanted it equal to the one kept. The maths library picks its code by the
+  processor, sums in another order there, and a figure on the edge of a rounding falls the other way.
+- **Bit:** static `street_emitters` failed on a runner on 22 December 2026 with every file as it was where it passed: 7 of 256 lights a
+  centimetre off. The same versions of the libraries here gave no difference; another processor's code did
+  (`OPENBLAS_CORETYPE=Haswell`), which is how to look for this.
+- **Enforced by:** `street_emitters.py` `same`: within a step of the last digit written. Its counterexample
+  (`static.street_emitters`) still fails.
+
 ### L130 Black used for "nothing here" in a picture that is filtered
 - **Cause:** a cut-out keyed on black. A filtered, shrunk or compressed edge is part black, so it is neither clear nor its own
   colour, and it is drawn as a black rim; and a cell that ends at its neighbour takes in the neighbour once the pixel is wider

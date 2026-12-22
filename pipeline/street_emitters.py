@@ -173,6 +173,20 @@ def lights(faces, street):
     return sorted([*k[:-1], *(round(float(v), 3) for v in c), k[-1]] for k, c in out.items())
 
 
+def same(a, b):
+    """Whether two lists of lights are one: as many, each within a step of the last digit written of one of the other's. Not equal
+    to the digit: the maths library takes its sums in another order on another processor, and a figure on the edge of a rounding
+    falls either side of it (7 of 256 lights, a centimetre, between two machines with the same files: L114)."""
+    left = list(b)
+    for x in a:
+        step = [0.0101] * 7 + [0.11 if x[-1] == 2 else 0.0011] * 3 + [0]
+        k = next((i for i, y in enumerate(left) if all(abs(p - q) <= t for p, q, t in zip(x, y, step))), None)
+        if k is None:
+            return False
+        left.pop(k)
+    return not left
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--city", default="shibuya")
@@ -192,7 +206,7 @@ def main():
         if want not in (ROOT / "web/night.js").read_text():
             print(f"FAIL street_emitters: web/night.js has not the table's light (pipeline/light_levels.json): {want}")
             sys.exit(1)
-        if L != level.get("lights") or text.count('"lights": [[') != sum("lights" in h for h in city["game"]["hero"]):
+        if not same(L, level.get("lights") or []) or text.count('"lights": [[') != sum("lights" in h for h in city["game"]["hero"]):
             print(f"FAIL street_emitters: {a.level}'s lights are not its shop fronts' and signs' now: python pipeline/street_emitters.py --city {a.city}, then game_text.py and pack.py")
             sys.exit(1)
         print(f"ok street_emitters: {len(L)} lights over {a.level}'s street, as its models have them")
