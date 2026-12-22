@@ -41,6 +41,16 @@
 // are halved (on a phone's lean sub-tier, no side over 1024) before they are sent to the GPU (docs/HERO.md).
 'use strict';
 window.OEHero = (function () {
+  const SHOP_V = 'attribute float _shop;\nvarying float vHeroShop;\n';
+  // a shop's light goes with its shop, by its number (_shop). A sign on the building over the shops is no shop, and stays lit: a
+  // whole turn down the atlas says so (hero.py turned)
+  function shopHours(sh, hour) {
+    sh.uniforms.uHour = hour;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${SHOP_V}`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHeroShop = _shop;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vHeroShop; uniform float uHour;\nfloat h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n${OEBuildings.SHOP_HOURS}\n`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  if (vEmissiveMapUv.y < 1.0) totalEmissiveRadiance *= mix(0.03, 1.0, shopOpen(vHeroShop, fract(vHeroShop * 37.0 + 0.31), uHour)); // (its shutter down: a night light behind it)');
+  }
   const LOAD_M = 260, DROP_M = 520, SHOW_M = 420, FINE_LOAD_M = 30, FINE_M = 70;
   const LEAN_VERTS = { normal: 'unit8', _bake: 'half' };
 
@@ -85,7 +95,6 @@ window.OEHero = (function () {
     // a shop front's light box (glow_shop*) keeps its shop's hours (buildings.js SHOP_HOURS, docs/STORY.md "Tonight"):
     // each box, a piece of the mesh joined by its faces, is given a number of its own from where it stands (a shop's
     // boxes, a few metres apart, share it), so the street's shop fronts go dark one shop at a time at their hours
-    const SHOP_V = 'attribute float _shop;\nvarying float vHeroShop;\n';
     function shopIds(o) {
       const ms = Array.isArray(o.material) ? o.material : [o.material];
       if (!ms.some(m => m && /^glow_shop/i.test(m.name || '')) || o.geometry.attributes._shop) return;
@@ -127,13 +136,7 @@ window.OEHero = (function () {
         // on the low tier, the screens' and the plaza's light comes with the street lights' (neon.js pooled: the area lights'
         // stand-in, on the ground and the walls), except in the rooms behind the windows and on the windows themselves
         if (/^(win|room|refl)/.test(name)) sh.oePool = false;
-        if (/^glow_shop/.test(name) && window.OEBuildings && OEBuildings.SHOP_HOURS) { // (shut at its shop's hour: shopIds)
-          sh.uniforms.uHour = uHour;
-          sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${SHOP_V}`)
-            .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHeroShop = _shop;');
-          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vHeroShop; uniform float uHour;\nfloat h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n${OEBuildings.SHOP_HOURS}\n`)
-            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= mix(0.03, 1.0, shopOpen(vHeroShop, fract(vHeroShop * 37.0 + 0.31), uHour)); // (its shutter down: a night light behind it)');
-        }
+        if (/^glow_shop/.test(name) && window.OEBuildings && OEBuildings.SHOP_HOURS) shopHours(sh, uHour); // (shut at its shop's hour: shopIds)
         // a room (room*: a hall inside a building) is lit by its own lamps by day too, and takes a share of the sky's
         // light through its windows, not all of it as a street does. Its lamps are no brighter at night: the eye is,
         // and the exposure with it, so the baked light's share falls as night comes or the room burns out
@@ -596,5 +599,5 @@ window.OEHero = (function () {
     };
   }
 
-  return { create };
+  return { create, shopHours };
 })();

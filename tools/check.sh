@@ -197,7 +197,7 @@ SOUND_FILES='^web/game/(audio|music|radio|overture)\.js$|^web/film-score\.js$|^w
 [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ -z "$(git config core.hooksPath)" ] && git config core.hooksPath tools/hooks   # (the commit's rules: tools/hooks)
 lanes() { local n; n=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1); [ "$n" -gt 4 ] && n=4; echo "$n"; }
 GROUND_FILES='^web/game/(grounding|game)\.js$|^web/night\.js$|^tools/grounding_check\.js$'   # (bodies on the ground: two seconds)
-ROOMS_FILES='^web/interior\.js$|^web/data/shibuya/hero/(scramble|miyamasu)\.glb$|^cities/shibuya/shops\.json$|^tools/shop_rooms_check\.js$'   # (the shops behind the glass: a few seconds)
+ROOMS_FILES='^web/interior\.js$|^web/game/hero\.js$|^web/data/shibuya/hero/(scramble|miyamasu)\.glb$|^cities/shibuya/shops\.json$|^tools/shop_rooms_check\.js$'   # (the shops behind the glass: a few seconds)
 SHEEN_FILES='^web/(sheen|night)\.js$|^web/game/weather\.js$|^tools/sheen_check\.js$'   # (the street's lights on the ground, and how the rain wets it: a few seconds)
 SCREEN_FILES='^web/index\.html$|^web/([^/]*|game/[^/]*)\.css$|^web/game/(hud|edges)\.js$|^tools/(ui_fit|ui_dump|legible|blank_stage|screens_kept)\.js$'   # (what lays the interface out: the last plays' screens under it, half a minute)
 blank_screens() {   # the screens the last plays wrote down, laid out as the sheets are now (tools/screens_kept.js)

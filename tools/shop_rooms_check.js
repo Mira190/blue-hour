@@ -169,6 +169,20 @@ function level(id) {
     return { bad, share };
   }, { R: lv.scramble.up });
   check(!hours.bad.length && hours.share[19.5] > hours.share[22.7], `a window keeps its trade's hours, and its reveal with it (${Object.entries(hours.share).map(([h, n]) => `${n} of 48 lit at ${h}`).join(', ')})${hours.bad.length ? `: ${hours.bad.length} wrong, ${hours.bad.slice(0, 2).join('; ')}` : ''}`);
+  // a sign on the building is lit after the shops under it have shut (hero.js shopHours; the crossing's signs stood dark at 21:00)
+  for (const f of ['buildings.js', 'game/hero.js']) await p.addScriptTag({ url: `${BASE}${f}` });
+  const signs = await p.evaluate(() => {
+    const R = new THREE.WebGLRenderer(), T = new THREE.WebGLRenderTarget(4, 4), px = new Uint8Array(4), hour = { value: 0 }, out = {};
+    const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
+    const m = new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: t }); m.onBeforeCompile = sh => OEHero.shopHours(sh, hour);
+    for (const [k, v] of [['shop', 0], ['sign', 1]]) for (const h of [19, 21.6]) {
+      const g = new THREE.PlaneGeometry(2, 2), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setY(i, 0.5 + v);
+      g.setAttribute('_shop', new THREE.BufferAttribute(new Float32Array(4).fill(0.3), 1)); hour.value = h; // (a shop that shuts at 21:00)
+      const S = new THREE.Scene(); S.add(new THREE.Mesh(g, m)); R.setRenderTarget(T); R.render(S, new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1)); R.readRenderTargetPixels(T, 2, 2, 1, 1, px); out[`${k} ${h}`] = px[1];
+    }
+    R.dispose(); return out;
+  });
+  check(signs['shop 19'] > 200 && signs['shop 21.6'] < 40 && signs['sign 19'] > 200 && signs['sign 21.6'] > 200, `a shop goes dark at its hour and the signs on the building over it do not (${JSON.stringify(signs)})`);
   if (process.env.OUT) {
     await page(rooms);
     fs.mkdirSync(process.env.OUT, { recursive: true });

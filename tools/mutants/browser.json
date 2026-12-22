@@ -2936,6 +2936,22 @@
   ]
  },
  {
+  "name": "mem.shop_rooms_signs",
+  "check": "mem",
+  "why": "a building's signs shut with the shops under them: half a stack of tenants' signs dark at 21:00",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/shop_rooms_check.js",
+  "expect": "FAIL shop rooms a shop goes dark",
+  "edits": [
+   {
+    "file": "web/game/hero.js",
+    "old": "if (vEmissiveMapUv.y < 1.0) totalEmissiveRadiance",
+    "new": "totalEmissiveRadiance"
+   }
+  ]
+ },
+ {
   "name": "mem.sheen",
   "check": "mem",
   "why": "the street's lights on the ground with no place of their own: no gleam and no joints after dark, Hachiko Square one flat sheet, as it was until 22 December 2026 (L110)",
