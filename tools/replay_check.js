@@ -101,7 +101,9 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
   const back = await p.evaluate(mark => new Promise(res => {
     const g = window.__game, R = g.replay; const fr = n => new Promise(r => { const f0 = window.__game.replay.stats().playFrames, k = () => (window.__game.replay.stats().playFrames >= f0 + n ? r() : requestAnimationFrame(k)); k(); });
     R.play = false; R.t = mark.t; R.pickCam('game');
+    const z0 = g.player.z; g.player.z = mark.me[1] + 0.2; // (you have gone up a step since: the floor you stand on now is not the one you stood on)
     fr(2).then(() => {
+      g.player.z = z0;
       const P = g.crowd.P, C = g.cars.C, root = g.player.rig.root.position;
       const dp = mark.near.map(q => Math.hypot(P[q.k].x - q.x, P[q.k].y - q.y));
       const dc = mark.cars.map(q => { const m = C[q.k].m4; return m ? Math.hypot(m.elements[12] - q.x, -m.elements[14] - q.y) : 99; });

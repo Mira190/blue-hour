@@ -366,7 +366,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   rest (the empty offer at a door, ride3 and walk4 on train-3, December 2026); the same wait in sitdown_play, stage_play and
   pastime_play, eighteen more waits of locals_play, walk_play, secrets_play and others; and the waits that watch the world without
   stepping it, for the walk's arrival or a shot to end: furnish_play read the room's button under the arrival (flat on a phone),
-  and fourteen more (story_play's lift shot, home_play, the stills' harnesses).
+  and fourteen more (story_play's lift shot, home_play, the stills' harnesses). The other way about on 22 December 2026:
+  secrets_play stepped the world (`g.frame`) and read at once what only a drawn frame does, the notebook's page for the river.
 - **Enforced by:** static `world_clock` (`tools/world_clock_check.py`): a waitForFunction or a loop bounded by the wall that
   steps the world, or watches it (`.arriving()`, `cine.active`), must be bounded in the world's seconds too (`tools/world_wait.js`: `worldWait`, `worldFor`, the game's
   clock and what the harness stepped), the wall only a guard against a world that stopped. A wait for loading is the wall's,
@@ -686,3 +687,26 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `tools/office_picture.js` (target `launch`): nobody over her or within half her width, a third of the last picture's
   height, 90 pixels of it. Counterexamples: `launch.her_hidden`, `launch.her_small`. The rule: what a line tells the player to see is
   measured as they see it, its size, its ground and what stands by it.
+
+### L80 A rule about people that reads a name nobody is drawn by
+- **Cause:** a walker carries two names: the doll they were cast from (`look.character`) and, since the scanned cast replaced
+  the dolls, the body drawn (`p.far`). The rule that keeps two of one body apart (actors.js `slotFree`) and its check
+  (`tools/kerb_twins.js`) both read the first. The rule parted strangers and stood twins together; the check counted the
+  same wrong name and passed. Beside it, the build's `match_skin` read the donor's body, left in the material slots after a
+  head swap with no face on it, so no swapped head's hands were ever matched, and nothing said so.
+- **Bit:** issues 321 and 322; on a phone four of eight walkers had salmon arms under a tan face, and in a group of
+  five at the kerb four wore one suit, one face and one yellow hair band (22 December 2026).
+- **Enforced by:** `tools/cast_check.js` (before the push, and target `mem`; counterexamples `mem.cast_deal`,
+  `mem.cast_heads`), `tools/kerb_twins.js` on the body drawn (`hold.kerb_twins`), and static `crowd_cast`
+  (`pipeline/crowd_cast.py --check`: each body's bare skin in its face's tone; counterexample `static.cast_hands`).
+
+### L81 A colour rule read texel by texel amplifies the picture's compression
+- **Cause:** the crowd's change of clothes draws each colour to the nearest of the street's hues. In a grey denim or a khaki
+  the hue of one texel is the compression's, not the cloth's, so neighbours were drawn to different hues: purple and
+  green patches on one pair of jeans.
+- **Bit:** jeans and blouses on both tiers, worst on a phone's half-size pictures (22 December 2026).
+- **Bit again:** the first cure, a bias on the mip drawn, read a wider share of the body the further off it stood: jeans navy
+  near were khaki at 12 m, 23 of a phone's figures.
+- **Enforced by:** `tools/far_tone.js` (`hold`) for near against far; the patches by practice, on `tools/cast_check.js`'s
+  stills. A rule that chooses by hue reads it from the picture at one fixed scale (people.js DRESS_GLSL `cs`), and only the
+  lightness from the texel.

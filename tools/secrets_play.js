@@ -125,6 +125,13 @@ const ok = m => console.log('ok  ', m);
     });
   }, [pts, from]);
 
+  // the notebook's pages, once the game has drawn: a page is taken in the page's own drawn frame (secrets.update), which
+  // frames() steps past (it steps the world alone), so a slow machine was asked before it had drawn one
+  const pages = id => G(async id => {
+    const F = window.__game.finds; if (!F || !F.found) return null;
+    for (let i = 0; i < 20 && !F.found()[id]; i++) await new Promise(r => requestAnimationFrame(r));
+    return Object.keys(F.found());
+  }, id);
   const ONLY = process.env.ONLY || '';
   // ================================================================== Nonbei Yokocho
   const camBad = [];
@@ -181,7 +188,7 @@ const ok = m => console.log('ok  ', m);
     }
   };
   await lane(west, 'west');
-  const page = await G(() => { const F = window.__game.finds; return F && F.found ? Object.keys(F.found()) : null; });
+  const page = await pages('place_nonbei');
   if (page && !page.includes('place_nonbei')) fail(`standing in the lanes, the notebook has no page for them (${page})`); else if (page) ok('the notebook took the lanes\' page'); else ok('(no notebook on the page)');
   // the ground and the fronts against what is drawn
   // the lane's floor where it lays one (outside a hero level's circle): the first thing drawn, on the ground drawn under it
@@ -255,7 +262,7 @@ const ok = m => console.log('ok  ', m);
   if (ONLY) ok('(the river alone)'); else if (!rb.includes('nonbei')) ok('Nonbei let go behind you'); else fail('walked on to the river, Nonbei was not let go');
   const rw = await G(() => ({ inside: window.__game.secrets.inside, sound: window.__game.secrets.sound }));
   if (!rw.inside || rw.inside.id !== 'river' || !rw.sound || rw.sound.verb !== 'culvert') fail(`at the river's head: ${JSON.stringify(rw)}`); else ok('at the river\'s head: the culvert\'s room and the river\'s mix');
-  const page2 = await G(() => { const F = window.__game.finds; return F && F.found ? Object.keys(F.found()) : null; });
+  const page2 = await pages('place_river');
   if (page2 && !page2.includes('place_river')) fail('the notebook has no page for the river\'s head'); else if (page2) ok('the notebook took the river\'s page');
   // the mouth in the head wall: a ray down the channel's axis from 10 m out meets the frame within 25 cm of the wall
   const mouthHit = await G(R => {

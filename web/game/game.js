@@ -5160,7 +5160,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // harness's hold, a slow runner's frames at frame 1's Stop, where a toe stood 3.4 cm in the paving for two frames, budget1
     // on train-5's run 49264411432) is planted here, before it is measured and drawn. Only ever lifted: a second plant in a
     // frame finds the soles on the floor and does nothing. Not on a stair's slope, whose treads the step sets the feet on)
-    if (player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);
+    // (nor over a replay: its record has you as you stood then, planted, and player.z is the floor you stand on now, which
+    // lifted you up to 10 cm off the street wherever the two differ)
+    if (!replay.on && player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);
     if (guideMade && guideMade.plant) guideMade.plant(); // (and the guide's paws, as they are drawn: companion.js plant, his frame's own planting on frames drawn without his step)
     if (window.__probe) window.__probe.frame({ THREE, player, storyFigs, npcs, crowd, crowdDraw, guide: guideMade, guideSeg, nav, posts, carBoxes, heli, car: myCar, story, at: bodiesAt(), talk: !!talkShot, camera });
     mirrorTick();

@@ -2,7 +2,7 @@
 // one body who walk the same way meet; at the Scramble's kerbs they stood shoulder to shoulder, the same face and ponytail
 // in two colours (far-band's and hero-albedo's sheets at dusk). actors.js slotFree passes over a place within TWIN_R of
 // someone of one's own body standing; this stands the Scramble's crowd at dusk (CROWD of the map's people, DRY seconds
-// of the game) and every 10 s for SAMPLES samples lists each two of one character (people.js look.character: the body
+// of the game) and every 10 s for SAMPLES samples lists each two of one character (people.js p.far: the body drawn
 // and its face) standing at their places within NEAR m of each other and R of the crossing's middle. Fails (exit 1) on
 // more than RATIO of what chance would give (below). Prints how many stood there at each sample, so that a pass is seen
 // to have measured a crowd.
@@ -37,10 +37,11 @@
   let cast = 0, seenT = 0, chanceT = 0;
   for (let s = 0; s < SAMPLES; s++) {
     const r = await p.evaluate(([NEAR, R, MID]) => {
-      const g = window.__game, P = g.crowd.P, st = [];
+      const g = window.__game, P = g.crowd.P, st = [], bodyOf = q => q.far || (q.look && q.look.character); // (the body drawn, people.js p.far; look.character is the doll's it was cast from, and counted by it this passed on people nobody saw, L80)
       for (let i = 0; i < g.crowd.active; i++) {
         const q = P[i];
-        if (!q.look || !q.look.character || !q.T || (q.ph !== 'wait' && q.ph !== 'linger') || Math.hypot(q.x - q.T.x, q.y - q.T.y) > 0.6) continue;
+        const who = bodyOf(q);
+        if (!who || !q.T || (q.ph !== 'wait' && q.ph !== 'linger') || Math.hypot(q.x - q.T.x, q.y - q.T.y) > 0.6) continue;
         if (Math.hypot(q.x - MID[0], q.y - MID[1]) > R) continue;
         st.push(q);
       }
@@ -50,13 +51,13 @@
         const a = st[i], c = st[j];
         const d = Math.hypot(a.x - c.x, a.y - c.y);
         if (d < NEAR) close++;
-        if (a.look.character !== c.look.character) continue;
+        if (bodyOf(a) !== bodyOf(c)) continue;
         const mates = (a.lead >= 0 ? a.lead : a.id) === (c.lead >= 0 ? c.lead : c.id);
-        if (d < NEAR) out.push({ who: a.look.character, d: +d.toFixed(2), at: [+a.x.toFixed(1), +a.y.toFixed(1)], ids: [a.id, c.id], mates, ph: a.ph + '/' + c.ph });
+        if (d < NEAR) out.push({ who: bodyOf(a), d: +d.toFixed(2), at: [+a.x.toFixed(1), +a.y.toFixed(1)], ids: [a.id, c.id], mates, ph: a.ph + '/' + c.ph });
       }
-      const share = {}; for (const q of st) share[q.look.character] = (share[q.look.character] || 0) + 1;
+      const share = {}; for (const q of st) share[bodyOf(q)] = (share[bodyOf(q)] || 0) + 1;
       const chance = close * Object.values(share).reduce((t, n) => t + (n / st.length) ** 2, 0);
-      return { standing: st.length, bodies: new Set(st.map(q => q.look.character)).size, twins: out, close, chance, share: Object.entries(share).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, n]) => `${k} ${Math.round(100 * n / st.length)}%`).join(', '), mates: out.filter(t => t.mates).length };
+      return { standing: st.length, bodies: new Set(st.map(bodyOf)).size, twins: out, close, chance, share: Object.entries(share).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, n]) => `${k} ${Math.round(100 * n / st.length)}%`).join(', '), mates: out.filter(t => t.mates).length };
     }, [NEAR, R, MID]);
     cast = Math.max(cast, r.standing); seenT += r.twins.length; chanceT += r.chance;
     console.log(`sample ${s + 1}: ${r.standing} standing within ${R} m of the crossing, ${r.bodies} bodies among them, ${r.twins.length} two(s) of one body within ${NEAR} m (${r.mates} of them one group's; the most: ${r.share})`);
