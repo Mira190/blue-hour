@@ -144,7 +144,11 @@ window.OENeon = (function () {
 		#endif
 		float oeA2 = pow2( pow2( oeM.roughness ) );
 		float oeK = oeA2 / ( oeA2 + 0.25 * oeWs );
-		reflectedLight.directSpecular += rectAreaLight.color * min( vec3( 4.0 ), ( PI * oeWs * oeK * saturate( dot( geometryNormal, oeLs ) ) ) * BRDF_GGX( oeLs, geometryViewDir, geometryNormal, oeM ) ); // (bounded: no pixel of a rough wet surface sparks)
+		// (up to the screen as it is drawn, softly: its light is SPILL times its picture, and on a wet street a mirror image of that was a
+		// slab of violet brighter than the screen, L111; a screen's image is never brighter than the screen)
+		vec3 oeSs = rectAreaLight.color * ( ( PI * oeWs * oeK * saturate( dot( geometryNormal, oeLs ) ) ) * BRDF_GGX( oeLs, geometryViewDir, geometryNormal, oeM ) );
+		float oeMost = max( rectAreaLight.color.r, max( rectAreaLight.color.g, rectAreaLight.color.b ) ) * ${(0.6 / SPILL).toFixed(4)};
+		reflectedLight.directSpecular += oeSs / ( 1.0 + max( oeSs.r, max( oeSs.g, oeSs.b ) ) / max( oeMost, 1e-4 ) );
 	}
 `;
   let leaned = null;
@@ -274,6 +278,12 @@ vec3 oePool(vec3 wp, vec3 nv) { return oePoolAt(wp) * saturate(0.5 + 0.5 * dot(n
     lowPool = { uniforms: NU, glsl: POOL_F, lit: poolPatch(NU) }; // (read by world.js streetLit and buildings.js as they compile)
     const api = {
       lights: [], screens, cards: [], count: 0, pool: NU,
+      // a screen's light now, in the mean colour of its programme (sheen.js: its gleam on a phone's street)
+      screenLight(s) {
+        const e = em.find(q => q.s === s), hour = info.clock.hour.value;
+        if (!e || !e.rgb || !(s.on < s.off ? hour >= s.on && hour <= s.off : hour >= s.on || hour <= s.off)) return null;
+        return e.rgb.map(v => v * POOL_K * gain * SPILL);
+      },
       get poolState() { return { done, gainK, night: info.night.value, hour: info.clock.hour.value, emitters: em.length }; }, // (for the harnesses)
       update(camera, dt) {
         const night = info.night.value, hour = info.clock.hour.value;
