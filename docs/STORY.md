@@ -2669,6 +2669,11 @@ says where the seconds go; the same player on both builds:
 | Time runs | the next step | **before: nothing for 44.5 s, a call, the name, two lines; now the name and one line, 11.7 s** | | | 162.7 | 160.2 |
 | The second frame's goal | who made the camera | walks | | pulled on | 207.2 | 171.9 |
 
+On a desktop the same player takes the first photograph at 50.3 s (none before; the first print at 118.5), the first print of
+1964 at 114.2 and has the second frame's goal at 169.1 (203.5). Read again on a phone after the last changes: 49.9, 115.1, 173.2.
+What is left that is only watched: the film (27 s, held so by issue 229) and the turn with the dog's film (19 s, the owner's; it
+can be skipped). A reader at that pace does not finish the job sheet before it goes by itself; it is the first line of the file.
+
 Judged by what the best narrative games do in their first minutes (their design only, in our own words): the tool's first
 use is the first event of the story; the player's hand causes it; what is explained is explained after it, as the answer
 to a question it raised; a choice early on has no right answer, is small, and comes back; and nobody waits for a voice.
