@@ -1466,7 +1466,7 @@
   "edits": [
    {
     "file": "tools/story_play.js",
-    "old": "await snap('1-office-framed'); await drawAll(true); await shoot();",
+    "old": "await snap('1-office-framed'); await drawOn(true); await shoot();",
     "new": "await snap('1-office-framed'); await shoot();"
    }
   ]

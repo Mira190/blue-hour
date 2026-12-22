@@ -427,6 +427,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // (a still is of frames drawn whole: every frame drawn from the one before it until it is taken)
   let whole = 0;
   const ONE = process.env.ONE !== '0';
+  const drawOn = on => p.evaluate(on => { const D = window.__draw; if (D) D.all = on; }, on); // (every frame drawn, and the world running on: drawAll holds it at the one it drew)
   const drawAll = on => { whole += on ? 1 : -1; return DRAW > 1 ? p.evaluate(([on, one, held]) => new Promise(r => { const D = window.__draw; D.all = on; if (!on) { if (D.hold) D.holdOff(); return r(); } if (one) { D.one = true; D.oneDone = r; D.oneHold = held; } else requestAnimationFrame(() => requestAnimationFrame(r)); if (!D.inFrame) requestAnimationFrame(() => {}); }), [whole > 0, ONE, process.env.HOLD !== '0']) : null; };
   // PROFILE=still:seconds: the page's script profiled for that long after that still is taken (where a frame's time goes,
   // #51); the functions that took the most of it, by their own time and with what they call, to the log (and profile.cpuprofile)
@@ -1240,13 +1241,13 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         await p.waitForFunction(() => { const st = window.__game.story.state; window.__jobMax = Math.max(window.__jobMax || 0, st.jobT || 0); return st.phase !== 'go' || st.jobT > 1; }, null, { timeout: 120000, polling: 100 }).catch(() => {});
         const held = await p.evaluate(() => +(window.__jobMax || 0).toFixed(2)), ran = await p.evaluate(() => ({ phase: window.__game.story.state.phase, ready: document.getElementById('g-story-shutter').classList.contains('ready') }));
         if (ran.phase !== 'go' || !ran.ready) { errors.push(`frame 1: the kerb framed and nothing pressed, ${JSON.stringify(ran)} (the world running, the shutter ready)`); console.log(errors[errors.length - 1]); }
-        await snap('1-office-framed'); await drawAll(true); await shoot(); // (drawn whole till its picture is read, a moment into the Stop: taken in a frame not drawn it was black in every play, and nothing said so)
+        await snap('1-office-framed'); await drawOn(true); await shoot(); // (drawn whole till its picture is read, a moment into the Stop, and not held: taken in a frame not drawn it was black in every play, and nothing said so)
         await p.waitForFunction(() => window.__game.story.state.phase !== 'go', null, { timeout: 60000, polling: 100 }).catch(() => {});
         const st0 = await p.evaluate(h => ({ phase: window.__game.story.state.phase, finder: !!window.__game.story.finder, cut: document.getElementById('gd').classList.contains('cut'), held: h }), held);
         console.log('frame 1: her corner held in the finder:', JSON.stringify(st0));
         if (st0.phase !== 'stop' || !st0.finder) { errors.push(`frame 1: her corner held in the finder, ${JSON.stringify(st0)} (the world stopped, seen in the lens)`); console.log(errors[errors.length - 1]); }
         // (the office's picture: kept, and the old woman at the kerb in it, whom nobody names until the last card looks again)
-        await p.waitForFunction(() => { const q = window.__game.story.state.jobShot; return !!(q && q.src); }, null, { timeout: 60000, polling: 200 }).catch(() => {}); await drawAll(false);
+        await p.waitForFunction(() => { const q = window.__game.story.state.jobShot; return !!(q && q.src); }, null, { timeout: 60000, polling: 200 }).catch(() => {}); await drawOn(false);
         const pic = await p.evaluate(() => { const q = window.__game.story.state.jobShot; return q ? { src: q.src || '', her: q.her } : null; });
         console.log(`frame 1: the office's picture: ${pic && pic.src ? 'taken' : 'none'}, the old woman ${pic && pic.her ? `in it at ${pic.her.join(', ')}` : 'not in it'}`);
         if (!pic || !pic.src || !pic.her) { errors.push(`frame 1: the office's picture was ${pic && pic.src ? 'taken without the old woman in it' : 'not taken'}, and the last card looks at her in it`); console.log(errors[errors.length - 1]); }
