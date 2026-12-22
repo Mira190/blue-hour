@@ -2835,6 +2835,11 @@
     "file": "web/game/actors.js",
     "old": "if (!keepIt && !back && Math.abs(lo1 - c.lo) > 1e-4) {",
     "new": "if (c.mv && !keepIt && !back && Math.abs(lo1 - c.lo) > 1e-4) {"
+   },
+   {
+    "file": "web/game/actors.js",
+    "old": "if (held && !back && wayLo == null && Math.abs(lo1 - c.lo) > 1e-4 && !(tangled > 0)) {",
+    "new": "if (false) {"
    }
   ]
  },
