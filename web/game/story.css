@@ -79,6 +79,7 @@
 /* ---- where it is: a bright-line mark on the place, held at the frame's edge on the side it lies */
 #g-story-mark { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; will-change: transform; }
 #g-story-mark.on { opacity: 1; }
+#g-story-mark:not(.on) i, #g-story-mark:not(.on) i::before, #g-story-mark:not(.on) u, #g-story-mark:not(.on) u::before, #g-fare-mark:not(.on) span, #g-radio:not(.on) .g-radio-eq i { animation-play-state: paused; } /* (out of sight it stands still: an endless animation nobody sees has the page's style worked out every frame) */
 #g-story-mark i { position: relative; display: block; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 1px solid var(--paper); border-radius: 50%; box-shadow: 0 0 0 1px rgba(4, 8, 18, 0.5), 0 0 16px 2px rgba(159, 196, 255, 0.6); animation: g-story-beat 1.8s ease-in-out infinite; }
 #g-story-mark i::after { content: ""; position: absolute; left: 50%; top: 50%; margin: -2px 0 0 -2px; width: 4px; height: 4px; border-radius: 50%; background: var(--paper); }
 /* (and a ring running out from it, so that the eye finds it in a busy street) */

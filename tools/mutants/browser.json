@@ -3397,5 +3397,33 @@
     "new": ""
    }
   ]
+ },
+ {
+  "name": "quiet.hidden_again",
+  "check": "story",
+  "why": "hidden set to what it was goes to the browser again: with a hundred :has() rules in the sheet the stage's style was worked out two to three times a frame, 24 ms of a phone's page on a session's machine (December 2026)",
+  "run": "node tools/idle_writes.js",
+  "expect": "FAIL with it none is made",
+  "edits": [
+   {
+    "file": "web/quiet.js",
+    "old": "if ((v === true || v === false) && hidden.get.call(this) === v) return; ",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "quiet.change_lost",
+  "check": "story",
+  "why": "a guard too eager: an element shown by hidden = false stays hidden",
+  "run": "node tools/idle_writes.js",
+  "expect": "FAIL and what does change is written",
+  "edits": [
+   {
+    "file": "web/quiet.js",
+    "old": "hidden.get.call(this) === v) return;",
+    "new": "v === false) return;"
+   }
+  ]
  }
 ]

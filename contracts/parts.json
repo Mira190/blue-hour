@@ -1025,7 +1025,8 @@
     "web/game/menus.js",
     "web/game/region.js",
     "web/i18n.js",
-    "web/game/edges.js"
+    "web/game/edges.js",
+    "web/quiet.js"
    ],
    "checks": [
     "story",

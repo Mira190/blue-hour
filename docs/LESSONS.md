@@ -822,3 +822,11 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   (a runner's roads and seed 6, 22 December 2026).
 - **Enforced by:** `noseBy` in junctions.js, and `tools/pole_lanes.js` over every turn a bus takes, before the push too
   (`roads.pole_nose`).
+
+### L68 The costly line of a profile was billed for somebody else's work
+- **Cause:** a profile names who waited, not who made the wait. A box read from the layout took a seventh of a desktop's script
+  and a third of a phone's; the work was the stage's style, thrown away each frame by eight writes that changed nothing.
+- **Bit:** the box was called the fault in November, kept for a tenth of a second, and undone, since the camera then missed its
+  subject. The writes stayed for a month and cost 15 times what the style needs.
+- **Enforced by:** `web/quiet.js`, one guard for all of them, and `tools/idle_writes.js`, which counts over every play of the
+  story what was written again unchanged (`quiet.hidden_again`, `quiet.change_lost`).

@@ -3583,7 +3583,7 @@ phone's script, and what of them is out of sight could step at half the rate. An
 interface changing every frame, reading two boxes from the layout lays the page out again each time, 6% of the
 script while a camera is up. Keeping the box for a tenth of a second was tried and undone: the camera then no longer
 came up on the thing when raised (the story's check, frame 1). It wants the box worked out from the lines' own
-numbers, not measured.
+numbers, not measured. (It wanted neither: see "What a frame writes to the page".)
 
 ## The crowd's script (issue 130, 23 November, evening)
 
@@ -3643,6 +3643,35 @@ in the body's own frame and laid on through the same springs. The story's people
 desktop 14.1 to 13.8 ms a call (`armsClear` 3.7 to 3.0), phone 3.7 to 3.5 (1.1 to 0.8). The near crowd's arms in their
 bodies every frame for twenty seconds (`ARMS=20 node tools/crowd_cost.js`, `tools/hold_depth.js`): on a desktop none
 deeper than 2 cm either way, the deepest 1.0 cm on main and 1.7 cm here, of some 800 readings.
+
+## What a frame writes to the page (December 2026)
+
+The heaviest single function of a frame's script was the browser's own `getBoundingClientRect`, asked once by the finder's
+box (`story.js` `finderRect`): 14.8 ms of a desktop's 108 and 14.3 of a phone's 46.6, on a session's machine. Keeping the
+box would have moved the cost and not removed it: what took the time was the stage's style, worked out again before the box
+could be read, two to three times a frame, 964 elements a frame.
+
+**Why.** Eight writes a frame changed nothing: `hidden = true` on the prompt already hidden, `aria-pressed` and a button's
+words set to what they were. A browser takes each for a change, and with a hundred rules in the sheet that ask `:has()`,
+one of a child's attributes has the whole stage judged again. The game says what its interface is each frame from some two
+hundred places, so a guard at each is one forgotten at the next.
+
+**What is done.** `web/quiet.js`, before every script that writes: `hidden`, `setAttribute` and an element's `textContent`
+let a write of the same value go. And an endless animation of a mark, a radio or a fare that is out of sight stands still
+(`story.css`, `animation-play-state`): each had the style worked out every frame for nobody.
+
+| frame 1, a session's machine | before | after |
+|---|---|---|
+| a phone's page, style a frame (one page, the guard on and off in turn) | 24.05 ms, 964 elements | 1.58 ms, 27 elements |
+| `getBoundingClientRect` a frame, phone / desktop | 14.25 / 14.78 ms | 0.74 / under 0.2 ms |
+| all script a frame, phone / desktop (`tools/crowd_cost.js`) | 46.6 / 108 ms | 38.4 / 67.3 ms |
+
+The first row is the one to go by: its blocks alternate in one page. The two pages of the last row are two plays, and the
+phone's second ran beside another browser. The picture is the same: nothing that changes is left unwritten. Not measured:
+a real device, Safari's own style engine.
+
+**Held by** `tools/idle_writes.js`: on a small page of its own before the push, and over every play of the story, which
+fails over half a write a frame that changed nothing.
 
 ## What is left of issue 130
 

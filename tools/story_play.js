@@ -74,6 +74,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +process.env.DPR || 1, hasTouch: Math.min(w, h) < 500, isMobile: Math.min(w, h) < 500,
     ...(process.env.PHONE ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1' } : {}) });
   watchPage(p);
+  await require('./idle_writes').watch(p); // (what the page writes to itself that changes nothing, over the whole play: judged at the end)
   const errors = [];
   p.on('pageerror', e => { errors.push(String(e)); console.log('pageerror:', String(e).slice(0, 300), (e.stack || '').split('\n').slice(1, 3).join(' | ').slice(0, 300)); });
   p.on('response', r => { if (r.status() >= 400) console.log('http', r.status(), r.url()); });
@@ -1940,6 +1941,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   }
   { const over = await require('./finder_clear').report(p).catch(() => []); console.log(`words over the finder's middle: ${over.length ? JSON.stringify(over) : 'none'}`);
     for (const x of over) errors.push(`frame ${x.f}, ${x.beat}: a ${x.kind} over the finder's middle third, where the subject is framed ("${x.words}")`); }
+  { const w = await require('./idle_writes').report(p).catch(() => null); if (w) { console.log(`idle writes: ${w.said}`); if (w.bad) errors.push(`the page writes what it already says: ${w.said} (web/quiet.js)`); } }
   // (and a first-time player is never left with nothing on the screen to read, do or watch for more than BLANK_MAX of the
   // game's seconds, default 5: the owner's bar, a goal always on screen and no dead moment. The baseline, every frame on
   // both screens with a toast counted as a line said, had one stretch over 3 s: frame 5's flight, 3.2 s, the film coming in)
