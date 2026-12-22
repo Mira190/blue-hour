@@ -167,6 +167,21 @@ const ok = m => console.log('ok  ', m);
   };
   // (ONLY=leg: only the walk from the end of Nonbei's east lane to the river's head, the longest leg)
   if (ONLY === 'leg') await G(L => { const g = window.__game; g.spawn([L[0][0] + (L[1][0] - L[0][0]) * 0.85, L[0][1] + (L[1][1] - L[0][1]) * 0.85]); for (let i = 0; i < 20; i++) g.frame(0.05); }, [D.nonbei.lanes[1].line[0], D.nonbei.lanes[1].line[D.nonbei.lanes[1].line.length - 1]]);
+  // (under the west lane's name board at its north end, a step at a time: ONLY=gate, this alone. The lens went out through it)
+  const underGate = async () => {
+    const a = west.line[0], z = west.line[west.line.length - 1];
+    for (const k of [0.82, 0.86, 0.94]) {
+      await G(([x, y]) => { const g = window.__game, me = g.player, f = g.nav.floorAt(x, y, g.nav.terrain(x, y) + 1); Object.assign(me, { x, y, z: f ? f.z : g.nav.terrain(x, y), mode: 'foot', speed: 0, auto: null }); for (let i = 0; i < 4; i++) g.frame(0.05); }, [a[0] + (z[0] - a[0]) * k, a[1] + (z[1] - a[1]) * k]);
+      await camCheck(`west ${k}, by the board`);
+    }
+  };
+  if (ONLY === 'gate') {
+    await G(([x, y]) => { window.__game.spawn([x, y]); }, west.line[west.line.length - 1]);
+    const up = await worldFor(p, () => { const g = window.__game; g.frame(0.05); return !!g.world.getObjectByName('bar_lane') && g.secrets.live().includes('nonbei'); }, null, { timeout: 120000, polling: 250 }).then(() => true, () => false);
+    if (!up) fail('the lane and its bar not built by its north end'); else await underGate();
+    if (camBad.length) fail(`the lens through what is drawn or in a building, ${camBad.length} times: ${JSON.stringify(camBad.slice(0, 6))}`); else ok('the lens clear of the lane\'s name board');
+    await b.close(); process.exit(errors.length ? 1 : 0);
+  }
   if (!ONLY) {
   const toMouth = await walkTo([mouth[0], mouth[1] - 1.2]);
   if (!toMouth.ok) fail(`from the walk's start ${start.map(v => v.toFixed(1))} the way to Nonbei's west lane was not walked: ${JSON.stringify(toMouth)}`);
@@ -193,6 +208,7 @@ const ok = m => console.log('ok  ', m);
     }
   };
   await lane(west, 'west');
+  if (await G(() => !!window.__game.world.getObjectByName('bar_lane'))) await underGate();
   const page = await pages('place_nonbei');
   if (page && !page.includes('place_nonbei')) fail(`standing in the lanes, the notebook has no page for them (${page})`); else if (page) ok('the notebook took the lanes\' page'); else ok('(no notebook on the page)');
   // the ground and the fronts against what is drawn

@@ -213,6 +213,9 @@ window.OENonbei = (function () {
         const gx = b[0] - ld[0] * 0.3, gy = b[1] - ld[1] * 0.3;
         const gate = mesh(box(Math.max(1.8, half * 2 - 0.1), 0.34, 0.08), [dark, dark, dark, dark, gateM, gateM], 0, 0, 0, alley); gate.position.copy(W(gx, gy, z + 2.75)); gate.rotation.y = Math.atan2(ln[0], -ln[1]) + Math.PI / 2;
         lanterns.push(gate);
+        // (what the lens stops at, as secrets.js has it for the fronts: the board and its lanterns, a hand's width round them. No
+        // wall of the city, the lens went out through the board from under it, tools/secrets_play.js on a phone)
+        if (o.nav && o.nav.setCamSolids) { const at_ = (u, v) => [gx + ln[0] * u + ld[0] * v, gy + ln[1] * u + ld[1] * v], e = Math.max(0.9, half) + 0.12; o.nav.setCamSolids('bar_gate', [{ ring: [...at_(-e, -0.25), ...at_(e, -0.25), ...at_(e, 0.25), ...at_(-e, 0.25)], z0: z + 2.1, z1: z + 3.04 }]); }
         for (let i = 0; i < 5; i++) { const t_ = (i - 2) / 2 * (half - 0.3), m = mesh(geo, mats[i % mats.length], 0, 0, 0, alley); m.position.copy(W(gx + ln[0] * t_, gy + ln[1] * t_, z + 2.35)); m.scale.setScalar(0.8); lanterns.push(m); }
       }
       ext = { g, at, n, d, z, glassM, frostM, signM, lanM, lan, pool, noren, leaves, shutter, curtain, shutBox, lanterns, open: 0, lit: 0, DX, DW, DH, alley };
@@ -1011,6 +1014,7 @@ window.OENonbei = (function () {
     function letGo() {
       if (room && room.envRT) room.envRT.dispose();
       if (room) { room.s.traverse(m => { if (m.isMesh && m.geometry) m.geometry.dispose(); }); room = null; }
+      if (ext && o.nav && o.nav.setCamSolids) o.nav.setCamSolids('bar_gate', null);
       ext = null; on = null;
     }
     // the steam: soft rounds that rise, spread and fade (ramen.js's own, here smaller)

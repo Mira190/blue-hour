@@ -500,6 +500,22 @@
   ]
  },
  {
+  "name": "secrets.gate_lens",
+  "check": "secrets",
+  "why": "the lane's name board over Nonbei's north end no wall to the lens: it went out through it from under it (secrets on a phone, December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "ONLY=gate xvfb-run -a node tools/secrets_play.js /tmp/secrets-gate 390x844",
+  "expect": "the lens through what is drawn",
+  "edits": [
+   {
+    "file": "web/game/nonbei.js",
+    "old": "if (o.nav && o.nav.setCamSolids) { const at_",
+    "new": "if (false && o.nav) { const at_"
+   }
+  ]
+ },
+ {
   "name": "secrets.where",
   "check": "secrets",
   "why": "a lane's width read short: a walker in Nonbei's lanes not counted as in them (the game does not know where you are, the lane's sound not played)",
