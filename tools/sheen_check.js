@@ -8,6 +8,7 @@
 //   - a phone's places given to lights out of its frame;
 //   - a signal's red or a braking car's lamps left out, or left behind;
 //   - a level's paving or its paint wetted as a wall is, or left dry (weather.js dressOf);
+//   - a white bar darkened by the rain as the asphalt round it is, by the film, in a puddle or under the mirror at night (L132);
 //   - the film's grain a pattern where the street is, a kilometre from the origin, or a light's streak cut off at an edge;
 //   - a reflection brighter than its light as drawn; a shader that asks for a texture of its own.
 //   PORT=8800 node tools/sheen_check.js        [OUT=dir: the stills, for the eye]
@@ -18,7 +19,7 @@ const BASE = `http://localhost:${process.env.PORT || 8800}/`;
 let fails = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} sheen ${what}`); if (!ok) fails++; };
 const HTML = `<!doctype html><meta charset="utf-8"><body><script type="importmap">{"imports": {"three": "${BASE}vendor/three/three.module.min.js"}}</script>
-<script type="module">import * as T from 'three'; window.THREE = T; for (const f of ['night.js', 'sheen.js', 'game/weather.js']) await new Promise(r => { const s = document.createElement('script'); s.src = '${BASE}' + f; s.onload = r; document.head.append(s); }); window.READY = 1;</script>`;
+<script type="module">import * as T from 'three'; window.THREE = T; for (const f of ['night.js', 'sheen.js', 'game/weather.js', 'mirror.js']) await new Promise(r => { const s = document.createElement('script'); s.src = '${BASE}' + f; s.onload = r; document.head.append(s); }); window.READY = 1;</script>`;
 (async () => {
   const b = await chromium.launch(process.env.DISPLAY ? { headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] } : { args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 640, height: 400 } });
@@ -112,6 +113,28 @@ const HTML = `<!doctype html><meta charset="utf-8"><body><script type="importmap
   });
   check([wetted.paving, wetted.paint].every(w => w && +w[0].puddles > 0 && w[0].gloss == null), `the rain wets a level's paving and its paint as ground, with puddles (${JSON.stringify([wetted.paving, wetted.paint].map(w => w && w[1]))})`);
   check(wetted.wall && !wetted.wall[0].puddles && !wetted.glass, 'and a wall as a wall, and glass not at all');
+  // a white bar stays white in the rain: what is left of it wet, beside what is left of asphalt, as a decal and as the ground's
+  // own shader tells it, on the film alone (a phone) and under the mirror's hold-down at night (a desktop)
+  const bars = await p.evaluate(() => {
+    const R = new THREE.WebGLRenderer(); R.setSize(64, 64);
+    const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 100); cam.position.set(0, 6, 0); cam.lookAt(0, 0, -0.01); cam.updateMatrixWorld(true);
+    const T = new THREE.WebGLRenderTarget(64, 64, { type: THREE.FloatType }), px = new Float32Array(64 * 64 * 4), U = OEWeather.U;
+    const mean = (kind, wet, tier) => {
+      const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }), o = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), m);
+      m.userData.paving = true; if (kind === 'decal') m.userData.oeDecal = true;
+      const how = kind === 'ground' ? { ...OEWeather.dressOf(m, o)[0], sealed: 'oeP' } : OEWeather.dressOf(m, o)[0];
+      if (kind === 'ground') m.userData.oeSealed = 'oeP';
+      m.onBeforeCompile = sh => { if (kind === 'ground') sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat oeP = 1.0;'); OEWeather.patch(sh, how); };
+      m.customProgramCacheKey = () => kind;
+      const M = OEMirror.create({ U: { uNight: { value: 1 } } }, R, cam, { tier }); M.patch(m);
+      M.uniforms.uMirrorOn.value = 1; M.uniforms.uWetM.value = wet; U.uOeWet.value = wet; U.uOeOccOn && (U.uOeOccOn.value = 0);
+      const S = new THREE.Scene(); S.add(o, new THREE.HemisphereLight(0xffffff, 0xffffff, 1)); R.setRenderTarget(T); R.render(S, cam);
+      R.readRenderTargetPixels(T, 0, 0, 64, 64, px); let s = 0; for (let i = 1; i < px.length; i += 4) s += px[i]; m.dispose(); return s / 4096;
+    };
+    const out = {}; for (const tier of ['low', 'high']) for (const k of ['asphalt', 'decal', 'ground']) out[`${tier} ${k}`] = +(mean(k, 1, tier) / mean(k, 0, tier)).toFixed(3);
+    U.uOeWet.value = 0; R.dispose(); return out;
+  });
+  for (const tier of ['low', 'high']) for (const k of ['decal', 'ground']) check(bars[`${tier} ${k}`] > 0.7 && bars[`${tier} asphalt`] < 0.65, `a white bar stays white in the rain, ${tier}, ${k === 'decal' ? "a level's paint" : "the ground's own"} (${bars[`${tier} ${k}`]} of its dry light; asphalt keeps ${bars[`${tier} asphalt`]})`);
   await b.close();
   process.exitCode = fails ? 1 : 0;
 })();

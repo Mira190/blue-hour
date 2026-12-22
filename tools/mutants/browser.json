@@ -2962,8 +2962,40 @@
   "edits": [
    {
     "file": "web/game/weather.js",
-    "old": "    if (m.userData.paving || m.userData.oeDecal) return",
-    "new": "    if (m.userData.oeDecal) return"
+    "old": "    if (m.userData.paving) return [PAVED, 'paved'];",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "mem.wet_paint",
+  "check": "mem",
+  "why": "road paint wetted as asphalt is, a third darker and half again in a puddle: no zebra on a wet street (L132)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/sheen_check.js",
+  "expect": "FAIL sheen a white bar",
+  "edits": [
+   {
+    "file": "web/game/weather.js",
+    "old": "const PAINT = { ...PAVED, sealed: '1.0' };",
+    "new": "const PAINT = { ...PAVED };"
+   }
+  ]
+ },
+ {
+  "name": "mem.wet_paint_mirror",
+  "check": "mem",
+  "why": "the mirror's hold-down of a wet street at night laid on its paint too (L132)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/sheen_check.js",
+  "expect": "FAIL sheen a white bar",
+  "edits": [
+   {
+    "file": "web/mirror.js",
+    "old": "mix(0.5, 0.1, ${sealed(mat)})",
+    "new": "0.5"
    }
   ]
  },

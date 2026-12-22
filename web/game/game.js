@@ -488,7 +488,7 @@ diffuseColor.rgb *= mix(1.0, lnb * 0.75 / max(lpx, 1e-3), paint);
 float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), sat = (mx - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))) / max(mx, 1e-3);
 float green = smoothstep(0.02, 0.08, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
 float paved = smoothstep(0.32, 0.18, sat) * smoothstep(0.07, 0.16, dot(diffuseColor.rgb, LUM)) * (1.0 - green) * (1.0 - oeSteep); // (not on a rock face: world.js steepRock)
-float roadway = 0.0;
+float roadway = 0.0, oePaintK = 0.0; // (oePaintK: how much of the pixel is road paint, which the rain does not darken)
 if (uStreetOn > 0.5) { // drawn streets near the camera: no blur, no shadows baked into the photo
   // (the drawing is an sRGB texture: the sampler hands it over linear, so it is not decoded again here. Twice decoded,
   // the drawn asphalt was an albedo of 0.01 and the photograph's road under it was capped near black, issue 148)
@@ -537,7 +537,7 @@ if (uStreetOn > 0.5) { // drawn streets near the camera: no blur, no shadows bak
   // the zebras' bars, as far as the drawn streets go (ZEBRA_DRAW)
   float zb = oeZebraAt(vWP.xz, oeDpx, oeDpy) * max(k, zn);
   diffuseColor.rgb = mix(diffuseColor.rgb, ZEBRA_PAINT, zb);
-  roadway *= 1.0 - zb;
+  roadway *= 1.0 - zb; oePaintK = zb;
 }
 // paving at the albedo it has, not the photo's near-white: a soft knee from 0.28
 float L = dot(diffuseColor.rgb, LUM);
@@ -553,12 +553,13 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // photographed asphalt and paving at eye level (surface.js; not on the low tier)
     if (window.OESurface) OESurface.ground(sh, { road: 'roadway', paved: 'paved' });
     // in the rain: darker, glossier ground, and puddles on the roads and the paving (weather.js)
-    if (window.OEWeather && (!weather || weather.armed)) OEWeather.patch(sh, { gloss: '1.0 - green', puddles: '1.0 - green', tread: '1.0 - green', porous: 0.42 });
+    if (window.OEWeather && (!weather || weather.armed)) OEWeather.patch(sh, { gloss: '1.0 - green', puddles: '1.0 - green', tread: '1.0 - green', porous: 0.42, sealed: 'oePaintK' });
     Wd.gradePhoto(sh); // the photo's haze out (world.js), before the drawn streets go over it
     if (Wd.skyLit) Wd.skyLit(sh); // the sky the ground sees, on its ambient light (world.js, issue 358)
   };
   // the ground's program with the wet look and without it are two programs; the weather compiles
   // its in when it first runs (weather.js arm: a device whose weather the guard keeps off never does)
+  for (const m of Wd.groundMeshes) m.material.userData.oeSealed = 'oePaintK'; // (for the mirror's patch, mirror.js)
   for (const m of Wd.groundMeshes) m.material.customProgramCacheKey = () => `ground|${weather && !weather.armed ? 'dry' : 'wet'}`;
   if (weather) weather.onArm(() => { for (const m of Wd.groundMeshes) m.material.needsUpdate = true; });
   loadMsg(OEI18n.t('game.load.surface'), 0.78);

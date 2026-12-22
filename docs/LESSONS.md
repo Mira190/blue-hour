@@ -671,6 +671,15 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `tools/shop_rooms_check.js` merges its panes with the game's own `OEBatch.merge` (counterexample
   `mem.shop_rooms_batch`); in `web/interior.js` one function, `worldOf`, gives all three shaders the place.
 
+### L132 Road paint that takes in water
+- **Cause:** one rule for all ground in the rain. Asphalt darkens because water fills its pores; road paint is a skin of plastic
+  with none. It was darkened by the film (`weather.js`), again in a puddle, and halved again at night by the mirror
+  (`mirror.js`), whose reason, "water fills the grain", is the asphalt's alone.
+- **Bit:** the Scramble's crossings all but gone from a wet night on a desktop, before the street's lights were done and after.
+- **Enforced by:** `tools/sheen_check.js`: a white bar keeps over 0.7 of its dry light where asphalt keeps under 0.65, as a level's
+  paint and as the ground's own (counterexamples `mem.wet_paint`, `mem.wet_paint_mirror`). A material says how much of it is
+  paint: `oeDecal`, or `oeSealed` where the shader knows.
+
 ### L110 Light added as a colour has no direction, so nothing it falls on has a shape
 - **Cause:** after dark the ground's light came as a colour multiplied by the paving's and added (the lamps' map, the bake):
   the right amount, from nowhere. The normal map and the roughness answered to the sun alone, so with it went every joint and
