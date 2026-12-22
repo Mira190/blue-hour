@@ -2858,5 +2858,24 @@
     "new": "if (false) {"
    }
   ]
+ },
+ {
+  "name": "roads.follow_owed",
+  "check": "roads",
+  "why": "a follower's side roads given their early slot only once the scramble's turn has run its whole share: with its turns ended early, its arms empty, 800's arm 0 had no green in 300 s (red 141 s on a runner, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/follow_slot.js 30",
+  "expect": "FAIL junction [0-9]+ arm [0-9]+, its scramble's turns cut short",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "(S.t >= (S.green[S.ph] || 0) || owed())",
+    "new": "(S.t >= (S.green[S.ph] || 0))"
+   }
+  ]
  }
 ]

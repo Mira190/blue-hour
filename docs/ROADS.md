@@ -1539,6 +1539,12 @@ Room is given as (along, across) in metres, added to the bodies' own boxes.
    way was found at 0.3 m and walked with a push at 0.7 m; and found car by car where the step counts all the cars
    together. It stood there 40 s.
 
+One more came of the lights, not of the bodies. A side road of a junction run from a scramble has its green in a slot the
+scramble's turn leaves it, and got it only once that turn had run its whole share. A turn that ended early, its own arms
+empty, left none: 800's arm 0 stood red 141 s in a cycle of 113 (run 50949313601, 22 December 2026; staged with turns of
+7 s, no green in 300 s). An arm that has stood red with a car for half its cycle is owed the slot now (`junctions.js`
+`follow`, `owed`): 109 s at most in the same case. `tools/follow_slot.js` stages it, counterexample `roads.follow_owed`.
+
 What these do not explain, and is still open: a queue's third car that backs out toward your car and pulls in across its
 bonnet (`pilot_knot`, traced apart); a light's turn too short for its queue (issue 224); lanes with no way on (issues 306
 and 331); the place fields that cost most bound cars nothing (issue 254).

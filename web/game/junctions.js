@@ -1313,8 +1313,12 @@ window.OEJunctions = (function () {
       // 800's side road onto it and 803's arm on it were green together 0 % of the time; the walk's drive from 477,-726
       // stood 47 to 82 s at 800 and ran over its limit in a third of its plays. Its own amber and all-red either side)
       const sideWants = () => j.arms.some(a => a.in && a.phase === Q && ((a.qn || 0) > 0 || frame - (a.wanted ?? -1e9) < 60) && exits(a).some(e => e.m === j.leadIn));
+      // (after the scramble's turn has had its share, or at once where one of them has stood red with a car for half its cycle:
+      // waited for alone, the share never came in a turn that ended early, its own arms empty, and the side road had no green
+      // that cycle, nor the next: 800's arm 0 red 141 s in a cycle of 113, a runner's roads, 22 December 2026)
+      const owed = () => j.arms.some(a => a.in && a.phase === Q && (a.redQ || 0) > (S.cycle || 113) / 2 && exits(a).some(e => e.m === j.leadIn));
       if (!now) j.earlyUsed = false; // (once a cycle: the walk begins the next)
-      if (earlyOn && !j.early && now && ph === P && st === 'g' && S.st === 'g' && light(j.leadArm) === 'g' && S.t >= (S.green[S.ph] || 0) && j.t >= GAP_MIN && !j.earlyUsed && sideWants()) { j.early = { s: 'y', t: 0 }; j.earlyUsed = true; }
+      if (earlyOn && !j.early && now && ph === P && st === 'g' && S.st === 'g' && light(j.leadArm) === 'g' && (S.t >= (S.green[S.ph] || 0) || owed()) && j.t >= GAP_MIN && !j.earlyUsed && sideWants()) { j.early = { s: 'y', t: 0 }; j.earlyUsed = true; }
       if (j.early) {
         const X = j.early;
         X.t += dt;

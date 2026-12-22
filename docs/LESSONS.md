@@ -500,3 +500,11 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `tools/story_play.js` waits for the guide by the game's clock and says how much of it ran;
   `tools/car_rail.js` clears the traffic before each drive. No general check: whether a wait means the wall or the game
   is in its intent, not its form.
+
+### L64 What is owed once a cycle is not made to wait for another's full share
+- **Cause:** a rule gave one side its turn after the other had used all of its own. When the other ended early, having
+  nothing to do, the turn was not brought forward but lost.
+- **Bit:** the early slot of 800's side road (junctions.js `follow`, December 2026): red 141 s in a cycle of 113 on one
+  runner, and passed on most, since the other road is seldom empty.
+- **Enforced by:** `tools/follow_slot.js` with the scramble's turns cut to 7 s (`roads.follow_owed`): the rare state is
+  staged, not waited for. `tools/road_traffic_watch.js` holds every signalled arm near its two kerbs to its cycle.
