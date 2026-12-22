@@ -108,7 +108,7 @@ window.OECompanion = (function () {
     root.add(ring);
     const s = { clock: 0, wl: { me: {}, you: {} }, x: 0, y: 0, z: 0, h: 0, state: 'away', ready: false, to: null, reach: 3, look: null, done: null, t: 0, speed: 0, fade: 1, greeted: false };
     let mixer = null, acts = {}, cur = '', head = null, neck = null, mats = [], soles = []; // (soles: the paws' points of skin, onSoles)
-    const bones = [];
+    const bones = [], tips = []; // (tips: how far the flesh of each bone reaches from it, tipsOf)
     // his body as the model has it: the capsule's spine (metres along his heading from where he stands), its radius, and
     // how far any of him reaches from where he stands (what game.js keeps off posts, belts and cars)
     const body = { spine: [SPINE[0] * height, SPINE[1] * height], flank: FLANK * height, reach: Math.max(0.52, 0.72) * height };
@@ -142,7 +142,7 @@ window.OECompanion = (function () {
       // it he was 55,000 triangles of a 128-pixel map each time it was made, and left a dry patch where he had sat)
       if (window.OEPeople && OEPeople.uncovered) OEPeople.uncovered.push(m);
       if (lean) leanBody(m);
-      soles = solesOf(m); // (points of the skin by their vertices: the lean index draws the same ones)
+      soles = solesOf(m); tips.push(...tipsOf(m)); // (points of the skin by their vertices: the lean index draws the same ones)
       mixer = new THREE.AnimationMixer(m);
       for (const c of g.animations) acts[c.name] = mixer.clipAction(c);
       // (warm: his programs compiled off the frame, whole and fading, before he is drawn: made at the Stop's guide beat, he
@@ -348,6 +348,12 @@ window.OECompanion = (function () {
         if (e[13] - re[13] > 1.7) continue;
         const dx = s.x + ox - px, dy = s.y + oy - py, d = Math.hypot(dx, dy) || 1e-3;
         if (need - d > worst) { worst = need - d; wx = dx / d; wy = dy / d; }
+      }
+      // (and the flesh furthest from each, to your chest's own round: a hand's width inside the circle you walk with)
+      for (const [b, q] of tips) {
+        v3.copy(q).applyMatrix4(b.matrixWorld); if (v3.y - re[13] > 1.7) continue;
+        const dx = s.x + v3.x - re[12] - px, dy = s.y - (v3.z - re[14]) - py, d = Math.hypot(dx, dy) || 1e-3;
+        if (PLAYER_R - 0.05 - d > worst) { worst = PLAYER_R - 0.05 - d; wx = dx / d; wy = dy / d; }
       }
       return worst > 0 ? [worst, wx, wy] : null;
     }
@@ -595,6 +601,25 @@ window.OECompanion = (function () {
     // points of skin its bone carries as bound, skinned as the GPU skins them. And where his hind feet stand over a higher
     // floor than his middle (the sky lobby's planks, 11 cm over the ground beside them, as he sat at the lift in frame 4)
     const PAW = /^(lower_f|foot)|paw/i, SV = new THREE.Vector3(), SW = new THREE.Vector3();
+    // the flesh of each bone where it stands furthest from it, each way along the bone's own axes: [bone, the point in its frame].
+    // Kept off you by a hand's flesh round each bone alone, his muzzle, 0.2 m ahead of the head's, and a shoulder met your
+    // chest by a centimetre or two where he looked round at you (tools/guide_body.js, WALL_TURN)
+    function tipsOf(m) {
+      const by = new Map(), p = new THREE.Vector3();
+      m.traverse(o => {
+        if (!o.isSkinnedMesh || !o.geometry.attributes.skinIndex || /guard|outer|whisker/i.test(`${o.name} ${(o.material && o.material.name) || ''}`)) return;
+        const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, K = o.skeleton;
+        for (let i = 0; i < pos.count; i++) {
+          let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bi = si.getComponent(i, k); } }
+          const b = K.bones[bi]; if (!b || !K.boneInverses[bi]) continue;
+          p.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix).applyMatrix4(K.boneInverses[bi]);
+          let l = by.get(b); if (!l) by.set(b, l = Array.from({ length: 6 }, () => [0, null]));
+          ['x', 'y', 'z'].forEach((a, k) => { for (const g of [0, 1]) { const v = g ? -p[a] : p[a], q = l[2 * k + g]; if (v > q[0]) { q[0] = v; q[1] = p.clone(); } } });
+        }
+      });
+      const out = []; for (const [b, l] of by) for (const [, q] of l) if (q) out.push([b, q]);
+      return out;
+    }
     const PAW_SHARE = 0.4; // (of each paw bone's points, the lowest as bound: its underside)
     function solesOf(m) {
       const by = new Map(), p = new THREE.Vector3();

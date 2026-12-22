@@ -123,15 +123,20 @@ const [,, out = '/tmp/guide-body', size = '1440x900'] = process.argv;
     for (let a = 0; a < 16; a++) { const ux = Math.sin(a * Math.PI / 8), uy = Math.cos(a * Math.PI / 8);
       for (let k = 10; k < 200; k++) { const x = S[0] + ux * k * 0.1, y = S[1] + uy * k * 0.1; if (!g.nav.walk(x, y, g.nav.terrain(x, y), true).ok) { const r = (k - 1) * 0.1; if (!best || r < best.r) best = { r, ux, uy }; break; } } }
     return best; }, S);
-  if (wall) for (let n = 0; n < WALL_N; n++) {
+  // (as he sits side on, looking at you; and, in the plain play, looking three ways that put his head or a shoulder where you come:
+  // at two of them of sixteen he was in you by 0.3 to 2.3 cm, WALL_N=16 WALL_TURN=22.5)
+  const AT = process.env.WALL_N ? Array.from({ length: WALL_N }, (_, n) => n * WALL_TURN) : [0, 22.5, 247.5, 292.5].map(a => a * Math.PI / 180);
+  if (wall) for (let n = 0; n < AT.length; n++) {
+    const turned = AT[n];
     if (n) await p.evaluate(() => { const g = window.__game, d = window.__dog; for (let i = 0; i < 60; i++) { g.advance(1 / 30); d.tick(1 / 30); } });
+    const zw = await p.evaluate(([x, y]) => window.__game.nav.terrain(x, y), [S[0], S[1]]);
     if (ONLY === 'ledwall') await led(); // (ONLY=ledwall: each of them straight from leading, as the whole play comes to it)
     // he sits against it, side on, and the player walks into him straight at the wall
     const wx = S[0] + wall.ux * (wall.r - 0.3), wy = S[1] + wall.uy * (wall.r - 0.3), a = Math.atan2(wall.ux, wall.uy);
-    await set([wx - wall.ux * 3, wy - wall.uy * 3, a], [wx, wy, Math.atan2(wall.ux, -wall.uy) + n * WALL_TURN, 'sit', WALL_TURN ? [wx + Math.sin(n * WALL_TURN) * 3, wy + Math.cos(n * WALL_TURN) * 3, 17.5] : null]);
+    await set([wx - wall.ux * 3, wy - wall.uy * 3, a], [wx, wy, Math.atan2(wall.ux, -wall.uy) + turned, 'sit', turned ? [wx + Math.sin(turned) * 3, wy + Math.cos(turned) * 3, zw + 1.5] : null]);
     await gaitIs('walk');
     const r = await run(90, ['KeyW'], a);
-    judge(`sitting against a wall ${wall.r.toFixed(1)} m from the light, ${WALL_TURN ? `turned ${Math.round(n * WALL_TURN * 180 / Math.PI)}, ` : ''}pushed into it${WALL_N > 1 ? ` (${n + 1} of ${WALL_N})` : ''}`, r);
+    judge(`sitting against a wall ${wall.r.toFixed(1)} m from the light, ${turned ? `turned ${Math.round(turned * 180 / Math.PI)}, ` : ''}pushed into it${AT.length > 1 ? ` (${n + 1} of ${AT.length})` : ''}`, r);
     if (!n) await snap('wall');
   } if (!wall) console.log('(no wall within 20 m of the light: the wall case not run)');
   console.log(errors.length ? `${errors.length} page errors` : 'no page errors');
