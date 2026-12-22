@@ -6,6 +6,7 @@
 //   made near    a vehicle made within 120 m of you (in sight)
 //   inside       two vehicles drawn one inside the other (their boxes, each drawn in by 0.25 m, overlapping) for
 //                more than 3 s, within 200 m of you
+//   holds        a vehicle standing its stop or its layover with a way across a junction held
 //   stood        a vehicle within 250 m that stands for more than 150 s, not parked and not a bus at its stop
 // and how many came into and went out of the 150 m round you. Fails on any of the first four, and on a vehicle
 // stood for good.
@@ -43,9 +44,9 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
       for (const i of new Set(FN.near(x, y, 0, 60))) { const l = FN.L[i]; for (let s = 0; s <= l.len; s += 2) { FN.at(i, s, at); const d = Math.hypot(at.x - x, at.y - y); if (d < bd && clear(at.x, at.y)) { bd = d; k = { x: at.x, y: at.y, z: at.z }; } } }
       g.hopTo(k ? k.x : x, k ? k.y : y, k ? k.z : q ? q.z : g.player.z, 'the kerb');
       g.advance(20); // (the traffic settles round the new place: what is made in these seconds is not counted)
-      const prev = C.map(c => ({ line: c.line, x: c.x, y: c.y })), still = new Float32Array(C.length), pairT = new Map(), firstAt = new Map(), madeAt = [], hist = [], slow = [], JN = cars.junctions;
+      const prev = C.map(c => ({ line: c.line, x: c.x, y: c.y })), still = new Float32Array(C.length), pairT = new Map(), firstAt = new Map(), holds = new Set(), madeAt = [], hist = [], slow = [], JN = cars.junctions;
       const posts0 = new Set(cars.postLog || []); // (the stands at a post before the watch: those after are counted)
-      const out = { at: [x, y], secs, made: 0, madeQuiet: [], busMadeOff: [], madeNear: [], inside: [], brief: [], stood: [], busT: 0, busOffT: 0, busLineOffT: 0, cameIn: 0, wentOut: 0, quietT: 0, carT: 0, cars: 0, buses: 0, bound: 0, tripsEnded: 0, places: 0, fields: 0 };
+      const out = { at: [x, y], secs, made: 0, madeQuiet: [], busMadeOff: [], madeNear: [], holds: [], inside: [], brief: [], stood: [], busT: 0, busOffT: 0, busLineOffT: 0, cameIn: 0, wentOut: 0, quietT: 0, carT: 0, cars: 0, buses: 0, bound: 0, tripsEnded: 0, places: 0, fields: 0 };
       const box = c => { const hx = Math.sin(c.h), hy = Math.cos(c.h); return { x: c.x, y: c.y, hx, hy, l: Math.max(0.3, c.half - 0.25), w: Math.max(0.2, c.hw - 0.25) }; };
       const sep = (A, B, ax, ay) => { // (is axis (ax, ay) a separating one?)
         const pa = Math.abs(ax * A.hx + ay * A.hy) * A.l + Math.abs(-ax * A.hy + ay * A.hx) * A.w, pb = Math.abs(ax * B.hx + ay * B.hy) * B.l + Math.abs(-ax * B.hy + ay * B.hx) * B.w;
@@ -77,6 +78,7 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
             if (d < 150 && dWas >= 150) out.cameIn++;
             if (d >= 150 && dWas < 150) out.wentOut++;
           }
+          if (c.dwell > 0 && (c.mv || c.mv0) && d < 250 && !holds.has(i)) { holds.add(i); out.holds.push({ t, i, bus: !!c.bus, x: +c.x.toFixed(0), y: +c.y.toFixed(0), dwell: +c.dwell.toFixed(0), at: (c.mv || c.mv0).j.id }); }
           out.carT += DT; if (l.quiet && !c.park) out.quietT += DT;
           if (c.bus) { out.busT += DT; if (!l.bus) out.busOffT += DT; if (cars.netL.some(k => k.bl) && !l.by && !(c.bl >= 0 && OEJunctions.lineOn(l, c.dir, c.bl) === c.bl)) { out.busLineOffT += DT; const key = `${i}|${c.bl}|${c.line}`, o = (out.busLineOff || (out.busLineOff = {}))[key] || (out.busLineOff[key] = { bus: i, bl: c.bl, line: c.line, c: l.c, dir: c.dir, on: l.bl || null, t0: t, secs: 0, x: +c.x.toFixed(0), y: +c.y.toFixed(0), v: 0 }); o.secs += DT; o.v = Math.max(o.v, +(+c.v).toFixed(1)); } } // (which bus, on which piece, off its line: to read a failure by; not in a terminal's berth, by, where a bus lays over between its lines)
           if (d < 250 && !c.park && !(c.dwell > 0)) { still[i] = c.v < 0.15 ? still[i] + DT : 0; if (still[i] === 150) { const f = c.front, fi = f ? C.indexOf(f) : -1; out.stood.push({ t, i, x: +c.x.toFixed(0), y: +c.y.toFixed(0), c: l.c, bus: !!c.bus, why: c.why || '', by: c.heldBy || '', mv: c.mv ? c.mv.j.id : null, at: c.lineArm ? c.lineArm.j.id : null, lt: c.lineArm ? `${cars.junctions.light(c.lineArm, c.lineEx)} arm ${c.lineArm.i} ph${c.lineArm.phase} j ph${c.lineArm.j.ph}${c.lineArm.j.st}` : null, then: c.ex2 && c.ex2.a ? `${c.ex2.a.j.id} arm ${c.ex2.a.i} ${cars.junctions.light(c.ex2.a, c.ex2.e)}` : null, toLine: c.toLine != null ? +(+c.toLine).toFixed(1) : null, last: (hist[i] || []).slice(-3), every10: slow[i] || [], front: f ? { i: fi, x: +(f.x || 0).toFixed(0), y: +(f.y || 0).toFixed(0), why: f.why || '', bus: !!f.bus, mv: f.mv ? f.mv.j.id : null, park: !!f.park, frontIsMe: f.front === c, mine: fi < 0 } : null }); } }
@@ -112,6 +114,8 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
       [share < 0.15, 'the buses keep to their streets (under 15% of their time off them)'],
       [!r.busT || r.busLineOffT / r.busT < 0.2, `each bus on a line of its own, the way the line runs (bus_lines.py): off it ${(r.busT ? r.busLineOffT / r.busT * 100 : 0).toFixed(1)}% of the buses' time (under 20%)`],
       [r.madeNear.filter(m => !m.park).length === 0, `nothing made within 120 m of you (${r.madeNear.filter(m => !m.park).length})`],
+      // (what stands for something else than a junction holds none of it: everyone it crosses waits its time out, L66)
+      [r.holds.length === 0, `no vehicle standing at a stop or in a berth holds a way across a junction (${r.holds.length}${r.holds.length ? ': ' + JSON.stringify(r.holds.slice(0, 3)) : ''})`],
       [r.inside.length === 0, `no vehicle drawn inside another for over 3 s (${r.inside.length})`],
       // (a scramble's turns are a few seconds long, and the head of a queue there can wait two of its cycles: one or two
       // vehicles so held are a slow junction, more are a jam that does not clear)

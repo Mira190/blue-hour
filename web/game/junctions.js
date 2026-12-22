@@ -1596,13 +1596,29 @@ window.OEJunctions = (function () {
     // their greens (junction 1995's walk-signal post on the turn into its one-way arm; 1972's and 938's poles), and the
     // queues behind stand 150 s. The ways are worked out here for the junctions near a pole (prepare), not when a car
     // first comes, so that the poles and the traffic read the same stop lines
-    const DRIVEN_HW = 1.3, DRIVEN_RUN = 20;
+    // (and a bus's nose, NOSE m on from its middle along the way it points there: its half length, 6 m, and the step it
+    // brakes ahead by. Its middle keeps to the way and its nose swings out past it: at 1974 the bus turning onto Meiji-dori
+    // stopped each time for a pole 3 m clear of its way, its nose 1.5 m from it, L67)
+    const DRIVEN_HW = 1.3, DRIVEN_RUN = 20, NOSE = 7.6;
+    function noseBy(W, x, y, R) {
+      for (let i = 0; i + 3 < W.length; i += 2) { // (each length of the way, from both its ends: where it bends, the nose is between the two)
+        const tx = W[i + 2] - W[i], ty = W[i + 3] - W[i + 1], n = Math.hypot(tx, ty) || 1;
+        for (const k of [i, i + 2]) {
+          const dx = x - W[k], dy = y - W[k + 1], a = (dx * tx + dy * ty) / n;
+          if (a > 0 && a < NOSE && Math.abs(dx * ty - dy * tx) / n < R) return true;
+        }
+      }
+      return false;
+    }
     function driven(j, x, y, r) {
       const R = DRIVEN_HW + r + 0.15, R2 = R * R;
       for (const k of J) {
         if (k.rail || k.mid != null || Math.abs(k.x - x) > 60 || Math.abs(k.y - y) > 60) continue; // (any junction's: a pole of one stood in the box of another beside it, 791's)
         prepare(k);
-        for (const a of k.arms) if (a.in) for (const e of a.exits || []) for (const W of e.ways || []) for (let i = 0; i < W.length; i += 2) { const dx = W[i] - x, dy = W[i + 1] - y; if (dx * dx + dy * dy < R2) return true; }
+        for (const a of k.arms) if (a.in) for (const e of a.exits || []) for (const W of e.ways || []) {
+          for (let i = 0; i < W.length; i += 2) { const dx = W[i] - x, dy = W[i + 1] - y; if (dx * dx + dy * dy < R2) return true; }
+          if (L[a.line].bus && L[e.m.line].bus && noseBy(W, x, y, R)) return true;
+        }
         // (and the first DRIVEN_RUN m of every piece into and out of it, as wide as its lanes lie, or a lane of a two-way
         // street, from which a car turning in eases across to its own over these metres: on a one-way street 3.5 m wide
         // (791's arm 3) a car come off the cross street drove a metre off its middle, its body over the kerb, and stood at
@@ -1780,6 +1796,7 @@ window.OEJunctions = (function () {
       arrows.push(horiz ? { o, out: o.mast || 0.32, up: (o.mast ? 5.72 : 3.0) - 0.45 } : { o, out: (o.mast || 0.32) + (geo.board ? 0.66 : 0.5), up: o.mast ? 5.3 : 2.75 });
     }
     // walk signals: a slim post on each kerb of every arm's crossing, the lantern facing across
+    const POST_AT = []; for (const dd of [0, 1.2, 2.4]) for (const w of [0, 0.8, 1.6, 2.4, 3.2, 4.0]) POST_AT.push([w, dd]); // (m: out from the kerb, and along the road from the crosswalk's edge)
     const peds = [], dropped = []; // (dropped: walk posts with no place clear of the carriageways near their kerb)
     for (const j of J) {
       if (!j.sig) continue;
@@ -1817,14 +1834,14 @@ window.OEJunctions = (function () {
         continue;
       }
       for (const a of (j.mid != null ? j.arms.slice(0, 1) : j.arms)) { // (a crossing between junctions: one post on each kerb)
-        const l = net.L[a.line], d = Math.max(1.5, a.back - 1.6), s = alongArm(l, a, d);
-        net.at(a.line, Math.max(0, Math.min(l.len, s)), tmp);
-        const kerb = wOf(net.L[a.line]) / 2 + 0.55;
+        const l = net.L[a.line], d0 = Math.max(1.5, a.back - 1.6), kerb = wOf(l) / 2 + 0.55;
         for (const k of [1, -1]) {
-          // (clear of every road's lanes, a wider one meeting it too: out a little further, then round
-          // about for room clear of the carriageways (clear, roads.js kerbside), else none)
-          const w = [0, 0.8, 1.6, 2.4, 3.2, 4.0].find(w => { const x = tmp.x - tmp.hy * (kerb + w) * k, y = tmp.y + tmp.hx * (kerb + w) * k; return !net.nearest(x, y, 2.0) && !inLanes(x, y) && !driven(j, x, y, 0.07); });
-          const px = tmp.x - tmp.hy * (kerb + (w ?? 0)) * k, py = tmp.y + tmp.hx * (kerb + (w ?? 0)) * k;
+          // (clear of every road's lanes, a wider one meeting it too: out a little further, then
+          // along the road a little, still by its crosswalk, then round about for room clear of the carriageways (clear, roads.js kerbside), else none)
+          const spot = (w, d) => { net.at(a.line, Math.max(0, Math.min(l.len, alongArm(l, a, d))), tmp); return [tmp.x - tmp.hy * (kerb + w) * k, tmp.y + tmp.hx * (kerb + w) * k]; };
+          let w = null, px, py;
+          for (const [w1, dd] of POST_AT) { [px, py] = spot(w1, d0 + dd); if (!net.nearest(px, py, 2.0) && !inLanes(px, py) && !driven(j, px, py, 0.07)) { w = w1; break; } }
+          if (w == null) [px, py] = spot(0, d0);
           if (w == null && net.nearest(px, py, 2.0)) continue; // that would stand in a road
           const g = ground ? ground(px, py, tmp) : null, z = g != null ? g : tmp.z, q = place(px, py, z, 0.07, j);
           if (q) peds.push({ a, x: q[0], y: q[1], z, h: Math.atan2(tmp.hy * k, -tmp.hx * k) }); // (facing across, to the far kerb)

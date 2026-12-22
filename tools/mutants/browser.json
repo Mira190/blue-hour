@@ -3324,5 +3324,78 @@
     "new": "    if (false) Object.assign"
    }
   ]
+ },
+ {
+  "name": "roads.bus_layover_carried",
+  "check": "roads",
+  "why": "a bus taken out of its berth and put on a street with its layover still to stand: it stood 187 s in the road with the way through 800 and 803 held, 20 vehicles behind it (22 December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "env": {
+   "GAME_TIME": "17:20"
+  },
+  "run": "xvfb-run -a node tools/berth_play.js shibuya 0.1",
+  "expect": "came with what it had where it was",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "c.dwell = 0; c.lastStop = null;",
+    "new": "c.lastStop = null;"
+   }
+  ]
+ },
+ {
+  "name": "roads.bus_stop_holds",
+  "check": "roads",
+  "why": "a bus standing at its stop short of a line let into the junction beyond: everyone it crosses waits its stop out",
+  "serve": true,
+  "timeout": 900,
+  "env": {
+   "GAME_TIME": "17:20"
+  },
+  "run": "xvfb-run -a node tools/berth_play.js shibuya 0.1",
+  "expect": "a bus standing at its stop at junction .* holds the way across it",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "(c.dwell > 0 || (net.L[c.line].by && c.berth",
+    "new": "((net.L[c.line].by && c.dwell > 0) || (net.L[c.line].by && c.berth"
+   }
+  ]
+ },
+ {
+  "name": "roads.pole_nose",
+  "check": "roads",
+  "why": "the poles kept off the way of a bus's middle and not of its nose, 6 m ahead and swung out as it turns: 20 stood in it, and the bus turning at 1974 stopped at one every time",
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/pole_lanes.js shibuya",
+  "expect": "shibuya: [1-9][0-9]* in the way of a bus's nose",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "&& noseBy(W, x, y, R)) return true;",
+    "new": "&& false) return true;"
+   }
+  ]
+ },
+ {
+  "name": "roads.still_one_seed",
+  "check": "roads",
+  "why": "the still page's seed dealt to Math.random alone: the traffic and the crowd draw from a deal of their own, so every seed's street was the same for its first half minute, and twelve seeds of pilot_knot gave one log to the byte (December 2026)",
+  "serve": true,
+  "timeout": 600,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "node -r ./tools/still_page.js tools/still_check.js 4",
+  "expect": "of another seed begin where",
+  "edits": [
+   {
+    "file": "tools/still_page.js",
+    "old": "if (SEED !== 1) a.reseed(SEED * 104729 + 1);",
+    "new": ""
+   }
+  ]
  }
 ]
