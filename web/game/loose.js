@@ -717,7 +717,7 @@ window.OELoose = (function () {
     // over it goes, the way (dx, dz) in three.js's frame, and whoever hit it is let over it
     function tip(t, dx, dz) {
       // (a wall close behind it: over to the side that is free, along the wall; into it, it only leant there)
-      for (const [x, z] of [[dx, dz], [dz, -dx], [-dz, dx], [-dx, -dz]]) if (![0.5, 0.9].some(d => wall(t.x + x * d, t.y - z * d, t.z + 0.4))) { dx = x; dz = z; break; }
+      for (const [x, z] of [[dx, dz], [dz, -dx], [-dz, dx], [-dx, -dz]]) if (![0.5, 0.9, 1.3].some(d => wall(t.x + x * d, t.y - z * d, t.z + 0.4))) { dx = x; dz = z; break; }
       t.over = true; t.body.wakeUp(); t.body.velocity.set(dx * 1.1, 0.2, dz * 1.1); t.body.angularVelocity.set(dz * 5.5, 0, -dx * 5.5); // (at 3.4 it rocked and stood, met at a corner)
     }
     function topple(id, h) { const t = items.find(q => q.id === id); if (!t || !t.body || t.fallen) return false; tip(t, Math.sin(h), -Math.cos(h)); t.touch = clockS; t.by = 'me'; return true; }
