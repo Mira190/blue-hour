@@ -912,7 +912,7 @@ vec3 steepRock(vec3 c, float k) {
     // civil twilight: `twilight` (set in setSun) adds that blue, strongest toward the horizon.
     su.twilight = { value: new THREE.Color(0, 0, 0) };
     sky.material.fragmentShader = 'uniform vec3 twilight;\n' + sky.material.fragmentShader
-      .replace('varying float vSunE;', 'varying float vSunE;\n varying float vSunfade;\n uniform float uGold, uGoldBeltK; uniform vec3 uGoldWarm, uGoldCool, uGoldCream, uGoldBelt;\n uniform vec3 uHaze, uAirSky; uniform vec2 uAirGate; uniform float uHazeOn; uniform float uHazeH; uniform float uSkySat;\n uniform float uNightSky; uniform vec3 uNightZenith; uniform vec3 uNightHorizon;')
+      .replace('varying float vSunE;', 'varying float vSunE;\n varying float vSunfade;\n uniform float uGold, uGoldBeltK; uniform vec3 uGoldWarm, uGoldCool, uGoldCream, uGoldBelt;\n uniform vec3 uHaze, uAirSky; uniform vec2 uAirGate; uniform float uHazeOn; uniform float uHazeH; uniform float uSkySat;\n uniform float uNightSky, uArchK; uniform vec3 uNightZenith; uniform vec3 uNightHorizon;')
       .replace('vec3 texColor = ( Lin + L0 ) * 0.04 + sundiscColor', 'L0 += ( vSunE * 19000.0 * Fex ) * sundisc;\n vec3 texColor = ( Lin + L0 ) * 0.04')
       .replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( pow( texColor, vec3( 1.0 / ( 1.2 + ( 1.2 * vSunfade ) ) ) ) + twilight * ( 0.45 + 0.55 * pow( 1.0 - max( direction.y, 0.0 ), 2.0 ) ), 1.0 );' +
         // that curve leaves the sky nearly white under a filmic tone curve: uSkySat gives the blue back
@@ -931,13 +931,21 @@ vec3 steepRock(vec3 c, float k) {
         // after dark, the night sky of a city (setSun): deep blue overhead, the city's glow low down
         '\n gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( uNightHorizon, uNightZenith, pow( clamp( direction.y, 0.0, 1.0 ), 0.6 ) ), uNightSky );' +
         '\n gl_FragColor.rgb = mix( gl_FragColor.rgb, uHaze, uHazeOn * ( 1.0 - smoothstep( -0.01, uHazeH, direction.y ) ) );' +
+        // the twilight arch: once the sun is down the west keeps a band of its light low over the roofs, orange at the
+        // horizon, through a pale cream, into the blue, while the rest of the dome is one blue already. The two mixes above
+        // know a direction's height and not which way the sun went, and laid the same blue all round (docs/LOOK.md, "The blue
+        // hour's west"). After them, so that the band stands over the haze it lights
+        '\n if ( uArchK > 0.0 ) { float aE = max( direction.y, 0.0 );' +
+        '\n   float aTo = pow( clamp( 0.5 + 0.5 * dot( direction.xz / max( length( direction.xz ), 1e-4 ), vSunDirection.xz / max( length( vSunDirection.xz ), 1e-4 ) ), 0.0, 1.0 ), 3.0 );' +
+        '\n   vec3 aC = mix( mix( vec3( 1.0, 0.36, 0.1 ), vec3( 0.92, 0.58, 0.34 ), smoothstep( 0.0, 0.12, aE ) ), vec3( 0.3, 0.42, 0.62 ), smoothstep( 0.1, 0.34, aE ) );' +
+        '\n   gl_FragColor.rgb += uArchK * aTo * exp( -aE * 6.5 ) * aC; }' +
         // from a height after dark, the air over the far city against the sky (AIR; setSun): the horizon is the palest
         // thing in a photograph from a tower at blue hour, and the far towers stand dark against it, where they stood
         // pale against a sky as deep at the horizon as overhead (issue 125). Not from the street, nor in the sky's light
         '\n gl_FragColor.rgb += uAirSky * smoothstep( uAirGate.x, uAirGate.y, cameraPosition.y ) * exp( -max( direction.y, 0.0 ) * 20.0 );');
     Object.assign(su, { uAirSky: { value: new THREE.Color(0, 0, 0) }, uAirGate: { value: new THREE.Vector2(1e6, 2e6) }, uHaze: { value: new THREE.Color() }, uHazeOn: { value: 0 }, uHazeH: { value: 0.05 }, uSkySat: { value: 1 },
       uGold: { value: 0 }, uGoldBeltK: { value: 0 }, uGoldWarm: { value: new THREE.Color(1.0, 0.6, 0.3) }, uGoldCool: { value: new THREE.Color(0.24, 0.48, 1.0) }, uGoldCream: { value: new THREE.Color(1.0, 0.8, 0.6) },
-      uGoldBelt: { value: new THREE.Color(0.86, 0.68, 0.7) }, uNightSky: { value: 0 }, uNightZenith: { value: new THREE.Color(0.0028, 0.0075, 0.019) }, uNightHorizon: { value: new THREE.Color(0.03, 0.026, 0.024) } });
+      uGoldBelt: { value: new THREE.Color(0.86, 0.68, 0.7) }, uNightSky: { value: 0 }, uArchK: { value: 0 }, uNightZenith: { value: new THREE.Color(0.0028, 0.0075, 0.019) }, uNightHorizon: { value: new THREE.Color(0.03, 0.026, 0.024) } });
     // the cloud layers, the Milky Way and shooting stars in place of the Sky's own cloud layer (clouds.js): off until
     // the game turns them on (atmosphere.js); the viewer keeps a clear sky
     const cloudsOn = !!(window.OEClouds && OEClouds.patch(sky.material));
@@ -2820,6 +2828,8 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         // the blue hour: the sun 0 to 8 degrees down, a blue sky and a blue light from it
         const tw = smooth(-11, -4, sp.altitude) * (1 - smooth(-2, 3, sp.altitude));
         su.twilight.value.copy(TWI_SKY).multiplyScalar(tw);
+        // the arch over where the sun went down: in as it sets, a third of itself by 6 degrees down, gone by 12
+        su.uArchK.value = 0.5 * Math.pow(smooth(-12, -1, sp.altitude), 1.6) * (1 - smooth(-1.5, 1.5, sp.altitude));
         // golden hour: the sun from just under the horizon to about 12 degrees up (the sky shader's uGold)
         su.uGold.value = 0.88 * smooth(-3, 0.5, sp.altitude) * (1 - smooth(5, 13, sp.altitude));
         su.uGoldBeltK.value = 1 - smooth(-1, 3, sp.altitude);
