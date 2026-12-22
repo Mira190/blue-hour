@@ -130,7 +130,14 @@ window.OEDog = (function () {
     // round, so that nothing the first minute shows is used for the first time in it. Then he stands alone in the open, facing you
     let spin = null, intro = -1, still0 = true; // (still0: he stands as he is until the loader goes)
     const wait = ms => new Promise(q => setTimeout(q, ms)), until = async (f, ms) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await wait(50); return f(); };
-    async function ready(msg) {
+    // (a dog shown before the street is there, window.OEDogFirst, says when it has handed over: its `gone`. Without one he
+    // begins at once, and so he does when something here has failed, or he would stand for good)
+    function starts() {
+      const go = () => { still0 = false; ui.style.visibility = ''; g.stage.classList.remove('dog-wait'); }, F = window.OEDogFirst;
+      if (F && F.gone) F.gone.then(go, go); else go();
+    }
+    async function ready(msg) { try { await behind(msg); } finally { starts(); } }
+    async function behind(msg) {
       const t0 = performance.now(); msg(words().coming); g.rush(true);
       const say = w => { st.behind = (st.behind || '') + ` ${w} ${Math.round(performance.now() - t0)}/${g.waiting()}`; };
       const sent = ms => { let n = 0; return until(() => (n = g.waiting() ? 0 : n + 1) > 6, ms); };
@@ -144,8 +151,6 @@ window.OEDog = (function () {
       spin = null; g.clearRound(player.x, player.y, 4.5); st.t = 0; intro = 0;
       const f = g.frames(); await until(() => g.frames() > f + 2, 4000); // (the opening's first picture is drawn behind the loader too)
       st.upMs = Math.round(performance.now() - t0);
-      // (a dog shown before the street is there, window.OEDogFirst, says when it has handed over: its `gone`. Without one, now)
-      const go = () => { still0 = false; ui.style.visibility = ''; g.stage.classList.remove('dog-wait'); }, F = window.OEDogFirst; if (F && F.gone && F.gone.then) F.gone.then(go, go); else go();
     }
     const INTRO = 4.6, SWING = 2.5, front = () => ang(st.h + Math.PI - 0.45);
     function opening(dt) {

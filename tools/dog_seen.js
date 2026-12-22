@@ -46,6 +46,7 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
       return { whole, near5, edge, eyes, before, bare: bare / 280, share: all.n ? got.n / all.n : 0, tall: all.tall, low: all.low, v: d.state.v, owner: d.state.owner, intro: d.intro };
     };
   }, process.env.BREAK || '');
+  await p.evaluate(() => window.OEDogFirst && OEDogFirst.gone); // (he stands still till the first dog has handed over)
   await p.waitForFunction(() => window.__fr.cbs.length, null, { polling: 50, timeout: 60000 });
   const L = []; let shots = 0, worst = null, low = false;
   const still = async n => { for (let k = 0; k < 4; k++) await p.evaluate(() => window.__step(window.__hand, true)); await p.screenshot({ path: path.join(out, `${String(++shots).padStart(2, '0')}-${n}.png`), timeout: 300000 }); };
