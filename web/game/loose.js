@@ -347,6 +347,10 @@ window.OELoose = (function () {
         me.addShape(new C.Sphere(0.24), new C.Vec3(0, 0.32, 0)); me.addShape(new C.Sphere(0.24), new C.Vec3(0, 0.82, 0)); me.addShape(new C.Sphere(0.2), new C.Vec3(0, 1.3, 0));
         me.collisionFilterGroup = 2; me.collisionFilterMask = 1; me.who = 'me'; me.allowSleep = false; // (a mover meets only the things: never the ground or the posts, which would cost a narrowphase every step for nothing; and never asleep, or a sleeping thing it walks into would not be met)
         W.addBody(me);
+        // (a dog, dog.js: low and long, at shin height, his chest before his middle and his hindquarters behind it)
+        const him = movers.dog = new C.Body({ type: C.Body.KINEMATIC, mass: 0 });
+        for (const d of [-0.3, 0, 0.3]) him.addShape(new C.Sphere(0.17), new C.Vec3(0, 0.36, d));
+        him.collisionFilterGroup = 2; him.collisionFilterMask = 0; him.who = 'me'; him.allowSleep = false; W.addBody(him);
         st.loaded = true;
       }).catch(e => { st.failed = String(e && e.message || e); console.warn('loose: the physics did not load', e); });
       return loading;
@@ -580,6 +584,8 @@ window.OELoose = (function () {
         const walking = player.mode === 'foot';
         movers.me.collisionFilterMask = walking ? 1 : 0;
         moveKin(movers.me, player.x, player.y, player.z, player.h, dt);
+        movers.dog.collisionFilterMask = player.mode === 'dog' ? 1 : 0;
+        if (player.mode === 'dog') moveKin(movers.dog, player.x, player.y, player.z, player.h, dt);
         if (car && player.mode === 'car') { if (!movers.car || movers.car.dims[0] !== car.hl) { if (movers.car) W.removeBody(movers.car); movers.car = carBody(car, 'car'); } moveKin(movers.car, car.x, car.y, car.z, car.h, dt); movers.car.collisionFilterMask = 1; }
         else if (movers.car) { W.removeBody(movers.car); movers.car = null; }
         // (each car of the traffic keeps its own body while it is near, so that its speed is its own)
@@ -616,7 +622,7 @@ window.OELoose = (function () {
         // an overlap, not a blow, and is taken away (the fall under gravity is left as it is)
         // (each thing by the movers within reach of it, not the fastest anywhere: a car passing on the street 20 m off let a
         // board the walker pushed go at the car's speed, and the solver's push out of an overlap threw it 9.5 m, main's walk2)
-        const ks = [movers.me, movers.car, ...movers.cars.values()].filter(k => k && k.collisionFilterMask);
+        const ks = [movers.me, movers.dog, movers.car, ...movers.cars.values()].filter(k => k && k.collisionFilterMask);
         const wind = Math.hypot(ax, az);
         for (const t of items) {
           const b = t.body; if (!b) continue;

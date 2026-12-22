@@ -1,9 +1,14 @@
 {
- "note": "The dog's day, the stretch at 17:00 (docs/DOG_DAY.md; web/game/dogday.js). clock: the street's minutes over the play's seconds. events: at, metres east and north, or near (staged by him); sense and r: what it is noticed by and how near he has to be to do something about it; does: what he does and how it goes; out: its beats, seconds from there, each a cue for the stage and perhaps a line (dyn.dogday.<event>.<line>), and the echo it leaves. trails: where each person and dish has been today; the last leads to nobody until the last train. glances: somebody of the crowd who notices him, one beat each, once; most of them take his picture, and the day is told back in those.",
+ "note": "The dog's day, the stretch at 17:00 (docs/DOG_DAY.md; web/game/dogday.js). clock: the street's minutes over the play's seconds. events: at, metres east and north, or near (staged by him); sense and r: what it is noticed by and how near he has to be to do something about it; does: what he does and how it goes; out: its beats, seconds from there, each a cue for the stage and perhaps a line (dyn.dogday.<event>.<line>), and the echo it leaves. trails: where each person and dish has been today; the last leads to nobody until the last train. glances: somebody of the crowd who notices him, one beat each, once; most of them take his picture, and the day is told back in those. clock.date: the last evening she and the man are both there (docs/STORY.md).",
  "clock": {
   "start": "17:00",
   "end": "17:40",
-  "secs": 300
+  "secs": 300,
+  "date": [
+   2025,
+   10,
+   10
+  ]
  },
  "events": [
   {
@@ -951,7 +956,7 @@
    "sense": "smell",
    "r": 4,
    "big": true,
-   "offer": "glove",
+   "offer": "white_glove",
    "from": "17:10",
    "to": "17:26",
    "catch": {

@@ -532,3 +532,17 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** the paint is on the check's page now (`tools/grounding_check.js`, counterexample `mem.grounding_paint`). The rule: a
   blank page carries one of each kind of thing the part meets in the game (opaque, see-through, both depths, a slope), and one
   still in the game follows it, looked at where the material changes.
+
+### L140 A rule made for someone slow throws people when someone fast is given it
+- **Cause:** whoever the crowd keeps clear of is kept clear of half a second ahead too, and one of the crowd found inside
+  that room is put out of it at once (`actors.js` keepIn), the last guard after it hiding or sending away whoever is left.
+  At the guide's walk that is a step; for a dog run at 7 m/s by the player it put people aside at up to 15 m/s.
+- **Bit:** `web/game/dog.js`, 22 December 2026, before it was shown.
+- **Enforced by:** `tools/dog_play.js` (nobody by him faster than 3.2 m/s), run by hand while the toy is behind its switch.
+
+### L141 A route that meets nobody passes for getting through the crowd
+- **Cause:** a harness ran a set path through the crossing's middle and reported no contact and no hold-up; the path lay
+  where few people were, and the run passed with the steering under test taken out.
+- **Bit:** `tools/dog_play.js`, 22 December 2026: 2.7 s of 30 within a metre of anybody.
+- **Enforced by:** `tools/dog_play.js` runs straight at the thickest of the people near, and fails when too little of the
+  run was by anybody. With the steering taken out: 1.4 s of 30 against a leg, 0.1 with it.

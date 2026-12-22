@@ -12,6 +12,7 @@
 //   dog.met()                     he has been met (a film showed him coming to the player): he leads at once, without greeting
 //   dog.leave([x, y], done)       runs off there, fading, and is taken away
 //   dog.heel()                    walks at the player's side, a pace behind, until it is sent somewhere
+//   dog.drive({ x, y, z, h, v, look, clip })  held by the hand of whoever plays him (dog.js): put there each frame, his clip by his speed
 //   dog.aboard(on)                in with the player (a story's helicopter): not seen, and at their heels again once out
 //   dog.hold(clip)                that clip held over the one its speed chooses (null: let go), as a cat over her dish
 //   dog.tick(dt)                  every frame (its own time: a stopped world's guide still moves)
@@ -659,10 +660,10 @@ window.OECompanion = (function () {
         return;
       }
       if (s.rode) { s.rode = false; if (s.to) replan(); }
-      if (((player.mode && player.mode !== 'foot') || s.aboard) && s.state !== 'leave') { s.off = true; s.fade = Math.max(0, s.fade - dt / 0.5); shade(s.fade); root.visible = s.ready && s.fade > 0; ring.material.opacity = 0; return; }
+      if (((player.mode && player.mode !== 'foot') || s.aboard) && s.state !== 'leave' && s.state !== 'drive') { s.off = true; s.fade = Math.max(0, s.fade - dt / 0.5); shade(s.fade); root.visible = s.ready && s.fade > 0; ring.material.opacity = 0; return; }
       if (s.off) { s.off = false; root.visible = s.ready; catchUp(); }
       if (s.state !== 'leave' && s.fade < 1) { s.fade = Math.min(1, s.fade + dt / 0.7); shade(s.fade); }
-      if (s.state !== 'leave' && s.state !== 'go' && s.state !== 'sit' && dist(px, py) > CATCH) catchUp();
+      if (s.state !== 'leave' && s.state !== 'go' && s.state !== 'sit' && s.state !== 'drive' && dist(px, py) > CATCH) catchUp();
       const dp = dist(px, py), ps = player.mode === 'foot' ? Math.max(0, player.speed || 0) : 0, gap = AHEAD + 0.35 * ps, far = Math.max(FAR, gap + 4);
       let lookAt = null;
       if (s.state === 'greet') { // to the player first: a guide is met before it is followed
@@ -774,6 +775,8 @@ window.OECompanion = (function () {
         const w = through(s.to[0], s.to[1]);
         move(w[0], w[1], s.goV || speeds.trot, dt);
         if (dist(s.to[0], s.to[1]) < 0.15 || (s.held > 2 && dist(s.to[0], s.to[1]) < 1.2)) { s.state = 'sit'; s.t = 0; s.det = null; } // (or as near as a post or a rail lets him)
+      } else if (s.state === 'drive') { // (played: where and how fast he goes is the player's, dog.js)
+        s.speed = s.dv; lookAt = s.look;
       } else if (s.state === 'stand') { // (on his feet where he was put, looking at you)
         s.speed = 0; lookAt = [px, py, player.z + 1.5];
       } else if (s.state === 'sit') {
@@ -790,6 +793,7 @@ window.OECompanion = (function () {
         shade(s.fade);
         if (left < 0.3 || s.fade <= 0) { s.state = 'away'; root.visible = false; if (s.done) { const d = s.done; s.done = null; d(); } return; }
       }
+      if (s.state !== 'drive') { // (played, he is the player, and his steps are held off the walls as they are taken)
       keepOff(dt);
       // (held by a wall and further into the player than he began: his own step or turn did it, and it is not taken)
       if (s.jam && (s.x !== x0 || s.y !== y0 || s.h !== h0)) { const g1 = offPlayer(); if (g1 < -TOUCH && g1 < gap0) { s.x = x0; s.y = y0; s.h = h0; s.speed = 0; } }
@@ -798,6 +802,7 @@ window.OECompanion = (function () {
       // while you stood at it to aim at frame 4's Stop, issue 157)
       { const wx = s.x, wy = s.y, wh = s.h, g0 = offPlayer(); wallsOff(dt); if (offPlayer() < Math.min(-TOUCH, g0)) { s.x = wx; s.y = wy; s.h = wh; if (s.wallT) { s.wallT = 1; wallsOff(0); } } }
       s.z = ground(s.x, s.y, s.z);
+      }
       root.position.copy(W(s.x, s.y, s.z));
       root.rotation.y = s.h; // (the model looks along +x; the map's y is the scene's -z)
       const leading = s.state === 'greet' || s.state === 'lead' || s.state === 'wait' || s.state === 'fetch';
@@ -856,6 +861,8 @@ window.OECompanion = (function () {
         return best;
       },
       lead(to, reach = 3, done = null) { s.to = to; s.reach = reach; s.done = done; s.held = 0; s.standAt = null; s.standT = 0; s.pass = null; s.wideSd = 0; s.state = s.greeted ? 'lead' : 'greet'; s.t = 0; replan(); return api; },
+      drive(o) { if (s.state !== 'drive') { s.state = 'drive'; s.to = null; s.path = null; s.fade = 1; shade(1); root.visible = s.ready; } s.x = o.x; s.y = o.y; s.z = o.z; s.h = o.h; s.dv = o.v; s.look = o.look || null; s.hold = o.clip || null; return api; },
+      get headBone() { return head; },
       heel() { s.to = null; s.path = null; s.done = null; s.state = 'heel'; s.t = 0; s.heelSide = null; return api; },
       aboard(on) { s.aboard = !!on; return api; }, // (gone in with the player where nothing shows the seat: a story's helicopter; out at their heels after them)
       go(to, look = null, speed = 0) { s.to = to; s.look = look; s.goV = speed; s.state = 'go'; s.t = 0; s.det = null; return api; },

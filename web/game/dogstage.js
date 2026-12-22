@@ -80,7 +80,7 @@ window.OEDogStage = (function () {
       pass() { const g = new THREE.Group(); g.add(box(0.094, 0.004, 0.062, M('#1d2a3a')), box(0.086, 0.002, 0.054, M('#3fa36b', 0.4), 0, 0.004)); return g; },
       tissue() { const g = new THREE.Group(); g.add(box(0.11, 0.018, 0.075, M('#f4f5f7', 0.35)), box(0.09, 0.001, 0.05, M('#5b8fd6', 0.5), 0, 0.018)); return g; },
       chicken() { const g = new THREE.Group(), c = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), M('#a8622a', 0.65)); c.scale.set(1, 0.7, 0.8); c.position.y = 0.125; g.add(box(0.1, 0.12, 0.06, M('#efe3cc', 0.9)), c); return g; },
-      glove() { // (cotton, four fingers together, the thumb with its darn in blue thread)
+      white_glove() { // (cotton, four fingers together, the thumb with its darn in blue thread)
         const g = new THREE.Group(), m = M('#f3f0e8', 0.95), s = (r, x, y, z, a, b, c) => { const q = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), m); q.scale.set(a, b, c); q.position.set(x, y, z); g.add(q); return q; };
         s(0.045, 0, 0.012, 0, 1, 0.24, 1.15); for (let i = 0; i < 4; i++) s(0.012, -0.03 + i * 0.02, 0.011, -0.075 - (i === 1 || i === 2 ? 0.012 : 0), 0.9, 0.7, 3.4);
         s(0.013, 0.05, 0.011, -0.015, 0.95, 0.7, 2.8).rotation.y = 0.6; g.add(box(0.012, 0.0015, 0.01, M('#3c5f9e', 0.9), 0.055, 0.018, -0.02)); return g; },
@@ -137,10 +137,10 @@ window.OEDogStage = (function () {
       'calico.up': () => { const c = ctx.stray().cat, a = c && towards(dog, c); if (c) c.go([c.x + Math.sin(a) * 9, c.y + Math.cos(a) * 9], [dog.x, dog.y, dog.z + 0.4], 3.4); },
       'visitors.queue': b => { if (b) { b.q.reg.goal.face = Math.atan2(374.8 - b.q.x, -1046.5 - b.q.y); b.act('Photo'); } },
       'visitors.photo': b => { if (b) { b.face(); b.act('Photo'); picture('statue', b); } }, 'visitors.photo_tail': b => { if (b) { b.face(); b.act('Photo'); picture('tail', b); } },
-      'sumiko.bag': b => { if (b) { const [x, y] = beside(b, 0.3, 1.2); setDown('glove', x, y, 0.62); } },
+      'sumiko.bag': b => { if (b) { const [x, y] = beside(b, 0.3, 1.2); setDown('white_glove', x, y, 0.62); } },
       // (after him on to the crossing: four steps while the people's light is on; to the kerb and no further when it is not)
       'sumiko.steps_off': b => { if (!b) return; const n = ctx.walkOn(361.6, -986.4) ? 1 : 0.28, [x, y] = MADE.sumiko.at, a = Math.atan2(368 - x, -1002 - y); step('sumiko', [x + Math.sin(a) * 3.1 * n, y + Math.cos(a) * 3.1 * n], 0.85); step('oldman', [377.5, -1014.0], 0.6, 2.2); step('oldman', MADE.oldman.at, 0.5, 6); },
-      'sumiko.hand': b => { if (b) { b.face(); b.act('Present'); } }, 'sumiko.back': () => { step('sumiko', MADE.sumiko.at, 0.8); bus.withdraw('glove'); }, 'sumiko.lets_smell': b => { if (b) { b.face(); b.act('Present'); } },
+      'sumiko.hand': b => { if (b) { b.face(); b.act('Present'); } }, 'sumiko.back': () => { step('sumiko', MADE.sumiko.at, 0.8); bus.withdraw('white_glove'); }, 'sumiko.lets_smell': b => { if (b) { b.face(); b.act('Present'); } },
       'sumiko.east': b => b && b.q.face(MADE.sumiko.look[0], MADE.sumiko.look[1]),
       'waits.says': b => b && b.act('Thoughtful'), 'waits.stops': b => b && b.face(), 'waits.breath': b => { if (b) { b.face(); b.act('Nod'); } },
     };

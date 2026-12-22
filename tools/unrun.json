@@ -395,5 +395,9 @@
  "fit_probe.js": {
   "kind": "probe",
   "why": "looks at the fitting's colour on a phone frame by frame, the rig worn and its wardrobe (walk2's 'navy ... not on it', run 49332407587); walk_play's fitting step holds it"
+ },
+ "dog_play.js": {
+  "kind": "manual",
+  "why": "plays the toy behind ?dog=1 (web/game/dog.js, docs/DOG.md), which no player is given: run by hand on a change to it, until the owner keeps the toy or not"
  }
 }

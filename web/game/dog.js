@@ -1,0 +1,340 @@
+// You are the dog (docs/DOG.md): a toy in the real crossing, opened with ?dog=1 and loaded by nothing else. Hachi under
+// your hand, at a dog's height among the legs: he runs, barks, and takes one thing in his mouth. Whoever he takes it from
+// comes after him, and never quite catches him; let go of it, and they pick it up.
+//
+// It draws no city and steps no crowd. game.js gives the walls (nav), the posts, the cars, the crowd's list to read, the
+// story's way of standing a person in the street (figure) and the guide's model (companion.js drive); the crowd steps aside
+// for him by the rule it has for the guide (game.js crowdKeep: where he is, and where he will be in half a second).
+//
+// What he does he says on the day's one signal (dogbus.js): where he is each frame, and bark, take, drop, dash as he does them. Anything
+// offered there can be taken; the glove is one of them.
+//
+//   create(g) -> { bus, begin(), step(dt, fwd, side), lens(dt), key(code, repeat), on, state }
+//   state is what the harness reads (tools/dog_play.js): the run, the theft, the chase, and how often he was held up.
+'use strict';
+window.OEDog = (function () {
+  // His pace (m/s): a trot with the stick half over, a run with it all the way. A dog of his size gallops at 8 to 12;
+  // among people he is held to a run that can still be steered between them
+  const TROT = 2.6, RUN = 7.2;
+  const PUSH = 15, STOP = 11, SKID = 17;        // m/s^2: off the mark; let go; turned back on himself at speed
+  const TURN = [11, 4.6];                       // rad/s he can come round at: standing, and at a run
+  const GRIP = [16, 5.5];                       // 1/s: how fast his feet kill a slide sideways, standing and at a run
+  const LEG = 0.42;                             // m from his middle to someone's: a hand's room between a flank and a leg
+  const REACH = 1.5;                            // m from his nose a hand's glove can be taken
+  const CAM = { back: 2.5, up: 0.9, look: 0.55, fov: 62, wide: 74 };
+  const CHASE = { near: 2.1, far: 16, lost: 30, top: 6.9, jog: 2.6, start: 0.55 };
+  const OWNER = 'R_Business_Female_04_f003';
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * k;
+  const ang = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = (k, dt) => 1 - Math.exp(-k * dt);
+
+  const WORDS = {
+    en: { bark: 'Bark', take: 'Take it', drop: 'Let go', mouth: 'Mouth', keys: 'WASD run · Space bark · E mouth', hey: ['Hey! My glove!', 'Oh! Give it back!'], chase: ['Wait! Please!', 'Come back here!', 'That’s mine!'], tease: ['Got you… no!', 'You’re laughing at me.', 'Good boy… good boy…'], puff: ['Hah… hah…', 'So fast…'], back: ['Oh, you… thank you.', 'You just wanted to play.'], street: ['Whoa!', 'A dog!', 'Isn’t that Hachi?', 'Ha ha! Go on!', 'Oops, after you.'] },
+    zh: { bark: '叫', take: '叼走', drop: '松口', mouth: '嘴', keys: 'WASD 跑 · 空格 叫 · E 嘴', hey: ['喂！我的手套！', '啊！还给我！'], chase: ['等一下！拜托！', '回来呀！', '那是我的！'], tease: ['抓到……没有！', '你在笑我吧。', '乖……乖……'], puff: ['呼……呼……', '好快……'], back: ['真是的……谢谢你。', '你只是想玩呀。'], street: ['哇！', '有只狗！', '那不是八公吗？', '哈哈！快跑！', '哎呀，您先请。'] },
+    ja: { bark: '吠える', take: 'くわえる', drop: 'はなす', mouth: '口', keys: 'WASD 走る · スペース 吠える · E 口', hey: ['ちょっと！私の手袋！', 'あっ！返して！'], chase: ['待って！お願い！', '戻っておいで！', 'それ、私の！'], tease: ['つかまえ…た、くない！', '笑ってるでしょ。', 'いい子…いい子…'], puff: ['はぁ…はぁ…', '速い…'], back: ['もう…ありがとう。', '遊びたかっただけね。'], street: ['わっ！', '犬だ！', 'ハチ公じゃない？', 'あはは、行け！', 'おっと、お先にどうぞ。'] },
+  };
+
+  function create(g) {
+    const { THREE, W, player, camera, nav, posts } = g;
+    const words = () => WORDS[g.lang.lang] || WORDS.en, pick = a => a[Math.floor(Math.random() * a.length)];
+    const st = { on: false, t: 0, v: 0, vx: 0, vy: 0, h: 0, skid: 0, stuck: 0, stuckT: 0, brushed: 0, ran: 0, barks: 0, thefts: 0, returns: 0, chaseT: 0, gap: 0, nearest: 99, turnMs: null, mouth: '', owner: 'wait' };
+    const bus = g.bus || (window.OEDogBus ? OEDogBus.create() : null), dog0 = bus.dog;
+    let dog = null, owner = null, glove = null, box = null, ui = null, bubble = null, sayT = 0, sayAt = null, streetT = 4, chaseSay = 0;
+    let roll = 0, pitch = 0, camYaw = 0, camAt = null, fov = CAM.fov, bob = 0, ask = null, gaspT = 0;
+    const trail = []; // (where he has run, a point each 0.6 m: his owner comes along it, and so never into a wall)
+    const eyes = new Map(), eyeV = new THREE.Vector3();
+
+    // ---- the glove: a knitted one, a right hand's, palm down, its fingers forward. Metres, y up, -z the way they point
+    function makeGlove() {
+      const grp = new THREE.Group(), wool = new THREE.MeshStandardMaterial({ color: '#e2231f', roughness: 0.95, emissive: '#54100c' }), rib = new THREE.MeshStandardMaterial({ color: '#b81b1a', roughness: 1, emissive: '#3c0a09' });
+      const add = (geo, m, x, y, z, rx = 0, ry = 0, s = null) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); if (s) o.scale.set(...s); o.castShadow = true; grp.add(o); };
+      add(new THREE.SphereGeometry(0.05, 14, 10), wool, 0, 0.016, 0, 0, 0, [0.95, 0.34, 1.15]);
+      const f = new THREE.CapsuleGeometry(0.0115, 0.055, 4, 8);
+      [[-0.034, 0.05, 0.2], [-0.012, 0.062, 0.06], [0.011, 0.06, -0.05], [0.033, 0.048, -0.18]].forEach(([x, l, a]) => add(f, wool, x * 1.1, 0.014, -0.05 - l * 0.55, Math.PI / 2, a));
+      add(f, wool, 0.054, 0.013, -0.012, Math.PI / 2, -0.75);
+      add(new THREE.CylinderGeometry(0.036, 0.04, 0.05, 14), rib, 0, 0.016, 0.07, Math.PI / 2, 0, [1, 1, 0.42]);
+      grp.scale.setScalar(1.5); // (a thick winter glove, and red enough to stay red in the blue hour's light: it is read from behind him on a phone)
+      return grp;
+    }
+
+    // ---- what is on the screen: two buttons on a phone, a line of keys on a desktop that goes once he has run
+    function build() {
+      const css = document.createElement('style');
+      css.textContent = `.game-stage.dog-on > :not(canvas):not(.dog-ui):not(#g-touch):not(#g-loader):not(#g-menu), .game-stage.dog-on #g-touch > .gt-btns { display: none !important; }
+.game-stage.dog-on #g-touch { display: ${g.touch ? 'block' : 'none'} !important; }
+.dog-ui { position: absolute; inset: 0; z-index: 9; pointer-events: none; }
+.dog-ui .keys { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); font: 400 13px/1 var(--f-mono); letter-spacing: 0.12em; color: var(--paper); text-shadow: 0 1px 10px #000, 0 0 3px #000; transition: opacity 0.8s; white-space: nowrap; }
+.dog-ui .bt { position: absolute; right: max(18px, env(safe-area-inset-right)); display: grid; gap: 14px; bottom: max(26px, env(safe-area-inset-bottom)); pointer-events: auto; }
+.dog-ui .bt button { width: 78px; height: 78px; border-radius: 50%; border: 1.5px solid rgba(244, 239, 230, 0.75); background: rgba(4, 8, 18, 0.5); color: var(--paper); font: 400 13px/1.2 var(--f-body); touch-action: none; user-select: none; -webkit-user-select: none; }
+.dog-ui .bt button.can { border-color: var(--amber); color: var(--amber); }
+.dog-ui .bt button:active { transform: scale(0.94); }
+.dog-ui .hint { position: absolute; left: 0; top: 0; padding: 6px 10px; border-radius: 3px; background: rgba(4, 8, 18, 0.66); color: var(--amber); font: 400 13px/1 var(--f-body); opacity: 0; transition: opacity 0.2s; white-space: nowrap; }
+.dog-ui .hint kbd { font: inherit; border: 1px solid currentColor; border-radius: 2px; padding: 1px 5px; margin-right: 6px; }`;
+      document.head.appendChild(css);
+      ui = document.createElement('div'); ui.className = 'dog-ui';
+      ui.innerHTML = `${g.touch ? '<div class="bt"><button type="button" data-k="bark"></button><button type="button" data-k="mouth"></button></div>' : '<div class="keys"></div>'}<div class="hint"></div><div class="g-walk-bark" style="opacity:0"></div>`;
+      g.stage.appendChild(ui); g.stage.classList.add('dog-on');
+      bubble = ui.querySelector('.g-walk-bark');
+      if (g.touch) { ui.querySelector('[data-k=bark]').textContent = words().bark; ui.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (g.A && g.A.start) g.A.start(); b.dataset.k === 'bark' ? bark() : mouth(); })); }
+      else ui.querySelector('.keys').textContent = words().keys;
+    }
+    const proj = new THREE.Vector3();
+    function onScreen(el, x, y, z, lift = 0) { // (an element's foot over a point of the street; false behind the lens or off the frame)
+      proj.copy(W(x, y, z)); const front = proj.clone().sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3())) > 0.2; proj.project(camera);
+      const r = g.stage.getBoundingClientRect(), px = (proj.x + 1) / 2 * r.width, py = (1 - proj.y) / 2 * r.height;
+      if (!front || px < 0 || px > r.width || py < -40 || py > r.height) return false;
+      const w = el.offsetWidth / 2 + 8;
+      el.style.transform = `translate(${clamp(px, w, r.width - w) - w + 8}px, ${Math.max(10, py - el.offsetHeight - lift)}px)`;
+      return true;
+    }
+    const say = (text, at, secs = 2.4) => { bubble.textContent = text; sayAt = at; sayT = secs; st.said = text; };
+    const headOf = f => () => [f.x, f.y, f.z + 1.9];
+
+    // ---- begun: the hour of the story, him where you stand at the kerb, the walk green, and one person ahead with a glove
+    function begin() {
+      if (st.on) return;
+      if (!home) home = { x: player.x, y: player.y, z: player.z, h: player.h };
+      if (g.hurry) g.hurry(OWNER); // (hers before the crowd's: she is the first person he meets)
+      g.dress(); build();
+      Object.assign(player, { mode: 'dog', speed: 0, auto: null }); player.rig.root.visible = false;
+      st.on = true; st.h = player.h; camYaw = g.cam.yaw = player.h;
+      dog = g.guide(); dog.drive(pose());
+      const j = g.scramble(); if (j) { g.walkIn(j, 1.2); g.clearBox(j); g.muster(); }
+      // (a few steps on and to the side, off the line he starts to run along, looking the other way)
+      const at = place(5.5, 1.5) || place(4.5, -1.5) || place(3, 0) || [player.x, player.y];
+      owner = g.figure({ character: OWNER, name: 'glove' }, at);
+      owner.home = [owner.x, owner.y]; owner.face(owner.x + Math.sin(st.h + 0.5) * 5, owner.y + Math.cos(st.h + 0.5) * 5);
+      glove = makeGlove(); g.world.add(glove);
+      st.t = 0; st.owner = 'wait'; tell();
+      item = bus.offer({ id: 'glove', kind: 'glove', at: [owner.x, owner.y, player.z], reach: 0.6 + REACH, whose: 'glove', obj: glove });
+    }
+    function place(fwd, side) {
+      const x = player.x + Math.sin(st.h) * fwd + Math.cos(st.h) * side, y = player.y + Math.cos(st.h) * fwd - Math.sin(st.h) * side;
+      const w = nav.walk(x, y, player.z, true);
+      return w.ok && !posts.pushOut(x, y, 0.6, w.z).hit ? [x, y] : null;
+    }
+    // where he is, for whoever listens (each frame, and before anything is said of him)
+    let item = null, dashed = false;
+    function tell() { Object.assign(dog0, { x: player.x, y: player.y, z: player.z, h: st.h, speed: st.v }); }
+    const pose = () => ({ x: player.x, y: player.y, z: player.z, h: Math.PI / 2 - st.h, v: st.v, look: ask, clip: null });
+
+    // ---- him: a body with weight. The stick says a way and a pace; he turns as fast as his pace lets him, his feet slide out
+    // as he does, and turned back on himself at a run he sits into a skid and comes round
+    function step(dt, fwd, side) {
+      if (!st.on || !dog || dt <= 0) return;
+      st.t += dt;
+      const m = Math.min(1, Math.hypot(fwd, side)), dir = camYaw + Math.atan2(side, fwd), sp = Math.hypot(st.vx, st.vy);
+      const off = m > 0.08 ? ang(dir - st.h) : 0, k = clamp(sp / RUN, 0, 1);
+      if (m > 0.08) { if (st.askT == null) { st.askT = st.t; st.askH = st.h; } if (st.turnMs == null && Math.abs(off) < 0.2 && Math.abs(ang(st.h - st.askH)) > 0.5) st.turnMs = Math.round((st.t - st.askT) * 1000); } else { st.askT = null; }
+      const want = m < 0.08 ? 0 : m < 0.6 ? TROT * m / 0.6 : mix(TROT, RUN, (m - 0.6) / 0.4);
+      const back = Math.abs(off) > 1.9 && sp > 2.5;
+      st.skid = back ? 1 : Math.max(0, st.skid - dt * 4);
+      { const r = mix(TURN[0], TURN[1], back ? 0.2 : k) * dt; st.h = ang(st.h + clamp(off, -r, r)); }
+      const fx = Math.sin(st.h), fy = Math.cos(st.h);
+      let a = st.vx * fx + st.vy * fy, l = st.vx * fy - st.vy * fx;       // (along him, and out to his right)
+      const goal = back ? 0 : want * Math.max(0.35, Math.cos(Math.min(1.2, Math.abs(off)))), rate = back ? SKID : goal > a ? PUSH * (1 - 0.55 * k) : m < 0.08 ? STOP : STOP * 0.8;
+      const a0 = a; a += clamp(goal - a, -rate * dt, rate * dt);
+      l *= 1 - ease(mix(GRIP[0], GRIP[1], k), dt);
+      st.vx = fx * a + fy * l; st.vy = fy * a - fx * l;
+      // the people: he goes between them. Whoever's legs are in the way ahead turn him a hand's breadth early, to the side he is
+      // already on; and against a leg he slides round it, and keeps his pace
+      let sx = 0, sy = 0; const v1 = Math.hypot(st.vx, st.vy);
+      around(1.9, (x, y) => {
+        const dx = x - player.x, dy = y - player.y, u = v1 > 0.4 ? (dx * st.vx + dy * st.vy) / v1 : 0, s = v1 > 0.4 ? (dx * st.vy - dy * st.vx) / v1 : 0;
+        if (u > 0.2 && Math.abs(s) < 0.5) { const p = (0.5 - Math.abs(s)) / 0.5 * (1 - u / 1.9) * 3.4 * k * (s >= 0 ? -1 : 1); sx += st.vy / v1 * p; sy -= st.vx / v1 * p; }
+      });
+      let mx = (st.vx + sx) * dt, my = (st.vy + sy) * dt; const x0 = player.x, y0 = player.y;
+      const go = (dx, dy) => { const q = nav.slide(player.x, player.y, player.z, dx, dy), w = nav.walk(q.x, q.y, player.z, true); if (!w.ok) return false; player.x = q.x; player.y = q.y; player.z = w.z < player.z - 0.02 ? Math.max(w.z, player.z - 5 * dt) : w.z; return true; };
+      if (mx || my) { if (!go(mx, my) && !go(mx, 0)) go(0, my); }
+      let touched = 0;
+      around(0.8, (x, y) => { const dx = player.x - x, dy = player.y - y, d = Math.hypot(dx, dy) || 1e-3; if (d >= LEG) return; touched++; const p = (LEG - d) * 0.7; go(dx / d * p, dy / d * p); });
+      if (touched) st.brushed += dt;
+      const boxes = g.boxes(player.x, player.y);
+      let o = boxes.length ? g.pushCars(player.x, player.y, player.z, 0.35, boxes) : null; if (o && o.hit) { player.x = o.x; player.y = o.y; }
+      o = posts.pushOut(player.x, player.y, 0.3, player.z); if (o.hit && nav.walk(o.x, o.y, player.z, true).ok && !(o.hit.kind === 'story')) { player.x = o.x; player.y = o.y; }
+      const gone = Math.hypot(player.x - x0, player.y - y0) / dt;
+      if (gone < v1 * 0.7) { const q = Math.max(0.2, gone / Math.max(0.1, v1)); st.vx *= mix(1, q, 0.5); st.vy *= mix(1, q, 0.5); } // (a wall takes his pace; a shoulder does not)
+      st.held = m > 0.5 && gone < 0.5 ? (st.held || 0) + dt : 0;
+      if (st.held > 0.3) { if (st.held - dt <= 0.3) st.stuck++; st.stuckT += dt; }
+      if (gone > 4) st.ran += dt;
+      st.v = m < 0.08 && gone < 0.25 ? 0 : gone; player.speed = st.v; player.h = st.h;
+      // his weight: into a turn, up as he drives off, down on his hands as he stops
+      const acc = (a - a0) / dt;
+      roll += (clamp(off * k * 0.42 + l * 0.05, -0.34, 0.34) - roll) * ease(9, dt);
+      pitch += (clamp(acc * 0.0085, -0.2, 0.13) - pitch) * ease(10, dt);
+      ask = owner && st.owner !== 'wait' && !st.v ? [owner.x, owner.y, owner.z + 1.5] : null;
+      dog.drive(pose()); dog.tick(dt);
+      dog.root.rotation.x = roll; dog.root.rotation.z = pitch;
+      const last = trail[trail.length - 1]; if (!last || Math.hypot(last[0] - player.x, last[1] - player.y) > 0.6) { trail.push([player.x, player.y]); if (trail.length > 220) trail.shift(); }
+      tell(); if (st.v > 5 && !dashed) { dashed = true; bus.did('dash'); } else if (st.v < TROT) dashed = false;
+      if (item && !st.mouth) item.at = st.owner === 'down' ? [glove.userData.x, glove.userData.y, player.z] : [owner.x, owner.y, player.z];
+      green(); chase(dt); street(dt); marks(dt);
+    }
+    // everyone within r of him, where they are drawn: the crowd, and the owner
+    function around(r, fn) {
+      const C = g.crowd;
+      if (C && C.P) for (let i = 0, n = Math.min(C.active, C.P.length); i < n; i++) { const p = C.P[i]; if (p.line < 0 && !p.pz) continue; const x = p.rx ?? p.x, y = p.ry ?? p.y; if (Math.abs(x - player.x) < r && Math.abs(y - player.y) < r && Math.abs((p.z ?? player.z) - player.z) < 2) fn(x, y, p, i); }
+      if (owner && Math.abs(owner.x - player.x) < r && Math.abs(owner.y - player.y) < r) fn(owner.x, owner.y, owner, -1);
+    }
+    // the walk stays green while he, or whoever is after him, is on the road: no car is let go at them
+    function green() {
+      const j = g.scramble(); if (!j || !(j.ph === 3 && j.st === 'g')) return;
+      const on = p => p && nav.carriageway && nav.carriageway(p.x, p.y);
+      if (j.t > 20 && (on(player) || (st.owner === 'chase' && on(owner)) || st.t < 90)) g.walkIn(j, -12);
+    }
+
+    // ---- his voice, and his mouth
+    function bark() {
+      if (!st.on) return;
+      st.barks++; const soft = !!st.mouth; bus.did('bark');
+      if (g.A && g.A.woof) g.A.woof(1, soft);
+      pitch -= 0.13; gaspT = 0;
+      around(soft ? 2.5 : 5, (x, y, p, i) => { if (i >= 0) look(p, 1.8); });
+    }
+    const nose = () => [player.x + Math.sin(st.h) * 0.6, player.y + Math.cos(st.h) * 0.6];
+    const can = () => !!st.mouth || bus.things.some(t => Math.hypot(t.at[0] - player.x, t.at[1] - player.y) <= (t.reach || OEDogBus.REACH) && Math.abs((t.at[2] ?? player.z) - player.z) < 1);
+    function mouth() {
+      if (!st.on || !can()) return;
+      if (st.mouth) { // let go: it lies where his mouth was
+        const t = bus.drop(); st.mouth = '';
+        if (t !== item) return; // (somebody else's: whoever offered it lays it down)
+        st.owner = 'down'; const n = nose(); glove.userData = { x: n[0], y: n[1] };
+        const w = nav.walk(n[0], n[1], player.z, true); if (!w.ok) glove.userData = { x: player.x, y: player.y };
+        glove.position.copy(W(glove.userData.x, glove.userData.y, w.ok ? w.z : player.z)); glove.rotation.set(0, Math.PI - st.h + 0.6, 0);
+        return;
+      }
+      const first = st.owner === 'wait' || st.owner === 'pick';
+      const t = bus.take(); if (!t) return; st.mouth = t.kind || t.id;
+      if (g.A && g.A.latch) g.A.latch();
+      if (t !== item) return;
+      st.owner = 'start'; st.ownT = 0; if (first) { st.thefts++; bow(0); say(pick(words().hey), headOf(owner), 2.2); chaseSay = 3; }
+      trail.length = 0; trail.push([player.x, player.y]);
+    }
+
+    // ---- whoever it is taken from: a breath of not believing it, then after him along the way he went. At his heels they
+    // slow to a grab that finds air; left behind they jog, and further still they stop with their hands on their knees
+    let ownV = 0, reach = 0; const lane = () => (camera.aspect < 1 ? 0.95 : 1.35);
+    function chase(dt) {
+      const f = owner; if (!f) return;
+      const d = Math.hypot(player.x - f.x, player.y - f.y); st.gap = d; st.ownT = (st.ownT || 0) + dt;
+      let to = null, v = 0;
+      if (st.owner === 'start') { turnTo(player.x, player.y, dt, 9); if (st.ownT > CHASE.start) st.owner = 'chase'; }
+      else if (st.owner === 'chase') {
+        st.chaseT += dt; st.nearest = Math.min(st.nearest, d);
+        // (the furthest point of his trail with nothing solid between, so that corners are cut as a runner cuts them)
+        while (trail.length > 1 && Math.hypot(trail[0][0] - f.x, trail[0][1] - f.y) < 0.9) trail.shift();
+        let i = 0; for (let n = Math.min(trail.length - 1, 14); n > 0; n--) if (clearWay(f.x, f.y, trail[n][0], trail[n][1], f.z)) { i = n; break; }
+        // (close behind they run to one side of him, and where he stands they come up beside him: between him and the lens they would hide him)
+        const L = lane(), u = st.v > 2 ? 1.7 : 0.2, bx = player.x - Math.sin(st.h) * u + Math.cos(camYaw) * L, by = player.y - Math.cos(st.h) * u - Math.sin(camYaw) * L;
+        to = d < 5 && clearWay(f.x, f.y, bx, by, f.z) ? [bx, by] : d < 5 && clearWay(f.x, f.y, player.x, player.y, f.z) ? [player.x, player.y] : trail[i];
+        const tease = st.v < 1.5 && d < 6;
+        v = d > CHASE.lost ? 0 : d > CHASE.far ? CHASE.jog : clamp(st.v + (d - 2.4) * 1.3 + (tease ? 1.6 : 0), 1.4, CHASE.top);
+        if (d < CHASE.near) v = Math.min(v, Math.max(0, st.v - 0.3)); // (never quite: an arm's length, and he is not there)
+        if (d < 1.35 && (st.v > 1 || Math.hypot(bx - f.x, by - f.y) < 0.3)) v = 0; else if (st.v < 1) { const e = Math.hypot(bx - f.x, by - f.y); v = e < 0.4 ? 0 : clamp(e * 1.8, 0.8, 3.5); }
+        // (at his side while he stands there with it: a bend and a reach for it, and up again)
+        reach = d < 1.9 && st.v < 0.5 ? reach + dt : 0; bow(reach > 0.4 ? 0.7 * Math.max(0, Math.sin((reach - 0.4) * 2.1)) : 0);
+        if ((chaseSay -= dt) < 0) { chaseSay = 3.2 + Math.random() * 2.5; say(pick(d < 2.4 ? words().tease : d > CHASE.far ? words().puff : words().chase), headOf(f)); }
+      } else if (st.owner === 'down') { bow(0); // to the glove where it lies
+        const q = glove.userData, e = Math.hypot(q.x - f.x, q.y - f.y);
+        to = clearWay(f.x, f.y, q.x, q.y, f.z) || trail.length < 2 ? [q.x, q.y] : trail[0];
+        while (trail.length > 1 && Math.hypot(trail[0][0] - f.x, trail[0][1] - f.y) < 0.9) trail.shift();
+        v = clamp(e * 1.6, 1.1, 4.2);
+        if (e < 0.55) { v = 0; to = null; st.owner = 'pick'; st.ownT = 0; }
+      } else if (st.owner === 'pick') {
+        const t = st.ownT, q = glove.userData;
+        turnTo(q.x, q.y, dt, 6); bow(t < 1.7 ? Math.sin(Math.min(1, t / 1.7) * Math.PI) : 0);
+        if (t > 0.85 && !f.has) { f.has = true; st.returns++; say(pick(words().back), headOf(f), 3); }
+        if (t > 2) { st.owner = 'wait'; f.has = false; }
+      }
+      ownV += clamp((to ? v : 0) - ownV, -9 * dt, 7 * dt);
+      if (to && ownV > 0.15) f.walkTo(to[0], to[1], ownV); else f.to = null;
+      if (st.owner === 'wait' && d < 6) turnTo(player.x, player.y, dt, 2.5);
+      if (!f.to && st.owner === 'chase') turnTo(player.x, player.y, dt, 8);
+      unbow(); f.animate(dt); bowNow(); carry();
+    }
+    function clearWay(x0, y0, x1, y1, z) {
+      const L = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(L / 0.5);
+      for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n, w = nav.walk(x, y, z, true); if (!w.ok || posts.pushOut(x, y, 0.3, w.z).hit && posts.pushOut(x, y, 0.3, w.z).hit.kind !== 'story') return false; z = w.z; }
+      const s = nav.slide(x0, y0, z, x1 - x0, y1 - y0); return Math.hypot(s.x - x1, s.y - y1) < 0.3;
+    }
+    const turnTo = (x, y, dt, r) => { const w = Math.atan2(x - owner.x, y - owner.y), h = (owner.yaw || 0) + clamp(ang(w - (owner.yaw || 0)), -r * dt, r * dt); owner.face(owner.x + Math.sin(h), owner.y + Math.cos(h)); };
+    // (a bend to the ground laid over the clip on the back's bones, and taken off before the clip is asked for the next pose)
+    let bend = 0; const bow = k => { bend = k; }, spine = () => { if (owner.spineOf !== owner.rig) { owner.spineOf = owner.rig; owner.spine = []; owner.rig.root.traverse(o => { if (o.isBone && /Spine$|Spine1$|Spine2$/.test(o.name)) owner.spine.push(o); }); } return owner.spine; };
+    const unbow = () => { for (const b of spine()) if (b.userData.dogBent && b.quaternion.equals(b.userData.dogBent)) b.quaternion.copy(b.userData.dogRaw); };
+    const bowNow = () => { if (bend > 0.001) for (const b of spine()) { b.userData.dogRaw = (b.userData.dogRaw || new THREE.Quaternion()).copy(b.quaternion); b.rotation.z -= 0.5 * bend; b.userData.dogBent = (b.userData.dogBent || new THREE.Quaternion()).copy(b.quaternion); } };
+    // where the glove is: in her hand, in his mouth, or on the ground where it was let go
+    const hv = new THREE.Vector3(), hq = new THREE.Quaternion(), bite = () => [0.195, -0.1]; // (his mouth from his head's joint: on along him, and down)
+    function carry() {
+      if (st.mouth) {
+        const b = dog.headBone, o = dog0.mouth && dog0.mouth.obj; if (!b || !o) return;
+        dog.root.updateMatrixWorld(true); b.getWorldPosition(hv);
+        const s = Math.sin(st.h), c = Math.cos(st.h);
+        const e = Math.sin(st.t * 17) * 0.12 * clamp(st.v / RUN, 0, 1), m = bite(); o.position.set(hv.x + s * m[0], hv.y + m[1], hv.z - c * m[0]); o.rotation.set(0.5 + e, -st.h + Math.PI / 2, 0.25 + roll, 'YXZ'); // (across his mouth, its fingers hanging out past his cheek, flapping as he runs)
+      }
+      if (st.owner === 'wait' || st.owner === 'pick' && owner.has) {
+        if (owner.handOf !== owner.rig) { owner.handOf = owner.rig; owner.hand = null; owner.rig.root.traverse(o => { if (o.isBone && /R_Hand$|R Hand$/.test(o.name)) owner.hand = o; }); }
+        if (!owner.hand) return;
+        owner.rig.root.updateMatrixWorld(true); owner.hand.getWorldPosition(hv); owner.hand.getWorldQuaternion(hq);
+        const y = owner.yaw || 0; glove.position.set(hv.x + Math.sin(y) * 0.03, hv.y - 0.21, hv.z - Math.cos(y) * 0.03); glove.rotation.set(-Math.PI / 2, Math.PI - (owner.yaw || 0), 0, 'YXZ'); // (by its cuff, from her fingers)
+      }
+    }
+
+    // ---- the street: heads come round to him as he goes by, and now and then somebody says so
+    function look(p, secs) { eyes.set(p, st.t + secs); p.eye = eyeV; }
+    function street(dt) {
+      eyeV.copy(W(player.x, player.y, player.z + 0.6));
+      gaspT -= dt;
+      if (st.v > 2) around(3.2, (x, y, p, i) => { if (i < 0) return; if (!eyes.has(p)) { look(p, 1.4 + Math.random()); if (gaspT <= 0 && sayT <= 0 && st.t > 2) { gaspT = 5 + Math.random() * 5; say(pick(words().street), () => [p.rx ?? p.x, p.ry ?? p.y, player.z + 1.95], 1.6); } } });
+      for (const [p, t] of eyes) if (st.t > t) { if (p.eye === eyeV) p.eye = null; eyes.delete(p); }
+    }
+    function marks(dt) {
+      if (sayT > 0) { sayT -= dt; const a = sayAt(); bubble.style.opacity = sayT > 0 && onScreen(bubble, a[0], a[1], a[2], 6) ? '1' : '0'; }
+      const c = can(), w = words(), text = st.mouth ? w.drop : w.take;
+      if (g.touch) { const b = ui.querySelector('[data-k=mouth]'), t = c ? text : w.mouth; if (b.textContent !== t) b.textContent = t; b.classList.toggle('can', c); }
+      else {
+        const h = ui.querySelector('.hint'), at = c && !st.mouth ? (st.owner === 'down' ? [glove.userData.x, glove.userData.y, player.z + 0.35] : [owner.x, owner.y, owner.z + 1.05]) : null;
+        if (at) { const html = `<kbd>E</kbd>${text}`; if (h.innerHTML !== html) h.innerHTML = html; }
+        h.style.opacity = at && onScreen(h, at[0], at[1], at[2]) ? '1' : '0';
+        if (st.ran > 4) ui.querySelector('.keys').style.opacity = '0';
+      }
+    }
+
+    // ---- the lens: low behind him, wide, a little late into his turns, wider and further back as he runs. It comes round
+    // behind him by itself while he runs on, not when he is asked to come towards it; a drag of the hand turns it
+    let handYaw = 0, after = 0;
+    function lens(dt) {
+      if (!dog) return;
+      dt = Math.min(dt, 0.1);
+      const k = clamp(st.v / RUN, 0, 1), d = ang(st.h - camYaw), hand = ang(g.cam.yaw - handYaw);
+      camYaw = ang(camYaw + hand);
+      const idle = g.clockT - (g.cam.lastInput || -9) > 1.2;
+      if (idle && st.v > 0.6 && Math.abs(d) < 2.3) camYaw = ang(camYaw + Math.sin(d) * dt * mix(1.1, 2.7, k));
+      // (let go of, and standing there: the lens comes round to whoever is coming for it, so that he sees it picked up)
+      if (idle && st.v < 0.3 && owner && /down|pick/.test(st.owner)) camYaw = ang(camYaw + ang(Math.atan2(owner.x - player.x, owner.y - player.y) - camYaw) * ease(2.2, dt));
+      g.cam.yaw = handYaw = camYaw;
+      const up = CAM.up + 0.35 * after + clamp(g.cam.pitch - 0.17, -0.5, 1.2) * 1.6, back = CAM.back + 0.55 * k + after * (camera.aspect < 1 ? 1.9 : 1.2), sh = -after * (camera.aspect < 1 ? 0.3 : 0.55);
+      after += ((st.owner === 'chase' || st.owner === 'start' ? 1 : 0) - after) * ease(2.2, dt); // (somebody after him: the lens drops back, and has them both)
+      if (!camAt) camAt = new THREE.Vector3(player.x, player.y, player.z);
+      const e = ease(13, dt); camAt.x += (player.x - camAt.x) * e; camAt.y += (player.y - camAt.y) * e; camAt.z += (player.z - camAt.z) * ease(7, dt);
+      if (Math.hypot(camAt.x - player.x, camAt.y - player.y) > 3) camAt.set(player.x, player.y, player.z);
+      bob += dt * st.v * 2.1;
+      const sx = Math.sin(camYaw), sy = Math.cos(camYaw), look3 = W(camAt.x + sx * 0.9 + sy * after * 0.25, camAt.y + sy * 0.9 - sx * after * 0.25, camAt.z + CAM.look + 0.012 * k * Math.sin(bob * 2)), from = W(camAt.x, camAt.y, camAt.z + 0.6), to = W(camAt.x - sx * back + sy * sh, camAt.y - sy * back - sx * sh, camAt.z + Math.max(0.35, up));
+      const f = nav.clearFraction(from, to); if (f < 1) to.lerpVectors(from, to, Math.max(0.25, f - 0.08));
+      camera.up.set(Math.cos(camYaw) * roll * 0.12, 1, Math.sin(camYaw) * roll * 0.12); camera.position.copy(to); camera.lookAt(look3);
+      const tall = camera.aspect < 1 ? 14 : 0; fov += (mix(CAM.fov, CAM.wide, k * k) + tall - fov) * ease(4, dt);
+      if (Math.abs(camera.fov - fov) > 0.02) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      g.clearLens([look3.x, -look3.z]);
+    }
+    function key(c, again) {
+      if (!st.on || /^(Escape|Key[WASD]|Arrow\w+)$/.test(c)) return false;
+      if (g.A && g.A.start) g.A.start();
+      if (!again) { if (c === 'Space') bark(); else if (c === 'KeyE' || c === 'KeyF') mouth(); }
+      return true;
+    }
+    // (a harness: the script as it is now in the place of this one, from the kerb again: tools/dog_play.js ATTACH)
+    let me = null;
+    function swap(next) { if (owner) owner.remove(); if (glove) g.world.remove(glove); if (ui) ui.remove(); st.on = false; const n = next.create(Object.assign(Object.create(Object.getPrototypeOf(g), Object.getOwnPropertyDescriptors(g)), { guide: () => dog, bus: (bus.withdraw('glove'), bus) })); for (const k of ['begin', 'step', 'lens', 'key', 'on', 'state', 'bark', 'mouth', 'owner', 'dog', 'glove', 'swap']) Object.defineProperty(me, k, { get: () => n[k], configurable: true }); n.home(home); }
+    let home = null;
+    return me = { bus, begin, home(h) { Object.assign(player, h); begin(); }, swap, step, lens, key, get on() { return st.on; }, state: st, bark, mouth, get owner() { return owner; }, get dog() { return dog; }, get glove() { return glove; } };
+  }
+  return { create };
+})();

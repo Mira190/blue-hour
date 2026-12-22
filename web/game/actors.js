@@ -1263,7 +1263,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       ko.r = -1;
       if (player) { const r = player.r || 0.15, d = Math.hypot(q.x - player.x, q.y - player.y) - r; if (d < bd) { bd = d; ko.x = player.x; ko.y = player.y; ko.r = r; } }
       for (let j = 0; j < K.length; j++) {
-        const k = K[j], m = bd + k.r + 1.5;
+        const k = K[j], m = bd + k.r + 1.5; if (k.soft) continue; // (soft: a dog at a run, dog.js: nobody is put out of his way at once, they hop out of it, startled below, and he goes round them)
         if (Math.abs(k.ax - q.x) > m || Math.abs(k.ay - q.y) > m) continue;
         keepPt(k, q.x, q.y);
         const d = Math.hypot(kp.x - q.x, kp.y - q.y) - k.r;
@@ -1273,7 +1273,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     function keepRoom(x, y, best) { // the room from (x, y) to the nearest of them past its own (distance less r), up to best
       for (let j = 0; j < K.length; j++) {
-        const k = K[j], m = best + k.r + 1.5;
+        const k = K[j], m = best + k.r + 1.5; if (k.soft) continue;
         if (Math.abs(k.ax - x) > m || Math.abs(k.ay - y) > m) continue;
         keepPt(k, x, y);
         const e = Math.hypot(kp.x - x, kp.y - y) - k.r;
@@ -2203,12 +2203,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       if (player) { const ex = q.x - player.x, ey = q.y - player.y, e = Math.hypot(ex, ey); if (e < 1.1 && e > 1e-4) { const f = (1.1 - e) / e * 2.5; fx += ex * f; fy += ey * f; } }
       // (and out of the way of those not of the crowd, as of the player: issue 65)
+      let startled = false; // (a dog coming at a run: a hop aside, quicker than a walk)
       for (let j = 0; j < K.length; j++) {
         const k = K[j], m = 1.1 + k.r + 1;
         if (Math.abs(k.ax - q.x) > m || Math.abs(k.ay - q.y) > m) continue;
         keepPt(k, q.x, q.y);
         const ex = q.x - kp.x, ey = q.y - kp.y, e = Math.hypot(ex, ey), rr = 1.1 + k.r;
-        if (e < rr) { if (e < 1e-4) { fx += 1; continue; } const f = (rr - e) / e * 2.5; fx += ex * f; fy += ey * f; }
+        if (e < rr) { if (k.soft) startled = true; if (e < 1e-4) { fx += 1; continue; } const f = (rr - e) / e * 2.5; fx += ex * f; fy += ey * f; }
       }
       // (and, on the move, out of the lens's way: issue 82; those stood waiting, only of a lens come to rest: issue 129)
       if (LN && (LN.still > 0.5 || !((q.ph === 'wait' || q.lst) && sp === 0)) && Math.abs(LN.ax - q.x) < 5 && Math.abs(LN.ay - q.y) < 5) {
@@ -2236,10 +2237,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       vx += fx; vy += fy;
       // (waiting: a nudge under a slow step is stood through, not shuffled to; a real push still moves them)
       if ((q.ph === 'wait' || q.lst) && sp === 0 && Math.hypot(vx, vy) < 0.35) vx = vy = 0;
-      const m = Math.hypot(vx, vy), top = Math.max(sp, 0.6) * 1.15;
+      const m = Math.hypot(vx, vy), top = startled ? 2.6 : Math.max(sp, 0.6) * 1.15;
       if (m > top) { vx *= top / m; vy *= top / m; }
       // eased, as a body speeds up and turns
-      const k = Math.min(1, dt * 5);
+      const k = Math.min(1, dt * (startled ? 11 : 5));
       q.vx += (vx - q.vx) * k; q.vy += (vy - q.vy) * k;
       // never a step into a car (one edging out of the box): stand, and let it by
       // (held up a while against a car caught in the box, with others round it: close along its side to get by)
