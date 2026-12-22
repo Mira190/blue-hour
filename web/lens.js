@@ -504,7 +504,7 @@ ${t}}`);
 	#ifdef USE_SKINNING
 		oeFig = vec4( modelViewMatrix[ 3 ].xyz, 1.0 );
 	#endif
-	${person ? '#ifdef USE_INSTANCING\n		oeFig = vec4( ( modelViewMatrix * vec4( instanceMatrix[ 3 ].xyz, 1.0 ) ).xyz, 1.0 );\n	#elif defined( USE_BATCHING )\n		oeFig = vec4( ( modelViewMatrix * vec4( batchingMatrix[ 3 ].xyz, 1.0 ) ).xyz, 1.0 );\n	#endif' : ''}`);
+	${person ? '#ifdef USE_INSTANCING\n		oeFig = vec4( ( modelViewMatrix * vec4( instanceMatrix[ 3 ].xyz, 1.0 ) ).xyz, 1.0 );\n	#elif defined( USE_BATCHING )\n		oeFig = vec4( ( modelViewMatrix * vec4( batchingMatrix[ 3 ].xyz, 1.0 ) ).xyz, 1.0 );\n	#else\n		oeFig = vec4( modelViewMatrix[ 3 ].xyz, 1.0 ); // (what they wear or carry, by where it is: over where they stand)\n	#endif' : ''}`);
       sh.fragmentShader = `uniform vec4 oePeek;\n${fig ? 'varying vec4 oeFig;\n' : ''}` + f.replace('#include <dithering_fragment>', `
 	if ( oePeek.x > 0.0 ) { // a thin thing near the lens, between it and the one it follows, seen past (lens.js OEPeek)
 		float oeD = vViewPosition.z;

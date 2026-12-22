@@ -910,6 +910,7 @@ float oeCastIsSkin(vec4 c) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${CAST_END}`);
   }
   function litMaterial(m) {
+    if (m && m.userData) m.userData.person = true; // (a person's, and all they wear and carry: lens.js fades them as one. Here, since the key below is one for all of them)
     if (!streetLit || !m || !m.isMeshStandardMaterial || m.userData.streetLit) return;
     const own = m.onBeforeCompile, patch = streetLit, key = m.customProgramCacheKey;
     m.onBeforeCompile = (sh, r) => { if (own) own.call(m, sh, r); patch(sh); castPatch(sh); };
