@@ -37,23 +37,10 @@ and the last of the getting up goes over into their run.
 
 The dark under them is `shade(rig, add)`, asked in the place of a standing body's in `game.js` `groundGather`.
 
-## Feet
-
-A planted foot slid 17 cm in a step of those who run after him and 32 as they turned (median; `tools/foot_slip.js`, the still page, by the skin of the sole).
-The clips' paces were right; what was wrong is mended where it was, in `web/game/people.js`:
-
-- the people's Walk and Run stopped a frame short of their own beginning, and the foot jumped 8 and 19 cm once a cycle: closed as they are loaded;
-- somebody at 2.1 m/s went over from walk to run and back: 2.3 up, 1.9 down;
-- a body turns about its middle and takes the planted foot round with it: within 8 m of the lens the points of a sole that are down hold the leg where it
-  was put (`holdFeet`; 0.03 ms a person a frame), and one left 17 cm behind is lifted and put down again.
-
-Now, median: running 0.5 cm, turning 0.8, walking 0.8, walking and turning 1.9; one step in ten is still over 12. `BREAK=hold` is the counterexample.
-The puppy's are under 1 cm straight on, and 5 to 15 as he circles: not mended.
-
 ## Held by
 
 `node tools/body_play.js stage` (ten seconds, in `look`): four people at three speeds; into a kerb, a post, a car, somebody, the puppy and three people; a
 thousand pushes; the cost. Six counterexamples in `tools/mutants/browser.json` (`look.body_*`).
 `xvfb-run -a node tools/body_play.js film out_dir 960x540`: one of the crowd dives at the puppy on the crossing at night.
 
-Not held: the puppy's feet in a turn, stumbles, a push seen in the street, a real phone or GPU.
+Not held: the feet of those who run, stumbles, a push seen in the street, a real phone or GPU.
