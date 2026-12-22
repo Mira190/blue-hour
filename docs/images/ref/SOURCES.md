@@ -13,6 +13,21 @@ credited wherever the picture itself is shown.
 | `jr-new-south-exit.jpg` | [File:JRE Shibuya-STA New-South-Gate 2024.jpg](https://commons.wikimedia.org/wiki/File:JRE_Shibuya-STA_New-South-Gate_2024.jpg) | MaedaAkihiko | CC0 | 22 July 2024 | Not the exterior asked for: the New South Gate's ticket barrier inside, with a green JR sign band, a wood-grain ceiling, white panel walls, recessed downlights and light boxes, grey striped floor tiles and green-and-steel gate machines. |
 | `tokyo-vending-night.jpg` | [File:JP 日本 Japan 沖繩 OKINAWA 那霸 Naha 小禄駅 Oroku Station platform beverage vending machine night January 2025 R12S.jpg](https://commons.wikimedia.org/wiki/File:JP_%E6%97%A5%E6%9C%AC_Japan_%E6%B2%96%E7%B9%A9_OKINAWA_%E9%82%A3%E9%9C%B8_Naha_%E5%B0%8F%E7%A6%84%E9%A7%85_Oroku_Station_platform_beverage_vending_machine_night_January_2025_R12S.jpg) | Naha Mama Pavilionz | CC0 | 17 January 2025, 19:27 | A sky-blue drinks vending machine on Oroku Station's (Naha, not Tokyo) elevated platform at night: three lit rows of bottles and cans behind clear plastic, a row of small coloured LED buttons under each, a yellow-green advert panel, a coin slot and a dark take-out flap, beside wired glass looking out on the lit street. |
 
+## The crossing, beside the game's own stills
+
+`docs/images/hero/beside-photographs.jpg` lays four photographs (left) by stills from about the same places (right,
+`tools/views/photographs.json`, the high tier). The photographs are reduced, not otherwise changed. The sheet, made with
+CC BY-SA work, is itself under CC BY-SA 4.0.
+
+| Row | Commons page | Author | Licence | Taken |
+|---|---|---|---|---|
+| Day | [File:Shibuya Crossing 230516 (1).jpg](https://commons.wikimedia.org/wiki/File:Shibuya_Crossing_230516_(1).jpg) | Nkon21 | CC BY-SA 4.0 | 16 May 2023, 14:01 |
+| Dusk | [File:Shibuya Crossing at night during Coronavirus.jpg](https://commons.wikimedia.org/wiki/File:Shibuya_Crossing_at_night_during_Coronavirus.jpg) | Macgills2 | CC BY-SA 4.0 | 9 March 2020, 18:07 |
+| Night | [File:Shibuya 10pm (49785239251).jpg](https://commons.wikimedia.org/wiki/File:Shibuya_10pm_(49785239251).jpg) | nagi usano | CC BY-SA 2.0 | 17 April 2020, 22:07 |
+| Rain | [File:渋谷スクランブル交差点 2026年6月26日の渋谷 202606262215 IMG 3925.jpg](https://commons.wikimedia.org/wiki/File:渋谷スクランブル交差点_2026年6月26日の渋谷_202606262215_IMG_3925.jpg) | ウィ貴公子 | CC BY-SA 4.0 | 26 June 2026, 22:15 |
+
+No openly licensed photograph from 2019 on was found of rain after dark from Hachiko towards the glass tower.
+
 ## What could not be found, and what was tried
 
 - **New South Exit, exterior.** Searched "Shibuya Station New South Exit", "Shibuya new south exit", "渋谷駅 新南口",
