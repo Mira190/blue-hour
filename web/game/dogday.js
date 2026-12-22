@@ -14,7 +14,7 @@
 //   - Nothing twice: a beat is played once in a day. He walks off from one half way: it waits as it is, and goes on from
 //     there if he comes back.
 //
-//   create({ bus, data (data/<map>/dogday.json), clock() -> minutes, dry() -> bool, near(x, y) -> [x, y] | null (a place by him
+//   create({ bus, data (data/<map>/dogday.json), clock() -> minutes, dry() -> bool, near(x, y, who) -> [x, y] | null (a place by him
 //            to stage something), here(who) -> bool (that person is out), play(beat) }) -> { tick(dt), state(), left(), noses(r), end() }
 //     beat: { event, part, cue, line, at: [x, y], who, echo }
 'use strict';
@@ -58,7 +58,7 @@ window.OEDogDay = (function () {
     function next() {
       let best = null, bs = -1e9;
       for (const r of book.values()) {
-        if (r.st === 'done' || !inHour(r.e) || !out(r.e.who)) continue;
+        if (r.st === 'done' || r.wait > t || !inHour(r.e) || !out(r.e.who)) continue;
         const near = r.e.at === 'near', at = r.at || (near ? null : r.e.at);
         const d = at ? dist(at) : 0;
         if (at && d > CARRY[r.e.sense]) continue;
@@ -69,7 +69,7 @@ window.OEDogDay = (function () {
       return best;
     }
     function begin(r) {
-      if (r.e.at === 'near' && !r.at) { const p = ctx.near ? ctx.near(dog.x, dog.y) : [dog.x + 4, dog.y]; if (!p) return false; r.at = p; } else if (!r.at) r.at = r.e.at;
+      if (r.e.at === 'near' && !r.at) { const p = ctx.near ? ctx.near(dog.x, dog.y, r.e.who) : [dog.x + 4, dog.y]; if (!p) { r.wait = t + 3; return false; } r.at = p; } else if (!r.at) r.at = r.e.at;
       cur = r; lastWho = r.e.who;
       if (r.st === 'new') { r.t = 0; r.k = 0; r.out = null; r.st = 'on'; say(r.e.id, 'catch', r.e.catch, r.at, r.e.who); if (r.e.offer) bus.offer({ id: r.e.offer, kind: r.e.offer, whose: r.e.who, at: [r.at[0], r.at[1], dog.z], reach: Math.min(1.4, r.e.r) }); } else r.st = 'on';
       return true;
@@ -93,14 +93,14 @@ window.OEDogDay = (function () {
       const m = ctx.clock();
       const k = echoes.findIndex(q => (q.due <= t || (force && !q.hour)) && m >= q.hour && (cur ? cur.e.who !== q.who : true) && (!q.at || (dist(q.at) < CARRY.sight && out(q.who))));
       if (k < 0) return false;
-      const q = echoes.splice(k, 1)[0], at = q.at || (ctx.near && ctx.near(dog.x, dog.y)) || [dog.x, dog.y];
+      const q = echoes.splice(k, 1)[0], at = q.at || (ctx.near && ctx.near(dog.x, dog.y, q.who)) || [dog.x, dog.y];
       say(q.event, 'echo', q.beat, at, q.who, true); lastWho = q.who; rest = Math.max(rest, BREATH);
       return true;
     }
     // somebody notices him: where he is, now
     function glance() {
       if (!glances.length) return false;
-      const at = ctx.near ? ctx.near(dog.x, dog.y) : [dog.x + 4, dog.y]; if (!at) return false;
+      const at = ctx.near ? ctx.near(dog.x, dog.y, glances[0].who) : [dog.x + 4, dog.y]; if (!at) return false;
       const q = glances.shift();
       say('glance', q.id, q, at, q.who); glanced = t;
       return true;

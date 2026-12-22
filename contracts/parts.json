@@ -44,6 +44,7 @@
     "web/game/happen.js",
     "web/game/dogbus.js",
     "web/game/dogday.js",
+    "web/game/dogstage.js",
     "web/game/places.js",
     "web/game/modeltext.js",
     "web/game/quests.js",
@@ -60,6 +61,7 @@
    "offers": {
     "OEDogBus": [],
     "OEDogDay": [],
+    "OEDogStage": [],
     "OEFares": [
      "fare"
     ],

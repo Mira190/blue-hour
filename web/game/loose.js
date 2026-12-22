@@ -689,8 +689,18 @@ window.OELoose = (function () {
     }
     // (for the harness: a push as a hand's, and every thing put home at once)
     function push(id, fx, fy, up = 0) { const t = items.find(q => q.id === id); if (!t || !t.body) return false; t.body.wakeUp(); t.body.applyImpulse(new C.Vec3(fx, up, -fy), t.body.position.vadd(new C.Vec3(0, 0.5, 0))); t.touch = clockS; t.by = 'me'; return true; }
+    // (the dog's day, dogstage.js: one of the street's own cans, out of sight where it lies, set rolling from (x, y); it goes home as any moved thing does)
+    function toss(k, x, y, z, vx, vy) {
+      const t = C && field && inField(x, y, 2) && items.find(q => q.k === k && !q.gone && !q.moved && !(seen && seen(q.x, q.y, q.z)));
+      if (!t) return null;
+      if (t.body) dropBody(t);
+      t.x = x; t.y = y; t.z = z + 0.05; t.q.setFromEuler(new THREE.Euler(Math.PI / 2, Math.atan2(vx, vy), 0, 'YXZ')); makeBody(t);
+      if (t.body) { t.body.wakeUp(); t.body.velocity.set(vx, 0, -vy); }
+      t.moved = true;
+      return t;
+    }
     function home() { for (const t of items) { if (t.body) dropBody(t); if (!t.spawn) putHome(t, t.z); } }
-    return { tick, hide, push, home, add, state: st, get crew() { return crew.map(c => ({ id: c.t.id, phase: c.phase, x: +c.x.toFixed(1), y: +c.y.toFixed(1), to: [+c.t.x.toFixed(1), +c.t.y.toFixed(1)], age: +(c.age || 0).toFixed(1) })); }, get physics() { return C ? { W, C } : null; }, root, items };
+    return { tick, hide, push, toss, home, add, state: st, get crew() { return crew.map(c => ({ id: c.t.id, phase: c.phase, x: +c.x.toFixed(1), y: +c.y.toFixed(1), to: [+c.t.x.toFixed(1), +c.t.y.toFixed(1)], age: +(c.age || 0).toFixed(1) })); }, get physics() { return C ? { W, C } : null; }, root, items };
   }
   return { create, KINDS };
 })();

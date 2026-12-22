@@ -71,6 +71,10 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
+ "dogday_play.js": {
+  "kind": "wiring",
+  "why": "the dog's day (?dog=1) is not in the page yet: a stand-in walks it until the playable dog drives the same bus, and then it becomes a target; its density is held without a browser by static dogday"
+ },
  "draw_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"

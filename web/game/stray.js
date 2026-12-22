@@ -171,6 +171,14 @@ window.OEStray = (function () {
 
     return {
       update, action, HAUNTS,
+      // (the dog's day, dogstage.js: she passes him on her way to her place of the hour; made here if she is not out yet)
+      pass(x, y) {
+        if (!o.isWalk() || ledTo || eatT > 0) return null;
+        const H = haunt(), P = spot(H); if (!P) return null;
+        if (!cat) { cat = o.make(); if (!cat) return null; hideRing(); here = H.id; placeAt = P; } else if (cat.ready && Math.hypot(cat.x - x, cat.y - y) < 20) return cat;
+        cat.place(x, y, Math.atan2(P.y - y, P.x - x), true); going = P;
+        return cat;
+      },
       haunt: () => { const H = haunt(), P = spot(H); return P ? { id: H.id, x: P.x, y: P.y, h: P.h } : { id: H.id }; },
       where: () => (cat && cat.ready && cat.root.visible ? [cat.x, cat.y, cat.z] : null),
       get cat() { return cat; },

@@ -554,7 +554,9 @@ window.OELocals = (function () {
     function clear() { keep = { who: {}, visit }; save(); // (what they remember forgotten; this visit stays the one it is)
       for (const r of people) r.tonight = { talked: 0, did: {} }; }
     return {
-      tick, near, honk, photo, saw, say: sayNow, begin, end, clear, warm,
+      tick, near, honk, photo, saw, say: sayNow, begin,
+      birdsUp: id => scatter(byId(id)), look: (id, s = 3) => { const r = byId(id); if (r) r.lookUntil = clockS + s; }, // (the dog's day: his pigeons put up by a dog; one of them turned to him, dogstage.js)
+      end, clear, warm,
       // (a kit of each kind made as a regular's is, for the checks: tools/first_use.js)
       sample: () => (CAST.some(c => c.kit === 'birds') ? loadBirds() : Promise.resolve(null)).then(k => { const o = new THREE.Group(); if (CAST.some(c => c.kit === 'busk')) o.add(busk()); if (k) o.add(birds(1)); return o; }), talk: id => { const r = byId(id); return r ? talk(r) : false; },
       get busy() { return busy; }, get on() { return on; },
