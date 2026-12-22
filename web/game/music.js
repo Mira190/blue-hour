@@ -310,21 +310,21 @@ window.OEMusic = (function () {
       if (fresh || bar >= WRITTEN + P.rest) bar = 0;
       const i = bar++;
       if (i >= WRITTEN) return; // (the cue said, and its rest: the street's own sound, until it is said again)
-      const on = k => P.lv[k] > 0.01, first = i % 2 === 0, talk = speech();
+      const on = k => P.lv[k] > 0.01, first = i % 2 === 0, talk = speech(), come = i < 2 ? 0.68 : 1; // (come: a cue comes in softly, out of a silence)
       const q = (voice, bus, t, m, dur, vel, x) => queue.push([t, voice, bus, m, dur, vel, x]);
       const at = beat => t0 + beat * spb + (rng() - 0.5) * 0.012, soft = () => 0.93 + 0.07 * rng(); // (a hand's: nothing on the grid, nothing jumps out)
       if (first) {
         chord = buildChord(...[].concat(P.ch[i / 2]));
         chord.v.forEach((m, j) => q('pad', 'pad', t0 + j * 0.05, m, 2 * barDur, 0.012));
-        if (on('bass')) q('sub', 'bass', t0, chord.bass, 1.8 * barDur, 0.063);
+        if (on('bass')) q('sub', 'bass', t0, chord.bass, 1.8 * barDur, 0.063 * come);
       }
       const v = chord.v, lb = 60 + ROOT;
       if (on('pulse')) for (let j = 0; j < 4; j++) q('sub', 'pulse', t0 + j * spb, chord.bass + 12 + (j % 2 ? 7 : 0), spb * 0.38, j % 2 ? 0.035 : 0.05);
-      if (on('drops')) for (let j = Math.floor(rng() * (1 + 1.8 * P.rain)); j > 0; j--) q('drop', 'drops', t0 + rng() * barDur, lb + 24 + SCALE[Math.floor(rng() * 7)], 0, 0.05 + 0.02 * rng(), rng() * 1.6 - 0.8);
+      if (on('drops')) for (let j = Math.floor(rng() * (1 + 1.2 * P.rain)); j > 0; j--) q('drop', 'drops', t0 + rng() * barDur, lb + 24 + SCALE[Math.floor(rng() * 7)], 0, 0.05 + 0.02 * rng(), rng() * 1.6 - 0.8);
       // a question waits for its answer, and the piano and the tune wait with it: the pad and the bass hold the chord
       if (talk > 1) return;
       if (on('keys')) {
-        const k = (beat, m, vel) => q('felt', 'keys', at(beat), m, 0, vel * soft());
+        const k = (beat, m, vel) => q('felt', 'keys', at(beat), m, 0, vel * come * soft());
         if (P.comp === 'roll') { // a chord rolled up over two bars, and most times one note of it again
           if (first) v.forEach((m, j) => k(j * 0.16 / spb, m + (j > 1 ? 12 : 0), 0.108));
           else if (i % 8 !== 7) k(i % 4 === 1 ? 2 : 1, v[[2, 1, 3, 2][(i >> 1) % 4]] + 12, 0.088);
@@ -337,7 +337,7 @@ window.OEMusic = (function () {
           if (first) { k(0, chord.bass + 12, 0.14); k(0.03, chord.bass + 24, 0.1); } else v.slice(1).forEach((m, j) => k(1 + j * 0.12, m, 0.062));
         } else if (P.comp === 'rock') for (let j = 0; j < 2; j++) { k(j * 2, v[first ? 0 : 1] + 12, 0.088); k(j * 2 + 1, v[j ? 3 : 2] + 12, 0.058); } // two notes, to and fro
       } else if (first && i % 4 === 2) q('glow', 'lead', at(2), v[3] + 24, 0, 0.034); // (the roof: a far light now and then)
-      if (on('felt')) for (let j = 0; j < 4; j++) if ((j === 0 && first) || rng() < 0.4) { broken = (broken + (rng() < 0.7 ? 1 : 2)) % 4; q('felt', 'felt', at(j), v[broken] + (rng() < 0.35 ? 12 : 0), 0, 0.11 * soft()); } // (the rain's broken chord)
+      if (on('felt') && !talk) for (let j = 0; j < 4; j++) if ((j === 0 && first) || rng() < 0.28) { broken = (broken + (rng() < 0.7 ? 1 : 2)) % 4; q('felt', 'felt', at(j), v[broken] + (rng() < 0.35 ? 12 : 0), 0, 0.11 * soft()); } // (the rain's broken chord; not under a voice either)
       // the tune, begun two beats before its bar, as far as the roll has got; not under a voice
       if (!talk) for (const [d, line, voice, oct] of P.tune) if (i === d - 1) {
         const n = line === HER ? clamp(2 + P.theme, 2, 5) : 5;

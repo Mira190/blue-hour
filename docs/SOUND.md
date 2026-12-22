@@ -865,18 +865,18 @@ The key is C♯ minor throughout.
 
 | Frame | Pace | Said, then rests | Level, true peak | What it does |
 |---|---|---|---|---|
-| 1, the job | 54 | 71 s, 18 s | -35.1 LUFS, -22.0 dBTP | Rolled chords and two notes, before a bar line on which only the next chord comes. Its first eight bars are the loading screen's |
-| 2, the boy's pitch | 60 | 64 s, 16 s | -34.1, -20.6 | The piano walks in crotchets and misses a step every second bar |
-| 3, the police box | 52 | 74 s, 28 s | -34.2, -20.8 | A clock on one note over a bass that will not move from under the chords |
+| 1, the job | 54 | 71 s, 18 s | -35.3 LUFS, -22.0 dBTP | Rolled chords and two notes, before a bar line on which only the next chord comes. Its first eight bars are the loading screen's |
+| 2, the boy's pitch | 60 | 64 s, 16 s | -34.2, -20.6 | The piano walks in crotchets and misses a step every second bar |
+| 3, the police box | 52 | 74 s, 28 s | -34.3, -20.8 | A clock on one note over a bass that will not move from under the chords |
 | 4, the roof | 46 | 83 s, 21 s | -34.3, -21.3 | No piano, no bass; the whole tune for the first time |
 | 5, her brother | 48 | 80 s, 20 s | -34.5, -20.5 | A bass that goes down a step at a time under low octaves; the tune sung low, then high |
-| 6, his kerb | 54 | 71 s, 18 s | -34.7, -21.0 | Frame 1's chords, rocking, and his line over them; hers answers |
-| 7, the rain | 52, 49 in rain | 79 s, 10 s | -32.7, -17.2 | The two lines together, then the tune's second half, over a chord that wants E major and is not given it |
+| 6, his kerb | 54 | 71 s, 18 s | -34.8, -21.0 | Frame 1's chords, rocking, and his line over them; hers answers |
+| 7, the rain | 52, 49 in rain | 79 s, 10 s | -32.9, -17.0 | The two lines together, then the tune's second half, over a chord that wants E major and is not given it |
 
 | Beat | What plays |
 |---|---|
 | A frame begins | Its cue from the first bar: 0.4 s after the goal comes when time has run on, on the next bar line out of another cue |
-| Someone speaks | The tune is not begun. While a question waits for its answer the piano waits too: the pad and the bass hold the chord |
+| Someone speaks | The tune is not begun. The rain's broken chord stops under a voice, and while a question waits for its answer the piano waits too: the pad and the bass hold the chord |
 | A Stop | Nothing: the score is out within half a second (The Stop, "What is heard in a Stop") |
 | A print taken | `note`, 1.5 s after the shutter, under the postmark |
 | A print that answers a question (frames 5, 6) | `turn` |
@@ -896,7 +896,7 @@ iPhone's element can only be cut.
 
 **What it costs a phone.** The live score runs on a phone's audio thread, so each cue was rendered beside the one it
 replaced, alternating, the best of four (`OfflineAudioContext`, 40 s of written bars, share of a block on a session's
-machine): frame 1 7.8 to 6.9 %, 2 8.0 to 7.3, 3 7.9 to 7.4, 4 7.6 to 6.5, 5 8.2 to 6.9, 6 8.3 to 7.5, 7 8.5 to 8.5. A
+machine): frame 1 7.8 to 6.9 %, 2 8.0 to 7.3, 3 7.9 to 7.4, 4 7.6 to 6.5, 5 8.2 to 6.9, 6 8.3 to 7.5, 7 8.4 to 7.7. A
 rest and the time after a Stop cost less still: nothing is written. What paid for it is the room tone (a loop of low noise under the
 score, a bed without a source) taken out, and the pad's three oscillators made two at the same power.
 
@@ -937,6 +937,10 @@ frames with the same music, a note begun in a rest or in a Stop, the tune begun 
 question waits, or a cue that begins more than 0.6 s after time runs. `tools/music_check.js` (target `audio`) renders
 them: peak under -8 dBFS, dark above 4 kHz, silent in the rests and a Stop and nowhere else, the same twice, and the
 loading cue's file and the coda's what the score is now. `tools/score_sheet.js` measures every cue, for the table above.
+The last frame was recorded
+through on the page (`FROM=6 tools/sound_rec.js`, a desktop's, 22 December 2026): nothing over -13.5 dBFS, the loading cue's join
+smooth twice, the score out in the Stop and until the coda, the coda within 0.3 dB of its file; 8 of 23 lines still stood less than 6 dB
+over the bed, which is why the rain's piano now stops under a voice (that change was measured on the notes, not recorded again).
 Not checked by ear: a session cannot listen, and the owner's own judgement is what `docs/score/index.html` is for.
 
 **The opening and the flight** (`web/film-score.js`, the episode's `overture.score` and frame 5's `flight.score`).
