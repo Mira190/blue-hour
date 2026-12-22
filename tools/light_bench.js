@@ -69,7 +69,7 @@ const [,, outDir = '.', size = '1440x900'] = process.argv;
       }
     }
     g.advance(q.settle || 3);
-    const ans = q.eval ? await new Function('g', 'THREE', q.eval)(g, THREE) : undefined;
+    const ans = q.eval ? await new (Object.getPrototypeOf(async function () {}).constructor)('g', 'THREE', q.eval)(g, THREE) : undefined;
     const f = () => new Promise(r => requestAnimationFrame(r));
     if (g.hero && g.hero()) for (let i = 0, quiet = 0; i < 400 && quiet < 4; i++) { await f(); quiet = g.hero().state().some(h => h.state === 'loading') ? 0 : quiet + 1; }
     g.Wd.fitShadow(S.pose.look, 300);

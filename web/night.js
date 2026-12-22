@@ -444,10 +444,11 @@ void main() {
     // the lit faces of a level that lists them (game.hero[].lights): each one's light on the ground before it, a rectangle's
     // form factor towards a flat street (neon.js LEAN's diffuse), nothing behind it, at a lit front's own strength (SHOP_LIGHT;
     // the level's bake has them at the strength they are drawn at, which is a poster's). One level: the alpha holds one
-    // place's shops, their mean colour a uniform
+    // place's shops, their mean colour a uniform. Its shop fronts and the signs at their heads alone: the signs high on the
+    // walls lay an even wash over the whole crossing, as pale at 21:00 as at dusk (docs/LOOK.md, "The ground at night")
     const lit = game && ((D.G && D.G.hero) || []).find(h => h.lights && h.lights.length);
     if (lit) {
-      const F = lit.lights.filter(l => l[10] !== 2), [ax, ay] = lit.at, R = lit.r, col = [0, 0, 0];
+      const F = lit.lights.filter(l => l[10] !== 2 && l[2] < Math.min(...lit.lights.map(q => q[2])) + 6), [ax, ay] = lit.at, R = lit.r, col = [0, 0, 0];
       for (const l of F) for (let c = 0; c < 3; c++) col[c] += l[7 + c] * l[5] * l[6] * SHOP_LIGHT[l[10]];
       const cl = 0.2126 * col[0] + 0.7152 * col[1] + 0.0722 * col[2];
       NU.uShopCol.value.set(col[0] / cl, col[1] / cl, col[2] / cl);
