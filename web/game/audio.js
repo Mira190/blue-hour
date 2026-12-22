@@ -516,6 +516,19 @@ window.OEAudio = (function () {
       o.connect(f); f.connect(g); g.connect(B.near); o.start(a); o.stop(a + 0.3); free(o, g);
     }
   }
+  // a dog's bark (dog.js): a big dog's, from the chest. A short voiced tone that jumps up and falls away through two
+  // formants, with the rasp of its breath under it; soft: the low "wuff" said with something in the mouth
+  function woof(level = 1, soft = false) {
+    if (!ctx || muted || level <= 0 || shed >= 2 || !take(1)) return;
+    const t = ctx.currentTime + LEAD, f0 = (soft ? 150 : 235) * (0.94 + Math.random() * 0.12), len = soft ? 0.13 : 0.2;
+    const o = ctx.createOscillator(), r = ctx.createOscillator(), a = ctx.createBiquadFilter(), b = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth'; r.type = 'square'; a.type = 'bandpass'; b.type = 'peaking';
+    a.frequency.setValueAtTime(soft ? 320 : 620, t); a.frequency.linearRampToValueAtTime(soft ? 420 : 1050, t + 0.04); a.frequency.exponentialRampToValueAtTime(soft ? 240 : 430, t + len); a.Q.value = 1.1;
+    b.frequency.value = soft ? 500 : 1500; b.Q.value = 1.4; b.gain.value = 9;
+    for (const [q, m] of [[o, 1], [r, 0.503]]) { q.frequency.setValueAtTime(f0 * m, t); q.frequency.linearRampToValueAtTime(f0 * m * 1.9, t + 0.045); q.frequency.exponentialRampToValueAtTime(f0 * m * 0.8, t + len); q.connect(a); q.start(t); q.stop(t + len + 0.05); }
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((soft ? 0.16 : 0.34) * level, t + 0.014); g.gain.setValueAtTime((soft ? 0.14 : 0.3) * level, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.03);
+    a.connect(b); b.connect(g); g.connect(B.near); free(o, g); free(r, a);
+  }
   // a flat's water (home.js), each frame while it runs: kind 'shower' (behind its door: the band's top taken off), 'tap',
   // 'kettle' (k: how near the boil, 0..1: a low rumble rising to a hiss), 'pot' (a simmer); level 0 lets it fall away
   const WATER = { shower: [2600, 0.6, 1700, 0.045], tap: [1900, 1.1, 7000, 0.03], kettle: [420, 1.4, 5000, 0.02], pot: [260, 2.2, 1400, 0.03] };
@@ -2131,5 +2144,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, canopy, crack, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, fall, glass, click, latch, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, canopy, crack, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, fall, glass, click, latch, thump, strike, toy, shutter, penguin, gull, woof, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();
