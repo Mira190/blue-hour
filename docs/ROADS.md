@@ -1495,6 +1495,99 @@ autopilot waits, and pulls in within 12 m of the place (stood time read as parke
 4 s stop of a driver picking someone up, `roads.pilot_fare`: 30 to 34 m short). `CRAWL=1 tools/drive_six.sh` now also prints, at a stand's 40th and 80th
 second, the last answers of the body's guard (`cars.footprint`): the pose asked, the depth, and the car.
 
+## Who goes first: one rule for vehicles and people (December 2026)
+
+The roads checks kept failing in one family: two bodies, each standing for the other, let go by a clock. By the ledger of
+failures (docs/FAILURES.md) the drive to 109, the strays in the Scramble's road, the queues stood for good and the
+autopilot's queue make most of them. Each had been fixed where it was found. Traced together, the places that decide who
+waits for whom are these.
+
+### What decided it, and by which measure
+
+Room is given as (along, across) in metres, added to the bodies' own boxes.
+
+| Who asks | What it asks | The rule | The room | Where |
+|---|---|---|---|---|
+| A car, about a car whose way meets its own | who goes first | was a copy of `first` that had fallen behind it: no "can no longer stop", no turn giving way to the oncoming | 0.6, 0.25 | `actors.js`, its way ahead |
+| A car, about your car or a ride on the move | who goes first | `first` | 0.6, 0.25; 0.1, 0.05 once it has waited 4 s | the same |
+| A ride's driver, your autopilot, about a car | who goes first | `first`, through `junctions.js` | 0.6, 0.25 | `cars.js` crossGap |
+| Two cars stood, each the other's front | which backs off, which goes on | its own order | their boxes | `actors.js` goesFirst |
+| Two up a narrow street | which waits short of it | the one in it, then the nearer its far end | 0.6, 0.25 | `actors.js` headOn |
+| A car, as it steps | may it be there | none: no step deeper into anyone | 0.15, 0.05; 0.5, 0.2 onto the next piece | `actors.js` overlaps |
+| The autopilot, as it steps | the same | none | 0.02 deep | `cars.js` solid |
+| A car moving across to a lane | is anyone beside it | whoever is beside it; asked only on its way out of a box | 0.2, 0.15; 0.5, 0.25 to turn back | `actors.js` |
+| A movement at a junction | may it go into the box | the box's movements, the longest waiting, the greater road, the light | 2.8 m between ways; 4.4 round a bus in a scramble | `junctions.js` may |
+| A car, about a person | stop, pass slowly, go | in the road, or on its way | 0.15; stops 0.55 short | `actors.js` passPerson |
+| A walker, as it steps | may it be there | no step deeper into a car | 0.3 (0.27 pressed) | `actors.js` plazaStep |
+| A walker, steering | keep off a car | pushed off it | 0.7 | the same |
+| A stray, looking for its way off the road | is this way clear of cars | not deeper into any one car | 0.7, then 0.3 | the same, carsOn |
+| The knots, each half second | who waits on whom | the graph of waits | | `actors.js` knots |
+
+### Where two of them disagreed, and what that explains
+
+1. **`first` promised that of two exactly one goes, and did not keep it.** Of two touching it let go the one in front, by
+   the asker's own heading: nose to nose each reads the other as in front, and both waited. Of two million random pairs
+   asked both ways round, 22,153 both waited and 22,305 both went. Explains cars stood nose to nose until a clock lets one
+   through the other.
+2. **The step along the road and the step across it were one, refused whole.** A car on its way over to its lane, with
+   somebody beside it, was refused the metres straight ahead too. Explains the drive to 109's start 2: 374 and 396 s, of
+   them 165 s in one stand at junction 1971 beside your car (run 50765392377). A walker's step was the same: one that
+   leaned into a car was refused, not slid along its side.
+3. **A wait by the body was not a wait to the graph.** The knots and the junctions looked for cars that brake for you
+   (`why` 'you'), not for one held by your car's body as it steps (`why` 'held'). So the same stand was seen by nobody.
+4. **A stray's way was found with one room and walked with another** (issue 336). Between a bus and a car 0.76 m apart the
+   way was found at 0.3 m and walked with a push at 0.7 m; and found car by car where the step counts all the cars
+   together. It stood there 40 s.
+
+One more came of the lights, not of the bodies. A side road of a junction run from a scramble has its green in a slot the
+scramble's turn leaves it, and got it only once that turn had run its whole share. A turn that ended early, its own arms
+empty, left none: 800's arm 0 stood red 141 s in a cycle of 113 (run 50949313601, 22 December 2026; staged with turns of
+7 s, no green in 300 s). An arm that has stood red with a car for half its cycle is owed the slot now (`junctions.js`
+`follow`, `owed`): 109 s at most in the same case. `tools/follow_slot.js` stages it, counterexample `roads.follow_owed`.
+
+What these do not explain, and is still open: a queue's third car that backs out toward your car and pulls in across its
+bonnet (`pilot_knot`, traced apart); a light's turn too short for its queue (issue 224); lanes with no way on (issues 306
+and 331); the place fields that cost most bound cars nothing (issue 254).
+
+### The model
+
+`web/game/rightofway.js` holds it, and has no state:
+
+- **One order.** `first` for two whose ways meet, `parts` for two already stood against each other. Asked from either side
+  exactly one of the two goes. No other file says who goes first.
+- **Along and across are asked apart.** Across gives way to whoever is beside (`BESIDE`), and along never waits for it: not
+  in the step, not by the turn its way across gives its body (its tail swung into the one beside), and not in what it
+  looks for ahead. One stood `alongside` is beside a car, not ahead of it, though its nose is a little in front. A
+  walker leaning into a car keeps what of its step runs along the car's side (`faceOf`).
+- **One room for a way and for the walking of it.** `EASY_ROOM` (0.7 m) where there is room, `STEP_ROOM` (0.3 m) where
+  there is not; a way is walked with the one it was found with, and every way called clear (`wayClear`) is one the step
+  walks.
+- **Every stand is a wait on somebody.** `forYours` says so of a car held by your car's body as of one that brakes for it.
+
+Still outside it, to be moved over in later steps: the narrow street's order, the junctions' reservations, and the clocks
+that part a knot (`faceT`, `bonnetT`, `xWaitT`, `waitOn`, `mutT`, `mutJ`), each to go only when its cases pass without it.
+
+### What was looked at
+
+| Work | Licence | Adopted |
+|---|---|---|
+| Eclipse SUMO, its documentation on intersections and right of way (no code) | EPL-2.0 | precedence belongs to the pair of movements, not to either driver; two movements both told to pass are an unregulated conflict |
+| ORCA, van den Berg and others; the RVO2 library (read, not used) | Apache-2.0 | the two of a pair must reckon from one shared rule. Not its half each: a car keeps to its lane, so one goes and one waits |
+
+### The checks
+
+- Static `right_of_way` (`tools/right_of_way_unit.js`): a million pairs asked both ways round, a second, no browser.
+  And 6,000 ways off the road called clear among cars laid at random, each walked by the walker's own step.
+  Counterexamples `static.right_of_way`, `static.stray_way`, `static.stray_lean`. This took the place of a play in
+  `roads` of one spot behind a bumper (`roads.stray_tail`): its counterexample passed on the train as it stood too, so
+  it held nothing. The way-finder's own gate at the step's room, put in for that spot, is gone with it: the step along
+  the car's side makes it good.
+- `roads`: `tools/side_step.js`, a car part way across with your car, then the narrowest and the widest of the traffic,
+  stood 0.12 and 0.06 m beside it. Before: 2.7 m in 12 s beside the traffic's. Now it goes on in 2.8 to 5.4 s, never into
+  them. Counterexample `roads.side_step`.
+- `roads`: `tools/stray_clear.js` lays a bus beside a car at each two-lane arm. Before: 40 s, 28 s and 40 s at arm 0. Now
+  about 7 s. Counterexample `roads.stray_bus`.
+
 ## Not done, and why
 
 - **The mounds beside the streets at the embankment** are the survey's ground, left as it is by `street_ground.py`

@@ -38,6 +38,15 @@ window.OEAudio = (function () {
   const SHED_ON = TOUCH || !!SHED_SET, CAP = SHED_ON ? [28, 14, 8, 4] : [1e9, 1e9, 1e9, 1e9]; // (a mouse's desktop has the cores for all of it)
   let shed = SHED_SET ? +SHED_SET[1] : 0, shedMax = shed, shedHit = [], shedAt = -1e9, shedSec = [0, 0, 0, 0], live = 0, shedDrop = 0;
   // a place for a one-shot of the street that lasts `life` seconds, or none
+  // a bus come to rest lets the air out of its brakes: a short breath, falling, from where the bus is (game.js trafficSound)
+  function airBrake(level, pan = 0, fc = 8000) {
+    if (!ctx || muted || level <= 0.01 || shed >= 2) return; // (its voice is taken by out)
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime + LEAD;
+    s.buffer = noise; f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.value = 2400; g.gain.value = 0;
+    f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(700, t + 0.45);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07 * level, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    s.connect(f); f.connect(g); g.connect(out(1, pan, 0.8, fc)); s.start(t, Math.random()); s.stop(t + 0.52); free(s, g);
+  }
   function take(life) {
     if (live >= CAP[shed]) { shedDrop++; return false; }
     live++; setTimeout(() => { live--; }, life * 1000);
@@ -254,6 +263,14 @@ window.OEAudio = (function () {
   // but for a honk (docs/SOUND.md "No bed without a source"). L: [{ g, v, pan, fc, bus }] by slot (g 0: silent). Made
   // the first time a car is heard; given up at level 2 with the street's other beds
   const trafficCh = [];
+  // (an engine's two saws a fifth apart are the second and third partials of one an octave under the lower, and theirs: one
+  // oscillator in place of two, for the audio thread)
+  let engineWave = null;
+  function engine2() {
+    if (engineWave && engineWave.c === ctx) return engineWave.w;
+    const im = new Float32Array(97); for (let n = 1; 2 * n < 97; n++) im[2 * n] += 2 / Math.PI / n * (n % 2 ? 1 : -1); for (let n = 1; 3 * n < 97; n++) im[3 * n] += 2 / Math.PI / n * (n % 2 ? 1 : -1);
+    engineWave = { c: ctx, w: ctx.createPeriodicWave(new Float32Array(97), im, { disableNormalization: true }) }; return engineWave.w;
+  }
   function traffic(L) {
     if (!ctx) return;
     for (let i = 0; i < 3; i++) {
@@ -261,23 +278,24 @@ window.OEAudio = (function () {
       let c = trafficCh[i];
       if (!c) {
         if (!(o && o.g > 0.002)) continue;
-        const a = ctx.createOscillator(), b = ctx.createOscillator(), elp = ctx.createBiquadFilter(), eg = ctx.createGain();
-        a.type = b.type = 'sawtooth'; a.frequency.value = 45; b.frequency.value = 67; elp.type = 'lowpass'; elp.frequency.value = 200; elp.Q.value = 0.6; eg.gain.value = 0;
+        const a = ctx.createOscillator(), elp = ctx.createBiquadFilter(), eg = ctx.createGain();
+        a.setPeriodicWave(engine2()); a.frequency.value = 22; elp.type = 'lowpass'; elp.frequency.value = 200; elp.Q.value = 0.6; eg.gain.value = 0;
         const n = noiseSource(), tb = ctx.createBiquadFilter(), tg = ctx.createGain();
         tb.type = 'lowpass'; tb.frequency.value = 450; tb.Q.value = 0.5; tg.gain.value = 0;
         const lp = ctx.createBiquadFilter(), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
         lp.type = 'lowpass'; lp.frequency.value = 1200; lp.Q.value = 0.6;
-        a.connect(elp); b.connect(elp); elp.connect(eg); eg.connect(lp); n.connect(tb); tb.connect(tg); tg.connect(lp);
+        a.connect(elp); elp.connect(eg); eg.connect(lp); n.connect(tb); tb.connect(tg); tg.connect(lp);
         if (pn) { lp.connect(pn); pn.connect(B.near); } else lp.connect(B.near);
-        a.start(); b.start();
-        c = trafficCh[i] = { a, b, elp, eg, tb, tg, lp, pn };
+        a.start();
+        c = trafficCh[i] = { a, elp, eg, tb, tg, lp, pn };
       }
       const g = o ? o.g : 0, v = o ? Math.min(20, o.v) : 0, bus = !!(o && o.bus), k = Math.min(1, v / 12);
-      const f = (bus ? 24 : 32) + v * (bus ? 1.4 : 2.1);
-      ramp(c.eg.gain, g * (bus ? 0.06 : 0.035) * (0.5 + 0.5 * k), 0.12);
+      const idle = o && v < 1 ? 1 : 0, pull = o ? Math.max(0, Math.min(1, (o.a || 0) / 1.5)) : 0; // (standing at a light with its engine running; pulling away, the engine under load)
+      const f = ((bus ? 24 : 32) + v * (bus ? 1.4 : 2.1) + pull * 9) * ((o && o.n) || 1); // (n: this engine's own pitch: three at one pitch were a hum with no car in it)
+      ramp(c.eg.gain, g * (bus ? 0.06 : 0.035) * (0.5 + 0.5 * k + 0.7 * pull - 0.2 * idle), 0.12);
       ramp(c.tg.gain, g * (bus ? 0.09 : 0.07) * k, 0.12);
-      ramp(c.a.frequency, f, 0.2); ramp(c.b.frequency, f * 1.5, 0.2);
-      ramp(c.elp.frequency, (bus ? 240 : 170) + 8 * v, 0.2); ramp(c.tb.frequency, 300 + 15 * v, 0.2);
+      ramp(c.a.frequency, f / 2, 0.2);
+      ramp(c.elp.frequency, (bus ? 240 : 170) + 8 * v + 90 * idle + 150 * pull, 0.2); ramp(c.tb.frequency, 300 + 15 * v, 0.2);
       if (o) { ramp(c.lp.frequency, Math.max(300, Math.min(1200, o.fc || 1200)), 0.15); if (c.pn) ramp(c.pn.pan, Math.max(-1, Math.min(1, o.pan || 0)) * 0.85, 0.08); }
     }
   }
@@ -2144,5 +2162,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, canopy, crack, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, fall, glass, click, latch, thump, strike, toy, shutter, penguin, gull, woof, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, airBrake, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, canopy, crack, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, fall, glass, click, latch, thump, strike, toy, shutter, penguin, gull, woof, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();

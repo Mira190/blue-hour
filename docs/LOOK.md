@@ -710,7 +710,8 @@ so; and only four of the cast were fetched ahead. A map now names its cast from 
 every fourth a visitor from abroad, Marunouchi's office workers and shoppers, central Sydney with about a third
 of Asian background (the shares are estimates). The pick is a mixed hash, the whole cast is fetched at the start,
 and a stand-in gives way as soon as the walker's own character has come. Hair is part of a character's head:
-another style is another head built in Blender (`blender/build_people.py` tags), not a change at run time.
+another style is another head built in Blender (`blender/build_people.py` tags), or another cast member's worn at run
+time ("One face a body, and heads in turn", below).
 
 **Heads and hair** (issue 505). Two walkers on one body should differ above the collar, so a cast also names the
 same body under another head or hair colour: `R_Female_Adult_08_f016`, `R_Female_Adult_15_f011_brown`,
@@ -718,6 +719,42 @@ same body under another head or hair colour: `R_Female_Adult_08_f016`, `R_Female
 `brown` and `grey` recolour it). A cast's names are built whether or not a story's NPC wears them
 (`pipeline/fetch_rocketbox.py` `npc_cast` reads `game.crowd.cast`). A cap or a hat is not built: the far copies
 could not show it, and it would be one more picture a head.
+
+**One face a body, and heads in turn** (issues 321 and 322, 22 December 2026). At the kerb four of a group of five wore
+one suit under one face. The cast is the same seventeen bodies (eight on a phone) in a smaller download, told apart by:
+- *a face each.* Four of the eight women wore `f011` and four of the nine men `m017`; each body now has a head of its own.
+- *a deal, not a draw.* A sex's cast is shuffled and gone through before anyone comes again (people.js `realOf`), so the
+  people who walk together, numbered one after another, are never one body.
+- *heads worn in turn* (people.js `rig.wear`). Every avatar of a sex has one skeleton, so a body can wear another cast
+  member's head, already on the GPU: no download, picture, draw or triangle more. Only where the far copy, which has the
+  body's own head, does not give it away: hair as long, deep and wide to a few centimetres and as wide at the neck, as
+  dark, and a face near in tone (`pipeline/crowd_cast.py` `hair_shape`, `tones`; people.js `headsOf`). The body's skin is
+  taken to the face it wears.
+- *a person over that*: a shade of skin and of hair, the skull a few hundredths longer or broader, a height and a build.
+
+Measured: a phone's cast 2.67 MB to 2.32 and 63,600 triangles to 62,400, a desktop's 5.69 to 5.42 MB and 136,200 to
+136,400; the far copies of the cast 12,300 triangles to 11,000 (phone) and 27,100 to 25,200, the coarse ones 2,700 to 2,550
+and 5,700 to 5,400. On a phone two women with a ponytail, two with a bob and three men with short hair make 18 people of
+eight; the man in the hood keeps the head it was built over.
+
+**An evening in October** (22 December 2026). About 20 degrees after sunset: the man in shorts and the woman in a T-shirt
+gave way to a waistcoat over a shirt (`R_Business_Male_04_m002_black`) and a belted jacket, jeans and boots
+(`R_Female_Adult_07_f016`). Short sleeves are left on a few.
+
+**What a crowd does** (22 December 2026). One in seven reads a phone, standing or walking (people.js `READS`): the arm an
+umbrella's hold raises, the head bowed, a lit screen, one draw near the lens; the far copy raises the same arm by the
+share it already has. In the rain the hand takes the umbrella. Half, not three in ten, wait in another clip than the first.
+What the lighter far copies saved goes to more people at the crossing: 690 for 640 on a phone, 1,700 for 1,600 at a
+desktop's peak, for the triangles there were. Still owed: prams, the old and the very young, someone running late.
+
+**Hands of the face** (22 December 2026). `match_skin` had never matched a swapped head's body (docs/LESSONS.md L80); it
+moves all the bare skin the mask finds by one gain, in linear light, and every person in use is built again with it.
+
+**What a crowd carries** (22 December 2026). In a photograph of the Scramble nearly everyone has a bag; of ours nobody
+had. Tags `daypack` and `shoulderbag` (`blender/build_people.py`) sew one on in the body's own material, cut from the
+flattest patch of the darker of the wearer's clothes: 190 to 290 triangles, no draw, no picture, dyed with the clothes, in
+the far copy too. Paid for by the far copies' hair cards (`CARDS`). Two of a phone's eight carry one, six of a
+desktop's seventeen; still far short of a photograph.
 
 **The shares, checked** (issue 505). Central Sydney: the 2021 Census counts 211,632 people in the City of Sydney
 (ABS QuickStats, LGA17200), by ancestry English 25.1%, Australian 16.8%, Chinese 16.8%, Irish 10.7%, Scottish

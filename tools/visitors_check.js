@@ -11,6 +11,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const { pageWait } = require('./world_wait');
 const { startPlay } = require('./start_play');
 const { drawnSeat } = require('./drawn_seat');
 const { keepArrays } = require('./keep_arrays');
@@ -122,9 +123,15 @@ const phone = !!process.env.PHONE;
     // deck, looking down it, where a player coming to the corner stands)
     const o = c.at[2] < 241 ? [490.3, -1127.2] : [c.at[0] + 7, c.at[1] - 2];
     await stand(o[0], o[1], 241.8, c.at[0], c.at[1], 30);
+    // (a phone lets a character go from the GPU ten seconds after it was last in the picture, people.js idle, and the wall below
+    // is that far on a slow runner: the roof was asked before its people were back, 0 of 2, walk2 now and then in December 2026.
+    // So here they are let go every time, on either machine, and must come back)
+    const gone = phone ? await p.evaluate(() => { const L = window.__game.peopleLib; let n = 0; for (const G of window.__game.visitors.groups) if (G.g.id === 'sky-stage') for (const v of G.people) if (v.rig && L.letGo(v.rig.character)) n++; return n; }) : 0;
+    const back = await pageWait(p, ([x, y, z, r]) => window.__game.visitors.near(x, y, z, r).length >= 2, { arg: [c.at[0], c.at[1], c.at[2], c.reach || 5], seconds: 60, step: 0.05 });
+    if (!back.met) fail(`"${c.lines[0][1]}": its speakers not back in ${back.s} s of the page (${gone} characters let go)`);
     // (looking at the two of them nearest where it is said, as a player looks at people, not at a point: on a phone's
     // narrow screen the point between was a frame with one of them out of it)
-    // (and when they are not heard, each of them and what is in the way, so that a failure on a runner names its cause)
+    // (when they are not heard: each of them, and what is in the way)
     const { n, why } = await p.evaluate(([x, y, z, r]) => { const g = window.__game, n = g.visitors.near(x, y, z, r).slice(0, 2); const m = n.length ? n.reduce((a, q) => [a[0] + q.x / n.length, a[1] + q.y / n.length, a[2] + q.z / n.length], [0, 0, 0]) : [x, y, z]; g.camera.lookAt(m[0], m[2] + 1.2, -m[1]); g.camera.updateMatrixWorld(); 
       const heard = g.speakers(x, y, z, r).filter(f => f()).length, c = g.camera.position, all = g.visitors.shown();
       return { n: heard, why: heard > 1 ? '' : `the camera at ${[c.x, -c.z, c.y].map(v => v.toFixed(1))}, the player at ${[g.player.x, g.player.y, g.player.z].map(v => (+v).toFixed(1))}; ${all.length} drawn on the map; near: ${g.visitors.near(x, y, z, r).map(q => `${[q.x, q.y, q.z].map(v => v.toFixed(1))} ${g.nav.col.pick(c.x, -c.z, c.y, q.x, q.y, q.z + 1.6) ? 'behind something' : 'in the clear'}`).join(' | ') || 'nobody'}` }; }, [c.at[0], c.at[1], c.at[2], c.reach || 5]);

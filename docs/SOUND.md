@@ -751,6 +751,23 @@ a bus lower and rougher; given up at level 2. Softened as the rain was: 0.63 acu
 moving car is 40 to 90 m off in the simulation, so the red is still mostly quiet: the traffic there is sparser than
 the place's own, which is the traffic's to fix, not the sound's.
 
+**What a red light sounds like** (22 December 2026; `tools/street_probe.js`, the world stepped through a signal's cycle at
+Hachiko's kerb). The red was quiet because only what moved had a voice: 15 to 30 m from the ear stood two to four cars
+in the queue, seen and silent. So a car at a light has its engine's idle, one pulling away has it under load, and a bus come to
+rest from driving lets the air out of its brakes (`airBrake`, a one-shot under the voices' cap). All of it is on the
+three voices the traffic had, with no node added that stays, and one taken away (an engine's two saws are one
+wave now): the traffic's share of a block on a phone's page went from 6.2 to 5.7 %, a session's machine; what moves takes a voice before what stands. What does not sound,
+and why: a taxi and every second car at a stand (a hybrid's engine is off), and whatever has stood a minute and a half (parked,
+its engine off, as Tokyo asks); a case on wheels (nobody in the crowd has one); other people's steps (drawn up and
+dropped in November, at the owner's word: no new system); a bed of any kind. The walk signal's birds stop with the green, as they
+do there, and the stop is heard for what it is.
+
+Measured on one list of what the game asked for, played with and without what stands (`tools/street_listen.js`: the
+world stepped by its own clock, since a software-drawn page runs it at a fifth of its pace and a recording of that is a street
+slowed down): the middle of the red, 8 s at -79 to -97 dBFS RMS, is now an idle at -63 to -66; the queue leaving goes from
+-48 to -43; the green's gaps between the birds from -68 to -85 to about -67. The first try had three engines at one pitch and 13 dB
+more, and was a hum: a bed by another name. Each engine has its own pitch since. The page to judge it from is `docs/score/street.html`.
+
 ## Trains
 
 A train going by is told from a jet by its wheels. What the ear takes for a train, from the way railway noise is made
@@ -877,16 +894,17 @@ The key is C♯ minor throughout.
 |---|---|
 | A frame begins | Its cue from the first bar: 0.4 s after the goal comes when time has run on, on the next bar line out of another cue |
 | Someone speaks | The tune is not begun. The rain's broken chord stops under a voice, and while a question waits for its answer the piano waits too: the pad and the bass hold the chord |
+| The first picture taken, which stops the world (frame 1's job) | `release`: the bar line the frame's two notes stop before, struck at last and by the player's hand. An open fifth, low, no note of the tune, damped: gone in 1.1 s, as time is, and the Stop's glass comes in where it was |
 | A Stop | Nothing: the score is out within half a second (The Stop, "What is heard in a Stop") |
 | A print taken | `note`, 1.5 s after the shutter, under the postmark |
 | A print that answers a question (frames 5, 6) | `turn` |
 | Time runs on | The street comes back alone, and the score stays out over what is said: after frames 4 and 5 `turn` under the first line, after frame 3 `doubt`, after frame 1 `title` |
 | Frame 5's flight | Its own score with its own bed, and nothing under it; the frame's cue begins as you land |
 | They meet | `meet`: both lines in the tune's rhythm to one note, then the major chord, 5.9 s in; the Stop holds until it has sounded |
-| The last card | `end`, and as the ticket comes up the coda |
+| The last card | `end`, then the coda, with the look into the first photograph: it begins as the picture is on the screen, and the lens comes to rest on her, 8.6 s in, on the last note of the first phrase (static `score_coda` holds the piece to the sheet's seconds). With no such picture, as the ticket comes up; where the picture is not on the screen (on a phone it is under the ticket) the piece begins 4 s in, and the look, when the player comes to it, waits so that it rests on the end of a phrase within 5 s, or else on the next bar line (`story.js` `CODA`, `ctx.codaAt`). The page to judge both from is `docs/score/beats.html` |
 
 **The coda** (`tools/coda_render.js`, `web/assets/story/late/coda.mp3`; `game.js` `coda`): 1 min 52 s, 58 bpm, -28.4 LUFS,
-true peak -12.3 dBTP, 1.3 MB, fetched at the last card. The tune said whole for the first time, on a felt piano, strings, a cello
+true peak -12.2 dBTP, 1.3 MB, fetched as the last frame resolves. The tune said whole for the first time, on a felt piano, strings, a cello
 and a bell from a synthesiser of its own (no sample): hers alone; his under it on the cello; then the same five notes
 with E major under them; and last the two notes the loading screen began with, with the chord they were waiting for. It
 ends, and the card has the rain. It is a file so that on a phone it is a media element's, by itself, and the live score writes

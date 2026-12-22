@@ -38,7 +38,8 @@ const MIN_JUDGED = +(process.env.MIN_JUDGED || 1); // (two was more than the roa
       }
       for (const { e, a2 } of cases) {
         // (the next line's red: whichever of its junction's phases shows that arm red, held there)
-        const j2 = a2.j, keep = { ph: j2.ph, st: j2.st, t: j2.t };
+        const j2 = a2.j, keep = { ph: j2.ph, st: j2.st, t: j2.t, early: j2.early };
+        j2.early = null; // (asked in a follower's early slot, its arm from the scramble shows green whatever the phase, and the case was passed over)
         let ph = null; for (const k of [0, 1, 2, 3]) { j2.ph = k; j2.st = 'g'; if (JN.light(a2) === 'r') { ph = k; break; } }
         Object.assign(j2, keep);
         if (ph == null) { out.push({ id, exit: e.m.i, skip: `no phase of ${j2.id} shows its arm ${a2.i} red` }); continue; }

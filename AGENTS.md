@@ -51,6 +51,8 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
 - Decide what a sensible default decides, and say what you chose. Ask before publishing anywhere else, deleting data, rewriting
   main or spending, and where two directions differ in taste: name your default, show the thing itself (a page, a still, a
   recording), and go on with what the question does not block.
+- **Right the first time.** Before building, write what a player will see, what done is in a number, and the belief that would
+  waste the work if false; try that belief first, as small as it goes (`docs/briefs/<topic>.md`, docs/LEARNING.md 8).
 - A new look or a new way to play is shown early as a film of a minute, to settle where it is going. A link to play comes
   once it has been seen to run smoothly.
 - At most three sessions at work at once, no two on the same files.

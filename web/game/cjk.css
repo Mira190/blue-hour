@@ -245,12 +245,6 @@
 :root:is(:lang(zh), :lang(ja)) .game-stage.words-2 #g-walk-where :is(small, em, .tn, .g, .q i) { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.words-1 #g-walk-keys { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.words-2 #g-walk-keys { font-size: 14px; }
-:root:is(:lang(zh), :lang(ja)) #g-story-teach small { font-size: 14px; }
-:root:is(:lang(zh), :lang(ja)) #g-story-teach li b { font-size: 14px; }
-:root:is(:lang(zh), :lang(ja)) #g-story-teach li p { font-size: 14px; }
-@media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-story-teach small { font-size: 14px; } }
-@media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-story-teach li b { font-size: 14px; } }
-@media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-story-teach li.now p { font-size: 14px; } }
 :root:is(:lang(zh), :lang(ja)) #g-story-menu { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-pod .say small { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-pod .say em { font-size: 14px; }

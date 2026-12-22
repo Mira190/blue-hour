@@ -366,7 +366,10 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   rest (the empty offer at a door, ride3 and walk4 on train-3, December 2026); the same wait in sitdown_play, stage_play and
   pastime_play, eighteen more waits of locals_play, walk_play, secrets_play and others; and the waits that watch the world without
   stepping it, for the walk's arrival or a shot to end: furnish_play read the room's button under the arrival (flat on a phone),
-  and fourteen more (story_play's lift shot, home_play, the stills' harnesses).
+  and fourteen more (story_play's lift shot, home_play, the stills' harnesses). The other way about on 22 December 2026:
+  secrets_play stepped the world (`g.frame`) and read at once what only a drawn frame does, the notebook's page for the river.
+  And a picture asked for plainly on a page that draws one frame in twenty (`tools/draw_skip.js`): SKY GATE's hall judged from the
+  frame before it came, walk2 on a phone now and then; every `page.screenshot()` there is whole by itself now (`mem.still_stale`).
 - **Enforced by:** static `world_clock` (`tools/world_clock_check.py`): a waitForFunction or a loop bounded by the wall that
   steps the world, or watches it (`.arriving()`, `cine.active`), must be bounded in the world's seconds too (`tools/world_wait.js`: `worldWait`, `worldFor`, the game's
   clock and what the harness stepped), the wall only a guard against a world that stopped. A wait for loading is the wall's,
@@ -649,3 +652,220 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   owner and none by us, and three heads made for one.
 - **Enforced by:** docs/ANIMALS.md, read first by AGENTS.md ("Shared assets"): the order of the work and the table of what makes a toy.
   No check sees a likeness; the rule is that a finding about how a thing of a kind is made goes into that kind's page, not the script.
+
+### L92 Two clocks laid on one line, and the drift read as a fault
+- **Cause:** `tools/sound_rec.js` wrote its recording by the sound card's clock and what the story did by the page's, from one
+  start. They drift: 0.07 s in four minutes, 0.16 s in nine. A mechanism's own transient is known by standing within
+  0.15 s before its cue.
+- **Bit:** 22 December 2026: "one click by frame 5's shutter", reported as a fault of the game. It was the shutter's
+  mirror, the same three strikes (0, 31 and 58 ms) as frames 4 and 7's; the report had it after the shutter, and it stood before.
+- **Enforced by:** `tools/sound_rec.js` places each moment by the blocks played round it; static `rec_clock`
+  (`--unit`). Counterexample: `static.rec_clock`. Before a sound is called a fault, its waveform is set beside the same cue's elsewhere.
+
+### L100 A beat that waits for a voice waits for the longest thing that voice can say
+- **Cause:** the story's name waited for the office's call to pass, and the next goal for the name. Each wait was right for the
+  call as it was when written (one line); the call then carried what the Stop had cut off, up to four lines more, and nobody
+  added the waits up. Every check held each link (the name after the line, the goal after the name) and none the sum.
+- **Bit:** the first frame's end, 44.5 s from time running to the second frame's goal with nothing to do, until 22 December 2026.
+- **Enforced by:** `tools/opening_play.js` bounds the sum in the game's seconds (the name 4, the goal 16) and holds the call to
+  after the goal. Counterexample: `launch.drop_late`. The rule: what is said goes over play; a goal never waits for it.
+
+### L101 A harness's key sent to the window passes the page's own guard
+- **Cause:** `tools/first_photo.js` dispatched its keys on `window`. The story stops a key it takes on its way down (a capture
+  listener on `window`, `stopPropagation`), which holds back nothing where `window` is itself the target: every listener there
+  hears it. R raised the camera and also ran the street's *unstick*, and a still showed *Back on your feet.* over the finder.
+- **Bit:** 22 December 2026, taken for a fault of the opening, on both builds.
+- **Enforced by:** practice: a harness presses with `page.keyboard`, or dispatches on `document.body`, as a person's key arrives.
+
+### L102 A name read off the frame's data is the frame's, not the beat's
+- **Cause:** the finder's one-line goal on a short screen named the thing of the frame's task whenever a camera was raised. The first
+  frame has two cameras and two pictures; at the job's, it named the second, which nobody has heard of yet.
+- **Bit:** a phone held on its side, the first camera of the story: *the planetarium's board* over the office's kerb, a clue given
+  away. Unseen for a month, as the world stopped 0.8 s after the raise; the picture the player now takes left it there to read.
+- **Enforced by:** `tools/opening_play.js` holds the finder's subject to the job's while the job is framed. Counterexample: `launch.job_subject`.
+
+### L103 What is given by one clock and taken away by another leaves a hole on a slow page
+- **Cause:** the lines said after a frame come on the story's clock, 4.2 s apart, and each was taken off by a timer of the wall's.
+  On a page slower than real time a line was gone early in the story's time; where one slow frame outlasted a line, the gaps on
+  either side of it were one. The limit of 5 s was right, and the wait was not in any one beat.
+- **Bit:** *a dead moment*, 5.1 to 5.7 s after frames 1 and 5, on the runners (budgetm1, budgetm2), December 2026. Frame 5's flight
+  (story2, 5.1 to 5.3 s) read alike and was another cause, mended before: its goal was cleared before its film began.
+- **Enforced by:** `tools/story_blank.js` times every line by the story's clock, and `tools/story_play.js` fails one gone before it
+  could be read. Counterexample: `story.line_short`.
+
+
+
+### L104 A turn on a bone has a sign, and an eye that expects a stoop sees one
+- **Cause:** the bend of the story's old people was written minus about the bone's own axis, which on these skeletons is backwards. It
+  was looked at in stills from the front, where a lean back and a stoop are the same picture. A turn at the neck had been tried and "threw
+  her head back": the sign was wrong there too, and the neck was blamed.
+- **Bit:** Hayase Sumiko and Mr Tanaka leant back 5 to 6 cm at the head from their first day until 22 December 2026; found by another
+  session, whose own figure was bent by the same line.
+- **Enforced by:** `tools/story_posture.js` (target `launch`) measures each head ahead of its hips with the bend and without.
+  Counterexample: `launch.lean_back`. The rule: a pose is judged side-on, or measured.
+
+### L105 The words say she is there, and the check asked whether her point was in the frame
+- **Cause:** the first photograph's check held the old woman's middle inside the picture and a ray to it clear of walls. A ray does not
+  meet the crowd, and a point has no size: she was 20 to 50 pixels tall with people a step from her, enlarged 2.6 times from
+  the same pixels, and the last card, which rests on the player seeing her, ended on strangers in jeans.
+- **Bit:** the still sent for review on 22 December 2026, looked at by the session that made it and not seen.
+- **Enforced by:** `tools/office_picture.js` (target `launch`): nobody over her or within half her width, a third of the last picture's
+  height, 90 pixels of it. Counterexamples: `launch.her_hidden`, `launch.her_small`. The rule: what a line tells the player to see is
+  measured as they see it, its size, its ground and what stands by it.
+
+### L80 A rule about people that reads a name nobody is drawn by
+- **Cause:** a walker carries two names: the doll they were cast from (`look.character`) and, since the scanned cast replaced
+  the dolls, the body drawn (`p.far`). The rule that keeps two of one body apart (actors.js `slotFree`) and its check
+  (`tools/kerb_twins.js`) both read the first. The rule parted strangers and stood twins together; the check counted the
+  same wrong name and passed. Beside it, the build's `match_skin` read the donor's body, left in the material slots after a
+  head swap with no face on it, so no swapped head's hands were ever matched, and nothing said so.
+- **Bit:** issues 321 and 322; on a phone four of eight walkers had salmon arms under a tan face, and in a group of
+  five at the kerb four wore one suit, one face and one yellow hair band (22 December 2026).
+- **Enforced by:** `tools/cast_check.js` (before the push, and target `mem`; counterexamples `mem.cast_deal`,
+  `mem.cast_heads`), `tools/kerb_twins.js` on the body drawn (`hold.kerb_twins`), and static `crowd_cast`
+  (`pipeline/crowd_cast.py --check`: each body's bare skin in its face's tone; counterexample `static.cast_hands`).
+
+### L81 A colour rule read texel by texel amplifies the picture's compression
+- **Cause:** the crowd's change of clothes draws each colour to the nearest of the street's hues. In a grey denim or a khaki
+  the hue of one texel is the compression's, not the cloth's, so neighbours were drawn to different hues: purple and
+  green patches on one pair of jeans.
+- **Bit:** jeans and blouses on both tiers, worst on a phone's half-size pictures (22 December 2026).
+- **Bit again:** the first cure, a bias on the mip drawn, read a wider share of the body the further off it stood: jeans navy
+  near were khaki at 12 m, 23 of a phone's figures.
+- **Enforced by:** `tools/far_tone.js` (`hold`) for near against far; the patches by practice, on `tools/cast_check.js`'s
+  stills. A rule that chooses by hue reads it from the picture at one fixed scale (people.js DRESS_GLSL `cs`), and only the
+  lightness from the texel.
+
+### L60 A rule two sides read must be asked from both sides
+- **Cause:** a rule of precedence said in its comment that of two exactly one goes, and nobody had asked it of a pair both
+  ways round. A copy of it, for the traffic among itself, had fallen behind.
+- **Bit:** the traffic's `first` (December 2026): of two million random pairs 22,153 both waited and 22,305 both went, two
+  cars nose to nose among them. Clocks were added one after another to part the pairs that stood.
+- **Enforced by:** one file says who goes first (web/game/rightofway.js), pure, with no page needed. Static `right_of_way`
+  asks a million pairs both ways round in two seconds; counterexample `static.right_of_way`. That no second copy is
+  written elsewhere is held by review only: a copy has no name to look for.
+
+### L61 A step refused whole stops what was free to move
+- **Cause:** a move with two parts (along and across, or toward and beside) was tested as one, and refused as one when
+  only one part of it met somebody.
+- **Bit:** twice in one week's traces. A car moving over to its lane stood 165 s beside your car with the street ahead of
+  it empty (the drives to 109, start 2); a walker between a bus and a car stood 40 s, 8 cm to spare on either side (issue
+  336).
+- **Enforced by:** `tools/side_step.js` in roads (`roads.side_step`), `tools/stray_clear.js`'s bus case (`roads.stray_bus`),
+  and the walker's step in static `right_of_way` (`static.stray_lean`).
+
+### L62 A counterexample proves a check only where it was last seen to fail
+- **Cause:** a check of one spot was staged where a runner had left a walker, and its counterexample failed the day it was
+  written. The case leaned on how the world stood there, and later on it passed with the bug put back.
+- **Bit:** `roads.stray_tail` (December 2026), found by running it on the train as it stood. A property stated over a pure
+  function and tried on thousands of random cases needs no spot, no browser and no luck: static `right_of_way` took its
+  place.
+- **Enforced by:** the weekly counterexample run (.github/workflows/mutants.yml) for what is on main. On a branch, by the
+  rule that a change to what a check holds runs its counterexamples (AGENTS.md); no static check can tell that one has
+  gone dead without playing it.
+
+### L63 A check that waits for the world counts the world's clock, and stages an empty street
+- **Cause:** a harness read the state of a page it had not given time, or put a body down where another stood, and the
+  game was blamed for it.
+- **Bit:** budgetm1 failed the guide for not coming in 20 s of the wall, about 0.7 s of the game's; car_rail failed one
+  drive of 76 when your car was pushed 3.4 m in a tenth of a second, most likely out of a car of the traffic, into the
+  rail (train-5-next, 21 December 2026).
+- **Enforced by:** `tools/story_play.js` waits for the guide by the game's clock and says how much of it ran;
+  `tools/car_rail.js` clears the traffic before each drive. No general check: whether a wait means the wall or the game
+  is in its intent, not its form.
+
+### L64 What is owed once a cycle is not made to wait for another's full share
+- **Cause:** a rule gave one side its turn after the other had used all of its own. When the other ended early, having
+  nothing to do, the turn was not brought forward but lost.
+- **Bit:** the early slot of 800's side road (junctions.js `follow`, December 2026): red 141 s in a cycle of 113 on one
+  runner, and passed on most, since the other road is seldom empty.
+- **Enforced by:** `tools/follow_slot.js` with the scramble's turns cut to 7 s (`roads.follow_owed`): the rare state is
+  staged, not waited for. `tools/road_traffic_watch.js` holds every signalled arm near its two kerbs to its cycle.
+
+### L170 The work was built on a belief nobody had tried
+- **Cause:** the test of a guess was thought of as a check of finished work, so it came last, and all the work stood on the guess by then.
+- **Bit:** six times in one week (the table in docs/LEARNING.md 8): the dog's first page, his looks, the traffic's checks without pictures among them.
+- **Enforced by:** static `brief` (`tools/brief_check.py`): a branch over 250 lines of what a player gets says what done is, in a
+  number, and names the trial of what it is least sure of (`static.brief_none`, `static.brief_untried`).
+
+### L171 A check of the world that is another world every time
+- **Cause:** the traffic's checks ran on the machine's clock, its dice and as many frames as it had time to draw; the camera, moved
+  by the frames, decides who may come out where. So no fault could be made again, and a rerun that passed looked like a fix.
+- **Bit:** `roads` failed 201 of 516 shards and `pursuit` 118 of 314 (docs/FAILURES.md); `pilot_knot`'s was called one in four plays.
+- **Enforced by:** `tools/still_page.js`, as far as it goes: the clock, the dice and the frames are the harness's, the moment a file comes is not
+  yet (`tools/still_check.js` parts under load). The belief that it was one street had been tried on a machine at rest alone.
+
+### L65 A sweep of seeds counts once if the runs come out alike
+- **Cause:** a seed was dealt to one source of chance, and what the sweep was about drew from another.
+- **Bit:** twelve seeds of `tools/pilot_knot.js` on the still page (22 December 2026) all passed, their logs the same to
+  the byte: `Math.random` was dealt from the seed, and the traffic and the crowd have a deal of their own. No car of
+  seed 2 stood a metre from its place in seed 1 for the first half minute. Six plain plays before them were one street too.
+- **Enforced by:** static `still_seed` (`tools/still_seed_unit.js`): each seed deals the page's dice and the traffic's and the
+  crowd's own (`static.still_one_seed`), and `tools/still_check.js` in roads: another seed is another street from the first
+  second (`roads.still_one_seed`). Of a sweep by hand no check can tell: compare the logs before counting the passes.
+
+### L66 A thing put somewhere new brought what it was doing where it was
+- **Cause:** each way of putting a car on the map (a street, a berth, the kerb, a check's hand) cleared a list of its own, written
+  out by hand, and a new field was cleared on some. Two checks had already cleared it themselves and said nothing.
+- **Bit:** a bus moved out of its berth stood its layover, 187 s, in the road by the Scramble, with the way through two
+  junctions held: 20 vehicles stood behind it (seed 6 of `tools/road_traffic_watch.js`, 22 December 2026). The watch did not
+  name it: a vehicle standing on purpose is left out of its count.
+- **Enforced by:** one list, `anew` (actors.js), and what stands for something else than a junction asks for no way across it.
+  `tools/berth_play.js` stages both (`roads.bus_layover_carried`, `roads.bus_stop_holds`); `tools/road_traffic_watch.js` fails on
+  any vehicle that stands at a stop with a way held.
+
+### L67 A long thing was given the room its middle needs
+- **Cause:** what must keep clear of the traffic was measured from the way a vehicle's middle takes, widened by its half width. A
+  bus's nose is 6 m on from there and swings out as it turns.
+- **Bit:** 20 poles and walk posts in a bus's way. At junction 1974 the bus stopped at one each time it turned, in the box
+  (a runner's roads and seed 6, 22 December 2026).
+- **Enforced by:** `noseBy` in junctions.js, and `tools/pole_lanes.js` over every turn a bus takes, before the push too
+  (`roads.pole_nose`).
+
+### L68 The longest waiting goes first, and nobody had counted the wait
+- **Cause:** a rule gave the next place to whoever had waited longest, and kept one wait for all of them, begun when the last
+  holder let go. Whoever came up first after that had it, and a car that waited one junction further back was never counted.
+- **Bit:** 804's head at 109's fork: the other arm's cars took each place on the 7.6 m to 800, up to 7 before it, 35 s of its
+  greens (22 December 2026; the likely cause of the six cars that stood 150 s there on two runners, which were not made again).
+- **Enforced by:** each car keeps since when it has stood at its line, whatever for (`theirs`, actors.js): a wait counted for
+  one reason began again at each change of it. `tools/next_place.js` in roads stages the fork (`roads.next_place`).
+
+### L69 The replay was of another hour
+- **Cause:** a script set the hour for all of its checks, and each check named another as its default, which never applied. The
+  command handed on to make a runner's fault again was read off the default.
+- **Bit:** `tools/road_traffic_watch.js` on the runners plays 10:00 and 170 cars, not 17:57 and 200 (`GAME_TIME`, exported by
+  `tools/check.sh`): a day of replays of one fault were of another street, and a fix was credited with it (22 December 2026).
+- **Enforced by:** practice: before a cause is claimed, the replay shows the runner's own car and place, to the digit.
+
+### L172 A check that passes here because this machine has more than the runner
+- **Cause:** a session's machine finds the browser's library from any folder; the runner of the static checks has none. A check that
+  loads it, even for a part that opens no page, passes here and fails there.
+- **Bit:** `rec_clock`, green in two preflights and red on the runner, with no reason in its line (run 50979162096, 22 December 2026).
+- **Enforced by:** the static checks are played here without the library in reach too (`st_one`; `static.st_browser`).
+
+### L82 A thing hung on a moving body is placed by where the body goes, not by how it stands
+- **Cause:** the crowd's shoulder bags were hung by eye on a body in its bind pose, arms out, where the side of the hip is
+  free. In every clip that side is where an arm hangs: the forearm was 3 to 4 cm in the bag at each step. And the check that
+  holds arms out of bodies (`tools/hold_check.js`) played only the clips in which something is held, not the walk, so it
+  passed; the story's play found it, on the runners.
+- **Bit:** story2 and story3 on the people-near landing (22 December 2026): two bodies there, a third in the run, and a pack
+  that jerked the arms, seen by hold_check once it played every clip.
+- **Enforced by:** the build (`swept`, `room`: a bag is turned round the hip, then made smaller, till it is 1 cm clear of all
+  the forearms and hands pass through in every clip, or the build stops); `tools/hold_check.js` through the walk, the run
+  and every waiting clip, before the push and in `hold` (counterexample `hold.bag`).
+
+### L83 A shape laid point by point, each found by its own ray, goes where one ray misses
+- **Cause:** a pack's strap was laid on the cloth by a ray a point. One missed the chest and met a shoe from below, and the
+  strap followed it: a black band from a man's back to the ground between his legs. It was in several stills and was taken
+  for the leg of someone behind him.
+- **Bit:** the crowd's hooded walker on both tiers, one commit to the next, 22 December 2026.
+- **Enforced by:** the build: a strap is one tight band round the trunk in one plane (`taut`), and `ribbon` stops at a step over
+  10 cm. And practice: a dark line nobody can name in a still is looked up, not explained.
+
+### L173 The costly line of a profile was billed for somebody else's work
+- **Cause:** a profile names who waited, not who made the wait. A box read from the layout took a seventh of a desktop's script
+  and a third of a phone's; the work was the stage's style, thrown away each frame by eight writes that changed nothing.
+- **Bit:** the box was called the fault in November, kept for a tenth of a second, and undone, since the camera then missed its
+  subject. The writes stayed for a month and cost 15 times what the style needs.
+- **Enforced by:** `web/quiet.js`, one guard for all of them, and `tools/idle_writes.js`, which counts over every play of the
+  story what was written again unchanged (`quiet.hidden_again`, `quiet.change_lost`).

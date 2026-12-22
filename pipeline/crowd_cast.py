@@ -43,7 +43,10 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PEOPLE = os.path.join(ROOT, "web", "assets", "people")
-TRIANGLES = 1000
+TRIANGLES = 940
+# the least share of its hair cards a copy keeps, the largest of them (crowd_cast.mjs largestCards): under a fifth, where the
+# simplifier alone stops, short spiked hair kept 1,480 triangles of cards on a copy of 2,700, on a head a dozen points tall
+CARDS = 0.17
 # the most the copy's body and head may move from the avatar's as they are simplified, as a share of its size (3.5 cm of
 # a person). The simplifier stops at TRIANGLES or here, whichever comes first. Allowed 0.2 (35 cm), as the hair cards are,
 # a dress over bare legs could not be brought down to its share without the legs and the arms: R_Female_Adult_11's copy
@@ -54,10 +57,11 @@ SHAPE = 0.02
 # the coarser copy past COARSE_M (people.js crowdRenderer): a walker 60 m off is about 35 px tall on a phone, and its 1,000 to
 # 1,400 triangles were one for every three pixels (issue 61). The simplifier's error is let up to half the figure's size, and
 # the hair cards, loose quads it cannot merge, are cut to the largest of them (crowd_cast.mjs largestCards)
-COARSE = (300, 0.5, 0.06)          # target triangles, error, the hair cards' least share
+COARSE = (270, 0.5, 0.06)          # target triangles, error, the hair cards' least share
 BODY, HEAD = 128, 64
 PICTURE = "linear, gutter filled"   # (how the pictures are made: far_copy, shrink and fill_gutter; --check holds a build made before)
 CELL = (BODY, BODY + HEAD)          # w, h: the body over the head and the hair cards side by side
+HANDS = 1.6   # (how far a body's bare skin may be from the face over it: 2.2 and 2.6 under the faces it was not matched to, L80)
 KEEP = 204   # (as blender/build_people.py KEEP)
 HIGH_CAST = 20   # (as web/game/game.js HIGH_CAST)
 UNIFORM = re.compile(r"Police|Pilot|Security|Construction|Delivery|Gardener|Worker|Nurse|Chef")   # (as game.js realCast)
@@ -204,16 +208,58 @@ def wound_against(P, N, I):
     return float(a[(fn * N[I].sum(1)).sum(1) < 0].sum() / max(a.sum(), 1e-12))
 
 
+def skin_like(c):   # (sRGB texels in 0..1; as blender/build_people.py skin_like)
+    r, g, b = c[..., 0], c[..., 1], c[..., 2]
+    return (r > g) & (g > b) & (r - b > 0.06) & (r > 0.2) & (r < 0.97)
+
+
+def tones(ims):
+    """The middle colour, linear, of a character's face, of the skin its body bares (its picture's mask; none: gloves or a
+    build before the mask) and of its hair cards: what tells whether a hand belongs to the face over it (--check), and
+    what the page takes a body's skin to when it wears another of the cast's heads (people.js, "Heads worn in turn")."""
+    out = {}
+    for m, im in ims.items():
+        a = np.asarray(im, dtype=np.float32) / 255
+        lin = to_linear(a[..., :3])
+        if m.endswith("_head"):
+            sel = skin_like(a) & (lum(a) > 0.12)
+            if sel.any():   # (brown hair passes for a dark skin: the face is the light of what is left)
+                sel &= lum(a) > 0.55 * np.percentile(lum(a)[sel], 90)
+            key = "face"
+            dark = ~skin_like(a) & (lum(a) < 0.3) & (lum(a) > 0.01)   # (a head with no cards: the hair painted on it)
+            if dark.sum() > 300:
+                out.setdefault("hair", [round(float(v), 4) for v in np.median(lin[dark], 0)])
+        elif m.endswith("_body"):
+            sel, key = np.abs(a[..., 3] * 255 - KEEP) < 8, "skin"
+        elif m.endswith("_opacity"):
+            sel, key = a[..., 3] > 0.5, "hair"
+        else:
+            continue
+        if sel.sum() > 60:
+            out[key] = [round(float(v), 4) for v in np.median(lin[sel], 0)]
+    return out
+
+
+def hair_shape(P):
+    """A head of hair's outline as it is seen going away: how far under the crown it hangs behind the neck, how far back it
+    stands, how wide, and how wide at the neck (loose hair or a bob against hair tied back), metres (P: the hair's own corners in the far copy, its cards' and those of the head whose picture is hair and not skin)."""
+    top = P[:, 1].max()
+    back = P[P[:, 2] < np.median(P[:, 2])]
+    return [round(float(top - np.percentile(back[:, 1], 1)), 3), round(float(-np.percentile(P[:, 2], 1)), 3),
+            round(float(np.percentile(np.abs(P[:, 0]), 99)), 3), round(float(np.abs(P[P[:, 1] < top - 0.22, 0]).max(initial=0)), 3)]
+
+
 def far_copy(name, sex, coarse=False):
     g = json.loads(subprocess.run(["node", os.path.join(ROOT, "pipeline", "crowd_cast.mjs"), os.path.join(PEOPLE, f"{name}.glb"),
-                                   os.path.join(PEOPLE, f"R_clips_{sex}.glb"), *map(str, COARSE if coarse else (TRIANGLES, 0.2, 0.2, SHAPE))],
+                                   os.path.join(PEOPLE, f"R_clips_{sex}.glb"), *map(str, COARSE if coarse else (TRIANGLES, 0.2, CARDS, SHAPE))],
                                   check=True, capture_output=True, text=True).stdout)
     ims = images(os.path.join(PEOPLE, f"{name}.glb"))
     by = {p["kind"]: p for p in g["parts"]}
     cell = Image.new("RGBA", CELL, (0, 0, 0, 255))
     # (rect: x, y, w, h in the cell's pixels)
     rects = {"body": (0, 0, BODY, BODY), "head": (0, BODY, HEAD, HEAD), "hair": (HEAD, BODY, HEAD, HEAD)}
-    pos, nrm, uv, part, pw, idx, worn, moved = [], [], [], [], [], [], [], []
+    top = {}
+    pos, nrm, uv, part, pw, idx, worn, moved, hairy = [], [], [], [], [], [], [], [], []
     # a body whose picture marks its skin in its alpha (build_people.py skin_mask: KEEP, cloth 255) carries the mark into
     # the cell, where the head and the hair are marked too: the crowd's change of clothes leaves all three as they are
     # (people.js DRESS). The cards' cut-out stays under the cut-off (0.4) where it was under half.
@@ -272,9 +318,13 @@ def far_copy(name, sex, coarse=False):
             worn.append(wound_against(P, N, I))
             moved.append(p["error"])
         base = sum(len(q) for q in pos)
+        if kind != "body":
+            hairy.append(P if kind == "hair" else P[lum(sample(src, U)[:, :3]) < 0.2 if lum(sample(src, U)[:, :3]).min() < 0.1 else ~skin_like(sample(src, U)[:, :3])])
+        top[kind] = float(P[:, 1].max())
         pos.append(P); nrm.append(N); part.append(np.array(p["part"], np.uint8)); pw.append(np.array(p["pw"], np.float32).reshape(-1, 2)); idx.append(I + base)
         uv.append(np.stack([(x0 + np.clip(U[:, 0], 0, 1) * w) / CELL[0], (y0 + np.clip(U[:, 1], 0, 1) * h) / CELL[1]], 1))
     return {"pos": np.concatenate(pos), "nrm": np.concatenate(nrm), "uv": np.concatenate(uv), "part": np.concatenate(part), "pw": np.concatenate(pw),
+            "head": hair_shape(np.concatenate(hairy)), "hood": bool(top["body"] > max(top.get("head", 0), top.get("hair", 0)) - 0.05), "tone": tones(ims),
             "idx": np.concatenate(idx), "pivots": {**g["pivots"], **({"mask": 1} if masked else {})}, "cell": cell,
             "against": max(worn or [0]), "moved": max(moved or [0])}
 
@@ -337,6 +387,12 @@ def main():
         bad = {n: c.get("wound_against") for n, c in chars.items() if c.get("wound_against") is None or c["wound_against"] > 0.001}
         # (and none of the copies' bodies moved further from the avatar than SHAPE: a limb simplified away)
         far = {n: c.get("shape_error") for n, c in chars.items() if c.get("shape_error") is None or c["shape_error"] > SHAPE * 1.01}
+        # (and the skin each bares in the tone of the face over it, linear, within HANDS: blender/build_people.py match_skin)
+        off = {n: round(lum(np.array(c["tone"]["skin"])) / lum(np.array(c["tone"]["face"])), 2) for n, c in chars.items() if {"skin", "face"} <= set(c.get("tone", {}))}
+        off = {n: k for n, k in off.items() if not 1 / HANDS < k < HANDS}
+        if off or any("tone" not in c for c in chars.values()):
+            print(f"FAIL crowd_cast.glb: hands not in their face's tone {off or '(not measured: an index made before)'}: blender/build_people.py match_skin, then python3 pipeline/crowd_cast.py")
+            return 1
         if bad or far or cc.get("picture") != PICTURE:
             why = (f"copies wound against their normals (share of area) {bad}" if bad else f"copies whose body moved more than {SHAPE} of their size {far}" if far
                    else "its pictures made before the gutter was filled and shrunk in linear light")
@@ -372,7 +428,8 @@ def main():
                            "extras": {**f["pivots"], "height_m": round(h, 3)}})
             nodes.append({"name": mesh_name, "mesh": len(meshes) - 1, "extras": {**f["pivots"], "height_m": round(h, 3)}})
         chars[name] = {"triangles": len(f["idx"]), "coarse_triangles": len(g["idx"]), "height_m": round(h, 3),
-                       "wound_against": round(max(f["against"], g["against"]), 4), "shape_error": round(f["moved"], 4)}
+                       "wound_against": round(max(f["against"], g["against"]), 4), "shape_error": round(f["moved"], 4),
+                       "hair": f["head"], "tone": f["tone"], **({"hood": True} if f["hood"] else {})}
         print(f"{name:34s} {c['triangles']:6d} -> {len(f['idx']):5d} triangles, {len(g['idx']):4d} coarse, {h:.2f} m")
     out = os.path.join(PEOPLE, "crowd_cast.glb")
     glb.write(out, {"asset": {"version": "2.0", "generator": "open-earth-3d pipeline/crowd_cast.py"},

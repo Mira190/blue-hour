@@ -145,7 +145,7 @@ window.OEHappen = (function () {
       },
       way: {
         when: (me, min) => me.mode === 'foot' && inHours(min, '16:00', '22:30') && dist([me.x, me.y], HACHIKO) > 45 && dist([me.x, me.y], HACHIKO) < 220 && !(done.way >= 1),
-        begin(me) { const a = unseenAt(me.x, me.y, 12); if (!a) return false; cur.from = a; cur.c = 'R_Female_Adult_01_khaki'; cur.pitch = 240; cur.ph = 'make'; return true; },
+        begin(me) { const a = unseenAt(me.x, me.y, 12); if (!a) return false; cur.from = a; cur.c = 'R_Female_Adult_01_f013_khaki'; cur.pitch = 240; cur.ph = 'make'; return true; },
         tick(dt, me) {
           if (cur.ph === 'make') { cur.f = person(cur.c, cur.from, { clip: 'Phone' }); if (cur.f) { cur.ph = 'come'; } else if ((cur.t += dt) > 60) finish(false); return; }
           const f = cur.f; step(f, dt);

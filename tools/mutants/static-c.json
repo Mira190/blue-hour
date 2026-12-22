@@ -106,8 +106,8 @@
   "edits": [
    {
     "file": "cities/shibuya/city.json",
-    "old": "\"f\": [\"R_Female_Adult_01_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_11\"",
-    "new": "\"f\": [\"R_Female_Adult_01_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_02\""
+    "old": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_07_f016\", \"R_Female_Adult_13_f012\"",
+    "new": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_07_f016\", \"R_Female_Adult_02\""
    }
   ]
  },
@@ -1249,6 +1249,30 @@
   ]
  },
  {
+  "name": "static.rec_clock",
+  "check": "static/rec_clock",
+  "why": "what the story did laid on the recording by the page's clock alone: nine minutes in, a shutter's mirror stood 0.16 s before its shutter and was taken for a click",
+  "edits": [
+   {
+    "file": "tools/sound_rec.js",
+    "old": "return near.length ? t + near.map(d => d[1]).sort((a, b) => a - b)[near.length >> 1] : t;",
+    "new": "return t;"
+   }
+  ]
+ },
+ {
+  "name": "static.score_coda",
+  "check": "static/score_coda",
+  "why": "the look into the first photograph made shorter and the coda left as it was: the lens rests on her a second and a half before the phrase does",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": "animation: g-story-look 7s 1.6s",
+    "new": "animation: g-story-look 5.5s 1.6s"
+   }
+  ]
+ },
+ {
   "name": "static.house_push",
   "check": "static/house",
   "why": "a push that puts main on a commit without main's own last one, as git tells its pre-push hook",
@@ -1277,6 +1301,103 @@
     "file": "AGENTS.md",
     "old": "The walking grid is not the picture",
     "new": "The grid and the picture differ"
+   }
+  ]
+ },
+ {
+  "name": "static.cast_hands",
+  "check": "static/crowd_cast",
+  "why": "hands left in the tone of another face: salmon arms under a tan face on a phone's walkers (L80)",
+  "expect": "hands not in their face's tone",
+  "edits": [
+   {
+    "file": "pipeline/crowd_cast.py",
+    "old": "HANDS = 1.6 ",
+    "new": "HANDS = 1.02 "
+   }
+  ]
+ },
+ {
+  "name": "static.right_of_way",
+  "check": "static/right_of_way",
+  "why": "of two touching, the one in front read by the asker's own heading: nose to nose each read the other as ahead of it, both waited, and stood until a clock let one through the other (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/rightofway.js",
+    "old": "return dx * (Math.sin(c.h) + Math.sin(o.h)) + dy * (Math.cos(c.h) + Math.cos(o.h)); };",
+    "new": "return dx * Math.sin(c.h) + dy * Math.cos(c.h); };"
+   }
+  ]
+ },
+ {
+  "name": "static.stray_way",
+  "check": "static/right_of_way",
+  "why": "a way off the road called clear through a standing car: a walker given one stands against the car, each waiting on the other (the strays of December 2026)",
+  "edits": [
+   {
+    "file": "web/game/rightofway.js",
+    "old": "if (e > d0[i] + (d0[i] > 0 ? 0.08 : 1e-3) || (e > d0[i] + 1e-3 && e > m - 0.1)) return false;",
+    "new": "if (false) return false;"
+   }
+  ]
+ },
+ {
+  "name": "static.stray_lean",
+  "check": "static/right_of_way",
+  "why": "a step that leans into a car refused whole, not taken along its side: between a bus and a car 0.76 m apart a walker stood with its way clear (issue 336)",
+  "edits": [
+   {
+    "file": "web/game/rightofway.js",
+    "old": "if (k < 0) { q.vx -= k * n[0]; q.vy -= k * n[1]; }",
+    "new": "if (k < 0) { q.vx = q.vy = 0; }"
+   }
+  ]
+ },
+ {
+  "name": "static.still_one_seed",
+  "check": "static/still_seed",
+  "why": "a seed dealt to Math.random alone: the traffic and the crowd draw from a deal of their own, and twelve seeds of a sweep were one street (22 December 2026)",
+  "edits": [
+   {
+    "file": "tools/still_page.js",
+    "old": "if (SEED !== 1) a.reseed(SEED * 104729 + 1);",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "static.brief_none",
+  "check": "static/brief",
+  "why": "a thousand lines of what a player gets, built with nothing said of what it is after or what it is least sure of (the dog's first page)",
+  "run": "python3 tools/brief_check.py --lines 1000",
+  "expect": "no docs/briefs/<topic>.md",
+  "edits": []
+ },
+ {
+  "name": "static.brief_untried",
+  "check": "static/brief",
+  "why": "a brief whose riskiest belief was never tried",
+  "run": "python3 tools/brief_check.py --file docs/briefs/still-street.md",
+  "expect": "no \"Tried\"",
+  "edits": [
+   {
+    "file": "docs/briefs/still-street.md",
+    "old": "**Tried:** tools/still_check.js",
+    "new": "tools/still_check.js"
+   }
+  ]
+ },
+ {
+  "name": "static.st_browser",
+  "check": "static/rec_clock",
+  "why": "a static check that loads the browser's library, which the runner of the static checks does not have",
+  "run": "sh -c 'ST_ONLY=rec_clock tools/check.sh --quick'",
+  "expect": "Cannot find module",
+  "edits": [
+   {
+    "file": "tools/sound_rec.js",
+    "old": "const pw = process.argv.includes('--unit') ? null : require('playwright');",
+    "new": "const pw = require('playwright');"
    }
   ]
  }

@@ -50,6 +50,20 @@ for (const [half, pass] of [[0.6, false], [0.7, false], [9, true]]) {
   console.log(`stopped a pace in front, a way ${(2 * Math.min(half, 9)).toFixed(1)} m wide:`, d.state, 'at', d.x.toFixed(2), d.y.toFixed(2), 'asked', d.speed.toFixed(2), 'm/s');
   if (!ok) { console.log(pass ? 'FAIL the way open, he did not pass the player' : 'FAIL walking on the spot against a player stopped in front of him'); process.exitCode = 1; }
 }
+// shut in at a standing player's heels for five seconds, further back than onAhead's 1.5 m, then free: he passes and leads
+// on. The count of being held stood where it was while he stood, and he waited for them and they for him, 240 s (guide4)
+{
+  const pl = { x: 0, y: 0, z: 0, h: 0, speed: 0, mode: 'foot', pressT: 0 }; let shut = true;
+  const d = C.create({ url: '', world: new O(), W: (x, y, z) => new V(x, z, -y), ground: () => 0, player: pl, people: () => [], route: null,
+    slide: (x, y, z, dx, dy) => (shut ? { x, y } : { x: x + dx, y: y + dy }), stand: () => true, held: () => false });
+  d.place(0.4, -2, Math.PI / 2, true); d.met(); d.lead([0, 12], 2.2);
+  for (let i = 0; i < 30 * 5; i++) d.tick(1 / 30);
+  const w = d.waits; shut = false;
+  for (let i = 0; i < 30 * 10 && d.state !== 'sit'; i++) d.tick(1 / 30);
+  console.log(`shut in at their heels (held ${w.held}), then free:`, d.state, 'at', d.x.toFixed(2), d.y.toFixed(2));
+  if (w.held < 1) { console.log('FAIL he was never held: nothing measured'); process.exitCode = 1; }
+  if (d.y < 1) { console.log('FAIL free again, he stood at their heels and never led on'); process.exitCode = 1; }
+}
 // a player standing 3.7 m behind him as he leads: one who let go of the keys, dropped back by choice, is waited for where he
 // stands, not gone on from; one pressing on and going nowhere (held by a knot of the crowd at a kerb) is led on, slowly and at
 // most 3 m. Led on from both, he was still going at 0.6 m/s at the end of a player's 8 s stop in guide3's f4-own-drop-back on a

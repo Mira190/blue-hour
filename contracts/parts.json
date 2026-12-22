@@ -614,6 +614,7 @@
     "web/game/cars.js",
     "web/game/vehicles.js",
     "web/game/autopilot.js",
+    "web/game/rightofway.js",
     "web/game/junctions.js",
     "web/game/trips.js",
     "web/game/trains.js",
@@ -659,6 +660,12 @@
      "create",
      "lineOn",
      "stepOn"
+    ],
+    "OERight": [
+     "along",
+     "alongside",
+     "parts",
+     "wayClear"
     ],
     "OETrains": [
      "create"
@@ -929,6 +936,7 @@
    ],
    "offers": {
     "OEAudio": [
+     "airBrake",
      "announce",
      "car",
      "chime",
@@ -1023,7 +1031,8 @@
     "web/game/menus.js",
     "web/game/region.js",
     "web/i18n.js",
-    "web/game/edges.js"
+    "web/game/edges.js",
+    "web/quiet.js"
    ],
    "checks": [
     "story",
@@ -1048,6 +1057,7 @@
     "OEGameRegion": [],
     "OEHud": [
      "baseMap",
+     "clock",
      "dialogue",
      "length",
      "log",
