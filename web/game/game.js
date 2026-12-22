@@ -4984,10 +4984,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const px = player.mode === 'heli' ? heli.st.x : player.mode === 'ferry' ? player.vehicle.x : player.x, py = player.mode === 'heli' ? heli.st.y : player.mode === 'ferry' ? player.vehicle.y : player.y;
       const pz = player.mode === 'heli' ? heli.st.z + 1 : player.mode === 'ferry' ? 3 : player.z + 1.6;
       sunState = sun.altitude <= 0 ? 'night' : S.sunlit(DSM, px, py, pz, sun) ? 'sun' : 'shade';
-      $('#g-sun').dataset.s = sunState;
+      let sunShown = sunState;
       const wx = weather ? weather.state : null;
-      if (wx && (wx.rain > 0.06 || wx.snow > 0.06)) { sunState = 'rain'; $('#g-sun').dataset.s = 'rain'; }
-      else if (wx && wx.kind === 'fog') { sunState = 'fog'; $('#g-sun').dataset.s = 'shade'; }
+      if (wx && (wx.rain > 0.06 || wx.snow > 0.06)) { sunState = 'rain'; sunShown = 'rain'; }
+      else if (wx && wx.kind === 'fog') { sunState = 'fog'; sunShown = 'shade'; }
+      $('#g-sun').setAttribute('data-s', sunShown); // (once, and only when it changes: quiet.js sees an attribute set, not a dataset's)
       $('#g-sun span').textContent = sunState === 'rain' ? (wx.covered ? OEI18n.t('game.sun.wet_covered', { what: (wx.kind === 'storm' ? OEI18n.t('game.sun.storm') : wx.kind === 'snow' ? OEI18n.t('game.sun.snow') : wx.kind === 'rain' ? OEI18n.t('game.sun.rain') : OEI18n.t('game.sun.drizzle')) }) : OEI18n.t('game.sun.wet_open', { what: (wx.kind === 'storm' ? OEI18n.t('game.sun.storm') : wx.kind === 'snow' ? OEI18n.t('game.sun.snow') : wx.kind === 'rain' ? OEI18n.t('game.sun.rain') : OEI18n.t('game.sun.drizzle')) }))
         : sunState === 'fog' ? OEI18n.t('game.sun.fog', { t: Math.round(wx.temp) })
         : sunState === 'night' ? OEI18n.t('game.sun.down') : sunState === 'sun' ? OEI18n.t('game.sun.in_sun', { a: sun.altitude.toFixed(0) }) : OEI18n.t('game.sun.in_shade', { a: sun.altitude.toFixed(0) });

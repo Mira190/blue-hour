@@ -1350,7 +1350,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     let printAt = '';
     function fitFinder() {
       const P = printRect(), x = `${(P[0] * 100).toFixed(2)}%`, y = `${(P[1] * 100).toFixed(2)}%`;
-      { const h = goalEl.querySelector('small'); if (h) h.dataset.subject = ((st.phase === 'go' && st.beat === 'job' ? st.fr.job : st.fr && st.fr.task && st.fr.task.relic) || {}).name || ''; } // (what to frame, said in the goal's one line while shooting on a short screen, story.css)
+      { const h = goalEl.querySelector('small'); if (h) h.setAttribute('data-subject', ((st.phase === 'go' && st.beat === 'job' ? st.fr.job : st.fr && st.fr.task && st.fr.task.relic) || {}).name || ''); } // (what to frame, said in the goal's one line while shooting on a short screen, story.css)
       if (x + y === printAt) return;
       printAt = x + y; finder.style.setProperty('--print-x', x); finder.style.setProperty('--print-y', y); ctx.stage.style.setProperty('--print-x', x); ctx.stage.style.setProperty('--print-y', y);
     }
@@ -1810,7 +1810,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         chipYield();
         const inPlace = st.beat !== 'shoot' || !fr.task || framed().placed;
         if (ctx.finder) ctx.finder(st.beat === 'shoot' && st.cam ? finderRect() : null, inPlace, st.beat === 'shoot' && fr.task && fr.task.line && !inPlace ? lineUp(fr.task) : null);
-        if (st.beat === 'shoot') { if (inPlace) delete finder.dataset.off; else finder.dataset.off = ''; }
+        if (st.beat === 'shoot') { if (inPlace) delete finder.dataset.off; else finder.setAttribute('data-off', ''); }
         if (st.beat === 'shoot') { // the goal says where to stand, then when the lens is on it, and the button shows it
           const T = fr.task, G = T.goals || {}, f = framed(), on = f.placed && f.aimed;
           // (a frame whose place the player finds, task.find: the goal says what is known of it, a second line after

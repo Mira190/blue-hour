@@ -1144,7 +1144,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     const solidDeep = (x, y, z) => solidR ? (solidR(x, y, z, 0.2) ? (solidR(x, y, z, 0.1) ? (solidR(x, y, z, 0.02) ? 3 : 2) : 1) : 0) : (wall && wall(x, y, z) ? 1 : 0);
     // (and a step from (x0, y0) to (x, y) that would take a body deeper into a solid or a post, the junctions' signal poles
     // among them: refused, as a gate and not a push, so that one beside a pole at the kerb is never pushed out into the road)
-    const intoSolid = (x0, y0, x, y, z) => postDepth(x, y, z) > postDepth(x0, y0, z) + 1e-4 || ((!clear || !clear(x, y, z)) && solidDeep(x, y, z) > solidDeep(x0, y0, z));
+    const intoSolid = (x0, y0, x, y, z) => { // (where it stands now is asked only when where it would step is in one at all)
+      const p = postDepth(x, y, z); if (p > 0 && p > postDepth(x0, y0, z) + 1e-4) return true;
+      if (clear && clear(x, y, z)) return false;
+      const d = solidDeep(x, y, z); return d > 0 && d > solidDeep(x0, y0, z);
+    };
     // how deep (x, y) is in those benches, posts and cars' footprints and the paths the moving
     // ones are about to take, each grown by the room a walker keeps: 0 when clear
     function blocked(x, y, benches = true, posts = true) {

@@ -35,10 +35,11 @@ if (require.main === module) (async () => {
   const say = (ok, s) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${s}`); if (!ok) bad++; };
   const play = async guard => { const p = await b.newPage(); await watch(p); await p.route('http://page.test/', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html><div id="a" hidden></div><b id="t">x</b><i id="n"><u></u></i><script>${guard ? quiet : ''}</script>` })); await p.goto('http://page.test/');
     const seen = await p.evaluate(async () => { const a = document.getElementById('a'), t = document.getElementById('t'), n = document.getElementById('n'), next = () => new Promise(r => requestAnimationFrame(r)), seen = [];
-      a.setAttribute('aria-pressed', 'false'); await next(); __idle.n = 0; __idle.frames = 0;
-      for (let i = 0; i < 20; i++) { a.hidden = true; a.setAttribute('aria-pressed', false); t.textContent = 'x'; await next(); }
+      a.setAttribute('aria-pressed', 'false'); t.className = 'on'; await next(); __idle.n = 0; __idle.frames = 0;
+      for (let i = 0; i < 20; i++) { a.hidden = true; a.setAttribute('aria-pressed', false); t.textContent = 'x'; t.classList.add('on'); t.classList.remove('off'); await next(); }
       a.hidden = false; seen.push(a.hidden === false); a.hidden = true; seen.push(a.hidden === true); a.hidden = 'until-found'; seen.push(a.getAttribute('hidden') === 'until-found'); a.hidden = true; // (each change still made)
       a.setAttribute('aria-pressed', 'true'); seen.push(a.getAttribute('aria-pressed') === 'true'); t.textContent = 'y'; seen.push(t.textContent === 'y'); t.textContent = null; seen.push(!t.firstChild); t.textContent = 0; seen.push(t.textContent === '0');
+      t.classList.add('on', 'two'); seen.push(t.className === 'on two'); t.classList.remove('on', 'off'); seen.push(t.className === 'two');
       n.textContent = ''; seen.push(!n.firstChild); await next(); return seen; });
     const r = await report(p); await p.close(); return { seen, r }; };
   const [off, on] = [await play(false), await play(true)];

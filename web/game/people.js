@@ -7,6 +7,9 @@
 // (MIT, blender/build_people.py); the NPCs share one file of clips per sex.
 'use strict';
 window.OEPeople = (function () {
+  // the window's height, kept: read from the page it has the style worked out first, and it was asked for every person near
+  let viewH = window.innerHeight || 800;
+  window.addEventListener('resize', () => { viewH = window.innerHeight || 800; });
   const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
   const W = (x, y, z) => new THREE.Vector3(x, z, -y);
   const N = 24; // palette size in the shaders
@@ -3005,14 +3008,14 @@ transformed = crowdPose(transformed, false);`);
       // up to stillCap: the frame rate is not at stake there
       const HEAD_K = 0.14, HOLD = 0.85, KEEP_M = 0.6; // (the head's share of the height to the crown)
       const need = count ? headStill : headPx, persp = camera && camera.isPerspectiveCamera, E = persp ? camera.projectionMatrix.elements : null, V = persp ? camera.matrixWorldInverse.elements : null;
-      const P5 = persp ? Math.abs(E[5]) : 0, P0 = persp ? Math.abs(E[0]) : 0, Hk = (window.innerHeight || 800) * HEAD_K / 2;
+      const P5 = persp ? Math.abs(E[5]) : 0, P0 = persp ? Math.abs(E[0]) : 0, Hk = viewH * HEAD_K / 2;
       let nBig = 0;
       // (the pick is kept in lists made once: a pair for each of a few hundred people, a sort of them and a set, made
       // again sixty times a second, were the frame's garbage, issue 130)
       const want = pickI, ex = camera ? camera.position.x : cx, ey = camera ? -camera.position.z : cy, ez = camera ? camera.position.y : null;
       want.length = 0;
       lodX = ex; lodY = ey; lodZoom = zoom;
-      if (!coarseQ) COARSE_M = api.coarseM != null ? api.coarseM : Math.min(coarseM, HUMAN_M * (window.innerHeight || 800) / 2 * BASE_P5 / FINE_PX); // (api.coarseM: a harness's, tools/far_copy_tris.js)
+      if (!coarseQ) COARSE_M = api.coarseM != null ? api.coarseM : Math.min(coarseM, HUMAN_M * viewH / 2 * BASE_P5 / FINE_PX); // (api.coarseM: a harness's, tools/far_copy_tris.js)
       api.coarseNow = COARSE_M;
       for (let i = 0; i < nActive; i++) {
         const p = P[i]; if (p.line < 0) continue;
@@ -3129,7 +3132,7 @@ transformed = crowdPose(transformed, false);`);
         if (p.wave) { p.wave = false; r.wave(tNow); }
         // (how often its arms are kept out of its body, by how tall it stands on the screen: every frame from 300 pixels up,
         // every second from 150, every third below, where a centimetre is under a pixel; issue 130)
-        if (camera && camera.isPerspectiveCamera) { const V = camera.matrixWorldInverse.elements, depth = -(V[2] * p.rx + V[6] * (p.rz + 1) - V[10] * p.ry + V[14]), tall = 1.7 * p.look.scale * (window.innerHeight || 800) * camera.projectionMatrix.elements[5] / 2 / Math.max(0.5, depth); r.clearEvery = tall >= 300 ? 1 : tall >= 150 ? 2 : 3; } // (its depth along the view, not its distance: one at the screen's side stands taller than its distance says)
+        if (camera && camera.isPerspectiveCamera) { const V = camera.matrixWorldInverse.elements, depth = -(V[2] * p.rx + V[6] * (p.rz + 1) - V[10] * p.ry + V[14]), tall = 1.7 * p.look.scale * viewH * camera.projectionMatrix.elements[5] / 2 / Math.max(0.5, depth); r.clearEvery = tall >= 300 ? 1 : tall >= 150 ? 2 : 3; } // (its depth along the view, not its distance: one at the screen's side stands taller than its distance says)
         const pace = moving ? Math.max(0.2, p.av ?? p.v ?? p.speed) : 0, how = p.mode === 'sit' ? 'sit' : 'ground';
         // (the first frame drawn whole after the far copy: the walk set to the copy's stride, the same foot forward, so the
         // swap is not a hitch in the walk; the copy's angle as its shader had it in the last frame, CROWD_POSE)

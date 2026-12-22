@@ -3670,6 +3670,11 @@ The first row is the one to go by: its blocks alternate in one page. The two pag
 phone's second ran beside another browser. The picture is the same: nothing that changes is left unwritten. Not measured:
 a real device, Safari's own style engine.
 
+Two more of the same kind, found once that was gone. `people.js` read `window.innerHeight` for every person drawn near, and
+that too has the style worked out before it answers: 2.3 ms of a desktop's frame. The height is kept, and read again when the
+window changes. And `actors.js` `intoSolid` asked the walls where a walker stands even when where it would step is in none: the
+second question is asked only when the first says yes, which cannot change the answer.
+
 **Held by** `tools/idle_writes.js`: on a small page of its own before the push, and over every play of the story, which
 fails over half a write a frame that changed nothing.
 
