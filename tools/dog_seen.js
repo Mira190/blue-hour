@@ -52,8 +52,8 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
       else if (d.state.grabs && !d.state.mouth) { hand = [o.x, o.y, 1]; if (d.state.said && Math.hypot(o.x - X, o.y - Y) < 1.5 && !o.to) d.mouth(); } else if (d.state.grabs) hand = [...at(), 0.9]; // (she has had it back off him: after her for it, and away)
       if (window.__scene === 'second') { // (the second theft: the street joins in; he runs them about, stops in the middle of them, barks, is off, and stands till she has it)
         d.state.thefts = Math.max(1, d.state.thefts); const W = [[0, 0], [11, 5], [2, 11], [-11, 5], [-9, -7], [4, -9]]; M.i = M.i || 0; const w = [J.x + W[M.i][0], J.y + W[M.i][1]]; if (Math.hypot(w[0] - X, w[1] - Y) < 2) M.i = (M.i + 1) % W.length;
-        if (t < 5) hand = null; else if (!d.state.mouth && !(d.state.grabs && t > 52)) { hand = [o.x, o.y, Math.hypot(o.x - X, o.y - Y) < 3 ? 0.6 : 1]; if (Math.hypot(o.x - X, o.y - Y) < 1.5) { d.mouth(); if (d.state.mouth && !M.took) M.took = t; } }
-        else { const u = t - M.took; hand = u < 16 || u > 22 && u < 34 ? [...w, 0.9] : null; if (u > 19 && !M.b1) { M.b1 = 1; d.bark(); } if (u > 20.5 && !M.b2) { M.b2 = 1; d.bark(); } }
+        if (t < 5) hand = null; else if (d.state.grabs && !d.state.mouth && t < (M.g = M.g || t) + 4.5) hand = null; else if (!d.state.mouth) { hand = [o.x, o.y, Math.hypot(o.x - X, o.y - Y) < 3 ? 0.6 : 1]; if (Math.hypot(o.x - X, o.y - Y) < 1.5) { d.mouth(); if (d.state.mouth && !M.took) M.took = t; } }
+        else if (d.state.grabs) hand = [...w, 0.9]; else { const u = t - M.took; hand = u < 16 || u > 22 && u < 34 ? [...w, 0.9] : null; if (u > 19 && !M.b1) { M.b1 = 1; d.bark(); } if (u > 20.5 && !M.b2) { M.b2 = 1; d.bark(); } }
       }
       window.__hand = hand; if (film) return null; for (let k = 0; k < 6; k++) window.__step(hand, false); return Object.assign(window.__seen(), { t });
     }, [i, FILM]);

@@ -33,6 +33,21 @@ def judge(want, got):
     return out
 
 
+def shut(a):
+    """Nothing of the inside of the mouth may show while it is shut: looked for from nine sides, at a desktop's index and a phone's."""
+    bad = 0
+    for lean in ("", "1"):
+        e = dict(os.environ, CLIP="idle", AT="0,0.4", VIEWS="front,three,side,low,face,face34,faceside,mouth,under", COLS="6", SIZE="420", MODEL=a["model"], MARK=a["inside"])
+        if lean:
+            e["LEAN"] = lean
+        out = subprocess.run(["node", os.path.join(ROOT, "tools", "pup_shot.js"), os.path.join(OUT, "shut" + lean + ".png")], env=e, check=True, capture_output=True, text=True).stdout
+        seen = json.loads(out.splitlines()[0])["seen"]
+        shows = {k: n for k, n in seen.items() if n}
+        bad += bool(shows)
+        print(f"{'FAIL' if shows else 'ok  '} the shut mouth, {'a phone' if lean else 'a desktop'}: " + (f"its inside shows, pixels by view {shows}" if shows else f"nothing of its inside in {len(seen)} pictures"))
+    return bad
+
+
 def sheet(a, name, rows, **env):
     """One picture, a row a clip."""
     def one(k):
@@ -67,8 +82,9 @@ def main():
     bad = judge(a["measures"], measured(a["model"]))
     if stage == "face":
         sheet(a, f"{args[0]}-face", [(c.split(":")[0], c.split(":")[1], "face,close,faceside,front") for c in a["face"]])
+        bad += shut(a)
         return 1 if bad else 0
-    if bad:
+    if bad or shut(a):
         sys.exit("the face first: nothing moved or filmed while a measure is out (docs/ANIMALS.md, 2)")
     if stage == "film":
         return subprocess.run(["node", os.path.join(ROOT, a["film"]), OUT], cwd=ROOT).returncode

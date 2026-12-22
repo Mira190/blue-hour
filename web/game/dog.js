@@ -347,7 +347,7 @@ window.OEDog = (function () {
     }
     // Stood still with it he is not safe: her third reach has it. Then it is she who has something, and goes off with it a few steps, turns
     // and holds it out: the next thing to do is hers to give, and left alone she asks again (NAG seconds)
-    const GRAB = 0.4 + (2 * 2 * Math.PI + Math.PI / 2) / 2.1, NAG = 7; let dare = null, nag = 0, dareT = 0; // (dareT: the lens goes with her)
+    const GRAB = 0.4 + (2 * 2 * Math.PI + Math.PI / 2) / 2.1, NAG = 7; let dare = null, nag = 0, dareT = 0; // (dareT: the lens goes with her, while she has it and only then: she runs to a place at the lens's right, and followed there it went round and round)
     function grab() {
       bus.drop(); st.mouth = ''; st.grabs = (st.grabs || 0) + 1; st.owner = 'wait'; st.ownT = 0; reach = 0; puffT = 0; tired = 0;
       dareT = 6; say(pick(words().got), headOf(owner), 1.8); nag = 1.9; petCool = 14; // (she is playing now: nobody comes to stroke him yet)
@@ -486,7 +486,7 @@ window.OEDog = (function () {
       const idle = g.clockT - (g.cam.lastInput || -9) > 1.2;
       if (idle && st.v > 0.6 && Math.abs(d) < 2.3) camYaw = ang(camYaw + Math.sin(d) * dt * mix(1.1, 2.7, k));
       // (let go of, and standing there: the lens comes round to whoever is coming for it, so that he sees it picked up; and to her when she has stopped for breath and he for her)
-      if (g.clockT - (g.cam.lastInput || -9) > 0.3 && st.v < 0.3 && owner && (/down|pick/.test(st.owner) || st.owner === 'chase' && puffT && st.gap > 4 || dareT > 0)) camYaw = ang(camYaw + ang(Math.atan2(owner.x - player.x, owner.y - player.y) - camYaw) * ease(4, dt));
+      if (g.clockT - (g.cam.lastInput || -9) > 0.3 && st.v < 0.3 && owner && (/down|pick/.test(st.owner) || st.owner === 'chase' && puffT && st.gap > 4 || st.owner === 'wait' && dareT > 0 && st.gap > 1.8)) camYaw = ang(camYaw + ang(Math.atan2(owner.x - player.x, owner.y - player.y) - camYaw) * ease(4, dt));
       // (petted: from the side, so that both are seen, he and whoever is down with him)
       if (petter && idle && !st.v) { const a = Math.atan2(petter.x() - player.x, petter.y() - player.y), o = ang(camYaw - a) >= 0 ? 1.15 : -1.15; camYaw = ang(camYaw + ang(a + o - camYaw) * ease(1.6, dt)); }
       g.cam.yaw = handYaw = camYaw;

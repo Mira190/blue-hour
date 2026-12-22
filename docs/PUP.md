@@ -36,7 +36,8 @@ layers and a lighter skin over the same vertices (`akita_pup.lod.json`, read by 
 
 The first one was a line drawn on a white ball, and a plug of a chin that dropped out of it: a toy's. This one is cut into the head's one
 skin, hollow behind. What lies under the slit goes down with the `jaw`, about a hinge at the back of the cheek; behind
-the corner the skin shares the turn. The slit is cut a little open, to be a slit at all, and he is bound with it shut. The tongue bends at
+the corner the skin shares the turn. The slit is cut a little open, to be a slit at all, and he is bound with it shut: each
+lip is brought half of what the jaw leaves open. `animal.py pup face` counts what is seen of the tongue and teeth then, from nine sides: none. The tongue bends at
 `tongue` and `tongue_tip`; `pant` lays it over the lip.
 
 ## Figures
@@ -45,9 +46,9 @@ the corner the skin shares the turn. The slit is cut a little open, to be a slit
 
 | | the adult | the puppy | at most |
 |---|---|---|---|
-| the file | 2.79 MB | 1.47 MB | 1.8 MB |
-| triangles, a desktop | 126,000 | 47,378 | 60,000 |
-| triangles, a phone | | 21,743 | 25,000 |
+| the file | 2.79 MB | 1.48 MB | 1.8 MB |
+| triangles, a desktop | 126,000 | 47,695 | 60,000 |
+| triangles, a phone | | 22,062 | 25,000 |
 | draws | 5 | 10 | |
 | a phone's pixels filled, today's lens, screens | 0.21 | 0.09 | |
 | the same, a lens brought down to him, screens | 1.05 | 0.39 | |
@@ -74,5 +75,6 @@ rim. `dog.js` has his pace, his room among legs and the lens, at its top. The gl
 In play: `shake` standing, `bark`, `carry` with something in his mouth, `pant` after a run, `blink` in the gaits. Not used yet: `bow`,
 `tilt`, `yawn`, `sit_yawn`, `wag`, `sniff`.
 
-**His paws are painted grey**: `grounding.js` lifts its shade's depth by 5 cm over the ground, and a paw is 4 cm high. The adult has
-   it too. The lift wants to be 1 to 2 cm near the lens, or the shade drawn before him.
+**His paws** came out grey: `grounding.js` lays its shade at the depth of 5 cm over the ground, and a paw is 4 cm high. Both dogs are drawn after it
+now (`OEGrounding.over`, `companion.js` shade()), whole and solid (`docs/images/pup/shade.jpg`: whole, half faded, the adult). Half faded he is
+fainter than half: the fade takes from his coat's alpha, which is how high each hair stands, before the cut-out reads it.

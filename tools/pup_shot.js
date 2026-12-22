@@ -3,11 +3,12 @@
 // game with him in the adult's place (PUP=1 of tools/pup_street.js).
 //   node tools/pup_shot.js [out.png]        (serve web/ on PORT, 8800)
 //   VIEWS=front,three,side,back,above,face,...  LIGHT=dusk|night|day  CLIP=idle AT=0.3  MODEL=akita  SIZE=520  LEAN=1 (a phone's index)
+//   MARK=Mouth: what is of that material is drawn magenta, and how many pixels of it each view shows is printed (a shut mouth: none)
 //   EYES=0.3 (looks aside), JAW=0.4, LID=1.2, EAR=0.3: a bone turned by hand
 const { chromium } = require('playwright');
 const PORT = process.env.PORT || 8800, out = process.argv[2] || '/tmp/pup.png';
 const O = { views: (process.env.VIEWS || 'front,three,side,back,above,face').split(','), light: process.env.LIGHT || 'dusk', clip: process.env.CLIP || 'idle', at: (process.env.AT || '0').split(',').map(Number), model: process.env.MODEL || 'akita_pup',
-  size: +process.env.SIZE || 520, lean: !!process.env.LEAN, eyes: +process.env.EYES || 0, jaw: +process.env.JAW || 0, lid: +process.env.LID || 0, ear: +process.env.EAR || 0, cols: +process.env.COLS || 3 };
+  size: +process.env.SIZE || 520, lean: !!process.env.LEAN, eyes: +process.env.EYES || 0, jaw: +process.env.JAW || 0, lid: +process.env.LID || 0, ear: +process.env.EAR || 0, cols: +process.env.COLS || 3, mark: process.env.MARK || '' };
 const PAGE = `<!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><canvas id=c style="display:block"></canvas>
 <script src="./game/companion.js"></script>
 <script type="importmap">{"imports": {"three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/"}}</script>
@@ -22,7 +23,9 @@ R.setSize(cols * S, rows * S); R.toneMapping = THREE.ACESFilmicToneMapping; R.to
 const g = await new GLTFLoader().loadAsync('./assets/animals/' + O.model + '.glb'), m = g.scene, B = {};
 m.traverse(o => { if (o.isBone) B[o.name] = o; if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = !/Guard/.test(o.name); 
   o.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\\n\\ttotalEmissiveRadiance += diffuseColor.rgb * ' + (O.light === 'day' ? '0.0' : '0.3') + ';'); };
-  if (/whisker/i.test(o.material.name)) OECompanion.thin(o); });
+  if (/whisker/i.test(o.material.name)) OECompanion.thin(o);
+  if (O.mark && new RegExp(O.mark).test(o.material.name)) o.material = new THREE.MeshBasicMaterial({ color: 0xff00ff, toneMapped: false }); });
+const seen = {};
 if (O.lean) { const L = await (await fetch('./assets/animals/' + O.model + '.lod.json')).json(); for (const p of Object.values(L.parts)) m.traverse(o => { if (o.isMesh && o.geometry.attributes.position.count === p.vertices) { const b = Uint8Array.from(atob(p.index), c => c.charCodeAt(0)).buffer; o.geometry.setIndex(new THREE.BufferAttribute(p.bits === 16 ? new Uint16Array(b) : new Uint32Array(b), 1)); } }); }
 const scene = new THREE.Scene(); scene.add(m);
 const L = { dusk: [0x3a3f4c, 0x8fa3c8, 0x4a3a34, 1.1, 0xffe2c0, 1.6], night: [0x14161f, 0x5a6a94, 0x2a2226, 0.8, 0xffc890, 1.0], day: [0xa9b6c4, 0xdfe9f5, 0x8a8074, 1.7, 0xfff2df, 2.6] }[O.light];
@@ -39,8 +42,9 @@ let i = 0, tri = 0;
 for (const at of O.at) { mix.setTime(at * (c ? c.duration : 1) * 0.9999);
   T('eyeL', Y, O.eyes); T('eyeR', Y, O.eyes); T('jaw', Z, -O.jaw); T('earL', X, -O.ear); T('earR', X, O.ear); for (const s of 'LR') if (O.lid) { const a = 24 * Math.PI / 180 * (s === 'L' ? -1 : 1); T('lid' + s, new THREE.Vector3(Math.sin(a) * -1, 0, Math.cos(a)).set(Math.sin(-a), 0, Math.cos(a)), -O.lid); }
   for (const v of O.views) { const [a, d, h, x, y, z, f] = V[v], cam = new THREE.PerspectiveCamera(f || 28, 1, 0.02, 60), px = i % cols * S, py = (rows - 1 - Math.floor(i / cols)) * S; i++;
-    cam.position.set((x + Math.cos(a) * d) * K, h * K, (z - Math.sin(a) * d) * K); cam.lookAt(x * K, y * K, z * K); R.setViewport(px, py, S, S); R.setScissor(px, py, S, S); R.render(scene, cam); tri = R.info.render.triangles; } }
-window.done = { tri, bones: Object.keys(B).length };
+    cam.position.set((x + Math.cos(a) * d) * K, h * K, (z - Math.sin(a) * d) * K); cam.lookAt(x * K, y * K, z * K); R.setViewport(px, py, S, S); R.setScissor(px, py, S, S); R.render(scene, cam); tri = R.info.render.triangles;
+    if (O.mark) { const gl = R.getContext(), b = new Uint8Array(S * S * 4); gl.readPixels(px, py, S, S, gl.RGBA, gl.UNSIGNED_BYTE, b); let k = 0; for (let j = 0; j < b.length; j += 4) if (b[j] > 200 && b[j + 1] < 60 && b[j + 2] > 200) k++; seen[v + '@' + at] = k; } } }
+window.done = Object.assign({ tri, bones: Object.keys(B).length }, O.mark ? { seen } : {});
 </script>`;
 (async () => {
   const b = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

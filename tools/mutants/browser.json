@@ -2966,5 +2966,35 @@
     "new": "const now = performance.now(), ex = '';"
    }
   ]
+ },
+ {
+  "name": "mem.paws_grey",
+  "check": "mem",
+  "why": "a body lower than the shade's lift drawn before it: a dog's white paws came out grey under his own shade",
+  "run": "node tools/grounding_check.js",
+  "timeout": 200,
+  "expect": "FAIL grounding .*paw",
+  "edits": [
+   {
+    "file": "web/game/grounding.js",
+    "old": "    m.transparent = true; m.forceSinglePass",
+    "new": "    m.transparent = false; m.forceSinglePass"
+   }
+  ]
+ },
+ {
+  "name": "mem.paws_through",
+  "check": "mem",
+  "why": "an animal drawn after the ground's shade and blended by his coat's alpha, which is the height of its hair: the crossing's yellow line showed through his back",
+  "run": "node tools/grounding_check.js",
+  "timeout": 200,
+  "expect": "FAIL grounding .*paw",
+  "edits": [
+   {
+    "file": "web/game/grounding.js",
+    "old": "    if (solid) Object.assign",
+    "new": "    if (false) Object.assign"
+   }
+  ]
  }
 ]

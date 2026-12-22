@@ -3,6 +3,7 @@
     "build": "blender/build_pup.py",
     "model": "akita_pup",
     "check": "tools/pup_contract.py",
+    "inside": "^Mouth$",
     "face": ["idle:0", "pant:0.1", "yawn:0.45"],
     "moves": ["walk", "trot", "run", "sit", "bow", "shake", "tilt"],
     "film": "tools/pup_film.js",
