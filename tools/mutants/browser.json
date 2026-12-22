@@ -3429,13 +3429,13 @@
  {
   "name": "roads.next_place",
   "check": "roads",
-  "why": "a car that crosses two close junctions together with no claim to a place beyond the second: at 109's fork 4 to 7 cars of the other arm went before it, and it stood 35 s of its greens for room (December 2026)",
+  "why": "a car that crosses two close junctions together with no claim to a place beyond the second: at 109's fork up to 7 cars of the other arm went before it, 3 of them out of turn, and it stood 35 s of its greens for room (December 2026)",
   "serve": true,
   "timeout": 1200,
   "env": {
    "GAME_TIME": "17:57"
   },
-  "run": "node -r ./tools/still_page.js tools/next_place.js 2",
+  "run": "node -r ./tools/still_page.js tools/next_place.js",
   "expect": "FAIL the car at 804's line",
   "edits": [
    {

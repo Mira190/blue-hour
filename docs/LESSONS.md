@@ -804,8 +804,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   holder let go. Whoever came up first after that had it, and a car that waited one junction further back was never counted.
 - **Bit:** 804's head at 109's fork: the other arm's cars took each place on the 7.6 m to 800, up to 7 before it, 35 s of its
   greens (22 December 2026; the likely cause of the six cars that stood 150 s there on two runners, which were not made again).
-- **Enforced by:** each car keeps since when it has waited (`theirs`, actors.js), and `tools/next_place.js` in roads stages the
-  fork (`roads.next_place`).
+- **Enforced by:** each car keeps since when it has stood at its line, whatever for (`theirs`, actors.js): a wait counted for
+  one reason began again at each change of it. `tools/next_place.js` in roads stages the fork (`roads.next_place`).
 
 ### L69 The replay was of another hour
 - **Cause:** a script set the hour for all of its checks, and each check named another as its default, which never applied. The
