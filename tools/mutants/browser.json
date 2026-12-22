@@ -2934,5 +2934,37 @@
     "new": "  return 1.0;"
    }
   ]
+ },
+ {
+  "name": "mem.sheen",
+  "check": "mem",
+  "why": "the street's lights on the ground with no place of their own: no gleam and no joints after dark, Hachiko Square one flat sheet, as it was until 22 December 2026 (L110)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/sheen_check.js",
+  "expect": "FAIL sheen high: a lamp gleams",
+  "edits": [
+   {
+    "file": "web/sheen.js",
+    "old": "    reflectedLight.directSpecular += oeSs /",
+    "new": "    reflectedLight.directSpecular += 0.0 * oeSs /"
+   }
+  ]
+ },
+ {
+  "name": "mem.sheen_wet",
+  "check": "mem",
+  "why": "a hero level's paving wetted as a wall is: the Scramble the driest street of a wet night on a phone (L112)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/sheen_check.js",
+  "expect": "FAIL sheen the rain wets",
+  "edits": [
+   {
+    "file": "web/game/weather.js",
+    "old": "    if (m.userData.paving || m.userData.oeDecal) return",
+    "new": "    if (m.userData.oeDecal) return"
+   }
+  ]
  }
 ]

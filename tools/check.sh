@@ -194,6 +194,7 @@ SOUND_FILES='^web/game/(audio|music|radio|overture)\.js$|^web/film-score\.js$|^w
 lanes() { local n; n=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1); [ "$n" -gt 4 ] && n=4; echo "$n"; }
 GROUND_FILES='^web/game/(grounding|game)\.js$|^web/night\.js$|^tools/grounding_check\.js$'   # (bodies on the ground: two seconds)
 ROOMS_FILES='^web/interior\.js$|^web/data/shibuya/hero/(scramble|miyamasu)\.glb$|^cities/shibuya/shops\.json$|^tools/shop_rooms_check\.js$'   # (the shops behind the glass: a few seconds)
+SHEEN_FILES='^web/(sheen|night)\.js$|^web/game/weather\.js$|^tools/sheen_check\.js$'   # (the street's lights on the ground, and how the rain wets it: a few seconds)
 blank_unit() {   # a check that opens a page of its own and no map, on the server at PORT
   if timeout 300 node "tools/$1.js" >"$OUT/pre-$1.log" 2>&1; then echo "ok   blank    $1"
   else echo "FAIL blank    $1: $(grep '^FAIL\|Error' "$OUT/pre-$1.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/pre-$1.log)"; fi
@@ -206,6 +207,7 @@ preflight() {
   grep -qE "$SOUND_FILES" "$OUT/preflight-files.txt" && js="$SOUND_JS"
   grep -qE "$GROUND_FILES" "$OUT/preflight-files.txt" && js="$js grounding_check"
   grep -qE "$ROOMS_FILES" "$OUT/preflight-files.txt" && js="$js shop_rooms_check"
+  grep -qE "$SHEEN_FILES" "$OUT/preflight-files.txt" && js="$js sheen_check"
   if [ -n "$js" ]; then
     python3 -u -m http.server "$((PORT + 90))" --directory web >"$OUT/server-pre.log" 2>&1 & srv=$!
     for k in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://localhost:$((PORT + 90))/version.js" && break; sleep 0.3; done
@@ -339,6 +341,7 @@ statics() {   # every static check, the longest first
     st crowd crowd_cast - '^FAIL|Error' python3 pipeline/crowd_cast.py --check
     st meshopt meshopt - '^FAIL|Error' node pipeline/meshopt_glb.mjs --check web/assets/*/*.glb
     st parts parts "the parts of the shared models up to date" '^FAIL|Error' parts
+    st emitters street_emitters "the lights over the street are its shop fronts and signs as built" '^FAIL|Error' python3 pipeline/street_emitters.py --check
     st face street_face "the street lights light what faces them: a soffit takes only the street's bounce" '^FAIL|Error' python3 tools/street_face_check.py
     st apron apron_kit - '^FAIL|Error' python3 tools/apron_kit_check.py
     st stopgap stop_gap - '^FAIL|Error' python3 tools/stop_gap_check.py
@@ -1277,6 +1280,9 @@ run_mem() {
   # (the shops' rooms behind the hero levels' glass, off a page with no map: before the push too)
   if timeout 300 $X node tools/shop_rooms_check.js >"$OUT/shop_rooms.log" 2>&1; then echo "ok   mem    the shops behind the glass are rooms from wherever they are seen"
   else echo "FAIL mem    the shops behind the glass: $(grep '^FAIL' "$OUT/shop_rooms.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/shop_rooms.log)"; fi
+  # (the lamps' and the shop fronts' gleam and relief on the ground, off a page with no map: a few seconds; before the push too)
+  if timeout 300 $X node tools/sheen_check.js >"$OUT/sheen.log" 2>&1; then echo "ok   mem    the street's lights gleam on the ground, dry and wet, on each tier"
+  else echo "FAIL mem    the lights on the ground: $(grep '^FAIL' "$OUT/sheen.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/sheen.log)"; fi
   # (the walkers' and the cars' objects each laid out one way, issue 130: a field first set on one outside the literal that
   # makes it splits the layouts, and every read of a field in the crowd's and the traffic's steps goes the slow way,
   # 59 ms a step for 17 on a desktop, with nothing else to show it; docs/PERFORMANCE.md, "The crowd's script")

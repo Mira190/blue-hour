@@ -292,6 +292,21 @@ roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.1), smoothstep(0.0
     }
     return sh;
   }
+  const PAVED = { puddles: '0.6', porous: 0.35, tread: '0.85' }; // ground that is walked and driven on
+  // how the rain takes a material on a mesh, as [patch()'s options, a key], or null where it leaves it dry: glass and
+  // what else is seen through (but paint on the ground, which is marked for it: streets.js oeDecal), and what gives light
+  function dressOf(m, o) {
+    if (((m.transparent || m.depthWrite === false) && !m.userData.oeDecal) || m.side === THREE.BackSide || m.emissiveIntensity > 1.2 || m.transmission > 0) return null;
+    // (paving wherever it comes from: a hero level's ground is not in the landmarks' list, and was wetted as a wall is, two
+    // fifths as glossy and with no puddle on it: the Scramble itself was the driest street of a wet night, L112)
+    if (m.userData.paving || m.userData.oeDecal) return [PAVED, 'paved'];
+    // (a person: the near walkers, skinned, and the crowd's far copies and dolls, instanced, which people.js marks. Told
+    // apart by isSkinnedMesh alone, a far copy was wetted as paving is, twice as dark again and glossier, and every
+    // walker went darker in the same hue as they went away in the rain: tools/far_tone.js)
+    if (o.isSkinnedMesh || o.userData.person) return [{ porous: 0.12, gloss: '0.15', person: true }, 'person'];
+    const card = /-far$/.test(o.name || '') && o.isInstancedMesh && m.alphaTest > 0; // (a far tree's card)
+    return [{ porous: 0.26, gloss: '0.4', card }, card ? 'card' : 'dress'];
+  }
   // chain a patch onto a material's own onBeforeCompile, and give it its own program key
   function wrap(mat, o, key) {
     if (!mat || mat.userData.oeWeather) return;
@@ -552,7 +567,7 @@ void main() {
       armed = true;
       if (Wd.lmMats) for (const [k, m] of Object.entries(Wd.lmMats)) {
         if (/pond|water|pool|moat/i.test(k)) wrap(m, { water: true }, k);
-        else if (m.userData.paving || /pav|plaza|flagstone|^sk_stone|gravel|path/i.test(k)) wrap(m, { puddles: '0.6', porous: 0.35, tread: '0.85' }, k); // (walked and driven on: its snow wears to slush)
+        else if (m.userData.paving || /pav|plaza|flagstone|^sk_stone|gravel|path/i.test(k)) wrap(m, PAVED, k); // (walked and driven on: its snow wears to slush)
       }
       if (Wd.waterMat) wrap(Wd.waterMat, { water: true }, 'waterMat');
       armSea();
@@ -608,12 +623,9 @@ void main() {
         if (!o.isMesh || o.userData.oeNoOcc || o === Wd.sky || (Wd.sea && o === Wd.sea.mesh)) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
           if (!m || !m.isMeshStandardMaterial || m.userData.oeWeather || m.userData.oeDry || m.userData.oeStaged) continue;
-          if ((m.transparent && !m.userData.oeDecal) || m.depthWrite === false || m.side === THREE.BackSide || m.emissiveIntensity > 1.2 || m.transmission > 0) { m.userData.oeDry = true; continue; }
-          const card = /-far$/.test(o.name || '') && o.isInstancedMesh && m.alphaTest > 0; // (a far tree's card)
-          // (a person: the near walkers, skinned, and the crowd's far copies and dolls, instanced, which people.js marks. Told
-          // apart by isSkinnedMesh alone, a far copy was wetted as paving is, twice as dark again and glossier, and every
-          // walker went darker in the same hue as they went away in the rain: tools/far_tone.js)
-          const [opts, key] = o.isSkinnedMesh || o.userData.person ? [{ porous: 0.12, gloss: '0.15', person: true }, 'person'] : [{ porous: 0.26, gloss: '0.4', card }, card ? 'card' : 'dress'];
+          const how = dressOf(m, o);
+          if (!how) { m.userData.oeDry = true; continue; }
+          const [opts, key] = how;
           if (staged) stageWrap(m, opts, key, o); else wrap(m, opts, key);
           n++;
         }
@@ -1531,5 +1543,5 @@ void main() {
     return api;
   }
 
-  return { create, patch, wrap, season, tempAt, wetChance, U, S, onChange, describe, gustAt, fromNow, nowUrl, GLSL, KINDS, NAMES };
+  return { create, patch, wrap, dressOf, season, tempAt, wetChance, U, S, onChange, describe, gustAt, fromNow, nowUrl, GLSL, KINDS, NAMES };
 })();

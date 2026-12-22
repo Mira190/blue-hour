@@ -551,3 +551,28 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   rest plausible, in 3466bf32, with the check green. Found in the first still taken close to.
 - **Enforced by:** `tools/shop_rooms_check.js` merges its panes with the game's own `OEBatch.merge` (counterexample
   `mem.shop_rooms_batch`); in `web/interior.js` one function, `worldOf`, gives all three shaders the place.
+
+### L110 Light added as a colour has no direction, so nothing it falls on has a shape
+- **Cause:** after dark the ground's light came as a colour multiplied by the paving's and added (the lamps' map, the bake):
+  the right amount, from nowhere. The normal map and the roughness answered to the sun alone, so with it went every joint and
+  every gleam, and each new light added the same way made the sheet brighter, not better.
+- **Bit:** Hachiko Square and the crossing at dusk and night, on every tier, until 22 December 2026 (web/sheen.js).
+- **Enforced by:** `tools/sheen_check.js` (before the push when its files change, and in `mem`). Counterexample: `mem.sheen`.
+
+### L111 A thing drawn dim so that it reads must not light at that strength
+- **Cause:** a lit face's picture is held under the tone curve so that its letters read; its light on the street was then
+  worked out from that figure, beside lamps given at their real strength.
+- **Bit:** the screens (`neon.js` `SPILL`), then every shop front and sign of the Scramble's bake, 22 December 2026.
+  And the other way about: a light's real strength in a mirror's image, brighter than the light is drawn: a white burst before
+  QFRONT's windows, and the screens' reflections on wet paving as slabs of violet and cyan (`neon.js`), the same day.
+- **Enforced by:** static `street_emitters` for the list of the lights (`pipeline/street_emitters.py --check`; counterexample
+  `static.street_emitters`); their strength (`night.js` `SHOP_LIGHT`) by eye, on stills.
+
+### L112 A mark read in one list and not in the walk that dresses the rest
+- **Cause:** `web/game/weather.js` wets ground by the mark `userData.paving`, asked only over the landmarks' own materials. A hero level
+  sets the same mark, and its ground came to the general walk over the scene, which did not ask it and wetted it as a wall:
+  two fifths of the gloss, no puddles. Its zebra paint says that the rain wets it (`oeDecal`), and was left dry by the next
+  condition, on depth. On the high tier the mirror drew its own picture over both, so only the lower tiers showed it.
+- **Bit:** the Scramble's paving and paint in the rain, medium and low, until 22 December 2026.
+- **Enforced by:** `tools/sheen_check.js`, which asks `weather.js` `dressOf` how it wets a material of each kind.
+  Counterexample: `mem.sheen_wet`.

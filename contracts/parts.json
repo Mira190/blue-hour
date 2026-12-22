@@ -1363,6 +1363,7 @@
     "web/night.js",
     "web/lights.js",
     "web/neon.js",
+    "web/sheen.js",
     "web/clouds.js",
     "web/mirror.js",
     "web/game/atmosphere.js",
@@ -1406,6 +1407,11 @@
      "MAPPED_H",
      "create",
      "uniforms"
+    ],
+    "OESheen": [
+     "create",
+     "patch",
+     "setTier"
     ],
     "OEWeather": [
      "NAMES",

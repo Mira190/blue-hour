@@ -6,7 +6,7 @@
 # the ground after dark (the Scramble's paving as pale at 21:00 as at dusk, December 2026: a light card over the square,
 # the screens counted twice and the fill and the spill on a level that bakes its own light).
 #   PORT=8800 tools/night_ground.sh [out dir]
-set -e
+set -eo pipefail
 cd "$(dirname "$0")/.."
 OUT=${1:-/tmp/night_ground}
 bad=0

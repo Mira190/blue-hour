@@ -231,6 +231,41 @@ zenith and the horizon are the twilight's blue until the sun is 13 degrees down,
 moment the lamps come on (`world.js`). An overcast after dark is lit from below, by the twilight it still holds and
 then by the city (`clouds.js` `glow`): a wet night over a city is never black overhead.
 
+## What a shop front gives its street
+
+A lit shop front throws many times the light of the lamps on the pavement before it. Here it threw next to none: a level's
+bake took each lit face at the strength it is *drawn* at, low enough for its picture to read after the tone curve, beside
+lamps at the strength they *light* with. The screens had been through the same (`neon.js` `SPILL`). And what the bake holds is on the
+level's own surfaces alone: a person at the window had none of it.
+
+`pipeline/street_emitters.py` reads the lit faces from what is built (the level's `glow_shop`, the landmarks' lit signs) and
+writes them into the level's entry as flat lights (`game.hero[].lights`: 175 faces and 40 lamp heads round the Scramble, under
+5 KB of a phone's pack). `night.js` lays each one's light on the street before it, a rectangle's form factor towards the ground, at
+`SHOP_LIGHT` times what it is drawn at (22 a shop front, 10 a sign: by eye, on stills). It goes in the light map's
+alpha within the level's circle, so the paving, the walls and the people there all take it, with no texture or draw more. The
+alpha held the screens' discs there, which that ground did not read, and which the people and walls had twice, the screens
+lighting them from where they stand. Only the
+faces within 6 m of the lowest are laid down. With the signs high on the walls among them the ground between the lamps' pools at
+21:00 rose to 0.80 of its dusk on a phone (`tools/night_ground.sh`: at most 0.72), the even wash of "The ground at night"
+(docs/LOOK.md) again; those signs gleam on the ground (`sheen.js`) and lay no pool. A uniform follows the shops' hours (`shopsOpen`, the shares of `SHOP_HOURS`): a sixth shut by
+20:00, over half by 21:00 and a few minutes, an eighth all night. It is the street's share, not each shop's own: a front that is shut
+still lights its pavement by as much as its neighbours.
+
+### One table of light
+
+`pipeline/light_levels.json` says how bright each kind of light over the street is: the mean its picture is drawn at, by trade
+for a shop front, and how many times that it throws on the street. Whoever draws a front scales its picture to the first; the
+page lights with the second, and `street_emitters.py --check` fails where `night.js` has another figure. The means by trade
+are chosen by eye, a noodle shop at a quarter of a chemist's (brighter, its red cloth and lanterns turn orange). A sign keeps its
+board as it is painted, up to `most`; its figures are the measured mean of each kind.
+
+### The trees over a lit street
+
+A tree at the crossing after dark was a black cut-out: its shader took the sky's light and the screens' area lights and nothing of
+the street's. It reads the same map as the walls and the people now (`trees.js`), where it stands: from beneath, most on the
+lowest boughs and on what faces down, half of it gone some eight metres up, and through a leaf a yellower green. One texture more in
+the near trees' shader. The far trees' cards take none.
+
 ## LED screens
 
 Real-time cities usually draw a big screen as a texture that never changes, or as a video

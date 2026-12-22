@@ -1245,3 +1245,70 @@ here are our own working, and no code was copied.
 
 Held by `tools/grounding_check.js`: two seconds on a page with no map, before the push when these files change, and in `mem`. It reads the
 light left on a floor, on both kinds of depth buffer, on a slope and with the walk's floor 3.5 cm off the drawn one.
+
+## The ground knows its lights
+
+Hachiko Square at 21:00 was one flat sheet of red-brown, hardly a joint in it, no gleam, and the shop fronts lit neither the
+road before them nor whoever stood there (stills of 21 December 2026). Each light held at nothing in turn from that view:
+the bake, the lamps' map and the screens' area lights each gave the paving some light, and none of it a joint. By L54 the
+list was made of what light does there in a photograph, and what in the code draws each:
+
+| What a photograph has | What drew it | Now |
+|---|---|---|
+| pools under the lamps | the bake; `night.js` map | the same |
+| the joints and the tactile bars picked out by low light | the sun alone: after dark every light on the ground was a colour multiplied by the paving's and added, with no direction | `web/sheen.js`, its relief (where the tier has normal maps: high and medium) |
+| a sheen on dry paving towards each lamp and front | nothing, but the four or two area lights of the screens | `web/sheen.js`, every tier |
+| streaks on wet ground | the mirror, high only; the area lights on medium; nothing on a phone | `web/sheen.js` adds the lamps', fronts' and signs', and on a phone the screens' |
+| a shop front's light on the pavement and the people before it | the bake, on the level's own surfaces, at the strength its picture is drawn at | `night.js`, on every surface that takes the street's light (docs/NIGHT.md, "What a shop front gives its street") |
+| contact | `web/game/grounding.js` | the same |
+| haze and skyglow | `world.js` `AIR`, `edgeHaze` | the same |
+
+**The survey** (22 December 2026): what draws many lights with a gleam in a browser.
+
+| Work | What it does | Licence | Here |
+|---|---|---|---|
+| three.js [ClusteredLighting](https://threejs.org/docs/pages/ClusteredLighting.html) | point lights sorted into clusters of the view, a fragment reading its own cluster's | MIT | Not adopted: for `WebGPURenderer`, and the game renders with `WebGLRenderer`. The street needs a few lights that matter, not hundreds |
+| Forward+ in WebGL ([an example](https://github.com/clach/Project6-WebGL-Clustered-Deferred-Forward-Plus)) | the same from a texture of lights | varies | Not adopted: a sampler the ground's shader has not got (sixteen), and a loop of unknown length on a phone |
+| Representative point (Karis, "Real Shading in Unreal Engine 4", SIGGRAPH 2013) | an area light's highlight from one lobe | a paper | Adopted, as `neon.js` has it for the screens |
+| Tatarchuk, "Artist-Directable Real-Time Rain Rendering in City Environments" (SIGGRAPH 2006 course) | a wet street's lights as stretched images | a paper | Not adopted as such: a GGX lobe seen low stretches by itself |
+
+**What it does.** The ground's shader is given the twelve lights that matter most to the ground in view (ten on medium, eight
+on low, where one well aside is passed over first), each with its place, size and colour: the lamps, the lit faces the level lists and, on a phone, the screens. Each puts
+there its reflection by the surface's own roughness, which the rain lowers, so the same term is a sheen on a dry street and a
+streak on a wet one; and the light already there is moved to the faces of the stone that look at it. A light counts by its
+strength over its distance squared, if its image can fall in the frame (the lens's own width: a phone's tall one is 27 degrees), and only if the camera sees it; it comes and goes over half a
+second. No texture, pass or program is added, and by day the loop is one test. Dry paving is drawn at its own
+roughness and normal map, with nothing added: 2.5 times both was chosen first, on stills whose lights were a third of the way
+in, and in full it doubled the ground's light at 21:00 (`tools/night_ground.sh` failed). After a cut the lights are in at once.
+
+A reflection is never brighter than its light as it is drawn (`AS_DRAWN`): taken at the strength a front throws, a window's
+gleam on dry paving seen low was a white burst many times the window. On a wet street it is an image: at a share of that strength (`WET`),
+and broken by the stone's grain except in a puddle, which is smooth.
+
+**The rain on a level's own paving.** The Scramble's paving was wetted as a wall is, two fifths of the gloss and no puddles, and
+its zebra paint not at all: `weather.js` asked for the mark of paving over the landmarks' materials only. The mirror hid it on the
+high tier; a phone's wet night was a dry one a little darker. One rule says it now for every material (`dressOf`).
+
+Stills from Hachiko Square: `docs/images/night-light-phone.jpg` (dusk, 21:00 and 21:00 in rain, before and after) and
+`docs/images/night-light-desk.jpg` (21:00 before and after; dusk and rain after). From an earlier build of the same day than the last.
+
+Not done: a wall and a person take no gleam from it (the people's shaders are their own); the ground outside the level has the
+lamps alone, since only the Scramble lists its lit faces.
+
+**What moves.** The traffic signals' lit lamps and the cars' within 60 m of the lens are among the lights to choose from: a red
+over a wet crossing, a tail lamp that brightens as it brakes. They take a place only where they are worth more than what has it.
+Their strengths are estimates on the lamps' scale.
+
+Held by `tools/sheen_check.js`, seconds on a page with no map: a gleam on the way to a lamp and not beside it, a wet one
+brighter and less than half as wide, the joints lit unevenly, and nothing by day, from behind a wall, from the back of a front
+or after the shops shut.
+
+## The blue hour's west
+
+A quarter of an hour after sunset the west still holds a warm band under a deep blue, and the city's lights have just come up to
+it. The page's sky was one blue all round: as the lamps come on it is mixed to two colours, a zenith's and a horizon's, by height
+alone, and the haze goes over its foot in one tone, so which way the sun had gone was lost with the first of them. The arch
+(`world.js` `uArchK`) is added after both, towards the sun: orange at the horizon, a pale cream, then the blue, its strength
+falling with the sun and gone at 12 degrees down. It is in the sky's light too, so glass and the street take it. Its height is
+set for a street: ten degrees up is where the roofs end, and a band as low as a sea horizon's was behind them. Its colours and
+strength are by eye, on stills of the Scramble 6 and 15 minutes after sunset, not from a measured sky.
