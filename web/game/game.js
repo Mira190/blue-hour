@@ -2594,8 +2594,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const groundLight = { night: 0, sun: 0 };
   const groundGather = add => {
     if (player.mode === 'foot' && player.rig && player.rig.root.visible) add.body(player.x, player.y, player.z);
-    for (const f of storyFigs) if (!f.ghost && !(f.rig && f.rig.root && !f.rig.root.visible)) add.body(f.x, f.y, f.z);
-    for (const q of npcs) if (!(q.rig && q.rig.root && !q.rig.root.visible)) add.body(q.x, q.y, q.z);
+    for (const f of storyFigs) if (!f.ghost && f.rig && f.rig.root && f.rig.root.visible) add.body(f.x, f.y, f.z);
+    for (const q of npcs) if (q.rig && q.rig.root && q.rig.root.visible) add.body(q.x, q.y, q.z);
     const gd = guideSeg(); if (gd) add.body(gd[0], gd[1], gd[5], 0.12, 0.6, gd[2], gd[3]);
     if (crowd && crowd.P) for (let i = 0, m = Math.min(crowd.active, crowd.P.length); i < m; i++) {
       const q = crowd.P[i];
