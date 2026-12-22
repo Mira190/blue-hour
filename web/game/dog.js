@@ -736,7 +736,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
       const still = end || st.v < 0.2 && intro >= INTRO && !petter && !dog0.sniff && idle && !(/down|pick|start/.test(st.owner) || st.owner === 'wait' && dareT > 0 && st.gap > 1.8 || st.owner === 'chase' && puffT && st.gap > 4);
       stopT = still ? stopT + dt : 0;
       if (stopT > 0.6 && !facing) { const s = ang(camYaw - st.h) >= 0 ? 1 : -1; facing = { yaw: ang(st.h + s * TURNED), s }; }
-      if (!still) facing = null;
+      if (!still) facing = null; if (end && facing) facing.yaw = end.yaw; // (one way for the lens at the end: caught at a run it had two, and stood between them, the picture to one side)
       if (facing) camYaw = ang(camYaw + ang(facing.yaw - camYaw) * ease(2.6, dt));
       frontK += ((facing ? 1 : 0) - frontK) * ease(facing ? 2.6 : 5, dt);
       steady = st.v > 3.6 && Math.abs(ang(st.h - camYaw)) < (glance || many() >= 3 && many() >= seenN * 1.6 ? 0.9 : 0.35) ? steady + dt : 0; glT -= dt;

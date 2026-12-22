@@ -351,7 +351,7 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     phone_read: { bone: 'WristR', hand: 'WristR', build: (M, a, g, look, real, ref) => {
       const at = ref.Head.pos.clone().add(V3(...UMB_GRIP)), eye = ref.Head.pos.clone().add(V3(0, 0.09, 0.09));
       const m = M(geo('phone_read', () => { const q = new THREE.BoxGeometry(0.071, 0.146, 0.008), n = q.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set(i >= 16 && i < 20 ? [0.62, 0.7, 0.82] : [0.012, 0.012, 0.014], 3 * i); q.setAttribute('color', new THREE.BufferAttribute(c, 3)); return q; }), '#16181c', at.add(V3(0.01, 0.045, 0.01)));
-      m.material = MAT.phoneLit || (MAT.phoneLit = new THREE.MeshBasicMaterial({ vertexColors: true }));
+      m.material = MAT.phoneLit || (MAT.phoneLit = theirs(new THREE.MeshBasicMaterial({ vertexColors: true })));
       m.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(eye, m.position, V3(0, 1, 0))); // (its +z, the screen, to the eyes)
       m.castShadow = false;
       return [m];
@@ -2758,7 +2758,7 @@ transformed = crowdPose(transformed, false);`);
       const pw = ((ph ^ (ph >>> 13)) >>> 0) % 100;
       if (pw < 50) p.look.clip = pw < 22 ? 'LookAround' : 'Idle_Neutral';
       // (one in seven reads a phone, standing or walking, till the rain gives the hand an umbrella: READS)
-      p.reads = u01(i, 27) < READS; if (p.reads) p.look.acc = (p.look.acc || []).concat('phone_read');
+      p.reads = !window.OEDog && u01(i, 27) < READS; /* (not by the dog's lens: it is gone by at arm's length, and what is held fades by where the hand is, not by where they stand, so that a phone was left in the air) */ if (p.reads) p.look.acc = (p.look.acc || []).concat('phone_read');
       const gs = lib.info.ground_speed[lib.info.characters[p.look.character].pack].Walk;
       p.speed = gs * p.look.scale * (0.95 + rnd() * 0.25);
       // (the clothes they wear, far and near: DRESS. Dealt round each cast member's walkers in turn, from a start of

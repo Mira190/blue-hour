@@ -4,7 +4,7 @@
 // pictures, never under 40 % for longer than half a second, and his height in the picture at rest and at a trot 25 to 35 %
 // (the middle of the pictures) and never under 18 % at a run. The owner's first words of the toy were that the dog could not be seen.
 //   xvfb-run -a node tools/dog_seen.js out_dir [WxH]       SECS=60; BREAK=peek: the counterexample, nobody before him seen past;
-//   SCENE=second: the second theft instead, when the street joins in; Q='&hour=..' more of the address; FILM=1: the same minute as out_dir/minute.mp4, 15 pictures a second, and nothing counted
+//   SCENE=second: the second theft instead, when the street joins in; Q='&hour=..' more of the address; FILM=1: the same minute as out_dir/minute.mp4, 20 pictures a second and three steps of 1/60 s a picture, with the first dog's hand-over, Save, Again and the start of the next round, all on the film's clock (its fades and timers too), and nothing counted; FILM=first: 5 s of the first dog, the town's data held back
 'use strict';
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { skip } = require('./draw_skip');
@@ -17,9 +17,27 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ }
     // (from the moment the loader goes the clock is ours, or the opening is over before the first picture)
     const raf = window.requestAnimationFrame.bind(window), F = window.__fr = { cbs: [], t: 0 }; window.requestAnimationFrame = f => { const d = window.__game && window.__game.dogPlay; if (!(d && d.state.upMs)) return raf(f); F.t = F.t || performance.now(); F.cbs.push(f); return F.cbs.length; }; }, process.env.TIER || (phone ? 'low' : 'medium'));
+  const FILM = process.env.FILM || '';
+  if (FILM) {
+    // (the first dog is drawn by a worker on a clock of its own: once it is told a step it goes by steps)
+    await p.route('**/dogfirst_worker.js', async R => { const q = await R.fetch(); await R.fulfill({ response: q, body: `addEventListener('message', e => { const n = e.data && e.data.__step; if (n == null) return; e.stopImmediatePropagation(); self.__film = true; self.__t = (self.__t ?? performance.now()) + n; const f = self.__next; self.__next = null; if (f) f(); postMessage({ __stepped: 1 }); });\n${(await q.text()).split('performance.now()').join('(self.__t ?? performance.now())').replace('requestAnimationFrame(frame);', 'if (self.__film) self.__next = frame; else requestAnimationFrame(() => { if (self.__film) self.__next = frame; else frame(); });')}` }); });
+    if (FILM === 'first') await p.route(u => /\/data\/shibuya\//.test(u.pathname), () => {});
+    await p.addInitScript(() => {
+      const W = window.Worker; window.Worker = class extends W { constructor(u, o) { super(u, o); if (/dogfirst/.test(String(u))) window.__w = this; } postMessage(m, ...a) { if (m && m.at) super.postMessage({ __step: 0 }); super.postMessage(m, ...a); } }; // (told to hand over, he waits for the film)
+      const K = window.__clock = { on: false, t: 0, q: [], n: 0 }, st = window.setTimeout.bind(window), ct = window.clearTimeout.bind(window);
+      window.setTimeout = (f, ms = 0, ...a) => { const d = window.__game && window.__game.dogPlay; if (d && d.state.upMs) K.on = true; if (!K.on || typeof f !== 'function') return st(f, ms, ...a); const id = 1e9 + ++K.n; K.q.push({ id, at: K.t + (+ms || 0), f: () => f(...a) }); return id; };
+      window.clearTimeout = id => { if (id > 1e9) K.q = K.q.filter(x => x.id !== id); else ct(id); };
+      K.tick = async ms => { K.on = true; K.t += ms; for (const x of K.q.filter(x => x.at <= K.t)) { K.q = K.q.filter(y => y !== x); x.f(); }
+        for (const a of document.getAnimations()) { if (a.__own == null) { a.pause(); a.__own = 0; } else a.__own += ms; const end = a.effect ? a.effect.getComputedTiming().endTime : 0; if (a.__own >= end && Number.isFinite(+end)) a.finish(); else a.currentTime = a.__own; }
+        const L = document.getElementById('g-loader'); if (window.__w && L && !L.hidden) { await new Promise(ok => { const h = e => { if (e.data && e.data.__stepped) { window.__w.removeEventListener('message', h); ok(); } }; window.__w.addEventListener('message', h); window.__w.postMessage({ __step: ms }); st(ok, 3000); }); await new Promise(ok => st(ok, 40)); } };
+    });
+  }
+  let fn = 0; const pic = async () => { await p.evaluate(ms => window.__clock.tick(ms), 50); await plain.call(p, { path: path.join(out, `f${String(fn++).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 300000 }); };
+  const reel = () => { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '20', '-i', path.join(out, 'f%05d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', path.join(out, 'minute.mp4')]); for (const f of fs.readdirSync(out)) if (/^f\d{5}\.jpg$/.test(f)) fs.unlinkSync(path.join(out, f)); say('minute.mp4'); };
   const plain = p.screenshot; await skip(p, 6); p.screenshot = plain; // (whole() waits for two frames of the page's, which stand still here: __step draws them)
   const t0 = Date.now(), say = m => console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s ${m}`);
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?dog=1&lang=en${process.env.Q || ''}#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  if (FILM === 'first') { await p.waitForFunction('window.OEDogFirst && OEDogFirst.first', null, { timeout: 120000, polling: 50 }); await p.waitForTimeout(800); for (let i = 0; i < 100; i++) { if (i === 45) { await p.mouse.move(w / 2, h * 0.45); await p.mouse.down(); await p.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup'))); await p.mouse.up(); } await pic(); } reel(); await b.close(); return; }
   await p.waitForFunction('window.__game && window.__game.dogPlay.state.upMs', null, { timeout: 600000, polling: 200 });
   say(`ready after ${await p.evaluate(() => window.__game.dogPlay.state.upMs)} ms behind the loader`);
   await p.evaluate(s => { window.__scene = s; }, process.env.SCENE || '');
@@ -27,7 +45,7 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
     const F = window.__fr;
     const g = window.__game, d = g.dogPlay, R = g.renderer, H = 240, Wd = Math.round(H * innerWidth / innerHeight), rt = new THREE.WebGLRenderTarget(Wd, H), px = new Uint8Array(Wd * H * 4), flat = new THREE.MeshBasicMaterial({ color: 0xff00ff, toneMapped: false, fog: false });
     if (brk === 'peek') Object.defineProperty(d, 'peek', { get: () => () => [0, 3, 0, 0] });
-    window.__step = (hand, draw) => { let x = 0, y = 0; if (hand) { const a = Math.atan2(hand[0] - g.player.x, hand[1] - g.player.y) - g.cam.yaw; x = Math.sin(a) * hand[2]; y = Math.cos(a) * hand[2]; } g.stick(x, y); window.__draw.all = !!draw || d.caught; window.__draw.frames = 1; F.t += 1000 / 30; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); };
+    window.__step = (hand, draw, ms = 1000 / 30) => { let x = 0, y = 0; if (hand) { const a = Math.atan2(hand[0] - g.player.x, hand[1] - g.player.y) - g.cam.yaw; x = Math.sin(a) * hand[2]; y = Math.cos(a) * hand[2]; } g.stick(x, y); window.__draw.all = !!draw || d.caught && !d.photo; window.__draw.frames = 1; F.t += ms; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); };
     const count = () => { R.setRenderTarget(rt); R.setClearColor(0x000000, 1); R.clear(); R.render(g.world, g.camera); R.readRenderTargetPixels(rt, 0, 0, Wd, H, px); let n = 0, y0 = H, y1 = -1; for (let i = 0; i < Wd * H; i++) if (px[i * 4] > 200 && px[i * 4 + 1] < 60 && px[i * 4 + 2] > 200) { n++; const y = i / Wd | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { n, tall: y1 < 0 ? 0 : (y1 - y0 + 1) / H, low: y0 / H }; };
     window.__seen = () => {
       const was = [], D = d.dog.root, bg = g.world.background, sh = R.shadowMap.autoUpdate, on = window.__draw.on; window.__draw.on = true; R.shadowMap.autoUpdate = false; g.world.background = null;
@@ -47,6 +65,7 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
       return { look: d.look, inLook, whole, near5, edge, eyes, before, bare: bare / 280, share: all.n ? got.n / all.n : 0, tall: all.tall, low: all.low, v: d.state.v, owner: d.state.owner, intro: d.intro };
     };
   }, process.env.BREAK || '');
+  if (FILM) { await p.evaluate(() => { window.__clock.on = true; if (window.OEDogFirst) OEDogFirst.gone.then(() => { window.__gone = 1; }); }); for (let i = 0; i < 60 && !await p.evaluate(() => !window.OEDogFirst || window.__gone); i++) await pic(); say(`the first dog hands over: the loader begins to fade at ${(fn / 20).toFixed(1)} s`); }
   await p.evaluate(() => window.OEDogFirst && OEDogFirst.gone); // (he stands still till the first dog has handed over)
   // (the heads in the photograph that are to be seen: a ball about each, wider than their hair, drawn with the street as it stands, and by itself; half of it or more)
   await p.evaluate(() => { const g = window.__game, R = g.renderer; g.stage = g.stage || document.querySelector('.game-stage'); g.stage.addEventListener('dogphoto', e => {
@@ -58,7 +77,7 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
   await p.waitForFunction(() => window.__fr.cbs.length, null, { polling: 50, timeout: 60000 });
   const L = []; let shots = 0, worst = null, low = false, looked = 0, photo = 0, rounds = 1, fresh = 0, lent0 = 0; const short = process.env.SCENE === 'short';
   const still = async n => { for (let k = 0; k < 4; k++) await p.evaluate(() => window.__step(window.__hand, true)); await p.screenshot({ path: path.join(out, `${String(++shots).padStart(2, '0')}-${n}.png`), timeout: 300000 }); };
-  const FILM = !!process.env.FILM; let fn = 0;
+  let shot0 = 0, cue = {}; const tell = async () => { const o = await p.evaluate(most => { const d = window.__game.dogPlay, s = d.state; return { theft: !!s.mouth, all: s.many >= most, caught: d.caught, print: !!d.photo }; }, phone ? 14 : 30); for (const k in o) if (o[k] && !cue[k]) { cue[k] = fn / 20; say(`${k}: ${cue[k].toFixed(1)} s of the film`); if (k === 'print') { const hd = await p.evaluate(() => window.__heads || []); say(`the photograph: ${hd.filter(x => x >= 0.5).length} heads to be seen of ${hd.length}`); } } };
   for (let i = 0; i < SECS * 5; i++) {
     const q = await p.evaluate(([i, film]) => {
       const g = window.__game, d = g.dogPlay, M = window.__m = window.__m || {}, t = i / 5 - (M.at0 ? M.at0 - 2 : 0), X = g.player.x, Y = g.player.y, J = g.junctions.J.find(j => j.scramble && Math.hypot(j.x - X, j.y - Y) < 90), o = d.owner;
@@ -77,9 +96,14 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
       }
       if (hand && d.look > 0.02) hand = [X + Math.sin(d.state.h) * 6, Y + Math.cos(d.state.h) * 6, 0.95]; // (the lens before him: nobody aims by it, the stick is held as it was)
       window.__hand = hand; if (film) return null; for (let k = 0; k < 6; k++) window.__step(hand, false); return Object.assign(window.__seen(), { t: i / 5 });
-    }, [i, FILM]);
-    if (FILM && !photo && await p.evaluate(() => !!window.__game.dogPlay.photo)) photo = i; if (FILM && photo && i > photo + 18) break; // (three and a half seconds of the photograph)
-    if (FILM) { for (let k = 0; k < 3; k++) { await p.evaluate(() => { window.__step(window.__hand, false); window.__step(window.__hand, true); }); await p.screenshot({ path: path.join(out, `f${String(fn++).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 300000 }); } if (i % 50 === 0) say(`${i / 5} s filmed`); continue; }
+    }, [i, !!FILM]);
+    if (FILM) {
+      for (let k = 0; k < 4; k++) { await p.evaluate(() => { for (let n = 0; n < 3; n++) window.__step(window.__hand, n === 2, 1000 / 60); }); await pic(); } await tell(); if (i % 50 === 0) say(`${i / 5} s filmed`);
+      if (cue.print && !shot0) shot0 = i;
+      if (shot0 && i === shot0 + 15) { const down = p.waitForEvent('download', { timeout: 30000 }).catch(() => null); await p.evaluate(() => document.querySelector('.dog-ui .shot [data-k=save]').click()); say(`Save at ${(fn / 20).toFixed(1)} s: ${await down.then(f => f && f.suggestedFilename())}`); }
+      if (shot0 && i === shot0 + 20) { await p.evaluate(() => document.querySelector('.dog-ui .shot [data-k=again]').click()); await p.evaluate(t => { window.__m = { at0: t }; }, i / 5); say(`Again at ${(fn / 20).toFixed(1)} s`); }
+      if (shot0 && i > shot0 + 60) break; continue;
+    }
     if (i === 10) lent0 = await p.evaluate(() => window.__game.crowd.P.slice(0, window.__game.crowd.active).filter(x => x.state === 'reg').length); // (the street's own, lent to others before he has done anything)
     if (fresh && q.t > fresh) { fresh = 0; const o = await p.evaluate(() => { const g = window.__game, d = g.dogPlay, P = g.crowd.P.slice(0, g.crowd.active), s = d.state; return { lent: P.filter(x => x.state === 'reg').length, cards: document.querySelectorAll('.dog-ui .shot').length, caught: d.caught, ran: d.ran.length, thefts: s.thefts, mouth: s.mouth, many: s.many, held: !!d.owner.rig.hold, ended: document.querySelector('.dog-end') ? 1 : 0, wait: document.querySelector('.dog-wait') ? 1 : 0, goal: document.querySelector('.dog-ui #g-story-goal span').textContent }; });
       console.log(`left of the last round 2.6 s after Again: ${JSON.stringify(o)}; lent before the first: ${lent0}`); if (o.lent > lent0 || o.cards || o.caught || o.ran || o.thefts || o.mouth || o.held || o.ended || o.wait || /\d/.test(o.goal)) fails.push('something left of the last round'); }
@@ -93,7 +117,7 @@ const [,, out = '/tmp/dog-seen', size = '1440x900'] = process.argv, [w, h] = siz
     if ((process.env.EVERY ? i % process.env.EVERY === 0 : [2, 9, 16, 24, 48, 75, 125, 160, 215, 280].includes(i)) || q.share < 0.35 && !low && (low = true)) await still(`${q.t.toFixed(0)}s-${Math.round(q.share * 100)}`);
   }
   { const s = await p.evaluate(() => { const s = window.__game.dogPlay.state; return { after: s.after || 0, ahead: s.ahead || 0, joined: s.joined || 0, cuts: s.cuts || 0 }; }); if (s.after) { const k = s.ahead / s.after; console.log(`the chase: ${s.joined} joined, ${s.cuts} stepped into his way; ahead of him with their backs to him ${(100 * k).toFixed(0)} % of the time`); if (k > 0.2) fails.push('he seems to chase them'); } }
-  if (FILM) { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '15', '-i', path.join(out, 'f%05d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', path.join(out, 'minute.mp4')]); for (const f of fs.readdirSync(out)) if (/^f\d{5}\.jpg$/.test(f)) fs.unlinkSync(path.join(out, f)); say('minute.mp4'); await b.close(); return; }
+  if (FILM) { reel(); await b.close(); return; }
   const n = L.length, ok = L.filter(q => q.share > 0.7).length / n, mid = a => a.length ? a.map(q => q.tall).sort((x, y) => x - y)[a.length >> 1] : NaN; let run = 0, long = 0; for (const q of L) { run = q.share < 0.4 ? run + 0.2 : 0; long = Math.max(long, run); }
   const P = L.filter(q => q.intro >= 4.6), slow = P.filter(q => q.v < 3 && q.owner === 'wait'), fast = P.filter(q => q.v >= 3), least = fast.reduce((m, q) => Math.min(m, q.tall), 1);
   console.log(`dog_seen ${size}: over 70 % of him in ${(100 * ok).toFixed(0)} % of ${n} pictures; the longest under 40 % ${long.toFixed(1)} s; the least ${(100 * worst.share).toFixed(0)} % at ${worst.t.toFixed(1)} s`);
