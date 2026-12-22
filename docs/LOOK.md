@@ -1245,3 +1245,44 @@ here are our own working, and no code was copied.
 
 Held by `tools/grounding_check.js`: two seconds on a page with no map, before the push when these files change, and in `mem`. It reads the
 light left on a floor, on both kinds of depth buffer, on a slope and with the walk's floor 3.5 cm off the drawn one.
+
+## The ground knows its lights
+
+Hachiko Square at 21:00 was one flat sheet of red-brown, hardly a joint in it, no gleam, and the shop fronts lit neither the
+road before them nor whoever stood there (stills of 21 December 2026). Each light held at nothing in turn from that view:
+the bake, the lamps' map and the screens' area lights each gave the paving some light, and none of it a joint. By L54 the
+list was made of what light does there in a photograph, and what in the code draws each:
+
+| What a photograph has | What drew it | Now |
+|---|---|---|
+| pools under the lamps | the bake; `night.js` map | the same |
+| the joints and the tactile bars picked out by low light | the sun alone: after dark every light on the ground was a colour multiplied by the paving's and added, with no direction | `web/sheen.js`, its relief (where the tier has normal maps: high and medium) |
+| a sheen on dry paving towards each lamp and front | nothing, but the four or two area lights of the screens | `web/sheen.js`, every tier |
+| streaks on wet ground | the mirror, high only; the area lights on medium; nothing on a phone | `web/sheen.js` adds the lamps', fronts' and signs', and on a phone the screens' |
+| a shop front's light on the pavement and the people before it | the bake, on the level's own surfaces, at the strength its picture is drawn at | `night.js`, on every surface that takes the street's light (docs/NIGHT.md, "What a shop front gives its street") |
+| contact | `web/game/grounding.js` | the same |
+| haze and skyglow | `world.js` `AIR`, `edgeHaze` | the same |
+
+**The survey** (22 December 2026): what draws many lights with a gleam in a browser.
+
+| Work | What it does | Licence | Here |
+|---|---|---|---|
+| three.js [ClusteredLighting](https://threejs.org/docs/pages/ClusteredLighting.html) | point lights sorted into clusters of the view, a fragment reading its own cluster's | MIT | Not adopted: for `WebGPURenderer`, and the game renders with `WebGLRenderer`. The street needs a few lights that matter, not hundreds |
+| Forward+ in WebGL ([an example](https://github.com/clach/Project6-WebGL-Clustered-Deferred-Forward-Plus)) | the same from a texture of lights | varies | Not adopted: a sampler the ground's shader has not got (sixteen), and a loop of unknown length on a phone |
+| Representative point (Karis, "Real Shading in Unreal Engine 4", SIGGRAPH 2013) | an area light's highlight from one lobe | a paper | Adopted, as `neon.js` has it for the screens |
+| Tatarchuk, "Artist-Directable Real-Time Rain Rendering in City Environments" (SIGGRAPH 2006 course) | a wet street's lights as stretched images | a paper | Not adopted as such: a GGX lobe seen low stretches by itself |
+
+**What it does.** The ground's shader is given the ten lights that matter most to the ground in view (seven on medium, four on
+low), each with its place, size and colour: the lamps, the lit faces the level lists and, on a phone, the screens. Each puts
+there its reflection by the surface's own roughness, which the rain lowers, so the same term is a sheen on a dry street and a
+streak on a wet one; and the light already there is moved to the faces of the stone that look at it. A light counts by its
+strength over its distance squared where the camera looks, and only if the camera sees it; it comes and goes over half a
+second. No texture, pass or program is added, and by day the loop is one test. Dry paving is drawn with 2.5 times both
+(`DRY`), a figure set by eye on stills, not measured.
+
+Not done: a wall and a person take no gleam from it (the people's shaders are their own); the ground outside the level has the
+lamps alone, since only the Scramble lists its lit faces.
+
+Held by `tools/sheen_check.js`, seconds on a page with no map: a gleam on the way to a lamp and not beside it, a wet one
+brighter and less than half as wide, the joints lit unevenly, and nothing by day, from behind a wall, from the back of a front
+or after the shops shut.

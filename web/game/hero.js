@@ -144,7 +144,9 @@ window.OEHero = (function () {
           Wd.streetLit(sh);
           sh.uniforms.uHeroStreet = uStreet;
           sh.fragmentShader = '#define OE_NO_GLOW\n' + sh.fragmentShader.replace('uniform float uHeroBake, uHeroNight;', 'uniform float uHeroBake, uHeroNight, uHeroStreet;')
-            .replace('* streetLight(', '* uHeroStreet * streetLight('); // (not the screens' discs in the map: its screens light it themselves, night.js OE_NO_GLOW)
+            .replace('* streetLight(', '* uHeroStreet * streetLight(')
+            .replace('uShopCol * uShopAt.w', `uShopCol * uShopAt.w / ${(h.street || 1).toFixed(3)}`); // (its shops' light whole: the share is the lamps')
+          if (/^ground/.test(name) && window.OESheen) OESheen.patch(sh); // (its lamps' and shop fronts' gleam and relief on it: sheen.js) // (not the screens' discs in the map: its screens light it themselves, night.js OE_NO_GLOW)
         }
       };
       // a face that gives light (a shop's light box, a lit sign, a lit window) is held under the picture's ceiling for a

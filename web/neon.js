@@ -270,6 +270,12 @@ vec3 oePool(vec3 wp, vec3 nv) { return oePoolAt(wp) * saturate(0.5 + 0.5 * dot(n
     lowPool = { uniforms: NU, glsl: POOL_F, lit: poolPatch(NU) }; // (read by world.js streetLit and buildings.js as they compile)
     const api = {
       lights: [], screens, cards: [], count: 0, pool: NU,
+      // a screen's light now, in the mean colour of its programme (sheen.js: its gleam on a phone's street)
+      screenLight(s) {
+        const e = em.find(q => q.s === s), hour = info.clock.hour.value;
+        if (!e || !e.rgb || !(s.on < s.off ? hour >= s.on && hour <= s.off : hour >= s.on || hour <= s.off)) return null;
+        return e.rgb.map(v => v * POOL_K * gain * SPILL);
+      },
       get poolState() { return { done, gainK, night: info.night.value, hour: info.clock.hour.value, emitters: em.length }; }, // (for the harnesses)
       update(camera, dt) {
         const night = info.night.value, hour = info.clock.hour.value;

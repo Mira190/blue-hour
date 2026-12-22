@@ -1,0 +1,156 @@
+// The street's lamps, shop fronts and signs on the ground, as lights that stand somewhere: the gleam each leaves on dry
+// paving and the long streak on wet, and the joints and stones their low light picks out (docs/LOOK.md, "The ground knows
+// its lights").
+//
+// After dark the ground took its light as a colour: the lamps' pools from a map (night.js) and a hero level's own from its
+// bake, both multiplied by the paving's colour and added. That is the right amount of light, with no direction in it. So
+// the normal map did nothing once the sun was down, the joints went, and nothing gleamed: Hachiko Square was one sheet of
+// red-brown. Here the few lights that matter most to the ground in view are given to its shader with their place, size and
+// colour, and each puts there what the two leave out:
+//   its reflection   one GGX lobe towards the point of the light nearest the mirrored ray (Karis, "Real Shading in Unreal
+//                    Engine 4", 2013: the representative point, as neon.js has the screens'), with the surface's own
+//                    roughness. A rough street seen low spreads it towards the viewer: a sheen when dry, a streak when wet
+//   its relief       the light it already has there, moved to the faces of the stone that look at the lamp: what the normal
+//                    adds or takes from a flat ground's share, nothing on the mean
+// The lights are the level's own list (city.json game.hero[].lights, pipeline/street_emitters.py), the street lamps
+// (night.js standing()) and, where there are no area lights (the low tier), the big screens in their mean colour.
+//
+// Which of them: those that can put a reflection between here and there. A light's mirror image lies on the line from the
+// eye to the light, so it counts by its light over its distance squared, where the camera looks, and only if the eye sees
+// it: past a corner it reflects in nothing in view. The number is the tier's and fixed, so no program changes with it;
+// no texture, no pass, no sampler. By day the loop is one test.
+'use strict';
+window.OESheen = (function () {
+  const COUNT = { high: 10, medium: 7, low: 4 };
+  // The faces are drawn dimmer than they are, so that their pictures read after the tone curve; the light they throw is a
+  // lit front's, some 40 times a lamp-lit pavement's, not a poster's (night.js, whose pools of it use the same: SHOP_LIGHT)
+  const LIGHT = [...OENight.SHOP_LIGHT, 1]; // by kind: a sign, a shop front, a lamp's head (its own already)
+  const REACH = 95; // how far a light's reflection is looked for (m), faded over the last third
+  const MOST = 2.5; // the most one light puts on a pixel: a lamp in a puddle is bright, not a hole in the picture
+  // Dry paving is drawn with this much more of both than its measured roughness and its normal map give: the map is a filtered
+  // picture of joints cut some millimetres deep, and its roughness a mean over stones worn smooth on top. Set on stills of
+  // Hachiko Square at 21:00 beside photographs of it; a wet film is what it is, and takes none
+  const DRY = 2.5;
+  const N = () => COUNT[tier] || COUNT.low;
+  let tier = 'low';
+  const U = { uSheenP: { value: [] }, uSheenN: { value: [] }, uSheenC: { value: [] }, uSheenOn: { value: 0 } };
+  // the arrays are as long as the tier's count, made before the first program is
+  function setTier(t) {
+    tier = COUNT[t] ? t : 'low';
+    for (const u of [U.uSheenP, U.uSheenN, U.uSheenC]) u.value = Array.from({ length: N() }, () => new THREE.Vector4(0, 1, 0, 0));
+  }
+
+  // after three.js's own lights: `material`, geometryNormal, geometryViewDir and the roughness the rain left are ready
+  const GLSL = n => `
+#ifdef RE_Direct
+if (uSheenOn > 0.0) {
+  mat3 oeSV = mat3(viewMatrix);
+  vec3 oeSUp = oeSV[1], oeSVd = normalize(vViewPosition);
+  float oeSFlat = smoothstep(0.55, 0.85, dot(geometryNormal, oeSUp)); // (a kerb's face and a wall are lit as they were)
+  float oeSG = mix(1.0, ${DRY.toFixed(1)}, smoothstep(0.3, 0.6, material.roughness));
+  if (oeSFlat > 0.0) for (int i = 0; i < ${n}; i++) {
+    vec4 oeSC = uSheenC[i];
+    if (oeSC.a <= 0.0) continue;
+    // the light, seen from the camera: its middle, the way it faces, its half sizes
+    vec3 oeSN = oeSV * uSheenN[i].xyz, oeSW = abs(uSheenN[i].y) > 0.5 ? oeSV[0] : oeSV * vec3(uSheenN[i].z, 0.0, -uSheenN[i].x), oeSH = cross(oeSN, oeSW);
+    float oeSw = uSheenP[i].w, oeSh = uSheenN[i].w;
+    vec3 oeSD = -vViewPosition - (viewMatrix * vec4(uSheenP[i].xyz, 1.0)).xyz; // from the light to here
+    float oeSd = dot(oeSD, oeSN);
+    if (oeSd <= 0.02) continue;
+    float oeSA = 4.0 * oeSw * oeSh;
+    #ifdef USE_NORMALMAP
+    {
+      vec3 oeSL = oeSW * (clamp(dot(oeSD, oeSW), -oeSw, oeSw) * 0.75) + oeSH * (clamp(dot(oeSD, oeSH), -oeSh, oeSh) * 0.75) - oeSD;
+      float oeSl = dot(oeSL, oeSL); oeSL *= inversesqrt(oeSl);
+      float oeSe = oeSA * saturate(-dot(oeSL, oeSN)) / (PI * oeSl + oeSA);
+      reflectedLight.directDiffuse += oeSC.rgb * material.diffuseContribution * (oeSe * oeSFlat * oeSG * (saturate(dot(geometryNormal, oeSL)) - saturate(dot(oeSUp, oeSL))));
+    }
+    #endif
+    vec3 oeSR = reflect(-oeSVd, geometryNormal);
+    float oeSr = dot(oeSR, oeSN);
+    vec3 oeSO = oeSr < -1e-4 ? oeSD + oeSR * (-oeSd / oeSr) : oeSD;
+    vec3 oeSP = oeSW * clamp(dot(oeSO, oeSW), -oeSw, oeSw) + oeSH * clamp(dot(oeSO, oeSH), -oeSh, oeSh) - oeSD;
+    float oeS2 = dot(oeSP, oeSP); oeSP *= inversesqrt(oeS2);
+    float oeSq = oeSA * saturate(-dot(oeSP, oeSN)) / (PI * oeS2 + oeSA);
+    float oeSa = pow2(pow2(material.roughness)), oeSk = oeSa / (oeSa + 0.25 * oeSq); // (the lobe widened by the light's size, its energy kept)
+    reflectedLight.directSpecular += min(vec3(${MOST.toFixed(1)}), oeSC.rgb * (PI * oeSq * oeSk * oeSFlat * oeSG * saturate(dot(geometryNormal, oeSP))) * BRDF_GGX(oeSP, geometryViewDir, geometryNormal, material));
+  }
+}
+#endif`;
+  // a ground material's shader takes them (the ground's tiles, a level's paving, a landmark's: world.js, hero.js)
+  function patch(sh) {
+    if (sh.uniforms.uSheenOn || !U.uSheenP.value.length || !sh.fragmentShader.includes('#include <lights_fragment_end>')) return;
+    Object.assign(sh.uniforms, U);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec4 uSheenP[${N()}], uSheenN[${N()}], uSheenC[${N()}]; uniform float uSheenOn;`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${GLSL(N())}`);
+  }
+
+  // levels: game.hero; lamps: night.js standing(); screens: neon.js's, or none where it has area lights for them; seen(x, y, z):
+  // whether the camera sees that place; street: a level's share of the city's lamps (hero.js uStreet)
+  function create({ levels = [], lamps = null, screens = null, seen = null } = {}) {
+    const list = [];
+    for (const h of levels) for (const l of h.lights || []) {
+      const lamp = l[10] === 2, k = LIGHT[l[10]] * (lamp ? h.bake ?? 1 : 1);
+      list.push({ x: l[0], y: l[1], z: l[2], n: lamp ? [0, -1, 0] : [l[3], 0, -l[4]], w: l[5], h: l[6], c: [l[7] * k, l[8] * k, l[9] * k], shop: l[10] === 1 });
+    }
+    const inLevel = (x, y) => levels.find(h => h.lights && Math.hypot(x - h.at[0], y - h.at[1]) < h.r);
+    for (const s of screens || []) list.push({ x: s.c.x, y: -s.c.z, z: s.c.y, n: [s.n.x, 0, s.n.z], w: s.w / 2, h: s.h / 2, c: [0, 0, 0], screen: s });
+    const ready = e => { e.lum = 0.2126 * e.c[0] + 0.7152 * e.c[1] + 0.0722 * e.c[2]; e.area = 4 * e.w * e.h; e.ok = 1; e.at = 0; };
+    list.forEach(ready);
+    const slots = U.uSheenP.value.map(() => ({ e: null, w: 0, want: false })), fwd = new THREE.Vector3();
+    const near = [], wants = new Set();
+    let tick = 0, cx = 1e9, cy = 1e9;
+    const api = {
+      list, slots, uniforms: U,
+      // night: how far on the street's lights are; hour: the clock's; screenLight(s): a screen's colour now, or null
+      update(camera, dt, { night = 0, hour = 20, screenLight = null } = {}) {
+        U.uSheenOn.value = night;
+        if (night <= 0) return;
+        if (lamps) { // (asked once the night has come: by then the game has stood the mapped lamps' posts)
+          for (const [x, y, z, b, r, g, bl, height] of lamps()) {
+            const L = inLevel(x, y), k = Math.PI * height * height * b * 1.1 * (L ? L.street ?? 1 : 1), e = { x, y, z, n: [0, -1, 0], w: 0.5, h: 0.5, c: [r * k, g * k, bl * k] }; // (the light that makes the pool night.js lays under it)
+            ready(e); list.push(e);
+          }
+          lamps = null; cx = 1e9;
+        }
+        const p = camera.position, x = p.x, y = -p.z, z = p.y;
+        if (Math.hypot(x - cx, y - cy) > 8) { cx = x; cy = y; near.length = 0; for (const e of list) if (Math.hypot(e.x - x, e.y - y) < REACH + 10) near.push(e); }
+        camera.getWorldDirection(fwd);
+        const fl = Math.hypot(fwd.x, fwd.z) || 1, fx = fwd.x / fl, fy = -fwd.z / fl, down = Math.max(0, -fwd.y);
+        tick++;
+        for (const e of near) {
+          const dx = e.x - x, dy = e.y - y, dz = e.z - z, d2 = dx * dx + dy * dy, d = Math.sqrt(d2) || 1e-3;
+          e.fade = 1 - Math.min(1, Math.max(0, (Math.sqrt(d2 + dz * dz) - REACH * 0.67) / (REACH * 0.33)));
+          if (e.screen) { const c = screenLight && screenLight(e.screen); e.c = c || [0, 0, 0]; e.lum = 0.2126 * e.c[0] + 0.7152 * e.c[1] + 0.0722 * e.c[2]; }
+          // how far it faces the ground before the eye, and whether that ground is in the frame (all round where one looks down)
+          const face = e.n[1] < 0 ? 0.6 : Math.max(0, -(e.n[0] * dx - e.n[2] * dy) / d);
+          const ahead = Math.min(1, Math.max(0, ((dx * fx + dy * fy) / d - 0.35 + 1.2 * down) / 0.35));
+          e.score = e.lum * e.area * face * Math.max(ahead, d < 6 ? 1 : 0) * e.fade / (d2 + dz * dz + 60);
+          if (e.score > 0 && seen && tick >= e.at) { e.ok = seen(e.x + e.n[0] * 0.6, e.y - e.n[2] * 0.6, e.z + (e.n[1] < 0 ? -0.4 : 0)) ? 1 : 0; e.at = tick + 20 + (e.x * 7 & 15); }
+          if (!e.ok) e.score = 0;
+          if (slots.some(s => s.e === e && s.want)) e.score *= 1.3; // (one that has a place keeps it unless another is well past it)
+        }
+        near.sort((a, b) => b.score - a.score);
+        wants.clear();
+        for (let i = 0; i < near.length && wants.size < slots.length; i++) if (near[i].score > 0) wants.add(near[i]);
+        for (const s of slots) { s.want = !!s.e && wants.has(s.e); if (s.want) wants.delete(s.e); }
+        const more = wants.values();
+        for (let i = 0; i < slots.length; i++) {
+          const s = slots[i];
+          s.w = Math.min(1, Math.max(0, s.w + (s.want ? 1 : -1) * dt / 0.5)); // (in and out over half a second)
+          if (!s.want && s.w <= 0) { s.e = more.next().value || null; s.want = !!s.e; }
+          const e = s.e, C = U.uSheenC.value[i];
+          if (!e || s.w <= 0) { C.w = 0; continue; }
+          const k = s.w * e.fade * night * (e.shop ? OENight.shopsOpen(hour) : 1);
+          U.uSheenP.value[i].set(e.x, e.z, -e.y, e.w);
+          U.uSheenN.value[i].set(e.n[0], e.n[1], e.n[2], e.h);
+          C.set(e.c[0] * k, e.c[1] * k, e.c[2] * k, k > 0.002 ? 1 : 0);
+        }
+      },
+      // every light in at once (a cut, a still)
+      settle() { for (const s of slots) if (s.want) s.w = 1; },
+    };
+    return api;
+  }
+  return { create, patch, setTier, LIGHT, COUNT, uniforms: U };
+})();

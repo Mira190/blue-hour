@@ -524,3 +524,17 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** practice, no check can see it: a new drawn part takes what it needs as arguments (`create({ scene, ... })`), reads no
   global of the game, and has a blank page that measures it in seconds before its first still in the game. Pattern:
   `tools/grounding_check.js`.
+
+### L110 Light added as a colour has no direction, so nothing it falls on has a shape
+- **Cause:** after dark the ground's light came as a colour multiplied by the paving's and added (the lamps' map, the bake):
+  the right amount, from nowhere. The normal map and the roughness answered to the sun alone, so with it went every joint and
+  every gleam, and each new light added the same way made the sheet brighter, not better.
+- **Bit:** Hachiko Square and the crossing at dusk and night, on every tier, until 22 December 2026 (web/sheen.js).
+- **Enforced by:** `tools/sheen_check.js` (before the push when its files change, and in `mem`). Counterexample: `mem.sheen`.
+
+### L111 A thing drawn dim so that it reads must not light at that strength
+- **Cause:** a lit face's picture is held under the tone curve so that its letters read; its light on the street was then
+  worked out from that figure, beside lamps given at their real strength.
+- **Bit:** the screens (`neon.js` `SPILL`), then every shop front and sign of the Scramble's bake, 22 December 2026.
+- **Enforced by:** static `street_emitters` for the list of the lights (`pipeline/street_emitters.py --check`; counterexample
+  `static.street_emitters`); their strength (`night.js` `SHOP_LIGHT`) by eye, on stills.

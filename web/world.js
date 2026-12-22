@@ -1317,6 +1317,7 @@ vec3 woodsFloor(vec3 c) {
         .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = photoGrade(diffuseColor.rgb);\nfloat oeSteep = steepness();\ndiffuseColor.rgb = steepRock(diffuseColor.rgb, oeSteep);');
       woodsFloor(sh); // after the photo, the game's drawn streets and grain: the floor has its own
       streetLit(sh, false);
+      if (window.OESheen) OESheen.patch(sh); // (the lamps' and the shop fronts' gleam: sheen.js)
     };
     // How much of the sky the ground sees (issue 358, B2: data/<city>/skyvis.webp, pipeline/skyvis.py), on the
     // ambient light of the ground and what stands on it: a street canyon's soft shade, which the page had only
@@ -2375,7 +2376,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       else if (!m.pattern && !m.pbr && !m.interior && !(m.opacity < 1)) PATTERNS.granite(lmMats[k], { speck: 0 });
       // a bridge's deck, or paving ("street_lit"), under the street lights and the screens' glow
       // (and "lamp_lit": what stands in that light without being ground, a platform's doors and its canopy's posts)
-      if ((m.pattern === 'deck_zones' || m.street_lit || m.lamp_lit) && NU) { const own = lmMats[k].onBeforeCompile; lmMats[k].onBeforeCompile = sh => { if (own) own(sh); streetLit(sh); }; }
+      if ((m.pattern === 'deck_zones' || m.street_lit || m.lamp_lit) && NU) { const own = lmMats[k].onBeforeCompile; lmMats[k].onBeforeCompile = sh => { if (own) own(sh); streetLit(sh); if (m.street_lit && window.OESheen) OESheen.patch(sh); }; }
       // on the low tier (a phone) the rest of a landmark, its walls and shop fronts, takes the screens' pool where it stands
       // (neon.js pooled, made once the game has the screens, read as it compiles: issue 69), not its glass or its rooms
       else if (small && game && !m.interior && !(m.opacity < 1)) { const own = lmMats[k].onBeforeCompile; lmMats[k].onBeforeCompile = sh => { if (own) own(sh); const P = window.OENeon && OENeon.lowPool; if (P) P.lit(sh); }; }

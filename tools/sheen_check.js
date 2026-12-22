@@ -1,0 +1,74 @@
+// The street's lights on the ground (web/sheen.js; docs/LOOK.md "The ground knows its lights"), on a page of its own and no
+// map: a floor of one dark tone with joints cut in its normal map, a lamp and a shop front beyond it, and what the ground
+// gives back read off the picture in linear light. A few seconds, on each tier's number of lights. It fails on:
+//   - no gleam on the line between the eye and a lamp, or as much of it well to the side;
+//   - a wet floor whose gleam is not brighter and narrower than the dry one's;
+//   - a joint's two sides lit alike by a low light (no relief);
+//   - anything at all by day, from a light behind a wall, or from a front that faces away;
+//   - a pixel past the most one light may put there; a shader that asks for a texture of its own.
+//   PORT=8800 node tools/sheen_check.js        [OUT=dir: the stills, for the eye]
+'use strict';
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const BASE = `http://localhost:${process.env.PORT || 8800}/`;
+let fails = 0;
+const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} sheen ${what}`); if (!ok) fails++; };
+const HTML = `<!doctype html><meta charset="utf-8"><body><script type="importmap">{"imports": {"three": "${BASE}vendor/three/three.module.min.js"}}</script>
+<script type="module">import * as T from 'three'; window.THREE = T; for (const f of ['night.js', 'sheen.js']) await new Promise(r => { const s = document.createElement('script'); s.src = '${BASE}' + f; s.onload = r; document.head.append(s); }); window.READY = 1;</script>`;
+(async () => {
+  const b = await chromium.launch(process.env.DISPLAY ? { headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] } : { args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await b.newPage({ viewport: { width: 640, height: 400 } });
+  p.on('pageerror', e => check(false, `the page threw: ${String(e).slice(0, 200)}`));
+  p.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) check(false, `the page said: ${m.text().slice(0, 300)}`); });
+  await p.route('**/sheen-page.html', r => r.fulfill({ contentType: 'text/html', body: HTML }));
+  await p.goto(`${BASE}sheen-page.html`);
+  await p.waitForFunction('window.READY', null, { timeout: 30000 });
+  await p.evaluate(() => {
+    const LAMP = [0, 30, 8.6, 0, 0, 0.5, 0.5, 230, 207, 175, 2], SHOP = [0, 34, 1.9, 0, -1, 5, 1.6, 0.45, 0.42, 0.36, 1];
+    // o: tier; lights; rough; bump: joints in the normal map; night; hour; hide: a wall before every light
+    window.scene1 = ({ tier = 'high', lights = [LAMP], rough = 0.8, bump = false, night = 1, hour = 19, hide = false, png = false }) => {
+      const R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true }); R.setSize(640, 400);
+      OESheen.setTier(tier);
+      const S = new THREE.Scene(), m = new THREE.MeshStandardMaterial({ color: 0x404040, roughness: rough, metalness: 0 });
+      if (bump) { // (ridges across the way to the light, 1 m apart: one side leans to it, the other away)
+        const d = new Uint8Array(4 * 4); for (let i = 0; i < 4; i++) d.set([128, i < 2 ? 160 : 96, 250, 255], i * 4);
+        const t = new THREE.DataTexture(d, 1, 4); Object.assign(t, { wrapS: 1000, wrapT: 1000, needsUpdate: true }); t.repeat.set(1, 200); m.normalMap = t;
+      }
+      m.onBeforeCompile = sh => { const n = q => (q.match(/uniform sampler/g) || []).length, was = n(sh.fragmentShader); OESheen.patch(sh); window.lastSamplers = n(sh.fragmentShader) - was; };
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), m); S.add(f);
+      const cam = new THREE.PerspectiveCamera(55, 1.6, 0.1, 500); cam.position.set(0, 1.65, 0); cam.lookAt(0, 0, -12); cam.updateMatrixWorld(true);
+      const G = OESheen.create({ levels: [{ at: [0, 0], r: 500, bake: 1, lights }], seen: hide ? () => false : null });
+      for (let i = 0; i < 30; i++) G.update(cam, 0.1, { night, hour });
+      const T = new THREE.WebGLRenderTarget(640, 400, { type: THREE.FloatType }), px = new Float32Array(4), v = new THREE.Vector3();
+      R.setRenderTarget(T); R.render(S, cam);
+      const at = (x, y) => { v.set(x, 0, -y).project(cam); R.readRenderTargetPixels(T, Math.round((v.x + 1) * 320), Math.round((v.y + 1) * 200), 1, 1, px); return px[1]; };
+      const all = new Float32Array(640 * 400 * 4); R.readRenderTargetPixels(T, 0, 0, 640, 400, all);
+      let max = 0, sum = 0; for (let i = 1; i < all.length; i += 4) { max = Math.max(max, all[i]); sum += all[i]; }
+      const row = []; for (let y = 4; y < 6; y += 0.05) row.push(at(0, y));
+      const out = { on: at(0, 14), side: at(6, 14), near: at(0, 6), max, mean: sum / 256e3, lo: row.reduce((m, v) => Math.min(m, v)), hi: row.reduce((m, v) => Math.max(m, v)), units: R.info.programs.length, samplers: window.lastSamplers };
+      out.half = 0; for (let x = 0; x < 9; x += 0.05) if (at(x, 14) > out.on / 2) out.half = x; else break;
+      if (png) { R.setRenderTarget(null); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.5; R.render(S, cam); out.png = R.domElement.toDataURL(); }
+      R.dispose(); R.forceContextLoss(); return out;
+    };
+    window.LAMP = LAMP; window.SHOP = SHOP;
+  });
+  const run = (o, L = 'LAMP') => p.evaluate(([o, L]) => scene1({ ...o, lights: eval(L) }), [o, `[${L}]`]);
+  const f = v => v.toFixed(4), keep = (n, r) => { if (process.env.OUT && r.png) { fs.mkdirSync(process.env.OUT, { recursive: true }); fs.writeFileSync(path.join(process.env.OUT, `${n}.png`), Buffer.from(r.png.split(',')[1], 'base64')); } };
+  for (const tier of ['high', 'medium', 'low']) {
+    const dry = await run({ tier, png: true }), wet = await run({ tier, rough: 0.25, png: true }); keep(`${tier}-dry`, dry); keep(`${tier}-wet`, wet);
+    check(dry.on > 0.004 && dry.on > dry.side * 1.25, `${tier}: a lamp gleams on dry ground on the way to it (${f(dry.on)}, ${f(dry.side)} six metres aside)`);
+    check(wet.on > dry.on * 1.4 && wet.half < dry.half * 0.5, `${tier}: a wet street makes it a streak (${f(wet.on)}, half as bright ${wet.half.toFixed(2)} m aside; dry ${f(dry.on)}, ${dry.half.toFixed(2)} m)`);
+    check(wet.max <= 2.6, `${tier}: no pixel over the most a light may put there (${f(wet.max)})`);
+  }
+  const shop = await run({ png: true }, 'SHOP'); keep('shop', shop);
+  check(shop.on > 0.002, `a shop front gleams before it (${f(shop.on)})`);
+  const bump = await run({ bump: true, png: true }, 'SHOP, LAMP'); keep('joints', bump);
+  check(bump.hi - bump.lo > 0.002, `a low light picks out the joints (${f(bump.lo)} to ${f(bump.hi)})`);
+  const none = [['by day', await run({ night: 0 })], ['from a light behind a wall', await run({ hide: true })], ['from a front that faces away', await run({}, '[0, 34, 1.9, 0, 1, 5, 1.6, 0.45, 0.42, 0.36, 1]')]];
+  for (const [w, r] of none) check(r.max === 0, `nothing ${w} (${f(r.max)})`);
+  const late = await run({ hour: 23.9 }, 'SHOP');
+  check(late.on < shop.on * 0.3, `the shop fronts' gleam goes as they shut (${f(late.on)} at 23:54, ${f(shop.on)} at 19:00)`);
+  check(shop.samplers === 0, `no texture of its own (${shop.samplers})`);
+  await b.close();
+  process.exitCode = fails ? 1 : 0;
+})();
