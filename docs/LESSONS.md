@@ -756,3 +756,15 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   runner, and passed on most, since the other road is seldom empty.
 - **Enforced by:** `tools/follow_slot.js` with the scramble's turns cut to 7 s (`roads.follow_owed`): the rare state is
   staged, not waited for. `tools/road_traffic_watch.js` holds every signalled arm near its two kerbs to its cycle.
+
+### L170 The work was built on a belief nobody had tried
+- **Cause:** the test of a guess was thought of as a check of finished work, so it came last, and all the work stood on the guess by then.
+- **Bit:** six times in one week (the table in docs/LEARNING.md 8): the dog's first page, his looks, the traffic's checks without pictures among them.
+- **Enforced by:** static `brief` (`tools/brief_check.py`): a branch over 250 lines of what a player gets says what done is, in a
+  number, and names the trial of what it is least sure of (`static.brief_none`, `static.brief_untried`).
+
+### L171 A check of the world that is another world every time
+- **Cause:** the traffic's checks ran on the machine's clock, its dice and as many frames as it had time to draw; the camera, moved
+  by the frames, decides who may come out where. So no fault could be made again, and a rerun that passed looked like a fix.
+- **Bit:** `roads` failed 201 of 516 shards and `pursuit` 118 of 314 (docs/FAILURES.md); `pilot_knot`'s was called one in four plays.
+- **Enforced by:** `tools/still_page.js`, held by `tools/still_check.js` before the push (`street.still_frames`).

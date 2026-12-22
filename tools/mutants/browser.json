@@ -3233,5 +3233,24 @@
     "new": "(S.t >= (S.green[S.ph] || 0))"
    }
   ]
+ },
+ {
+  "name": "street.still_frames",
+  "check": "roads",
+  "why": "the page's own frames drawn as the machine has time, between the world's steps: the camera they move decides who may come out where, and one seed was two streets by the second second",
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "serve": true,
+  "timeout": 600,
+  "run": "node -r ./tools/still_page.js tools/still_check.js 8",
+  "expect": "FAIL still_check",
+  "edits": [
+   {
+    "file": "tools/still_page.js",
+    "old": "(last && f.name === 'frame' ? loop.push(f) : raf(",
+    "new": "(0 ? loop.push(f) : raf("
+   }
+  ]
  }
 ]

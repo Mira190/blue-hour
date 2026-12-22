@@ -1340,5 +1340,27 @@
     "new": "if (k < 0) { q.vx = q.vy = 0; }"
    }
   ]
+ },
+ {
+  "name": "static.brief_none",
+  "check": "static/brief",
+  "why": "a thousand lines of what a player gets, built with nothing said of what it is after or what it is least sure of (the dog's first page)",
+  "run": "python3 tools/brief_check.py --lines 1000",
+  "expect": "no docs/briefs/<topic>.md",
+  "edits": []
+ },
+ {
+  "name": "static.brief_untried",
+  "check": "static/brief",
+  "why": "a brief whose riskiest belief was never tried",
+  "run": "python3 tools/brief_check.py --file docs/briefs/still-street.md",
+  "expect": "no \"Tried\"",
+  "edits": [
+   {
+    "file": "docs/briefs/still-street.md",
+    "old": "**Tried:** tools/still_check.js",
+    "new": "tools/still_check.js"
+   }
+  ]
  }
 ]
