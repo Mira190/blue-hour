@@ -58,6 +58,7 @@ window.OECompanion = (function () {
     o.onBeforeRender = r => { r.getCurrentViewport(vp); U.thinH.value = vp.w; }; // (the height drawn to, in pixels)
     o.castShadow = false; // (a fraction of a texel of the shadow map: speckles on the cheek under it)
     Object.assign(m, { transparent: true, depthWrite: false });
+    o.renderOrder = 1; // (after the coat, which is drawn in the see-through's turn too: grounding.js over)
     m.userData.thin = true;
     m.customProgramCacheKey = () => 'oe-thin';
     m.onBeforeCompile = (sh, r) => {
@@ -631,7 +632,7 @@ window.OECompanion = (function () {
     }
     // its coat's opacity: faded in where it appears, out where it goes (opaque again when whole, so that it sorts as a solid)
     // (a strand thin() draws is always blended: its opacity is how much of a pixel it covers)
-    function shade(a) { for (const m of mats) { m.transparent = a < 1 || !!m.userData.thin; m.opacity = a; m.depthWrite = a > 0.5 && !m.userData.thin; } }
+    function shade(a) { for (const m of mats) { if (window.OEGrounding) OEGrounding.over(m, a >= 1 && !m.userData.thin); else m.transparent = a < 1 || !!m.userData.thin; m.opacity = a; m.depthWrite = a > 0.5 && !m.userData.thin; } }
     function tick(dt) {
       if (s.state === 'away') return;
       if (coat && eye) coat.visible = Math.hypot(eye.position.x - root.position.x, eye.position.y - root.position.y, eye.position.z - root.position.z) < COAT_M;

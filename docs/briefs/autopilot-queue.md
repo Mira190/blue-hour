@@ -1,4 +1,4 @@
 **Player.** Your car on the autopilot waits in a queue as a driver would, goes on when it goes on, and stops at the place you asked for, never handed back to you halfway.
 **Done when.** `tools/pilot_knot.js` ends within 12 m of the place on STILL_SEED 1 to 12, and `tools/road_drive.js`, `tools/follow_slot.js`, `tools/box_way.js` and `tools/walk_crawl.js` pass on the same seeds.
 **Least sure.** That one cause holds the failing seeds. Trace the first of them before changing a rule.
-**Tried.** Nothing yet.
+**Tried.** Wrong as put, 22 December 2026: `pilot_knot` ends in its place on seeds 1 to 12 of twelve streets that differ, so no seed of it fails to be traced. `tools/follow_slot.js` passes on 1 and 2, with 3 onward still to play at its full length. `tools/road_traffic_watch.js` was the one that failed (seeds 3 and 6), on two causes, not one: a bus standing its layover out in the road, and a post in the way of a bus's nose (L66, L67). To play: `box_way`, `walk_crawl` and `road_drive` over the seeds.

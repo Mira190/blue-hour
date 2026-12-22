@@ -368,6 +368,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   stepping it, for the walk's arrival or a shot to end: furnish_play read the room's button under the arrival (flat on a phone),
   and fourteen more (story_play's lift shot, home_play, the stills' harnesses). The other way about on 22 December 2026:
   secrets_play stepped the world (`g.frame`) and read at once what only a drawn frame does, the notebook's page for the river.
+  And a picture asked for plainly on a page that draws one frame in twenty (`tools/draw_skip.js`): SKY GATE's hall judged from the
+  frame before it came, walk2 on a phone now and then; every `page.screenshot()` there is whole by itself now (`mem.still_stale`).
 - **Enforced by:** static `world_clock` (`tools/world_clock_check.py`): a waitForFunction or a loop bounded by the wall that
   steps the world, or watches it (`.arriving()`, `cine.active`), must be bounded in the world's seconds too (`tools/world_wait.js`: `worldWait`, `worldFor`, the game's
   clock and what the harness stepped), the wall only a guard against a world that stopped. A wait for loading is the wall's,
@@ -767,15 +769,16 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Cause:** the traffic's checks ran on the machine's clock, its dice and as many frames as it had time to draw; the camera, moved
   by the frames, decides who may come out where. So no fault could be made again, and a rerun that passed looked like a fix.
 - **Bit:** `roads` failed 201 of 516 shards and `pursuit` 118 of 314 (docs/FAILURES.md); `pilot_knot`'s was called one in four plays.
-- **Enforced by:** `tools/still_page.js`, held by `tools/still_check.js` before the push (`street.still_frames`).
+- **Enforced by:** `tools/still_page.js`, as far as it goes: the clock, the dice and the frames are the harness's, the moment a file comes is not
+  yet (`tools/still_check.js` parts under load). The belief that it was one street had been tried on a machine at rest alone.
 
 ### L65 A sweep of seeds counts once if the runs come out alike
 - **Cause:** a seed was dealt to one source of chance, and what the sweep was about drew from another.
 - **Bit:** twelve seeds of `tools/pilot_knot.js` on the still page (22 December 2026) all passed, their logs the same to
   the byte: `Math.random` was dealt from the seed, and the traffic and the crowd have a deal of their own. No car of
   seed 2 stood a metre from its place in seed 1 for the first half minute. Six plain plays before them were one street too.
-- **Enforced by:** `tools/still_check.js` in roads: another seed has most of its cars and its crowd elsewhere from the
-  first second (`roads.still_one_seed`). Of a sweep by hand no check can tell: compare the logs before counting the passes.
+- **Enforced by:** static `still_seed` (`tools/still_seed_unit.js`): each seed deals the page's dice and the traffic's and the
+  crowd's own (`static.still_one_seed`). Of a sweep by hand no check can tell: compare the logs before counting the passes.
 
 ### L66 A thing put somewhere new brought what it was doing where it was
 - **Cause:** each way of putting a car on the map (a street, a berth, the kerb, a check's hand) cleared a list of its own, written
@@ -794,3 +797,28 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   (a runner's roads and seed 6, 22 December 2026).
 - **Enforced by:** `noseBy` in junctions.js, and `tools/pole_lanes.js` over every turn a bus takes, before the push too
   (`roads.pole_nose`).
+
+### L172 A check that passes here because this machine has more than the runner
+- **Cause:** a session's machine finds the browser's library from any folder; the runner of the static checks has none. A check that
+  loads it, even for a part that opens no page, passes here and fails there.
+- **Bit:** `rec_clock`, green in two preflights and red on the runner, with no reason in its line (run 50979162096, 22 December 2026).
+- **Enforced by:** the static checks are played here without the library in reach too (`st_one`; `static.st_browser`).
+
+### L82 A thing hung on a moving body is placed by where the body goes, not by how it stands
+- **Cause:** the crowd's shoulder bags were hung by eye on a body in its bind pose, arms out, where the side of the hip is
+  free. In every clip that side is where an arm hangs: the forearm was 3 to 4 cm in the bag at each step. And the check that
+  holds arms out of bodies (`tools/hold_check.js`) played only the clips in which something is held, not the walk, so it
+  passed; the story's play found it, on the runners.
+- **Bit:** story2 and story3 on the people-near landing (22 December 2026): two bodies there, a third in the run, and a pack
+  that jerked the arms, seen by hold_check once it played every clip.
+- **Enforced by:** the build (`swept`, `room`: a bag is turned round the hip, then made smaller, till it is 1 cm clear of all
+  the forearms and hands pass through in every clip, or the build stops); `tools/hold_check.js` through the walk, the run
+  and every waiting clip, before the push and in `hold` (counterexample `hold.bag`).
+
+### L83 A shape laid point by point, each found by its own ray, goes where one ray misses
+- **Cause:** a pack's strap was laid on the cloth by a ray a point. One missed the chest and met a shoe from below, and the
+  strap followed it: a black band from a man's back to the ground between his legs. It was in several stills and was taken
+  for the leg of someone behind him.
+- **Bit:** the crowd's hooded walker on both tiers, one commit to the next, 22 December 2026.
+- **Enforced by:** the build: a strap is one tight band round the trunk in one plane (`taut`), and `ribbon` stops at a step over
+  10 cm. And practice: a dark line nobody can name in a still is looked up, not explained.

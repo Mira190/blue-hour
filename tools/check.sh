@@ -202,9 +202,10 @@ blank_screens() {   # the screens the last plays wrote down, laid out as the she
   timeout 400 node tools/screens_kept.js check >"$OUT/pre-screens.log" 2>&1 || { grep '^FAIL' "$OUT/pre-screens.log" || echo "FAIL screens  $(tail -1 "$OUT/pre-screens.log" | cut -c1-200)"; return 0; }
   grep '^note' "$OUT/pre-screens.log" >&2; grep '^ok' "$OUT/pre-screens.log"
 }
-CAST_FILES='^web/game/people\.js$|^web/assets/people/|^tools/cast_check\.js$'   # (whom the crowd is dealt as: ten seconds)
+DRAW_FILES='^tools/draw_skip'   # (a picture on a page that skips its draws: three seconds)
+CAST_FILES='^web/game/people\.js$|^web/assets/people/|^tools/(cast_check|hold_check|hold_depth)\.js$'   # (whom the crowd is dealt as, ten seconds; and every arm out of every body and bag through every clip, forty: L82)
 STREET_FILES='^web/game/(actors|cars|junctions|nav|pilot|autopilot|rides|trips|people|collision|route)\.js$|^cities/[a-z]+/(road|bus)_|^tools/(still_|side_step|box_lanes|bus_lane_hold|lane_strand|lanes_on|pole_lanes)'   # (the street on its own, three at a time: tools/still_page.js)
-STREET_JS="still_check side_step box_lanes bus_lane_hold lane_strand lanes_on pole_lanes"
+STREET_JS="side_step box_lanes bus_lane_hold lane_strand lanes_on pole_lanes"
 street_unit() {   # one of them, on the server at PORT: the same street every time
   local a=; [ "$1" = pole_lanes ] && a=$MAP
   if GAME_TIME=17:57 timeout 600 node -r ./tools/still_page.js "tools/$1.js" $a >"$OUT/pre-$1.log" 2>&1; then echo "ok   street   $1"
@@ -221,7 +222,8 @@ preflight() {
   { git diff --name-only "${mb:-HEAD}"; git ls-files --others --exclude-standard; } >"$OUT/preflight-files.txt" 2>/dev/null
   grep -qE "$SOUND_FILES" "$OUT/preflight-files.txt" && js="$SOUND_JS"
   grep -qE "$GROUND_FILES" "$OUT/preflight-files.txt" && js="$js grounding_check"
-  grep -qE "$CAST_FILES" "$OUT/preflight-files.txt" && js="$js cast_check"
+  grep -qE "$CAST_FILES" "$OUT/preflight-files.txt" && js="$js cast_check hold_check"
+  grep -qE "$DRAW_FILES" "$OUT/preflight-files.txt" && js="$js draw_skip_check"
   grep -qE "$SCREEN_FILES" "$OUT/preflight-files.txt" && screens=1
   grep -qE "$STREET_FILES" "$OUT/preflight-files.txt" && street="$STREET_JS"
   if [ -n "$js$screens$street" ]; then
@@ -241,11 +243,15 @@ st() {   # (ST_LANES of them side by side, each its line as it ends; ST_ONLY: th
   case " ${ST_ONLY:-$2} " in *" $2 "*) ;; *) return 0 ;; esac; case " ${ST_NOT:-} " in *" $2 "*) return 0 ;; esac
   if [ "${ST_LANES:-1}" -gt 1 ]; then st_room "$ST_LANES"; st_one "$@" & else st_one "$@"; fi
 }
-st_one() {
+st_one() {   # (without the browser's library in reach, as on the runner that plays these: L172)
+  local NODE_PATH=; export NODE_PATH
   local name=$1 log="$OUT/$2.log" ok=$3 pat=$4 key=$2 t0; shift 4
   if [ -n "${ST_TIMES:-}" ]; then t0=$(date +%s%N); "$@" >"$log" 2>&1; echo "$(( ($(date +%s%N) - t0) / 1000000 )) ms $key$(case " $LATER " in *" $key "*) echo ' (later)' ;; esac)"; return 0; fi
   if "$@" >"$log" 2>&1; then [ "$ok" = - ] && tail -1 "$log" || printf 'ok   %-8s %s\n' "$name" "$ok"
-  else printf 'FAIL %-8s %s   (see %s)\n' "$name" "$(grep -E "$pat" "$log" | head -2 | cut -c1-150 | paste -sd ';' -)" "$log"; fi
+  else   # (a check that broke before its own FAIL line says how it broke)
+    local why; why=$(grep -E "$pat" "$log" | head -2 | cut -c1-150 | paste -sd ';' -); [ -n "$why" ] || why=$(grep -m1 'Error' "$log" || tail -1 "$log")
+    printf 'FAIL %-8s %s   (see %s)\n' "$name" "$(echo "$why" | cut -c1-300)" "$log"
+  fi
 }
 parts() {   # the parts of the shared models loaded before playable and after, as their model splits now
   local p dir
@@ -295,6 +301,7 @@ statics() {   # every static check, the longest first
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st guide guide_knot "nor with a knot of fourteen people where he sets off, through 400 runs (guide4's f7 on the runners)" '^FAIL' env KNOT=1 node tools/guide_spin.js web/game/companion.js 400
+    st roads still_seed "another seed of the still page is another street: the page's dice and the traffic's and the crowd's own" '^FAIL|Error' node tools/still_seed_unit.js
     st roads right_of_way "who goes first where two ways meet: asked of a pair from either side, exactly one of the two goes (docs/ROADS.md)" '^FAIL|Error' node tools/right_of_way_unit.js
     st crowd crowd_bends "no footway of the crowd where a walker 1.5 m off it moves more than a frame's worth in a frame's step: every line, every 5 cm (issue 328)" '^FAIL|Error' node tools/crowd_bends.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
@@ -851,7 +858,7 @@ X=; command -v xvfb-run >/dev/null && X="xvfb-run -a"
 # The checks that read where the cars, the crowd and the signals are, and no picture: played on tools/still_page.js, whose
 # page draws nothing and deals its clock and its dice from SEED (docs/CHECKS.md, "The street on its own"). STILL=0 plays
 # them on the drawn page as before.
-STILL_JS=" $(for k in still_check junction_flow road_traffic_watch street_watch box_way walk_crawl box_full box_lanes lane_strand follow_slot pole_lanes lanes_on trips_probe bus_lane_hold berth_play pilot_knot side_step hero_barred car_rail deck_drive; do printf "tools/%s.js " $k; done)"
+STILL_JS=" $(for k in junction_flow road_traffic_watch street_watch box_way walk_crawl box_full box_lanes lane_strand follow_slot pole_lanes lanes_on trips_probe bus_lane_hold berth_play pilot_knot side_step hero_barred car_rail deck_drive; do printf "tools/%s.js " $k; done)"
 if [ -z "${CHECK_SLOW:-}" ]; then CHECK_SLOW=1.6; grep -qm1 '6975P' /proc/cpuinfo 2>/dev/null && CHECK_SLOW=1; fi
 timeout() {
   local lim=$1; shift
@@ -1164,8 +1171,6 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # of their own until issue 204: timed on main after issue 196, six drives of seven were inside them (46 to 161 s) and
   # one took 193, the Scramble's red and then the walk at 109 both met, which is the signals' time and not a car
   # standing. The fourth start drives back across the Scramble, from Bunkamura-dori to Miyamasuzaka)
-  # (and the page these are played on: one street a seed, tools/still_page.js)
-  st_room "$RL"; if ! timeout 600 $X node tools/still_check.js >"$OUT/roads-still.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the street on its own: $(grep '^FAIL\|pageerror' "$OUT/roads-still.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-still.log)"; fi &
   wait; [ -e "$OUT/roads-failed" ] && ok=0
   drive() { GAME_TIME=${GAME_TIME:-17:57} TIMED=1 TRACE=1 TO=268,-998.6 FROM="372,-1041;480,-722;560,-1100;247,-964>505,-996" timeout 2400 $X node tools/road_drive.js "$MAP" >"$OUT/roads-drive.log" 2>&1; }
   if ! drive; then
@@ -1331,6 +1336,7 @@ run_mem() {
     echo "ok   mem    $(grep -o 'GPU peak [0-9]* MB ([0-9.]* MB under its [0-9]*' "$OUT/mem.log" | head -1)), $(grep -o '[0-9]* at the end after a collection' "$OUT/mem.log" | head -1) heap"
   else echo "FAIL mem    $(grep -o 'over [0-9]*' "$OUT/mem.log" | paste -sd ';' - | head -c120)   (see $OUT/mem.log)"; fi
   # (everyone and every car on the ground they stand on, off a page with no map: two seconds; before the push too)
+  timeout 120 $X node tools/draw_skip_check.js >"$OUT/draw-skip.log" 2>&1 || echo "FAIL mem    $(grep '^FAIL' "$OUT/draw-skip.log" | cut -c1-200)   (see $OUT/draw-skip.log)"   # (what the plays' pictures are of)
   if timeout 300 $X node tools/grounding_check.js >"$OUT/grounding.log" 2>&1; then echo "ok   mem    bodies darken the ground they stand on, on both depths and off the walk's floor"
   else echo "FAIL mem    bodies on the ground: $(grep '^FAIL' "$OUT/grounding.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/grounding.log)"; fi
   # (whom the crowd is dealt as, on a blank page: no two who walk together of one body, and the cast's heads worn in turn; L80)

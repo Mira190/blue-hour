@@ -1342,6 +1342,18 @@
   ]
  },
  {
+  "name": "static.still_one_seed",
+  "check": "static/still_seed",
+  "why": "a seed dealt to Math.random alone: the traffic and the crowd draw from a deal of their own, and twelve seeds of a sweep were one street (22 December 2026)",
+  "edits": [
+   {
+    "file": "tools/still_page.js",
+    "old": "if (SEED !== 1) a.reseed(SEED * 104729 + 1);",
+    "new": ""
+   }
+  ]
+ },
+ {
   "name": "static.brief_none",
   "check": "static/brief",
   "why": "a thousand lines of what a player gets, built with nothing said of what it is after or what it is least sure of (the dog's first page)",
@@ -1360,6 +1372,20 @@
     "file": "docs/briefs/still-street.md",
     "old": "**Tried:** tools/still_check.js",
     "new": "tools/still_check.js"
+   }
+  ]
+ },
+ {
+  "name": "static.st_browser",
+  "check": "static/rec_clock",
+  "why": "a static check that loads the browser's library, which the runner of the static checks does not have",
+  "run": "sh -c 'ST_ONLY=rec_clock tools/check.sh --quick'",
+  "expect": "Cannot find module",
+  "edits": [
+   {
+    "file": "tools/sound_rec.js",
+    "old": "const pw = process.argv.includes('--unit') ? null : require('playwright');",
+    "new": "const pw = require('playwright');"
    }
   ]
  }

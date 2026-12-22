@@ -1442,6 +1442,36 @@
   ]
  },
  {
+  "name": "budget.job_print_fixed",
+  "check": "budget",
+  "part": "budget1",
+  "why": "the office's picture hung at a fixed 168 px on a phone: the goal over it has the height of its words, and at 360 px, or with larger words, its last lines lay behind the picture",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": ", calc(var(--goal-foot, 0px) + 20px)) max(16px, env(safe-area-inset-right)) 0 0;",
+    "new": ") max(16px, env(safe-area-inset-right)) 0 0;"
+   }
+  ]
+ },
+ {
+  "name": "story.job_black",
+  "check": "story",
+  "part": "story1",
+  "why": "the office's picture taken in a frame the check does not draw: black in every play for its first day, kept as a still, and nothing said so",
+  "serve": true,
+  "timeout": 1800,
+  "run": "PHONE=1 TIER=low UPTO=1 STILLS=0 DRAW=1000 LIMIT=1500 xvfb-run -a node tools/story_play.js /tmp/job-black 390x844",
+  "expect": "the office's picture is black",
+  "edits": [
+   {
+    "file": "tools/story_play.js",
+    "old": "await snap('1-office-framed'); await drawOn(true); await shoot();",
+    "new": "await snap('1-office-framed'); await shoot();"
+   }
+  ]
+ },
+ {
   "name": "budget.notice_by_slip",
   "check": "budget",
   "part": "budget2",
@@ -3016,6 +3046,22 @@
   ]
  },
  {
+  "name": "hold.bag",
+  "check": "hold",
+  "why": "a bag's corners taken for the body again: arms pushed off a pack nowhere near them, with a jerk (L82)",
+  "serve": true,
+  "timeout": 200,
+  "run": "CHARS=R_Male_Adult_18_daypack CLIPS=Photo,Walk xvfb-run -a node tools/hold_check.js",
+  "expect": "a jerk",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "(bags && k === 'T' && bagAt(sw, i))",
+    "new": "(false && k === 'T' && bagAt(sw, i))"
+   }
+  ]
+ },
+ {
   "name": "mem.cast_deal",
   "check": "mem",
   "why": "the crowd's bodies drawn each by its own number and not dealt: people who walk together in one suit under one face (issue 321, L80)",
@@ -3289,40 +3335,47 @@
   ]
  },
  {
-  "name": "street.still_frames",
-  "check": "roads",
-  "why": "the page's own frames drawn as the machine has time, between the world's steps: the camera they move decides who may come out where, and one seed was two streets by the second second",
-  "env": {
-   "GAME_TIME": "17:57"
-  },
-  "serve": true,
-  "timeout": 600,
-  "run": "node -r ./tools/still_page.js tools/still_check.js 8",
-  "expect": "FAIL still_check",
+  "name": "mem.still_stale",
+  "check": "mem",
+  "why": "a picture asked for plainly on a page that draws one frame in twenty is of an old frame: SKY GATE's hall judged before it had come, on a phone's walk now and then",
+  "run": "node tools/draw_skip_check.js",
+  "timeout": 120,
+  "expect": "FAIL draw_skip_check",
   "edits": [
    {
-    "file": "tools/still_page.js",
-    "old": "(last && f.name === 'frame' ? loop.push(f) : raf(",
-    "new": "(0 ? loop.push(f) : raf("
+    "file": "tools/draw_skip.js",
+    "old": "  p.screenshot = (...a) => whole(p, () => shot(...a));\n",
+    "new": "  void shot;\n"
    }
   ]
  },
  {
-  "name": "roads.still_one_seed",
-  "check": "roads",
-  "why": "the still page's seed dealt to Math.random alone: the traffic and the crowd draw from a deal of their own, so every seed's street was the same for its first half minute, and twelve seeds of pilot_knot gave one log to the byte (December 2026)",
-  "serve": true,
-  "timeout": 600,
-  "env": {
-   "GAME_TIME": "17:57"
-  },
-  "run": "node -r ./tools/still_page.js tools/still_check.js 4",
-  "expect": "of another seed begin where",
+  "name": "mem.paws_grey",
+  "check": "mem",
+  "why": "a body lower than the shade's lift drawn before it: a dog's white paws came out grey under his own shade",
+  "run": "node tools/grounding_check.js",
+  "timeout": 200,
+  "expect": "FAIL grounding .*paw",
   "edits": [
    {
-    "file": "tools/still_page.js",
-    "old": "if (SEED !== 1) a.reseed(SEED * 104729 + 1);",
-    "new": ""
+    "file": "web/game/grounding.js",
+    "old": "    m.transparent = true; m.forceSinglePass",
+    "new": "    m.transparent = false; m.forceSinglePass"
+   }
+  ]
+ },
+ {
+  "name": "mem.paws_through",
+  "check": "mem",
+  "why": "an animal drawn after the ground's shade and blended by his coat's alpha, which is the height of its hair: the crossing's yellow line showed through his back",
+  "run": "node tools/grounding_check.js",
+  "timeout": 200,
+  "expect": "FAIL grounding .*paw",
+  "edits": [
+   {
+    "file": "web/game/grounding.js",
+    "old": "    if (solid) Object.assign",
+    "new": "    if (false) Object.assign"
    }
   ]
  }

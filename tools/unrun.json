@@ -15,6 +15,10 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
+ "beats_page.js": {
+  "kind": "manual",
+  "why": "makes the page two beats of the score are judged from (docs/score/beats.html); it holds no rule"
+ },
  "car_in_wall_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
@@ -95,6 +99,10 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
+ "fit_probe.js": {
+  "kind": "probe",
+  "why": "looks at the fitting's colour on a phone frame by frame, the rig worn and its wardrobe (walk2's 'navy ... not on it', run 49332407587); walk_play's fitting step holds it"
+ },
  "floor_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
@@ -138,6 +146,10 @@
  "heli_park_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "hero_gap.js": {
+  "kind": "unwired",
+  "why": "holds what is stood on in the Scramble's hero level against what it draws (floorAt against the drawn ground, desktop and phone-district, and nav's lift fallback): it fails today on 82 m² south of Hachiko, 2 to 9 cm, to be settled before it is wired"
  },
  "hero_ground_probe.js": {
   "kind": "probe",
@@ -215,6 +227,10 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
+ "paw_floor.js": {
+  "kind": "probe",
+  "why": "a probe: the guide's paws posed through his walk, trot and idle at frame 2's Stop and measured; on this machine it does not tell his old twelve-point grip from the new (1.4 cm against 1.0), so it holds no rule yet"
+ },
  "peds_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
@@ -263,6 +279,14 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
+ "score_page.js": {
+  "kind": "manual",
+  "why": "makes the page the score is judged from by ear (docs/score/); it holds no rule"
+ },
+ "score_sheet.js": {
+  "kind": "manual",
+  "why": "a render: every cue of the score measured, for the table in docs/SOUND.md and for tools/score_page.js; music_check holds the score's rules"
+ },
  "scramble_check.js": {
   "kind": "manual",
   "why": "its step (tools/scramble_step.js) runs in tools/game_check.js (game); this plays it alone, quicker"
@@ -291,6 +315,10 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
+ "still_check.js": {
+  "kind": "probe",
+  "why": "a probe: whether two pages of one STILL_SEED are one street. They are not yet when files come at different moments (docs/CHECKS.md, \"The street on its own\"); no check's verdict rests on it"
+ },
  "stopfx_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
@@ -302,6 +330,18 @@
  "street_ground_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "street_listen.js": {
+  "kind": "manual",
+  "why": "a render: a kerb's red and green in the street's own time, for tools/street_page.js; it holds no rule"
+ },
+ "street_page.js": {
+  "kind": "manual",
+  "why": "makes the page a kerb's red and green are judged from by ear (docs/score/street.html); it holds no rule"
+ },
+ "street_probe.js": {
+  "kind": "probe",
+  "why": "a probe: what there is to hear at a kerb through a signal's cycle, run by hand; it holds no rule"
  },
  "talk_check.js": {
   "kind": "wiring",
@@ -367,41 +407,5 @@
  "woods_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
- },
- "hero_gap.js": {
-  "kind": "unwired",
-  "why": "holds what is stood on in the Scramble's hero level against what it draws (floorAt against the drawn ground, desktop and phone-district, and nav's lift fallback): it fails today on 82 m² south of Hachiko, 2 to 9 cm, to be settled before it is wired"
- },
- "paw_floor.js": {
-  "kind": "probe",
-  "why": "a probe: the guide's paws posed through his walk, trot and idle at frame 2's Stop and measured; on this machine it does not tell his old twelve-point grip from the new (1.4 cm against 1.0), so it holds no rule yet"
- },
- "fit_probe.js": {
-  "kind": "probe",
-  "why": "looks at the fitting's colour on a phone frame by frame, the rig worn and its wardrobe (walk2's 'navy ... not on it', run 49332407587); walk_play's fitting step holds it"
- },
- "score_sheet.js": {
-  "kind": "manual",
-  "why": "a render: every cue of the score measured, for the table in docs/SOUND.md and for tools/score_page.js; music_check holds the score's rules"
- },
- "score_page.js": {
-  "kind": "manual",
-  "why": "makes the page the score is judged from by ear (docs/score/); it holds no rule"
- },
- "street_probe.js": {
-  "kind": "probe",
-  "why": "a probe: what there is to hear at a kerb through a signal's cycle, run by hand; it holds no rule"
- },
- "street_page.js": {
-  "kind": "manual",
-  "why": "makes the page a kerb's red and green are judged from by ear (docs/score/street.html); it holds no rule"
- },
- "street_listen.js": {
-  "kind": "manual",
-  "why": "a render: a kerb's red and green in the street's own time, for tools/street_page.js; it holds no rule"
- },
- "beats_page.js": {
-  "kind": "manual",
-  "why": "makes the page two beats of the score are judged from (docs/score/beats.html); it holds no rule"
  }
 }

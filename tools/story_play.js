@@ -427,6 +427,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // (a still is of frames drawn whole: every frame drawn from the one before it until it is taken)
   let whole = 0;
   const ONE = process.env.ONE !== '0';
+  const drawOn = on => p.evaluate(on => { const D = window.__draw; if (D) D.all = on; }, on); // (every frame drawn, and the world running on: drawAll holds it at the one it drew)
   const drawAll = on => { whole += on ? 1 : -1; return DRAW > 1 ? p.evaluate(([on, one, held]) => new Promise(r => { const D = window.__draw; D.all = on; if (!on) { if (D.hold) D.holdOff(); return r(); } if (one) { D.one = true; D.oneDone = r; D.oneHold = held; } else requestAnimationFrame(() => requestAnimationFrame(r)); if (!D.inFrame) requestAnimationFrame(() => {}); }), [whole > 0, ONE, process.env.HOLD !== '0']) : null; };
   // PROFILE=still:seconds: the page's script profiled for that long after that still is taken (where a frame's time goes,
   // #51); the functions that took the most of it, by their own time and with what they call, to the log (and profile.cpuprofile)
@@ -648,7 +649,16 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     // (the lines given to the dialogue for the story's people, as they are given: every line of a talk is shown, one press at a time;
   // read from the call, not the screen, where a line passed between two looks was missed)
   const listen = () => p.evaluate(() => { const d = window.__game.dlg, show = d.show, H = window.__heard = window.__heard || { lines: [] };
-    d.show = function (npc, lines, ...rest) { if (npc && npc.log) H.lines.push(...lines); return show.call(this, npc, lines, ...rest); }; });
+    // (a call said hands-free ends when somebody is spoken to: what it had still to say was never said, so it is not heard.
+    // Budget1 failed on the office's second line, 22 December 2026)
+    const said = () => window.__game.storyLog.entries.filter(q => q.kind === 'line' || q.kind === 'q').length;
+    let call = null;
+    d.show = function (npc, lines, ...rest) {
+      if (call && d.free) { const n = Math.max(1, said() - call.was); H.lines.splice(call.from + n, Math.max(0, call.n - n)); }
+      call = npc && npc.log ? { from: H.lines.length, n: lines.length, was: window.__game.storyLog ? said() : 0 } : null;
+      if (call) H.lines.push(...lines);
+      return show.call(this, npc, lines, ...rest);
+    }; });
   await listen();
   // (the job sheet in the hand, seen by the page itself the moment it comes up with its ink: it goes away on the wall clock,
   // 14 s after the ink, and a loop that first saw its beat late, or a still that took longer than that, found it already gone)
@@ -1231,17 +1241,21 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         await p.waitForFunction(() => { const st = window.__game.story.state; window.__jobMax = Math.max(window.__jobMax || 0, st.jobT || 0); return st.phase !== 'go' || st.jobT > 1; }, null, { timeout: 120000, polling: 100 }).catch(() => {});
         const held = await p.evaluate(() => +(window.__jobMax || 0).toFixed(2)), ran = await p.evaluate(() => ({ phase: window.__game.story.state.phase, ready: document.getElementById('g-story-shutter').classList.contains('ready') }));
         if (ran.phase !== 'go' || !ran.ready) { errors.push(`frame 1: the kerb framed and nothing pressed, ${JSON.stringify(ran)} (the world running, the shutter ready)`); console.log(errors[errors.length - 1]); }
-        await snap('1-office-framed'); await shoot();
+        await snap('1-office-framed'); await drawOn(true); await shoot(); // (drawn whole till its picture is read, a moment into the Stop, and not held: taken in a frame not drawn it was black in every play, and nothing said so)
         await p.waitForFunction(() => window.__game.story.state.phase !== 'go', null, { timeout: 60000, polling: 100 }).catch(() => {});
         const st0 = await p.evaluate(h => ({ phase: window.__game.story.state.phase, finder: !!window.__game.story.finder, cut: document.getElementById('gd').classList.contains('cut'), held: h }), held);
         console.log('frame 1: her corner held in the finder:', JSON.stringify(st0));
         if (st0.phase !== 'stop' || !st0.finder) { errors.push(`frame 1: her corner held in the finder, ${JSON.stringify(st0)} (the world stopped, seen in the lens)`); console.log(errors[errors.length - 1]); }
         // (the office's picture: kept, and the old woman at the kerb in it, whom nobody names until the last card looks again)
-        await p.waitForFunction(() => { const q = window.__game.story.state.jobShot; return !!(q && q.src); }, null, { timeout: 60000, polling: 200 }).catch(() => {});
+        await p.waitForFunction(() => { const q = window.__game.story.state.jobShot; return !!(q && q.src); }, null, { timeout: 60000, polling: 200 }).catch(() => {}); await drawOn(false);
         const pic = await p.evaluate(() => { const q = window.__game.story.state.jobShot; return q ? { src: q.src || '', her: q.her } : null; });
         console.log(`frame 1: the office's picture: ${pic && pic.src ? 'taken' : 'none'}, the old woman ${pic && pic.her ? `in it at ${pic.her.join(', ')}` : 'not in it'}`);
         if (!pic || !pic.src || !pic.her) { errors.push(`frame 1: the office's picture was ${pic && pic.src ? 'taken without the old woman in it' : 'not taken'}, and the last card looks at her in it`); console.log(errors[errors.length - 1]); }
-        else fs.writeFileSync(`${out}/1-office-picture.jpg`, Buffer.from(pic.src.split(',')[1], 'base64'));
+        else {
+          fs.writeFileSync(`${out}/1-office-picture.jpg`, Buffer.from(pic.src.split(',')[1], 'base64'));
+          const top = await p.evaluate(src => new Promise(r => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 72; c.height = 48; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 72, 48); r(x.getImageData(0, 0, 72, 48).data.reduce((m, v, i) => (i % 4 === 3 ? m : Math.max(m, v)), 0)); }; im.onerror = () => r(0); im.src = src; }), pic.src);
+          if (top < 40) { errors.push(`frame 1: the office's picture is black (its brightest ${top} of 255)`); console.log(errors[errors.length - 1]); }
+        }
         await snap('1-stop-in-the-finder');
         if (process.env.HEARD) console.log('call at the Stop:', JSON.stringify(await p.evaluate(() => { const st = window.__game.story.state; return { cut: st.cutCall, left: st.callLeft, rest: st.callRest }; })));
       }

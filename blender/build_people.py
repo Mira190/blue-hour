@@ -1666,6 +1666,9 @@ def pillow(verts, faces, at, w, h, d, X, Y, Z, n=3):
 
 def ribbon(verts, faces, line, out, width, thick=0.006):
     """A flat strap along line (points), out: which way it faces at each."""
+    long = max((b - a).length for a, b in zip(line, line[1:]))
+    if long > 0.1:   # (taut's steps are 7 cm: a strap that left the body)
+        raise SystemExit(f"a strap with a step of {long:.2f} m")
     base = len(verts)
     for i, p in enumerate(line):
         t = (line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]).normalized()
@@ -1708,13 +1711,132 @@ def on_body(arm, mesh, verts):
 
 
 def torso_tree(mesh):
-    """The torso's surface for a strap to be laid on (rays), without the head and the arms."""
+    """The torso's surface for a strap to be laid on (rays): not the head, a hood, the arms or the legs under the hips."""
     from mathutils.bvhtree import BVHTree
-    limb = {g.index for g in mesh.vertex_groups if re.search(r" (UpperArm|Forearm|Hand|Finger|Head|HeadNub|Ponytail|Hair)", g.name)}
+    limb = {g.index for g in mesh.vertex_groups if re.search(r" (Forearm|Hand|Finger|Head|HeadNub|Ponytail|Hair|Calf|Foot|Toe)", g.name)}
+    upper = {g.index for g in mesh.vertex_groups if g.name.endswith("UpperArm")}   # (the front of a shoulder and the chest beside it go partly with it)
     vs = mesh.data.vertices
     polys = [tuple(p.vertices) for p in mesh.data.polygons if not HEADISH.search(mesh.material_slots[p.material_index].name)
-             and not any(g.group in limb and g.weight > 0.3 for i in p.vertices for g in vs[i].groups)]
+             and not any((g.group in limb and g.weight > 0.3) or (g.group in upper and g.weight > 0.75) for i in p.vertices for g in vs[i].groups)]
     return BVHTree.FromPolygons([mesh.matrix_world @ v.co for v in vs], polys)
+
+
+def taut(tree, P, Q, C, via, lift=0.006, steps=22):
+    """A strap pulled tight from P to Q round the trunk: the section of the trunk by the plane through P, Q and C (a point
+    inside it), on the side via looks to, drawn as a tight band draws it, straight across every hollow. Its points and the
+    way it faces at each. Laid by single rays aimed at the cloth, one that missed the chest ended on a shoe, and a man's
+    strap ran down between his legs to the floor (L83)."""
+    from mathutils import Vector
+    e1 = (P - C).normalized()
+    n = (P - C).cross(Q - C)
+    n = n.normalized() if n.length > 1e-4 else e1.cross(via).normalized()
+    e2 = n.cross(e1).normalized()
+    if e2.dot(via) < 0:
+        e2 = -e2
+    flat = lambda v: ((v - C).dot(e1), (v - C).dot(e2))
+    end = math.atan2(*reversed(flat(Q))) % (2 * math.pi)
+    pts = [(flat(P)[0], 0.0)]
+    for k in range(1, steps):
+        a = end * k / steps
+        dr = e1 * math.cos(a) + e2 * math.sin(a)
+        hit = tree.ray_cast(C + dr * 0.6, -dr, 0.6)
+        if hit[0] is not None:
+            x, y = flat(hit[0] + dr * lift)
+            pts.append((x, y))
+    pts.append(flat(Q))
+    turn = lambda a, b, c: (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+    band = []
+    for q in pts:   # (what a tight band touches: the convex side, seen from C)
+        while len(band) > 1 and turn(band[-2], band[-1], q) < 0:
+            band.pop()
+        band.append(q)
+    line, out = [], []
+    for i, (a, b) in enumerate(zip(band, band[1:])):   # (and its long straight runs in steps the body can bend)
+        m = max(1, round(math.dist(a, b) / 0.07))
+        for j in range(m + (i == len(band) - 2)):
+            x, y = (a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m)
+            line.append(C + e1 * x + e2 * y)
+            d = Vector(((b[1] - a[1]), -(b[0] - a[0]), 0))
+            out.append((e1 * d.x + e2 * d.y).normalized())
+    return line, out
+
+
+SWEPT = {}   # sex -> [each sampled moment of the clips: {bone: its pose over its rest, in the armature's space}]
+CARRIED = (179 / 255, 76 / 255)   # the two weights every corner of a bag has, and nothing else (web/game/people.js CARRIED): its first
+                                  # bone's and its second's. The page leaves the bag of one tagged with it out of the body it keeps the arms off
+ROOM = 0.01   # m: what a bag keeps between itself and anything an arm passes through
+
+
+def poses(arm, sex):
+    """The bones of the trunk and the arms through every clip the street plays on a walker (NPC_CLIPS, the run), ten times
+    a second, as copy_clip lays them on this skeleton: every avatar of a sex has the one."""
+    if sex in SWEPT:
+        return SWEPT[sex]
+    sc, tb, out = bpy.context.scene, arm.data.bones, []
+    Mt_inv, Mt_rot_inv = arm.matrix_world.inverted(), rot(arm.matrix_world).inverted()
+    want = re.compile(r"^Bip01( Pelvis| Spine\d?| Neck| [LR] (Clavicle|UpperArm|Forearm|Hand|Finger\d+))$")
+    names = sorted((b.name for b in tb if want.match(b.name)), key=lambda n: len(tb[n].parent_recursive))
+    for clip, kind in {**NPC_CLIPS, **FIELD_CLIPS}.values():
+        path = os.path.join(RB, "Animations", f"all_animations_max_motextr_{kind}", f"{sex}_{clip}.max.fbx")
+        if not os.path.exists(path):   # (a clip the other sex alone is cast with)
+            continue
+        objs, acts = import_fbx(path)
+        src = next(o for o in objs if o.type == "ARMATURE")
+        action = next(a for a in acts if a.name.startswith(src.name + "|"))
+        src.animation_data_create()
+        src.animation_data.action = action
+        if action.slots:
+            src.animation_data.action_slot = action.slots[0]
+        f0, f1 = (int(round(x)) for x in action.frame_range)
+        for f in range(f0, min(f1, f0 + MAX_FRAMES) + 1, 3 if kind == "static" else 1):
+            sc.frame_set(f)
+            P = {}
+            for n in names:
+                b = tb[n]
+                if n not in src.pose.bones:
+                    continue
+                par = b.parent
+                Pp = P.get(par.name, par.matrix_local) if par else None
+                head = (Pp @ par.matrix_local.inverted() @ b.matrix_local).translation if par and n != "Bip01 Pelvis" else b.head_local.copy()
+                P[n] = Matrix.Translation(head) @ (Mt_rot_inv @ rot(src.matrix_world @ src.pose.bones[n].matrix)).to_matrix().to_4x4()
+            out.append({n: np.array(P[n] @ tb[n].matrix_local.inverted()) for n in P})
+        for o in objs:
+            bpy.data.objects.remove(o)
+        for a in acts:
+            bpy.data.actions.remove(a)
+    sc.frame_set(0)
+    SWEPT[sex] = out
+    return out
+
+
+def swept(arm, mesh, carrier, sides="LR"):
+    """Everywhere the forearms and the hands go in those clips, as seen from the two bones that carry a bag (CARRIED): this
+    body's own sleeves and hands, in the world, as points where the bag is being made."""
+    sex = mesh.name[0]
+    assert sex in "fm", mesh.name
+    names = {g.index: g.name for g in mesh.vertex_groups}
+    limb = re.compile(rf" [{sides}] (Forearm|Hand|Finger\d*)")
+    A, Ai = np.array(arm.matrix_world), np.array(arm.matrix_world.inverted())
+    M = Ai @ np.array(mesh.matrix_world)
+    pts = {}
+    for v in list(mesh.data.vertices)[::2]:
+        g = max(v.groups, key=lambda q: q.weight, default=None)
+        if g and limb.search(names[g.group]):
+            pts.setdefault(names[g.group], []).append((M @ np.array([*v.co, 1.0])))
+    pts = {n: np.array(q).T for n, q in pts.items()}
+    out = []
+    for P in poses(arm, sex):
+        home = np.linalg.inv(sum(w * P[c] for c, w in zip(carrier, CARRIED)))
+        for n, q in pts.items():
+            if n in P:
+                out.append((A @ home @ P[n] @ q)[:3].T)
+    return np.concatenate(out)
+
+
+def room(S, at, X, Y, Z, w, d, h):
+    """How far the nearest of the points S is from a box about at, w along X, d along Y and h along Z (under 0: inside)."""
+    q = S - np.array(at)
+    return float(np.max([np.abs(q @ np.array(a)) - e / 2 for a, e in ((X, w), (Y, d), (Z, h))], axis=0).min())
 
 
 def daypack(arm, mesh):
@@ -1732,36 +1854,36 @@ def daypack(arm, mesh):
     face = max((back(z) * -fwd for z in (top - 0.08, mid, top - h + 0.08)))   # (the furthest back the back stands)
     X, Y, Z = Vector((1, 0, 0)), Vector((0, -fwd, 0)), Vector((0, 0, 1))
     at = Vector((0, 0, mid)) + Y * (face + d / 2 - 0.022)
+    # (as wide as the elbows leave it: they come back behind the ribs in a run)
+    S = swept(arm, mesh, ("Bip01 Spine2", "Bip01 Spine1"))
+    while (free := room(S, at + Y * 0.015, X, Y, Z, w, d + 0.03, h)) < ROOM and w > 0.2:
+        w -= 0.01
+    if free < ROOM:
+        raise SystemExit(f"{mesh.name}: no room on the back for a pack ({free:.3f} m from an arm)")
     verts, faces = [], []
     pillow(verts, faces, at, w, h, d, X, Y, Z)
     pillow(verts, faces, at + Y * (d / 2) - Z * 0.075, w * 0.78, h * 0.42, 0.06, X, Y, Z, n=2)
     n_bag = len(verts)
     tree = torso_tree(mesh)
-    for s in (1, -1):   # the straps: from the pack's top over the shoulder and down the chest, back under the arm
-        x, line, out = s * 0.088, [], []
-        for q in range(-10, 101, 10):   # (round the shoulder, from behind over the top to the chest)
-            t = math.radians(q)
-            dr = (Y * math.cos(t * 1.8) + Z * math.sin(t * 1.8)).normalized() if q <= 100 else -Y
-            o = Vector((x, neck.y, sh - 0.05))
-            hit = tree.ray_cast(o + dr * 0.45, -dr)
-            if hit[0] is not None:
-                line.append(hit[0] + hit[1] * 0.004); out.append(hit[1])
-        for z in (0.12, 0.17, 0.22, 0.27, 0.31):   # (down the chest and outward to the side)
-            xx = s * (0.088 + 0.24 * max(0, z - 0.12))
-            hit = tree.ray_cast(Vector((xx, neck.y, sh - z)) - Y * 0.5, Y)
-            if hit[0] is not None:
-                line.append(hit[0] + hit[1] * 0.004); out.append(hit[1])
-        if len(line) > 3:
-            ribbon(verts, faces, line, out, 0.045, 0.008)
+    for s in (1, -1):   # the straps: from the pack's top over the shoulder and down the chest, and round the side to its foot
+        x = s * 0.088
+        inside = Vector((x, neck.y, sh - 0.16))
+        chest = tree.ray_cast(Vector((s * 0.115, neck.y, sh - 0.27)) - Y * 0.5, Y)[0] - Y * 0.006
+        on_pack = lambda xx, z: Vector((xx, 0, z)) + Y * (at.dot(Y) - d / 2 + 0.012)
+        ribbon(verts, faces, *taut(tree, on_pack(x, top - 0.03), chest, inside, Z), 0.045, 0.008)
+        ribbon(verts, faces, *taut(tree, chest, on_pack(s * (w / 2 - 0.02), top - h + 0.09), Vector((s * 0.03, neck.y, sh - 0.29)), X * s), 0.03, 0.006)
     faces = outward(faces, verts)
     near = on_body(arm, mesh, verts)
-    sew(mesh, "acc_daypack", verts, faces, lambda i: {"Bip01 Spine2": 0.7, "Bip01 Spine1": 0.3} if i < n_bag else near[i])
-    print(f"  daypack: {len(verts)} vertices, {sum(len(f) - 2 for f in faces)} triangles")
+    sew(mesh, "acc_daypack", verts, faces, lambda i: dict(zip(("Bip01 Spine2", "Bip01 Spine1"), CARRIED)) if i < n_bag else near[i])
+    print(f"  daypack: {w:.2f} m wide, {free:.3f} m from the nearest an arm comes; {len(verts)} vertices, {sum(len(f) - 2 for f in faces)} triangles")
 
 
 def shoulderbag(arm, mesh):
-    """A shoulder bag worn across the body: a soft bag 27 cm wide, 21 tall and 9 deep lying on the right hip, its strap
-    from it up over the left shoulder, front and back. Of the person's own cloth (sew)."""
+    """A shoulder bag worn across the body: a soft bag, up to 27 cm wide, 21 tall and 8.5 deep, behind the right hip, its
+    strap from it up over the left shoulder, front and back. Of the person's own cloth (sew). It lies as near the side as
+    the arm leaves it: where the forearm and the hand go in every clip is worked out from the clips (swept), and the bag is
+    turned back round the hip, then made smaller, until it is ROOM clear of all of it. Hung by eye on the side of the hip,
+    where an arm hangs, it had the forearm 3 to 4 cm in it at every step (L82)."""
     from mathutils import Vector
     b = lambda n: arm.matrix_world @ arm.data.bones[n].head_local
     fwd = -1 if (b("Bip01 L Toe0") - b("Bip01 L Foot")).y < 0 else 1
@@ -1770,48 +1892,46 @@ def shoulderbag(arm, mesh):
     y0, y1, wide = body_at(arm, mesh, hip)
     X, Z, verts, faces = Vector((side, 0, 0)), Vector((0, 0, 1)), [], []
     mid_y = (y0 + y1) / 2
-    # (on the hip, turned a little to the back, clear of the hand that swings in front of it)
-    N = (X * 0.80 - F * 0.60).normalized()
-    T = Z.cross(N).normalized()
     tree = torso_tree(mesh)
     o = Vector((0, mid_y, hip))
-    hit = tree.ray_cast(o + N * 0.6, -N)
-    at = (hit[0] if hit[0] is not None else o + N * wide) + N * 0.030
-    pillow(verts, faces, at, 0.27, 0.21, 0.085, T, N, Z)
+    S = swept(arm, mesh, ("Bip01 Pelvis", "Bip01 Spine"))
+    best = None
+    # (the largest bag that has a place; for each, from the hip's height a little down and up, and from the side round to
+    # the small of the back)
+    for w, h, d in ((0.27, 0.21, 0.085), (0.24, 0.19, 0.075), (0.21, 0.17, 0.07), (0.19, 0.16, 0.065), (0.17, 0.15, 0.06)):
+        for turn, up in ((t, u) for t in range(35, 106, 3) for u in (0, -0.03, 0.04, 0.08, 0.12)):
+            N = X * math.cos(math.radians(turn)) - F * math.sin(math.radians(turn))
+            T = Z.cross(N).normalized()
+            hit = tree.ray_cast(o + Z * up + N * 0.6, -N)
+            if hit[0] is None:
+                continue
+            at = hit[0] + N * (d / 2 - 0.012)
+            free = room(S, at, T, N, Z, w, d, h)
+            if best is None or free > best[0]:
+                best = (free, turn, w, h, d, at, N, T)
+            if free >= ROOM:
+                break
+        if best[0] >= ROOM:
+            break
+    free, turn, w, h, d, at, N, T = best
+    if free < ROOM:
+        raise SystemExit(f"{mesh.name}: no room at the hip for a shoulder bag ({free:.3f} m from an arm at best)")
+    pillow(verts, faces, at, w, h, d, T, N, Z)
     n_bag = len(verts)
-    shoulder = Vector((-side * 0.085, b("Bip01 Neck").y, b("Bip01 L UpperArm").z))
-    for g in (1, -1):   # up the front, and up the back
-        a = at + T * (0.125 * (1 if T.dot(F) * g > 0 else -1)) + Z * 0.085
-        line, out = [], []
-        for k in range(13):
-            u = k / 12
-            p = a.lerp(shoulder, u)
-            dr = Vector((p.x, 0, 0)) + F * (g * 0.16 * math.sin(math.pi * min(1, u * 0.9 + 0.1))) + Vector((0, 0, 0.30 * max(0, u - 0.8) / 0.2))
-            dr.normalize()
-            q = tree.ray_cast(Vector((p.x * 0.35, mid_y, p.z - 0.10 * max(0, u - 0.8) / 0.2)) + dr * 0.55, -dr)
-            if q[0] is not None:
-                line.append(q[0] + q[1] * 0.005); out.append(q[1])
-        # (over the top of the shoulder, where front and back meet)
-        for t in (35, 60, 90):
-            dr = F * (g * math.cos(math.radians(t))) + Z * math.sin(math.radians(t))
-            q = tree.ray_cast(shoulder - Z * 0.04 + dr * 0.4, -dr)
-            if q[0] is not None and (not line or (q[0] - line[-1]).length > 0.012):
-                line.append(q[0] + q[1] * 0.006); out.append(q[1])
-        k = 0
-        while k < len(line) - 1 and len(line) < 40:   # (a long step cuts the shoulder's curve: its middle laid on the cloth too)
-            if (line[k + 1] - line[k]).length > 0.045:
-                m, n = (line[k] + line[k + 1]) / 2, (out[k] + out[k + 1]).normalized()
-                q = tree.ray_cast(m + n * 0.2, -n)
-                if q[0] is not None and (q[0] - m).length < 0.08 and (q[0] - m).length > 0.004:
-                    line.insert(k + 1, q[0] + q[1] * 0.007); out.insert(k + 1, q[1])
-                    k += 1
-            k += 1
-        if len(line) > 3:
-            ribbon(verts, faces, line, out, 0.032, 0.006)
+    # (over the left shoulder: down the back to the bag's near corner; and down the chest to the right hip and round behind it
+    # to the far one)
+    S0 = Vector((-side * 0.09, b("Bip01 Neck").y, 0))
+    top = tree.ray_cast(S0 + Z * 2.5, -Z)[0] + Z * 0.006
+    near_, far_ = (at + T * (k * (w / 2 - 0.012)) + Z * (h / 2 - 0.02) - N * (d * 0.2) for k in ((-1, 1) if T.dot(X) > 0 else (1, -1)))
+    flank = tree.ray_cast(Vector((0, mid_y, near_.z + 0.03)) + X * 0.6, -X)[0] + X * 0.006
+    core = lambda p, q: Vector(((p.x + q.x) * 0.35, mid_y, (p.z + q.z) / 2))
+    ribbon(verts, faces, *taut(tree, top, near_, core(top, near_), -F), 0.032, 0.006)
+    ribbon(verts, faces, *taut(tree, top, flank, core(top, flank), F), 0.032, 0.006)
+    ribbon(verts, faces, *taut(tree, flank, far_, Vector((0, mid_y, flank.z)), X - F * 0.5), 0.032, 0.006)
     faces = outward(faces, verts)
     near = on_body(arm, mesh, verts)
-    sew(mesh, "acc_shoulderbag", verts, faces, lambda i: {"Bip01 Pelvis": 1.0} if i < n_bag else near[i])
-    print(f"  shoulderbag: {len(verts)} vertices, {sum(len(f) - 2 for f in faces)} triangles")
+    sew(mesh, "acc_shoulderbag", verts, faces, lambda i: dict(zip(("Bip01 Pelvis", "Bip01 Spine"), CARRIED)) if i < n_bag else near[i])
+    print(f"  shoulderbag: {w:.2f} x {h:.2f} x {d:.3f} m, {turn} degrees round from the side, {free:.3f} m from the nearest an arm comes; {len(verts)} vertices, {sum(len(f) - 2 for f in faces)} triangles")
 
 
 def suit(arm, mesh, kind):
