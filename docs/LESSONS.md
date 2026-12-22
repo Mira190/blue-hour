@@ -532,3 +532,19 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** the paint is on the check's page now (`tools/grounding_check.js`, counterexample `mem.grounding_paint`). The rule: a
   blank page carries one of each kind of thing the part meets in the game (opaque, see-through, both depths, a slope), and one
   still in the game follows it, looked at where the material changes.
+
+### L120 A consequence shown live to its end is searched, not thought out
+- **Cause:** the prototype of one green light drew what a moved thing changes, to the end of the hundred seconds, while it was still
+  under the finger. Placed blindly a thing solved 0.3 to 4.3% of the time, which read as "it cannot be guessed"; rubbed over the ground with
+  the answer lighting up, the same puzzles fell in 1, 20 and 50 seconds. The odds of one try say nothing of a hundred tries a minute.
+- **Bit:** proto/one-green-light, 22 December 2026, all three puzzles, found by a script that plays as the laziest player would.
+- **Enforced by:** practice, no check decides what is fun: a puzzle with a live preview is measured by the time a sweep takes
+  (`proto/one-green-light/sweep.mjs`), not by the odds of a random placement.
+
+### L121 A rule written over states leaves out the state someone is in when it matters
+- **Cause:** people could see a friend who was walking, waiting or standing, and not one bent over a glove. The way a puzzle was built for
+  (he stops for his glove, she sees him) could therefore not happen, and the puzzle was still solvable by another, so a check of
+  "it can be solved" passed.
+- **Bit:** proto/one-green-light, the first pair, 22 December 2026; seen only because the solver lists every way and the intended one was missing.
+- **Enforced by:** practice: a solver prints the ways it finds, told apart by their causes, and the maker looks for their own among them
+  (`proto/one-green-light/solve.mjs`); a count of solutions is not enough.

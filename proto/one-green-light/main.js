@@ -15,7 +15,9 @@ let bent = [];            // who of the stream walks otherwise than in the eveni
 const ms = [];            // what a recompute took, a drag at a time (?perf shows it)
 
 const G = { k: Math.min(PUZZLES.length - 1, Math.max(0, (Q.get('p') || 1) - 1)), t: 0, held: false, move: null, finder: false, ever: false, met: null, near: null, chain: null, seen: new Set() };
-const FAR = Math.round((Q.get('far') || 100) * 10); // steps of the way to come that a hold shows: ?far=20 shows twenty seconds of it, and the rest is to be thought out
+// how much of the time to come a hold shows (steps): all of it for the first pair; then twenty seconds, for with all of it a thing
+// rubbed over the ground finds every answer in under a minute (sweep.mjs), and nothing is left to think out. ?far= sets it
+const far = () => Math.round((Q.get('far') || (G.k ? 20 : 100)) * 10);
 const pair = () => PUZZLES[G.k].pair;
 const stepOf = t => Math.max(0, Math.min(STEPS, Math.round(t * 10)));
 
@@ -84,13 +86,13 @@ const WHITE = new THREE.Color(0xffffff), STREAM = new THREE.Color(0x3c5fb8), CAS
 const parted = i => { for (let s = 0; s <= STEPS; s += 10) { const o = i * W + s; if (live.ST[o] === S.GONE && base.ST[o] === S.GONE) continue; if (Math.abs(live.X[o] - base.X[o]) + Math.abs(live.Y[o] - base.Y[o]) > 0.6) return true; } return false; };
 
 function drawTrails() {
-  nv = 0; const s = stepOf(G.t), [a, b] = pair(), h = G.held && !G.finder, end = G.met ? G.met[0] : STEPS, seen = Math.min(STEPS, s + FAR);
+  nv = 0; const s = stepOf(G.t), [a, b] = pair(), h = G.held && !G.finder, end = G.met ? G.met[0] : STEPS, seen = Math.min(STEPS, s + far());
   if (G.held && !G.finder) {
     for (let i = 0; i < M; i++) { const st = stream.ST[i * W + s]; if (st !== S.AWAY && st !== S.GONE) ribbon(stream, i, s, Math.min(STEPS, s + 45), 5, 0.09, 0.05, STREAM, 0.55, 0); }
     for (let i = 0; i < N; i++) if (i !== a && i !== b) {
       const now = live.ST[i * W + s], ch = G.move && parted(i);
       if (now === S.GONE || (now === S.AWAY && !ch)) continue;
-      if (ch && G.chain && G.chain.has(i)) ribbon(live, i, s, end, 4, 0.24, 0.07, CHANGED, 0.95, 0.6); else if (ch) ribbon(live, i, s, Math.min(STEPS, s + FAR), 4, 0.13, 0.07, CHANGED, 0.4, 0.15); else ribbon(live, i, s, Math.min(STEPS, s + 130), 5, 0.13, 0.06, CASTT, 0.75, 0.02);
+      if (ch && G.chain && G.met[0] <= seen && G.chain.has(i)) ribbon(live, i, s, end, 4, 0.24, 0.07, CHANGED, 0.95, 0.6); else if (ch) ribbon(live, i, s, Math.min(STEPS, s + far()), 4, 0.13, 0.07, CHANGED, 0.4, 0.15); else ribbon(live, i, s, Math.min(STEPS, s + 130), 5, 0.13, 0.06, CASTT, 0.75, 0.02);
     }
   }
   const k = h ? 1 : G.finder ? 0.12 : 0.3;
