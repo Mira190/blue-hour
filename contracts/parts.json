@@ -1526,7 +1526,8 @@
     "OEGameTrig": [],
     "OEInland": [],
     "OEInterior": [
-     "offices"
+     "offices",
+     "pictures"
     ],
     "OEOutposts": [
      "list"
