@@ -5,7 +5,7 @@
 //   - a wet floor whose gleam is not brighter and narrower than the dry one's;
 //   - a joint's two sides lit alike by a low light (no relief);
 //   - anything at all by day, from a light behind a wall, or from a front that faces away;
-//   - a pixel past the most one light may put there; a shader that asks for a texture of its own.
+//   - a reflection brighter than its light as drawn; a shader that asks for a texture of its own.
 //   PORT=8800 node tools/sheen_check.js        [OUT=dir: the stills, for the eye]
 'use strict';
 const { chromium } = require('playwright');
@@ -58,10 +58,12 @@ const HTML = `<!doctype html><meta charset="utf-8"><body><script type="importmap
     const dry = await run({ tier, png: true }), wet = await run({ tier, rough: 0.25, png: true }); keep(`${tier}-dry`, dry); keep(`${tier}-wet`, wet);
     check(dry.on > 0.004 && dry.on > dry.side * 1.25, `${tier}: a lamp gleams on dry ground on the way to it (${f(dry.on)}, ${f(dry.side)} six metres aside)`);
     check(wet.on > dry.on * 1.4 && wet.half < dry.half * 0.5, `${tier}: a wet street makes it a streak (${f(wet.on)}, half as bright ${wet.half.toFixed(2)} m aside; dry ${f(dry.on)}, ${dry.half.toFixed(2)} m)`);
-    check(wet.max <= 2.6, `${tier}: no pixel over the most a light may put there (${f(wet.max)})`);
+    check(wet.max <= 0.95, `${tier}: no pixel over the most a lamp may put there (${f(wet.max)})`);
   }
   const shop = await run({ png: true }, 'SHOP'); keep('shop', shop);
   check(shop.on > 0.002, `a shop front gleams before it (${f(shop.on)})`);
+  const low = await run({ rough: 0.45 }, '[0, 14, 1.9, 0, -1, 5, 1.6, 0.45, 0.42, 0.36, 1]');
+  check(low.max < 0.45, `a shop front's image on the ground is under the front as drawn, 0.45 (${f(low.max)})`);
   const bump = await run({ bump: true, png: true }, 'SHOP, LAMP'); keep('joints', bump);
   check(bump.hi - bump.lo > 0.002, `a low light picks out the joints (${f(bump.lo)} to ${f(bump.hi)})`);
   const none = [['by day', await run({ night: 0 })], ['from a light behind a wall', await run({ hide: true })], ['from a front that faces away', await run({}, '[0, 34, 1.9, 0, 1, 5, 1.6, 0.45, 0.42, 0.36, 1]')]];

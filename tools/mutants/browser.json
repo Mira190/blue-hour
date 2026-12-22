@@ -2866,8 +2866,8 @@
   "edits": [
    {
     "file": "web/sheen.js",
-    "old": "    reflectedLight.directSpecular += min(",
-    "new": "    reflectedLight.directSpecular += 0.0 * min("
+    "old": "    reflectedLight.directSpecular += oeSs /",
+    "new": "    reflectedLight.directSpecular += 0.0 * oeSs /"
    }
   ]
  }

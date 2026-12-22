@@ -26,7 +26,10 @@ window.OESheen = (function () {
   // lit front's, some 40 times a lamp-lit pavement's, not a poster's (night.js, whose pools of it use the same: SHOP_LIGHT)
   const LIGHT = [...OENight.SHOP_LIGHT, 1]; // by kind: a sign, a shop front, a lamp's head (its own already)
   const REACH = 95; // how far a light's reflection is looked for (m), faded over the last third
-  const MOST = 2.5; // the most one light puts on a pixel: a lamp in a puddle is bright, not a hole in the picture
+  // A mirror's image is never brighter than what it mirrors. The faces throw a lit front's light and are drawn far under it,
+  // so seen low, where a rough street mirrors most, a window's gleam came out many times the window: a white burst on the
+  // pavement before it. Each light's reflection comes up to a share of the light as it is drawn, softly: these, by kind
+  const AS_DRAWN = [0.7, 0.7], LAMP_MOST = 0.9;
   // Dry paving is drawn with this much more of both than its measured roughness and its normal map give: the map is a filtered
   // picture of joints cut some millimetres deep, and its roughness a mean over stones worn smooth on top. Set on stills of
   // Hachiko Square at 21:00 beside photographs of it; a wet film is what it is, and takes none
@@ -73,7 +76,8 @@ if (uSheenOn > 0.0) {
     float oeS2 = dot(oeSP, oeSP); oeSP *= inversesqrt(oeS2);
     float oeSq = oeSA * saturate(-dot(oeSP, oeSN)) / (PI * oeS2 + oeSA);
     float oeSa = pow2(pow2(material.roughness)), oeSk = oeSa / (oeSa + 0.25 * oeSq); // (the lobe widened by the light's size, its energy kept)
-    reflectedLight.directSpecular += min(vec3(${MOST.toFixed(1)}), oeSC.rgb * (PI * oeSq * oeSk * oeSFlat * oeSG * saturate(dot(geometryNormal, oeSP))) * BRDF_GGX(oeSP, geometryViewDir, geometryNormal, material));
+    vec3 oeSs = oeSC.rgb * (PI * oeSq * oeSk * oeSFlat * oeSG * saturate(dot(geometryNormal, oeSP))) * BRDF_GGX(oeSP, geometryViewDir, geometryNormal, material);
+    reflectedLight.directSpecular += oeSs / (1.0 + max(oeSs.r, max(oeSs.g, oeSs.b)) / oeSC.a); // (up to oeSC.a, as the light is drawn)
   }
 }
 #endif`;
@@ -91,10 +95,10 @@ if (uSheenOn > 0.0) {
     const list = [];
     for (const h of levels) for (const l of h.lights || []) {
       const lamp = l[10] === 2, k = LIGHT[l[10]] * (lamp ? h.bake ?? 1 : 1);
-      list.push({ x: l[0], y: l[1], z: l[2], n: lamp ? [0, -1, 0] : [l[3], 0, -l[4]], w: l[5], h: l[6], c: [l[7] * k, l[8] * k, l[9] * k], shop: l[10] === 1 });
+      list.push({ x: l[0], y: l[1], z: l[2], n: lamp ? [0, -1, 0] : [l[3], 0, -l[4]], w: l[5], h: l[6], c: [l[7] * k, l[8] * k, l[9] * k], most: lamp ? LAMP_MOST : Math.max(l[7], l[8], l[9]) * AS_DRAWN[l[10]] * 1.5, shop: l[10] === 1 });
     }
     const inLevel = (x, y) => levels.find(h => h.lights && Math.hypot(x - h.at[0], y - h.at[1]) < h.r);
-    for (const s of screens || []) list.push({ x: s.c.x, y: -s.c.z, z: s.c.y, n: [s.n.x, 0, s.n.z], w: s.w / 2, h: s.h / 2, c: [0, 0, 0], screen: s });
+    for (const s of screens || []) list.push({ x: s.c.x, y: -s.c.z, z: s.c.y, n: [s.n.x, 0, s.n.z], w: s.w / 2, h: s.h / 2, c: [0, 0, 0], most: 0.6, screen: s });
     const ready = e => { e.lum = 0.2126 * e.c[0] + 0.7152 * e.c[1] + 0.0722 * e.c[2]; e.area = 4 * e.w * e.h; e.ok = 1; e.at = 0; };
     list.forEach(ready);
     const slots = U.uSheenP.value.map(() => ({ e: null, w: 0, want: false })), fwd = new THREE.Vector3();
@@ -108,7 +112,7 @@ if (uSheenOn > 0.0) {
         if (night <= 0) return;
         if (lamps) { // (asked once the night has come: by then the game has stood the mapped lamps' posts)
           for (const [x, y, z, b, r, g, bl, height] of lamps()) {
-            const L = inLevel(x, y), k = Math.PI * height * height * b * 1.1 * (L ? L.street ?? 1 : 1), e = { x, y, z, n: [0, -1, 0], w: 0.5, h: 0.5, c: [r * k, g * k, bl * k] }; // (the light that makes the pool night.js lays under it)
+            const L = inLevel(x, y), k = Math.PI * height * height * b * 1.1 * (L ? L.street ?? 1 : 1), e = { x, y, z, n: [0, -1, 0], w: 0.5, h: 0.5, c: [r * k, g * k, bl * k], most: LAMP_MOST }; // (the light that makes the pool night.js lays under it)
             ready(e); list.push(e);
           }
           lamps = null; cx = 1e9;
@@ -144,7 +148,7 @@ if (uSheenOn > 0.0) {
           const k = s.w * e.fade * night * (e.shop ? OENight.shopsOpen(hour) : 1);
           U.uSheenP.value[i].set(e.x, e.z, -e.y, e.w);
           U.uSheenN.value[i].set(e.n[0], e.n[1], e.n[2], e.h);
-          C.set(e.c[0] * k, e.c[1] * k, e.c[2] * k, k > 0.002 ? 1 : 0);
+          C.set(e.c[0] * k, e.c[1] * k, e.c[2] * k, k > 0.002 ? e.most * Math.min(1, s.w * e.fade * 4) : 0);
         }
       },
       // every light in at once (a cut, a still)
