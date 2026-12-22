@@ -164,5 +164,8 @@ void main() {
       dispose() { scene.remove(mesh); geo.dispose(); mat.dispose(); },
     };
   }
-  return { create };
+  // A body no higher than the shade's lift (5 cm: an animal's paws) is drawn after it, or its own shade is laid over its
+  // feet and white paws are grey: in the see-through's turn, whole and once, and it still hides what is behind it
+  const over = m => { m.transparent = true; m.forceSinglePass = true; return m; };
+  return { create, over };
 })();
