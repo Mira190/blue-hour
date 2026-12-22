@@ -119,15 +119,16 @@ const HTML = `<!doctype html><meta charset="utf-8"><body><script type="importmap
     const R = new THREE.WebGLRenderer(); R.setSize(64, 64);
     const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 100); cam.position.set(0, 6, 0); cam.lookAt(0, 0, -0.01); cam.updateMatrixWorld(true);
     const T = new THREE.WebGLRenderTarget(64, 64, { type: THREE.FloatType }), px = new Float32Array(64 * 64 * 4), U = OEWeather.U;
+    for (const k of ['uOeWind', 'uOeOccBox', 'uOeOccTilt', 'uOeTrailBox']) if (U[k] && !U[k].value) U[k].value = new THREE.Vector4(); // (what the weather sets once it runs)
     const mean = (kind, wet, tier) => {
       const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }), o = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), m);
       m.userData.paving = true; if (kind === 'decal') m.userData.oeDecal = true;
-      const how = kind === 'ground' ? { ...OEWeather.dressOf(m, o)[0], sealed: 'oeP' } : OEWeather.dressOf(m, o)[0];
-      if (kind === 'ground') m.userData.oeSealed = 'oeP';
-      m.onBeforeCompile = sh => { if (kind === 'ground') sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat oeP = 1.0;'); OEWeather.patch(sh, how); };
+      const how = kind === 'ground' ? { ...OEWeather.dressOf(m, o)[0], sealed: 'barK' } : OEWeather.dressOf(m, o)[0];
+      if (kind === 'ground') m.userData.oeSealed = 'barK';
+      m.onBeforeCompile = sh => { if (kind === 'ground') sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat barK = 1.0;'); OEWeather.patch(sh, how); };
       m.customProgramCacheKey = () => kind;
       const M = OEMirror.create({ U: { uNight: { value: 1 } } }, R, cam, { tier }); M.patch(m);
-      M.uniforms.uMirrorOn.value = 1; M.uniforms.uWetM.value = wet; U.uOeWet.value = wet; U.uOeOccOn && (U.uOeOccOn.value = 0);
+      M.uniforms.uMirrorOn.value = 1; M.uniforms.uWetM.value = wet; U.uOeWet.value = wet;
       const S = new THREE.Scene(); S.add(o, new THREE.HemisphereLight(0xffffff, 0xffffff, 1)); R.setRenderTarget(T); R.render(S, cam);
       R.readRenderTargetPixels(T, 0, 0, 64, 64, px); let s = 0; for (let i = 1; i < px.length; i += 4) s += px[i]; m.dispose(); return s / 4096;
     };
