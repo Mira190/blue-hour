@@ -2986,7 +2986,7 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "    if (player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);\n",
+    "old": "    if (!replay.on && player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);\n",
     "new": ""
    }
   ]
