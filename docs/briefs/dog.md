@@ -15,5 +15,10 @@ the print 77.4, Save 80.4, Again 81.4, then the start of the next round. The num
 the picture on a desktop, 10 to 13 of 13 on a phone, the stick held straight as nobody aims by a lens that looks the other way. Then
 the photograph: everybody has a place and a pose in it, she holds the glove up, a flash lights it.
 
+They come at him: from 8 after him (6 on a phone) rows of up to six run towards him from across the crossing, a way through left open to one side,
+reach for him as he goes by, turn, and are of those after him. Measured by `SCENE=rows tools/dog_seen.js`, running, the looks back left out: desktop,
+15 or more after him, 10 to 11 figures in the middle picture, a row at least every 5 to 6 s, the way through 0.9 m at the narrowest; phone, 10 or more, 3 to 4
+figures, a row every 3 to 4 s. Asked: 8 and 4. A phone's street has few to spare (137 people), so some of those behind the lens come in from beside it.
+
 The print: docs/images/dog_print_desktop.jpg and dog_print_phone.jpg. Heads to be seen (half of one or more, dog_seen): 20 to 22 over four
 rounds on a desktop, 9 to 10 over three on a phone.
