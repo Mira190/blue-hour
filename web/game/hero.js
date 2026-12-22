@@ -148,7 +148,7 @@ window.OEHero = (function () {
           sh.uniforms.uHeroStreet = uStreet;
           sh.fragmentShader = '#define OE_NO_GLOW\n' + sh.fragmentShader.replace('uniform float uHeroBake, uHeroNight;', 'uniform float uHeroBake, uHeroNight, uHeroStreet;')
             .replace('* streetLight(', '* uHeroStreet * streetLight(')
-            .replace('uShopCol * uShopAt.w', `uShopCol * uShopAt.w / ${(h.street || 1).toFixed(3)}`); // (its shops' light whole: the share is the lamps')
+            .replace('spill = uShopCol;', `spill = uShopCol / ${(h.street || 1).toFixed(3)};`); // (its shops' light whole: the share is the lamps')
           if (/^ground/.test(name) && window.OESheen) OESheen.patch(sh); // (its lamps' and shop fronts' gleam and relief on it: sheen.js) // (not the screens' discs in the map: its screens light it themselves, night.js OE_NO_GLOW)
         }
       };

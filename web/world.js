@@ -2532,10 +2532,11 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
 
     // ------------------------------------------------------------ after dark (night.js)
     let night = null;
+    const sunNow = { alt: 90 }; // (degrees, set with the light: night.js brings the high signs' light up by it)
     if (NU) {
       loadMsg(tr('world.load.lights', null, 'Street lights, traffic and the towers\' lights'), 0.68);
       await idle();
-      try { night = OENight.create({ world, U }, D, renderer, NU, { small, game, nearCars }); }
+      try { night = OENight.create({ world, U, sun: sunNow }, D, renderer, NU, { small, game, nearCars }); }
       catch (e) { console.warn('night lights unavailable:', e); NU.uNightOn.value = 0; }
     }
     // the street lights, the chochin and the bonbori in the inland water after dark (inland.js glints): built
@@ -2843,6 +2844,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         if (BOUNCE) { BOUNCE.uBounceSun.value = sp.altitude * Math.PI / 180; BOUNCE.uBounceK.value = smooth(-1, 6, sp.altitude); }
         if (api.shadeLight) api.shadeLight(hemi, sunLight, day); // a region's look: the shade's colour, the ground's bounce (game/atmosphere.js)
         U.uNight.value = 1 - smooth(-7, 2, sp.altitude);
+        sunNow.alt = sp.altitude;
         if (far) far.setNight(U.uNight.value);
         if (outposts && outposts.userData.setNight) outposts.userData.setNight(U.uNight.value); // (a landing's lit windows, outposts.js)
         // The sky after dark as night photographs of a city show it: a deep blue overhead and, low
