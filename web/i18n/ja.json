@@ -3317,9 +3317,9 @@
   "dyn.stage.song.chika.3": "ぼくにとどいた",
   "dyn.stage.song.chika.4": "さあいっしょに",
   "dyn.stage.song.chika.5": "ひかれほたる",
-  "dog.after_one": "1人が追いかけている",
-  "dog.after": "{n}人が追いかけている",
-  "dog.ran": "{n}人が子犬一匹を追いかけた",
+  "dog.missed": "{n}回かわした",
+  "dog.missed_one": "1回かわした",
+  "dog.missed_none": "最初の一回でつかまった",
   "dog.where": "東京 渋谷スクランブル交差点",
   "dog.save": "写真を保存",
   "dog.again": "もう一度"

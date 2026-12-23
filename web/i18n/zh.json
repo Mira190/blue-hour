@@ -3317,9 +3317,9 @@
   "dyn.stage.song.chika.3": "照到了我这里",
   "dyn.stage.song.chika.4": "来吧，一起",
   "dyn.stage.song.chika.5": "闪耀吧，萤火虫",
-  "dog.after_one": "1 个人在追他",
-  "dog.after": "{n} 个人在追他",
-  "dog.ran": "{n} 个人追一只小狗",
+  "dog.missed": "躲过 {n} 次",
+  "dog.missed_one": "躲过 1 次",
+  "dog.missed_none": "第一下就被抓住了",
   "dog.where": "东京 涩谷路口",
   "dog.save": "保存照片",
   "dog.again": "再来一次"
