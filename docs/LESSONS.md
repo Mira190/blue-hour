@@ -710,7 +710,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `tools/story_blank.js` times every line by the story's clock, and `tools/story_play.js` fails one gone before it
   could be read. Counterexample: `story.line_short`. A fade is a clock as well: the name's card was given and taken by the
   story's and came up in a style's transition, the wall's, so it was gone before it was seen (budgetm1 on main, the third
-  time). `tools/story_clock.py` refuses one on it (`static.story_clock_fade`).
+  time). `tools/story_clock.py` refuses one on it (`static.story_clock_fade`), and any in the dog's toy, whose white over a
+  cut was a style's too (`static.dog_clock_flash`).
 
 
 

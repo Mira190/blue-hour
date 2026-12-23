@@ -529,6 +529,18 @@
   ]
  },
  {
+  "name": "static.dog_clock_flash",
+  "check": "static/story_clock",
+  "why": "the white over the cut to the photograph's place was a style's animation, the wall's clock, over a cut made in the game's frame: on a slow phone it was gone before the cut was drawn (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/dog.js",
+    "old": "flash(0.75, 0.4);",
+    "new": "g.stage.classList.add('flash');"
+   }
+  ]
+ },
+ {
   "name": "static.wall_limits",
   "check": "static/wall_limits",
   "why": "the first photograph given up on after fifty seconds of the wall, while a slow page was still drawing it (budgetm1 on main, December 2026)",

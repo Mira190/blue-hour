@@ -69,24 +69,24 @@ window.OEDog = (function () {
       const css = document.createElement('style');
       css.textContent = `.game-stage.dog-on > :not(canvas):not(.dog-ui):not(#g-touch):not(#g-loader):not(#g-menu), .game-stage.dog-on #g-touch > .gt-btns { display: none !important; }
 .game-stage.dog-on #g-touch { display: ${g.touch ? 'block' : 'none'} !important; }
-.game-stage.dog-wait #g-touch, .game-stage.dog-end #g-touch, .dog-end .dog-ui > :not(.shot):not(.g-walk-bark) { visibility: hidden; }
+.game-stage.dog-wait #g-touch, .game-stage.dog-end #g-touch, .dog-end .dog-ui > :not(.shot):not(.g-walk-bark):not(.white) { visibility: hidden; }
 .dog-ui { position: absolute; inset: 0; z-index: 9; pointer-events: none; }
-.dog-ui .keys { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); font: 400 13px/1 var(--f-mono); letter-spacing: 0.12em; color: var(--paper); text-shadow: 0 1px 10px #000, 0 0 3px #000; transition: opacity 0.8s; white-space: nowrap; }
+.dog-ui .keys { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); font: 400 13px/1 var(--f-mono); letter-spacing: 0.12em; color: var(--paper); text-shadow: 0 1px 10px #000, 0 0 3px #000; white-space: nowrap; }
 .dog-ui .bt { position: absolute; right: max(18px, env(safe-area-inset-right)); display: grid; gap: 10px; bottom: max(18px, env(safe-area-inset-bottom)); pointer-events: auto; }
 .dog-ui .bt button { width: 64px; height: 64px; border-radius: 50%; border: 1.5px solid rgba(244, 239, 230, 0.75); background: rgba(4, 8, 18, 0.5); color: var(--paper); font: 400 13px/1.2 var(--f-body); touch-action: none; user-select: none; -webkit-user-select: none; }
 .dog-ui .bt button.can { border-color: var(--amber); color: var(--amber); }
 .dog-ui .bt button:active { transform: scale(0.94); }
-.dog-ui .hint { position: absolute; left: 0; top: 0; padding: 6px 10px; border-radius: 3px; background: rgba(4, 8, 18, 0.66); color: var(--amber); font: 400 13px/1 var(--f-body); opacity: 0; transition: opacity 0.2s; white-space: nowrap; }
-.dog-ui { --amber: #ffcf8a; } .dog-ui .g-walk-bark.go { background: var(--amber); color: #14161c; font-weight: 600; font-size: ${g.touch ? 19 : 22}px; padding: 8px 13px; border-color: var(--amber); } .dog-ui:has(> .shot) > :not(.shot) { visibility: hidden; }
-.dog-ui .shot { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; pointer-events: auto; background: rgba(4, 8, 18, 0); transition: background 0.8s; padding: 16px; }
-.dog-ui .shot.on { background: rgba(4, 8, 18, 0.55); }
-.dog-ui .shot i { position: absolute; inset: 0; background: #fff; opacity: 1; transition: opacity 0.7s ease-out; pointer-events: none; z-index: 2; } .dog-ui .shot.on i { opacity: 0; }
+.dog-ui .hint { position: absolute; left: 0; top: 0; padding: 6px 10px; border-radius: 3px; background: rgba(4, 8, 18, 0.66); color: var(--amber); font: 400 13px/1 var(--f-body); opacity: 0; white-space: nowrap; }
+.dog-ui { --amber: #ffcf8a; } .dog-ui .g-walk-bark.go { background: var(--amber); color: #14161c; font-weight: 600; font-size: ${g.touch ? 19 : 22}px; padding: 8px 13px; border-color: var(--amber); } .dog-ui:has(> .shot) > :not(.shot):not(.white) { visibility: hidden; }
+.dog-ui .shot { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; pointer-events: auto; background: rgba(4, 8, 18, calc(0.55 * var(--k, 0))); padding: 16px; }
+.dog-ui .white { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 2; }
+.dog-ui, .dog-ui * { transition: none !important; animation: none !important; } .dog-ui #g-story-goal small::after { width: calc(28px * var(--k, 1)); }
 .dog-ui .shot canvas { display: block; max-width: min(86vw, 900px); max-height: 72vh; width: auto; height: auto; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6); transform: rotate(-1.2deg); }
 .dog-ui .shot .go { display: flex; gap: 12px; } .dog-ui .shot button { font: 500 16px/1 var(--f-body); padding: 14px 22px; border-radius: 3px; border: 1px solid rgba(244, 239, 230, 0.7); background: rgba(4, 8, 18, 0.6); color: var(--paper); cursor: pointer; } .dog-ui .shot button:last-child { background: var(--amber); border-color: var(--amber); color: #14161c; }
 .dog-ui .hint kbd { font: inherit; border: 1px solid currentColor; border-radius: 2px; padding: 1px 5px; margin-right: 6px; }`;
       document.head.appendChild(css);
       ui = document.createElement('div'); ui.className = 'dog-ui'; ui.style.visibility = 'hidden'; // (it showed through the loader)
-      ui.innerHTML = `${g.touch ? '<div class="bt"><button type="button" data-k="sniff"></button><button type="button" data-k="bark"></button><button type="button" data-k="mouth"></button></div>' : '<div class="keys"></div>'}<div class="hint"></div><div class="g-walk-bark" style="opacity:0"></div>`;
+      ui.innerHTML = `${g.touch ? '<div class="bt"><button type="button" data-k="sniff"></button><button type="button" data-k="bark"></button><button type="button" data-k="mouth"></button></div>' : '<div class="keys"></div>'}<div class="hint"></div><div class="g-walk-bark"></div><i class="white"></i>`;
       g.stage.appendChild(ui); g.stage.classList.add('dog-on', 'dog-wait');
       bubble = ui.querySelector('.g-walk-bark');
       if (g.touch) { ui.querySelector('[data-k=bark]').textContent = words().bark; ui.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (g.A && g.A.start) g.A.start(); b.dataset.k === 'bark' ? bark() : b.dataset.k === 'sniff' ? sniff(true) : mouth(); })); const q = ui.querySelector('[data-k=sniff]'); q.textContent = words().sniff; for (const e of ['pointerup', 'pointercancel', 'pointerleave']) q.addEventListener(e, () => sniff(false)); }
@@ -132,12 +132,12 @@ window.OEDog = (function () {
     // ---- behind the loader: he and she and everyone of the crowd's cast on the GPU, the late parts in, and the street drawn once all the way
     // round, so that nothing the first minute shows is used for the first time in it. Then he stands alone in the open, facing you
     let spin = null, intro = -1, still0 = true; // (still0: he stands as he is until the loader goes)
-    const wait = ms => new Promise(q => setTimeout(q, ms)), until = async (f, ms) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await wait(50); return f(); };
+    const wait = ms => new Promise(q => setTimeout(q, ms)) /* (wall: behind the loader, the street not begun) */, until = async (f, ms) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await wait(50); return f(); };
     // (a dog shown before the street is there, window.OEDogFirst, says when it has handed over: its `gone`. Without one he
     // begins at once, and so he does when something here has failed, or he would stand for good)
     const LIT = 0.45; let lit = 0; // (the first dog stands in a warmer, brighter light: this one begins nearer to it and comes down to the street's in a second)
     function starts() {
-      const go = () => { still0 = false; if (F && F.first) lit = LIT; setTimeout(() => { ui.style.visibility = ''; g.stage.classList.remove('dog-wait'); }, g.reduced ? 0 : 750); } /* (once the loader has faded, 0.7 s: game.js loaderOut) */, F = window.OEDogFirst;
+      const go = () => { still0 = false; if (F && F.first) lit = LIT; setTimeout(() => { ui.style.visibility = ''; g.stage.classList.remove('dog-wait'); }, g.reduced ? 0 : 750); } /* (wall: once the loader has faded, 0.7 s of a style's: game.js loaderOut) */, F = window.OEDogFirst;
       if (F && F.gone) F.gone.then(go, go); else go();
     }
     async function ready(msg) { try { await behind(msg); } finally { starts(); } }
@@ -178,7 +178,7 @@ window.OEDog = (function () {
     // as he does, and turned back on himself at a run he sits into a skid and comes round
     let sent0 = null;
     function step(dt, fwd, side) {
-      if (end && end.due && !end.placed) placed(); // (before he is posed: at the end of a step he was drawn a frame more where he had been)
+      white = Math.max(0, white - dt); if (end && end.due && !end.placed) placed(); // (before he is posed: at the end of a step he was drawn a frame more where he had been)
       if (body) body.unlay(); if (slowT > 0) slowT -= dt / me.scale; nearK = Math.max(0, nearK - dt / me.scale * 3);
       if (!st.on || !dog || dt <= 0) return;
       if (intro < 0 || end) { fwd = side = 0; if (intro < 0) stillT = 0; } else { opening(dt); if (intro < SWING && intro > 0.3 && Math.hypot(fwd, side) > 0.3) intro = SWING; } // (a hand on the stick: the lens comes round at once)
@@ -557,7 +557,7 @@ window.OEDog = (function () {
       if (q.moved < 0.3) return;
       player.x = q.x; player.y = q.y; player.z = q.z; st.vx = st.vy = 0; st.h = ang(q.yaw + Math.PI - 0.3); h.a = ang(q.yaw + 0.38 * (Math.random() < 0.5 ? 1 : -1)); h.face = ang(h.a + Math.PI); h.p.z = q.z; put(h.p, q.x + Math.sin(h.a) * h.d, q.y + Math.cos(h.a) * h.d);
       camYaw = g.cam.yaw = handYaw = q.yaw; facing = { yaw: q.yaw, s: 1 }; shotK = 1; frontK = 1; camAt = null; turned = off = aimK = fell = nearK = 0; fov = camera.aspect < 1 ? SHOT.tall : SHOT.fov; trail.length = 0; trail.push([q.x, q.y]);
-      g.stage.classList.remove('flash'); void g.stage.offsetWidth; g.stage.classList.add('flash'); if (g.A && g.A.shutter) g.A.shutter();
+      flash(0.75, 0.4); if (g.A && g.A.shutter) g.A.shutter();
     }
     function catches(h) {
       st.how = { dash: +h.t.toFixed(2), of: +h.T.toFixed(2), v: +st.v.toFixed(1), turned: +ang(Math.atan2(h.ax, h.ay) - st.h).toFixed(2), others: hunts.filter(o => o !== h && (o.ph === 'wind' || o.ph === 'dash')).length, seen: +(h.seenT || 0).toFixed(2), tries, from: +(h.from0 ?? 0).toFixed(1) }; // (for the check: how it came to it)
@@ -727,13 +727,13 @@ window.OEDog = (function () {
       const sheet = document.createElement('canvas'), w = sheet.width = canvas.width, m = Math.round(w * 0.045), f = Math.round(w * (camera.aspect < 1 ? 0.062 : 0.036)); sheet.height = canvas.height + m * 2 + Math.round(f * 3.4); const x = sheet.getContext('2d');
       x.fillStyle = '#f4efe6'; x.fillRect(0, 0, w, sheet.height); x.drawImage(canvas, m, m, w - m * 2, Math.round((w - m * 2) * canvas.height / w)); const y = m + Math.round((w - m * 2) * canvas.height / w);
       x.fillStyle = '#1a1c22'; x.textBaseline = 'top'; const face = getComputedStyle(ui).fontFamily || 'sans-serif'; x.font = `500 ${f}px ${face}`; x.fillText(n > 1 ? OEI18n.t('dog.missed', { n }) : n ? OEI18n.t('dog.missed_one') : OEI18n.t('dog.missed_none'), m, y + f * 0.7, w - m * 2); x.fillStyle = '#6b6a66'; x.font = `400 ${Math.round(f * 0.6)}px ${face}`; x.fillText(OEI18n.t('dog.where'), m, y + f * 2.1, w - m * 2);
-      c.innerHTML = '<i></i><div class="pic"></div><div class="go"><button data-k="save"></button><button data-k="again"></button></div>'; c.querySelector('.pic').appendChild(sheet);
+      c.innerHTML = '<div class="pic"></div><div class="go"><button data-k="save"></button><button data-k="again"></button></div>'; c.querySelector('.pic').appendChild(sheet);
       c.querySelector('[data-k=save]').textContent = OEI18n.t('dog.save'); c.querySelector('[data-k=again]').textContent = OEI18n.t('dog.again');
       c.querySelector('[data-k=save]').onclick = () => { try { const a = document.createElement('a'); a.href = sheet.toDataURL('image/png'); a.download = `hachi-${n}.png`; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { console.warn('the picture was not saved', e); } };
-      c.querySelector('[data-k=again]').onclick = again; c.addEventListener('pointerdown', e => e.stopPropagation()); ui.appendChild(c); end.card = c; g.whole(0); /* (what goes on behind the photograph is as it ever is) */ requestAnimationFrame(() => c.classList.add('on'));
+      c.querySelector('[data-k=again]').onclick = again; c.addEventListener('pointerdown', e => e.stopPropagation()); ui.appendChild(c); end.card = c; g.whole(0); /* (what goes on behind the photograph is as it ever is) */ flash(1, 0.7);
     }
     function again() {
-      if (!end) return; ground.on = false; g.stage.classList.remove('dog-end', 'flash'); if (end.card) end.card.remove(); for (const q of end.at ? end.at.keys() : []) { const r = rigOf(q.p); if (r) r.mixer.timeScale = 1; } for (const h of end.more || []) { if (h.clip) wear(h, null); h.reg.goal.face = null; g.crowd.resume(h.p); } end = null; stood = 0; kept = 0; owner.rig.hold = null; owner.rig.holdW = 1; g.whole(0); hot = 0; for (const h of herd) if (h.clip) wear(h, null); for (const b of band) { grasp(b, 0); idleOf(b); g.crowd.resume(b.p); } for (const h of herd) g.crowd.resume(h.p); band = []; herd = []; for (const h of hunts) { h.reg.goal.face = null; h.p.wanted = false; g.crowd.resume(h.p); } hunts = []; huntT = HUNT.first; tries = 0; st.missed = 0; slowT = 0; mayTouch.length = 0;
+      if (!end) return; ground.on = false; g.stage.classList.remove('dog-end'); if (end.card) end.card.remove(); for (const q of end.at ? end.at.keys() : []) { const r = rigOf(q.p); if (r) r.mixer.timeScale = 1; } for (const h of end.more || []) { if (h.clip) wear(h, null); h.reg.goal.face = null; g.crowd.resume(h.p); } end = null; stood = 0; kept = 0; owner.rig.hold = null; owner.rig.holdW = 1; g.whole(0); hot = 0; for (const h of herd) if (h.clip) wear(h, null); for (const b of band) { grasp(b, 0); idleOf(b); g.crowd.resume(b.p); } for (const h of herd) g.crowd.resume(h.p); band = []; herd = []; for (const h of hunts) { h.reg.goal.face = null; h.p.wanted = false; g.crowd.resume(h.p); } hunts = []; huntT = HUNT.first; tries = 0; st.missed = 0; slowT = 0; mayTouch.length = 0;
       for (const c of shots) { wear(c, null); c.reg.goal.face = null; g.crowd.resume(c.p); } shots.length = 0;
       Object.assign(player, first.me); Object.assign(st, { thefts: 0, many: 0, most: 0, owner: 'wait', ownT: 0, mouth: '', v: 0, vx: 0, vy: 0, h: first.me.h, sit: false }); trail.length = 0; owner.x = first.her[0]; owner.y = first.her[1]; owner.has = false; dare = null; nag = 99; petCool = 6; dareT = 0; tired = 0; reach = 0; let0 = false; heldT = 0; facing = null; frontK = 0; intro = SWING; camAt = null; st.h0 = null; laid(); owner.face(glove.userData.x, glove.userData.y);
       const j = g.scramble(); if (j) { g.walkIn(j, 4); g.clearBox(j); g.muster(); } g.clearRound(player.x, player.y, 4);
@@ -924,23 +924,31 @@ const [a0, out] = AFTER[b.n % AFTER.length], a = a0 - 2.4 * fell, w = wayTo(p.x,
     function goal() {
       if (!goalEl) { goalEl = document.createElement('div'); goalEl.id = 'g-story-goal'; goalEl.innerHTML = '<small></small><span></span>'; ui.appendChild(goalEl); }
       const G = words().goals, t = intro < SWING || end ? '' : lying ? G.wait : (st.owner === 'chase' || st.owner === 'start') && st.mouth ? (taught ? '' : G.turn) : st.owner === 'down' || st.owner === 'pick' ? G.down : st.thefts ? G.hers : G.wait;
-      if (t === goalNow) return; goalNow = t; goalEl.classList.toggle('on', !!t); if (!t) { goalEl.querySelector('span').textContent = goalEl.querySelector('small').textContent = ''; return; }
-      goalEl.querySelector('small').textContent = words().hachi; goalEl.querySelector('span').textContent = t; goalEl.classList.remove('new'); void goalEl.offsetWidth; goalEl.classList.add('new');
+      if (t === goalNow) return; goalNow = t; goalT = 0; if (!t) { goalEl.querySelector('span').textContent = goalEl.querySelector('small').textContent = ''; return; }
+      goalEl.querySelector('small').textContent = words().hachi; goalEl.querySelector('span').textContent = t;
+    }
+    // What this toy gives and takes away on its own clock comes up and goes on it too, set here in the frame: no style's transition or
+    // animation, which run on the wall's. On a slow phone the white was gone before the frame of the cut it was there to cover (L103)
+    let white = 0, whiteOf = 1, whiteK = 0, goalT = 0; const shown = new Map();
+    function flash(k, secs) { whiteK = g.reduced ? 0 : k; white = whiteOf = secs; }
+    function fade(el, to, secs, dt) {
+      const was = shown.get(el), v = was == null ? to : was + clamp(to - was, -dt / secs, dt / secs); if (v === was) return; shown.set(el, v); el.style.opacity = v.toFixed(3);
     }
     function marks(dt) {
-      goal();
+      goal(); { goalT = goalNow ? Math.min(1, goalT + dt / 0.9) : 0; const e = 1 - (1 - goalT) ** 3, k = e.toFixed(3); if (goalEl.dataset.k !== k) { goalEl.dataset.k = k; goalEl.style.opacity = k; goalEl.style.transform = `translateX(${((e - 1) * 14).toFixed(1)}px)`; goalEl.style.setProperty('--k', k); } }
       bubble.classList.toggle('go', sayBig && sayT > 0);
-      if (sayT > 0) { sayT -= dt; const a = sayAt(); let ok = sayT > 0 && onScreen(bubble, a[0], a[1], a[2], 6);
+      let heard = 0; if (sayT > 0) { sayT -= dt; const a = sayAt(); let ok = sayT > 0 && onScreen(bubble, a[0], a[1], a[2], 6);
         // (said from out of the picture, behind him: at the edge of it on the side they are on)
         if (!ok && sayT > 0) { const w = ang(Math.atan2(a[0] - player.x, a[1] - player.y) - camYaw), W0 = ui.clientWidth, H0 = ui.clientHeight; bubble.style.transform = 'none'; const b = bubble.offsetWidth || 90; bubble.style.transform = `translate(${w > 0 ? W0 - b - 10 : 10}px, ${Math.round(H0 * 0.3)}px)`; ok = true; }
-        bubble.style.opacity = ok ? '1' : '0'; }
+        heard = ok ? 1 : 0; }
+      fade(bubble, heard, 0.25, dt);
       const c = can(), w = words(), text = st.mouth ? w.drop : w.take;
       if (g.touch) { const b = ui.querySelector('[data-k=mouth]'), t = c ? text : w.mouth; if (b.textContent !== t) b.textContent = t; b.classList.toggle('can', c); }
       else {
         const h = ui.querySelector('.hint'), at = c && !st.mouth ? (st.owner === 'down' ? [glove.userData.x, glove.userData.y, player.z + 0.35] : [owner.x, owner.y, owner.z + 1.05]) : null;
         if (at) { const html = `<kbd>E</kbd>${text}`; if (h.innerHTML !== html) h.innerHTML = html; }
-        h.style.opacity = at && onScreen(h, at[0], at[1], at[2]) ? '1' : '0';
-        if (st.ran > 4) ui.querySelector('.keys').style.opacity = '0';
+        fade(h, at && onScreen(h, at[0], at[1], at[2]) ? 1 : 0, 0.2, dt);
+        fade(ui.querySelector('.keys'), st.ran > 4 ? 0 : 1, 0.8, dt);
       }
     }
 
@@ -1039,6 +1047,7 @@ const [a0, out] = AFTER[b.n % AFTER.length], a = a0 - 2.4 * fell, w = wayTo(p.x,
       { const q = end ? !end.card && end.by : hunts.find(h => h.ph === 'leap'); if (q) clearLens(q.p); }
       if (end && end.at) { clearFront(); settle(slow); }
       if (end && end.take) { end.take = false; g.stage.dispatchEvent(new CustomEvent('dogphoto', { detail: [...end.at.keys(), { p: null }].map(q => [q.p ? rigOf(q.p) : owner.rig, q.p]) })); if (dog.dim) dog.dim(0.72); const c = g.snap(FLASH); if (dog.dim) dog.dim(1); if (c) card(c); }
+      { const u = 1 - white / whiteOf; fade(ui.querySelector('.white'), whiteK * (1 - u) * (1 - u), 0.001, 1); if (end && end.card) end.card.style.setProperty('--k', clamp((end.cardT = (end.cardT ?? -dt) + dt) / 0.8, 0, 1).toFixed(3)); }
       if ((keepT -= dt) < 0) { keepT = 0.5; g.keep([to.x, -to.z], [player.x, player.y], 1.6); } // (nobody comes to a stop between the lens and him)
     }
     // whoever stands between the lens and him, or within a metre and a half of it, seen past: lens.js peek, [how far, to what depth, the line to him]

@@ -102,7 +102,8 @@ const [,, size = '960x600'] = process.argv, [w, h] = size.split('x').map(Number)
         Object.assign(d.player, { x, y, z }); d.state.vx = d.state.vy = 0;
         for (let i = 0; i < 2400 && !d.photo; i++) {
           if (still && d.caught && d.end.T < 1.4 && i % 3 === 0) await still(d.end.T);
-          g.stick(0, 0); const D = window.__draw; D.all = i % 45 === 0 || still && d.caught && d.end.T < 1.4 && i % 3 > 0; D.frames = 1; D.on = D.all; F.t += 1000 / 60; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); C.t = i / 60;
+          g.stick(0, 0); const D = window.__draw; D.all = i % 45 === 0 || still && d.caught && d.end.T < 1.4 && i % 3 > 0; D.frames = 1; D.on = D.all; F.t += 1000 / 60; const X0 = d.player.x, Y0 = d.player.y, held = d.caught, q = F.cbs; F.cbs = []; for (const f of q) f(F.t); C.t = i / 60;
+          if (held && Math.hypot(d.player.x - X0, d.player.y - Y0) > 0.3) { await new Promise(ok => setTimeout(ok, 500)); C.white = +(+getComputedStyle(document.querySelector('.dog-ui .white')).opacity).toFixed(2); } // (the white over the cut, half a second of the wall after it and no frame drawn since: a slow page)
           if (!d.caught) { if (Math.hypot(d.player.x - x, d.player.y - y) > 0.4) Object.assign(d.player, { x, y, z }); }
           else if (!d.photo) { const h = d.state.by, r = d.rigOf(h.p), P = d.player; g.camera.getWorldDirection(v); const e = Math.atan2(g.camera.position.y - P.z - 0.22, Math.hypot(g.camera.position.x - P.x, -g.camera.position.z - P.y)) * 57.3; C.n++; if (e > C.tilt) { C.tilt = e; C.tiltAt = d.end.T; } if (e > 36) C.steep++; if (r && i % 3 === 0) { const u = K.hands(r), m = Math.max(u[0], u[1]); C.worst = Math.max(C.worst, m); if (m > 0.15) C.off++; }
           }
@@ -110,7 +111,7 @@ const [,, size = '960x600'] = process.argv, [w, h] = size.split('x').map(Number)
         }
         C.placed = d.state.placed; C.url = d.photo && d.photo.toDataURL('image/jpeg', 0.85); const a = document.querySelector('.dog-ui .shot [data-k=again]'); if (a) a.click(); return C;
       }, spot);
-      const f = !q.url || !q.head ? [q.why || 'no photograph'] : [q.steep && 'the lens over him', q.off && 'a hand off him', !(q.face < 75) && 'no face', !(Math.abs(q.head[0]) < 0.9 && Math.abs(q.head[1]) < 0.95) && 'out of the picture', q.clear < 0.97 && 'behind a wall', q.posts && 'a post over somebody', q.inWall && 'somebody in a wall'].filter(Boolean);
+      const f = !q.url || !q.head ? [q.why || 'no photograph'] : [q.steep && 'the lens over him', q.white < 0.7 && `the cut seen bare: white ${q.white} of it`, q.off && 'a hand off him', !(q.face < 75) && 'no face', !(Math.abs(q.head[0]) < 0.9 && Math.abs(q.head[1]) < 0.95) && 'out of the picture', q.clear < 0.97 && 'behind a wall', q.posts && 'a post over somebody', q.inWall && 'somebody in a wall'].filter(Boolean);
       if (f.length) bad++; if (dir && q.url) fs.writeFileSync(path.join(dir, `${String(i).padStart(2, '0')}-${spot[3]}.jpg`), Buffer.from(q.url.split(',')[1], 'base64')); delete q.url; console.log(`${spot[3]} at ${spot.slice(0, 2).map(v => v.toFixed(1))}: ${f.length ? 'FAIL ' + f.join(', ') : 'ok'} ${JSON.stringify(q)}`);
     }
     if (bad) fails.push(`${bad} of ${spots.length} places`); console.log(fails.length ? `dog_hands: FAIL ${fails.join('; ')}` : `dog_hands: ok, ${spots.length} places`); await b.close(); process.exit(fails.length ? 1 : 0);
