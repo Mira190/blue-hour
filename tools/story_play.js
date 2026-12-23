@@ -1248,9 +1248,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         console.log('frame 1: her corner held in the finder:', JSON.stringify(st0));
         if (st0.phase !== 'stop' || !st0.finder) { errors.push(`frame 1: her corner held in the finder, ${JSON.stringify(st0)} (the world stopped, seen in the lens)`); console.log(errors[errors.length - 1]); }
         // (the office's picture: kept, and the old woman at the kerb in it, whom nobody names until the last card looks again)
-        await p.waitForFunction(() => { const q = window.__game.story.state.jobShot; return !!(q && q.src); }, null, { timeout: 60000, polling: 200 }).catch(() => {}); await drawOn(false);
+        const got = await frameWait(p, () => { const q = window.__game.story.state.jobShot; return !!(q && q.src); }, { frames: 20, seconds: 60, wall: 900000 }); await drawOn(false);
         const pic = await p.evaluate(() => { const q = window.__game.story.state.jobShot; return q ? { src: q.src || '', her: q.her } : null; });
-        console.log(`frame 1: the office's picture: ${pic && pic.src ? 'taken' : 'none'}, the old woman ${pic && pic.her ? `in it at ${pic.her.join(', ')}` : 'not in it'}`);
+        console.log(`frame 1: the office's picture: ${pic && pic.src ? 'taken' : 'none'} after ${got.frames} frames, ${got.s} s, the old woman ${pic && pic.her ? `in it at ${pic.her.join(', ')}` : 'not in it'}`);
         if (!pic || !pic.src || !pic.her) { errors.push(`frame 1: the office's picture was ${pic && pic.src ? 'taken without the old woman in it' : 'not taken'}, and the last card looks at her in it`); console.log(errors[errors.length - 1]); }
         else {
           fs.writeFileSync(`${out}/1-office-picture.jpg`, Buffer.from(pic.src.split(',')[1], 'base64'));
@@ -1948,7 +1948,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // game's seconds, default 5: the owner's bar, a goal always on screen and no dead moment. The baseline, every frame on
   // both screens with a toast counted as a line said, had one stretch over 3 s: frame 5's flight, 3.2 s, the film coming in)
   { const BLANK_MAX = +(process.env.BLANK_MAX || 5), dead = (await require('./story_blank').report(p, BLANK_MAX).catch(() => []));
-    for (const x of dead) errors.push(`a dead moment: frame ${x.f}, ${x.beat}, ${x.s} s of the game's with nothing on the screen to read, do or watch (at ${x.t0.toFixed(1)})`); }
+    for (const x of dead) errors.push(`a dead moment: frame ${x.f}, ${x.beat}, ${x.s} s of the game's with nothing on the screen to read, do or watch (at ${x.t0.toFixed(1)}; ${JSON.stringify(x.held || {})})`); }
   { const slow = await require('./story_blank').capped(p).catch(() => []); if (slow.length) console.log(`lines let go by the wall's clock on a page this slow, each up long enough to read: ${slow.map(x => `frame ${x.f} "${x.text.slice(0, 20)}" ${x.s} s of the story's, ${x.wall} s of the wall's`).join('; ')}`); }
   { const cut = (await require('./story_blank').short(p).catch(() => [])); // (a line given by the story's clock stays by it: L103)
     for (const x of cut) errors.push(`frame ${x.f}: a line went after ${x.s} s of the story's clock, ${x.wall} s of the wall's, and takes ${x.due} s to read ("${x.text}")`); }
