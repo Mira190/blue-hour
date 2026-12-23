@@ -668,7 +668,9 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** *a dead moment*, 5.1 to 5.7 s after frames 1 and 5, on the runners (budgetm1, budgetm2), December 2026. Frame 5's flight
   (story2, 5.1 to 5.3 s) read alike and was another cause, mended before: its goal was cleared before its film began.
 - **Enforced by:** `tools/story_blank.js` times every line by the story's clock, and `tools/story_play.js` fails one gone before it
-  could be read. Counterexample: `story.line_short`.
+  could be read. Counterexample: `story.line_short`. A fade is a clock as well: the name's card was given and taken by the
+  story's and came up in a style's transition, the wall's, so it was gone before it was seen (budgetm1 on main, the third
+  time). `tools/story_clock.py` refuses one on it (`static.story_clock_fade`).
 
 
 
