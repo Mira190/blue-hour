@@ -465,7 +465,9 @@ window.OEDog = (function () {
     const down = p => hunts.some(h => h.p === p && h.ph === 'fall');
     async function bodies() { // (behind the loader: whoever of the cast is here is measured, and one fall gone through)
       if (!window.OEBody) return; const b = OEBody.create({ THREE, max: g.touch ? 1 : 2 }); await b.load(); const had = new Set(); let one = null;
-      for (const p of g.crowd.P.slice(0, g.crowd.active)) { const u = rigOf(p); if (!u || had.has(u.character)) continue; had.add(u.character); b.build(u); one = one || p; } if (one) b.warm(whoOf(one)); st.bodies = had.size; body = b;
+      for (const p of g.crowd.P.slice(0, g.crowd.active)) { const u = rigOf(p); if (!u || had.has(u.character)) continue; had.add(u.character); b.build(u); one = one || p; } if (one) b.warm(whoOf(one)); body = b;
+      // (and whoever may yet come near: 5 to 18 ms each, in the picture's own second otherwise)
+      for (const u of g.figures()) if (!had.has(u.character)) { had.add(u.character); b.build(u); await wait(0); } st.bodies = had.size;
     }
     function catches(h) {
       st.how = { dash: +h.t.toFixed(2), of: +h.T.toFixed(2), v: +st.v.toFixed(1), turned: +ang(Math.atan2(h.ax, h.ay) - st.h).toFixed(2), others: hunts.filter(o => o !== h && (o.ph === 'wind' || o.ph === 'dash')).length, seen: +(h.seenT || 0).toFixed(2), tries, from: +(h.from0 ?? 0).toFixed(1) }; // (for the check: how it came to it)
@@ -513,21 +515,27 @@ window.OEDog = (function () {
     // measured as they are posed, frame by frame, body.js room, and two that are in each other step apart, whoever is further back the more, and
     // keep the place they come to. He and she stay where they are. end.deep: how far the worst two are in each other, m, past the GIVE their bars are wider than their cloth; no picture is
     // taken over CLEAR, and if it must be, whoever is still in somebody is not in it)
-    const GIVE = 0.02, CLEAR = 0.01, he = { b: new Float32Array(8), n: 1, x: 0, z: 0, r: 0.45 }, way = { d: 0, x: 0, z: 0 }, held = { R: { b: new Float32Array(400), n: 0, x: 0, z: 0, r: 0 }, w: 0, s: null }, packed = [];
+    const GIVE = 0.02, CLEAR = 0.01, he = { b: new Float32Array(8), n: 1, x: 0, z: 0, r: 0.45 }, way = { d: 0, x: 0, z: 0 }, held = { R: { b: new Float32Array(400), n: 0, x: 0, z: 0, r: 0 }, w: 0, s: null }, packed = [], pairs = []; let turn = 0, owed = 0;
+    // (who may touch him and with what: { p: one of the crowd, bones: ['L_Hand', 'L_Forearm', ..] }, body.js room's names. Empty: nobody)
+    const mayTouch = [], mayOf = q => { if (q.p) for (const m of mayTouch) if (m.p === q.p) return m.bones; return null; };
+    const shift = (R, x, z) => { const b = R.b; for (let k = 0; k < R.n * 8; k += 4) { b[k] += x; b[k + 2] += z; } R.x += x; R.z += z; R.ax += x; R.az += z; };
     function settle(dt) {
-      if (!end || !end.at || !body || end.card) return; packed.length = 0; let deep = 0, made = 0; /* (one new face is measured a frame: 20 ms) */
-      const put = (r, p, s, w) => { if (!r || !r.root.visible || !body.built(r) && made++) return; const R = r.takes = body.room(r, r.takes); if (R) packed.push({ R, r, p, s, w, x: 0, z: 0 }); };
+      if (!end || !end.at || !body || end.card) return; owed += dt; if (++turn % 2 && !end.take) return; dt = owed; owed = 0; /* (every other frame: where they are drawn is eased, people.js drawn) */ packed.length = pairs.length = 0; let deep = 0, made = 0; /* (one new face is measured a frame: 20 ms) */
+      const put = (r, p, s, w) => { if (!r || !r.root.visible || !body.built(r) && made++) return; // (a third of them read from their bones each frame, all of them for the picture: the others are where they were, moved as they have moved)
+        let R = r.takes; const X = r.root.position; if (end.take || !R || R.p !== p || (packed.length + (turn >> 1)) % 3 === 0) { R = r.takes = body.room(r, R); if (R) R.p = p; } else shift(R, X.x - R.ax, X.z - R.az); if (R) { R.ax = X.x; R.az = X.z; } if (R) packed.push({ R, r, p, s, w, x: 0, z: 0 }); };
       { const c = Math.cos(st.h), n = Math.sin(st.h), a = W(player.x - n * 0.2, player.y - c * 0.2, player.z + 0.18), b = W(player.x + n * 0.26, player.y + c * 0.26, player.z + 0.3); he.b.set([a.x, a.y, a.z, 0.15, b.x, b.y, b.z, 0.15]); he.x = (a.x + b.x) / 2; he.z = (a.z + b.z) / 2; packed.push({ R: he, w: 0, x: 0, z: 0 }); }
       put(owner.rig, null, null, 0); for (const [q, s] of end.at) put(rigOf(q.p), q.p, s, 1 + s.r);
       { const l = packed.find(q => q.s && q.s.late && !q.s.there); if (l) { const G = held.R; G.b.set(l.R.b); const x = l.s.x - (l.p.rx ?? l.p.x), z = (l.p.ry ?? l.p.y) - l.s.y; for (let k = 0; k < l.R.n * 8; k += 4) { G.b[k] += x; G.b[k + 2] += z; } G.n = l.R.n; G.x = l.R.x + x; G.z = l.R.z + z; G.r = l.R.r; held.s = l.s; held.x = held.z = 0; packed.push(held); } } // (the last one's place is kept for them)
       if (end.take) for (const q of packed) if (q.s && !q.s.there && !q.s.late && q.r.root.visible) { q.r.root.visible = false; unseen.push(q.r); } // (nor whoever never got to their place, on their feet before the rest)
       if (end.take) { const mine = new Set(packed.map(q => q.r)); for (const p of g.crowd.P.slice(0, g.crowd.active)) { const u = Math.hypot((p.rx ?? p.x) - player.x, (p.ry ?? p.y) - player.y) < 7 && rigOf(p); if (u && !mine.has(u)) put(u, p, null, 9); } } // (a passer in somebody is not in the picture either)
       // (solved for all of them together, several times over in a frame: in a crowd one step aside is a step into the next. x, z: how far each is to go)
-      const sx = Math.sin(end.yaw), sy = Math.cos(end.yaw), move = (q, x, z) => { const R = q.R; for (let k = 0; k < R.n * 8; k += 4) { R.b[k] += x; R.b[k + 2] += z; } R.x += x; R.z += z; q.x += x; q.z += z; };
-      for (let t = 0, any = true; t < (g.touch ? 4 : 6) && any; t++) {
+      const sx = Math.sin(end.yaw), sy = Math.cos(end.yaw), move = (q, x, z) => { shift(q.R, x, z); q.x += x; q.z += z; };
+      for (let i = 0; i < packed.length; i++) for (let j = i + 1; j < packed.length; j++) { const a = packed[i], b = packed[j]; if (!(a.w + b.w) || a.s && a.s === b.s) continue; const x = a.R.x - b.R.x, z = a.R.z - b.R.z, l = a.R.r + b.R.r + 0.06; if (x * x + z * z < l * l) pairs.push(a.R === he ? b : a, a.R === he ? a : b); }
+      for (let t = 0, any = true; t < (g.touch ? 3 : 4) && any; t++) {
         any = false; for (const q of packed) { q.u = q.v = q.d = q.n = 0; }
-        for (let i = 0; i < packed.length; i++) for (let j = i + 1; j < packed.length; j++) { const a = packed[i], b = packed[j]; if (!(a.w + b.w) || a.s && a.s === b.s || !(body.into(a.R, b.R, way) > GIVE)) continue; way.d -= GIVE; const u = way.d / (a.w + b.w); a.u -= way.x * u * a.w; a.v -= way.z * u * a.w; b.u += way.x * u * b.w; b.v += way.z * u * b.w; a.d += way.d; b.d += way.d; a.n += 0.7; b.n += 0.7; any = true;
+        let kept = 0; for (let i = 0; i < pairs.length; i += 2) { const a = pairs[i], b = pairs[i + 1], d = body.into(a.R, b.R, way, b.R === he && mayTouch.length ? mayOf(a) : null); if (way.d > -0.06) { pairs[kept++] = a; pairs[kept++] = b; } if (!(d > GIVE)) continue; way.d -= GIVE; const u = way.d / (a.w + b.w); a.u -= way.x * u * a.w; a.v -= way.z * u * a.w; b.u += way.x * u * b.w; b.v += way.z * u * b.w; a.d += way.d; b.d += way.d; a.n += 0.7; b.n += 0.7; any = true;
           if (!t) { deep = Math.max(deep, way.d); if (end.take && way.d > CLEAR && !(a.r && !a.r.root.visible || b.r && !b.r.root.visible)) { const o = b.w > a.w ? b : a; o.r.root.visible = false; unseen.push(o.r); } } }
+        pairs.length = kept; // (only those near each other are asked again)
         for (const q of packed) { if (!q.w || !q.d || !q.s) continue; const n = Math.max(1, q.n); let x = q.u / n, z = q.v / n;
           // (behind the first two rows as much of it as can be is straight back from the lens: a head stays in the gap it looks out of)
           if (q.s.there && q.s.r > 1) { const rx = q.R.x - camera.position.x, rz = q.R.z - camera.position.z, l = Math.hypot(rx, rz) || 1, c = (x * rx + z * rz) / l, v = Math.hypot(x, z); if (c > 0.4 * v) { x = rx / l * v * v / c; z = rz / l * v * v / c; } }
@@ -538,7 +546,7 @@ window.OEDog = (function () {
           move(q, x, z); }
       }
       const k = ease(18, dt); for (const q of packed) { if (!q.s || !q.w || !(q.x || q.z)) continue; const l = Math.hypot(q.x, q.z) * k, m = l > 2 * dt ? 2 * dt / l * k : k, x = q.x * m, y = -q.z * m; q.p.x += x; q.p.y += y; if (q.s.there && q.p.gx != null) { q.p.gx += x; q.p.gy += y; } /* (and that is no step of theirs: actors.js gait took a hand's breadth for walking, and whoever was down stood up) */ if (q.s.there > 0.5) { q.s.x = q.p.x; q.s.y = q.p.y; } else if (q.s.there) { q.s.x += x; q.s.y += y; } } // (moved aside there, that is their place: walking back to it they were in each other again for as long as anybody looked)
-      end.deep = deep;
+      end.deep = deep; end.calm = deep < CLEAR ? (end.calm || 0) + 1 : 0;
     }
     function gather(dt) {
       let n = 0, there = 0; for (const [q, s] of end.at) {
@@ -572,7 +580,7 @@ window.OEDog = (function () {
       gather(dt); if (st.owner === 'wait') { hot = 9; const s = Math.sin(owner.yaw || 0), c = Math.cos(owner.yaw || 0), z = clamp((end.t - end.has - 0.2) / 0.5, 0, 1); owner.rig.hold = (end.up = end.up || new THREE.Vector3()).copy(W(owner.x + c * 0.34 + s * 0.12, owner.y - s * 0.34 + c * 0.12, owner.z + 1.95)); owner.rig.holdW = z * z * (3 - 2 * z); } // (she has it, and holds it up)
       st.h = ang(st.h + ang(end.yaw + Math.PI - 0.4 - st.h) * ease(3, dt));
       if (!end.go && end.t > 2.4 && (end.share > 0.85 || end.t > 5) && end.has && end.t > end.has + 0.6) end.go = end.t; // (the last one sets off for it, and is in it half way there)
-      if (!end.shot && end.go && (end.t > end.go + 0.55 && (end.deep || 0) < CLEAR && end.front || end.t > end.go + 3)) { end.shot = true; end.take = true; st.group = { n: end.n, share: end.share, room: +(end.deep || 0).toFixed(3), t: +end.t.toFixed(1), her: +byHer.toFixed(2), who: [...end.at].map(([q, s]) => { const u = rigOf(q.p), v = W(q.p.x, q.p.y, q.p.z + 1.4).project(camera); return [s.r, s.does, +s.there.toFixed(1), u ? u.character : '-', u ? u.headOf : '-', +v.x.toFixed(2), +v.y.toFixed(2)].join(' '); }) }; }
+      if (!end.shot && end.go && (end.t > end.go + 0.55 && (!body || end.calm > 1) && end.front || end.t > end.go + 3)) { end.shot = true; end.take = true; st.group = { n: end.n, share: end.share, room: +(end.deep || 0).toFixed(3), t: +end.t.toFixed(1), her: +byHer.toFixed(2), who: [...end.at].map(([q, s]) => { const u = rigOf(q.p), v = W(q.p.x, q.p.y, q.p.z + 1.4).project(camera); return [s.r, s.does, +s.there.toFixed(1), u ? u.character : '-', u ? u.headOf : '-', +v.x.toFixed(2), +v.y.toFixed(2)].join(' '); }) }; }
     }
     function card(canvas) {
       const c = document.createElement('div'), n = end.n; c.className = 'shot';
@@ -885,7 +893,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
     function swap(next) { if (owner) owner.remove(); if (glove) g.world.remove(glove); if (ui) ui.remove(); st.on = false; const n = next.create(Object.assign(Object.create(Object.getPrototypeOf(g), Object.getOwnPropertyDescriptors(g)), { guide: () => dog, bus: (bus.withdraw('glove'), bus) })); for (const k of ['begin', 'step', 'lens', 'key', 'on', 'state', 'bark', 'mouth', 'owner', 'petter', 'dog', 'glove', 'swap']) Object.defineProperty(me, k, { get: () => n[k], configurable: true }); n.home(home); }
     let home = null;
     const chasers = []; function after_() { chasers.length = 0; if (st.owner !== 'chase' || !st.mouth || !owner) return chasers; const s = Math.sin(st.h), c = Math.cos(st.h); chasers.push([owner.x, owner.y, s, c]); for (const b of band) chasers.push([b.p.x, b.p.y, s, c]); return chasers; }
-    return me = { after: after_, get scale() { return slowT > 0 && !(end && end.card) ? NEAR.rate : 1; }, shade: (rig, add) => !!body && body.shade(rig, add), get body() { return body; }, get ran() { return [...band, ...herd].map(q => q.p); }, get hunts() { return hunts; }, HUNT, NEAR, get player() { return player; }, get caught() { return !!end; }, get photo() { return end && end.card ? end.card.querySelector('canvas') : null; }, bus, ready, peek, get room() { return intro < INTRO ? 1.6 : petter ? 0.15 : st.v < 2 ? 0.75 : 0.4; } /* (whoever comes to pet him has to reach him) */, get intro() { return intro; }, begin, home(h) { Object.assign(player, h); begin(); intro = INTRO; st.upMs = 1; still0 = false; ui.style.visibility = ''; g.stage.classList.remove('dog-wait', 'dog-end'); }, swap, step, lens, key, get on() { return st.on; }, state: st, bark, mouth, get owner() { return owner; }, get petter() { return petter; }, get dog() { return dog; }, get glove() { return glove; } };
+    return me = { after: after_, get scale() { return slowT > 0 && !(end && end.card) ? NEAR.rate : 1; }, shade: (rig, add) => !!body && body.shade(rig, add), get body() { return body; }, get ran() { return [...band, ...herd].map(q => q.p); }, get hunts() { return hunts; }, mayTouch, HUNT, NEAR, get player() { return player; }, get caught() { return !!end; }, get photo() { return end && end.card ? end.card.querySelector('canvas') : null; }, bus, ready, peek, get room() { return intro < INTRO ? 1.6 : petter ? 0.15 : st.v < 2 ? 0.75 : 0.4; } /* (whoever comes to pet him has to reach him) */, get intro() { return intro; }, begin, home(h) { Object.assign(player, h); begin(); intro = INTRO; st.upMs = 1; still0 = false; ui.style.visibility = ''; g.stage.classList.remove('dog-wait', 'dog-end'); }, swap, step, lens, key, get on() { return st.on; }, state: st, bark, mouth, get owner() { return owner; }, get petter() { return petter; }, get dog() { return dog; }, get glove() { return glove; } };
   }
   return { create };
 })();

@@ -16,7 +16,7 @@
 //   near: what stands within r of a faller, said by put.round(ref, x, y, z, r, top, vx, vy, mass) and put.box(ref, x, y, z, h, hl, hw, top, vx, vy);
 //     mass 0: it does not give. hit: what a faller gave to whoever they ran into (m/s, the same impulse the faller took)
 //   shade(rig, add): a faller's own dark on the ground, in the place of a standing one's (grounding.js add); false when they are not one
-//   room(rig, was) -> the room a body takes as it is posed now; into(a, b, out) -> how far two of those are in each other (m), out.x, out.z the level way out for b
+//   room(rig, was) -> the room a body takes as it is posed now; into(a, b, out, may) -> how far two of those are in each other (m), out.x, out.z the level way out for b; may: names of a's bones that may touch b
 //   push(a, b, e): two that meet, { m, x, y, vx, vy, r } each: one impulse shared by mass, in N s; 0 when they do not touch or part already
 'use strict';
 window.OEBody = (function () {
@@ -408,28 +408,29 @@ window.OEBody = (function () {
     // hands and the feet, and balls for what they carry, in the world, each two ends and a radius at either. into(a, b, out): how far two are in each other, and the level way out for b
     const BARS = 50, boneOf = (rig, n) => { const T = rig.bodyAt = rig.bodyAt || {}; return n in T ? T[n] : (T[n] = rig.bodyBones.find(b => b.name.replace(/^Bip01[_ ]?/, '').replace(/ /g, '_') === n) || null); };
     function room(rig, R) {
-      const B = build(rig); if (!B) return null; R = R || { b: new Float32Array(BARS * 8), n: 0, x: 0, z: 0, r: 0 }; R.n = 0; const add = (a, r, b, q) => { const k = R.n++ * 8, D = R.b; D[k] = a.x; D[k + 1] = a.y; D[k + 2] = a.z; D[k + 3] = r; D[k + 4] = b.x; D[k + 5] = b.y; D[k + 6] = b.z; D[k + 7] = q; };
-      rig.root.updateWorldMatrix(true, true); const s = boneOf(rig, 'L_Thigh').getWorldPosition(v1).distanceTo(boneOf(rig, 'L_Calf').getWorldPosition(v2)) / B.seg[7].len;
+      const B = build(rig); if (!B) return null; R = R || { b: new Float32Array(BARS * 8), of: [], n: 0, x: 0, z: 0, r: 0 }; R.n = 0; const add = (a, r, b, q, of) => { R.of[R.n] = of; const k = R.n++ * 8, D = R.b; D[k] = a.x; D[k + 1] = a.y; D[k + 2] = a.z; D[k + 3] = r; D[k + 4] = b.x; D[k + 5] = b.y; D[k + 6] = b.z; D[k + 7] = q; };
+      rig.root.updateWorldMatrix(true, true); const s = v1.setFromMatrixPosition(boneOf(rig, 'L_Thigh').matrixWorld).distanceTo(v2.setFromMatrixPosition(boneOf(rig, 'L_Calf').matrixWorld)) / B.seg[7].len;
       for (let i = 0; i < N; i++) {
         const S = B.seg[i], b = boneOf(rig, SEG[i].bone); b.matrixWorld.decompose(v1, q1, v2); q1.multiply(q2.copy(S.off).invert()); const at = (k, out) => out.set(S.balls[k][0], S.balls[k][1], S.balls[k][2]).multiplyScalar(s).applyQuaternion(q1).add(v1);
-        if (S.more) for (const q of S.more) { v2.set(q[0], q[1], q[2]).multiplyScalar(s).applyQuaternion(q1).add(v1); add(v2, q[3] * s, v2, q[3] * s); }
-        if (i < 3) for (let k = 0; k + 1 < S.balls.length; k += 2) add(at(k, v2), S.balls[k][3] * s, at(k + 1, v3), S.balls[k + 1][3] * s); else for (let k = 0; k < 2; k++) add(at(k, v2), S.balls[k][3] * s + (i > 6 ? 0.02 : 0), at(k + 1, v3), S.balls[k + 1][3] * s + (i > 6 ? 0.02 : 0)); // (a trouser leg hangs wider than the flesh a fall is measured by)
+        if (S.more) for (const q of S.more) { v2.set(q[0], q[1], q[2]).multiplyScalar(s).applyQuaternion(q1).add(v1); add(v2, q[3] * s, v2, q[3] * s, SEG[i].bone); }
+        if (i < 3) for (let k = 0; k + 1 < S.balls.length; k += 2) add(at(k, v2), S.balls[k][3] * s, at(k + 1, v3), S.balls[k + 1][3] * s, SEG[i].bone); else for (let k = 0; k < 2; k++) add(at(k, v2), S.balls[k][3] * s + (i > 6 ? 0.02 : 0), at(k + 1, v3), S.balls[k + 1][3] * s + (i > 6 ? 0.02 : 0), SEG[i].bone); // (a trouser leg hangs wider than the flesh a fall is measured by)
       }
-      for (const d of ['L_', 'R_']) for (const [n, f, k, r] of [['Hand', 'Finger2', 1.8, 0.04], ['Foot', 'Toe0', 1.4, 0.065]]) { const a = boneOf(rig, d + n), b = boneOf(rig, d + f); if (a && b) { a.getWorldPosition(v1); v2.copy(v1).lerp(b.getWorldPosition(v3), k); add(v1, r * s, v2, r * 0.8 * s); } }
+      for (const d of ['L_', 'R_']) for (const [n, f, k, r] of [['Hand', 'Finger2', 1.8, 0.04], ['Foot', 'Toe0', 1.4, 0.065]]) { const a = boneOf(rig, d + n), b = boneOf(rig, d + f); if (a && b) { v1.setFromMatrixPosition(a.matrixWorld); v2.copy(v1).lerp(v3.setFromMatrixPosition(b.matrixWorld), k); add(v1, r * s, v2, r * 0.8 * s, d + n); } }
       let x0 = 9e9, x1 = -9e9, z0 = 9e9, z1 = -9e9; for (let k = 0; k < R.n * 8; k += 4) { const D = R.b, r = D[k + 3]; x0 = Math.min(x0, D[k] - r); x1 = Math.max(x1, D[k] + r); z0 = Math.min(z0, D[k + 2] - r); z1 = Math.max(z1, D[k + 2] + r); } R.x = (x0 + x1) / 2; R.z = (z0 + z1) / 2; R.r = Math.hypot(x1 - x0, z1 - z0) / 2; return R;
     }
     const nearA = new Int32Array(64), nearB = new Int32Array(64);
-    function into(a, b, out) { // (the nearest points of two bars; of all the pairs the deepest)
-      out.d = 0; if (Math.hypot(a.x - b.x, a.z - b.z) > a.r + b.r) return 0; const A = a.b, C = b.b;
+    // (the nearest points of two bars; of all the pairs the deepest. out.d: below nought how far apart they still are, down to -NEAR. may: names of a's bones that may touch b)
+    const NEAR = 0.06; function into(a, b, out, may) {
+      out.d = -NEAR; { const x = a.x - b.x, z = a.z - b.z, l = a.r + b.r + NEAR; if (x * x + z * z > l * l) return 0; } const A = a.b, C = b.b;
       // (only those of either that reach into the other's round)
-      const near = (P, n, q, L) => { let m = 0; for (let i = 0; i < n * 8; i += 8) { const x = (P[i] + P[i + 4]) / 2 - q.x, z = (P[i + 2] + P[i + 6]) / 2 - q.z, l = q.r + 0.32; if (x * x + z * z < l * l) L[m++] = i; } return m; }, na = near(A, a.n, b, nearA), nb = near(C, b.n, a, nearB);
+      const near = (P, n, q, L, who) => { let m = 0; for (let i = 0; i < n * 8; i += 8) { const x = (P[i] + P[i + 4]) / 2 - q.x, z = (P[i + 2] + P[i + 6]) / 2 - q.z, l = q.r + 0.32; if (x * x + z * z < l * l && !(who && who.of && may && may.includes(who.of[i / 8]))) L[m++] = i; } return m; }, na = near(A, a.n, b, nearA, a), nb = near(C, b.n, a, nearB, null);
       for (let e = 0; e < na; e++) for (let f = 0; f < nb; f++) { const i = nearA[e], j = nearB[f];
         const px = A[i], py = A[i + 1], pz = A[i + 2], ux = A[i + 4] - px, uy = A[i + 5] - py, uz = A[i + 6] - pz, vx = C[j + 4] - C[j], vy = C[j + 5] - C[j + 1], vz = C[j + 6] - C[j + 2], wx = px - C[j], wy = py - C[j + 1], wz = pz - C[j + 2];
-        const uu = ux * ux + uy * uy + uz * uz, vv = vx * vx + vy * vy + vz * vz, most = Math.max(A[i + 3], A[i + 7]) + Math.max(C[j + 3], C[j + 7]); { const mx = wx + (ux - vx) / 2, my = wy + (uy - vy) / 2, mz = wz + (uz - vz) / 2; if (mx * mx + my * my + mz * mz > 1.5 * ((uu + vv) / 2 + 2 * most * most)) continue; }
+        const uu = ux * ux + uy * uy + uz * uz, vv = vx * vx + vy * vy + vz * vz, most = Math.max(A[i + 3], A[i + 7]) + Math.max(C[j + 3], C[j + 7]) + NEAR; { const mx = wx + (ux - vx) / 2, my = wy + (uy - vy) / 2, mz = wz + (uz - vz) / 2; if (mx * mx + my * my + mz * mz > 1.5 * ((uu + vv) / 2 + 2 * most * most)) continue; }
         const uv = ux * vx + uy * vy + uz * vz, uw = ux * wx + uy * wy + uz * wz, vw = vx * wx + vy * wy + vz * wz, D = uu * vv - uv * uv; let s = D > 1e-9 ? clamp((uv * vw - vv * uw) / D, 0, 1) : 0.5, t = vv > 1e-9 ? (uv * s + vw) / vv : -1; if (t < 0 || t > 1) { t = clamp(t, 0, 1); s = uu > 1e-9 ? clamp((uv * t - uw) / uu, 0, 1) : 0; }
         const x = vx * t - wx - ux * s, y = vy * t - wy - uy * s, z = vz * t - wz - uz * s, l = Math.sqrt(x * x + y * y + z * z), d = A[i + 3] + (A[i + 7] - A[i + 3]) * s + C[j + 3] + (C[j + 7] - C[j + 3]) * t - l; if (d > out.d) { out.d = d; out.x = x; out.z = z; }
       }
-      if (out.d > 0) { let l = Math.hypot(out.x, out.z); const g = Math.hypot(b.x - a.x, b.z - a.z); if (l < 0.06 || g > 0.05 && out.x * (b.x - a.x) + out.z * (b.z - a.z) < 0) { out.x = g > 0.05 ? b.x - a.x : 1; out.z = g > 0.05 ? b.z - a.z : 0; l = g > 0.05 ? g : 1; } out.x /= l; out.z /= l; } return out.d; // (one bar over another, or gone through to its far side: by where the two bodies are)
+      if (out.d > 0) { let l = Math.hypot(out.x, out.z); const g = Math.hypot(b.x - a.x, b.z - a.z); if (l < 0.06 || g > 0.05 && out.x * (b.x - a.x) + out.z * (b.z - a.z) < 0) { out.x = g > 0.05 ? b.x - a.x : 1; out.z = g > 0.05 ? b.z - a.z : 0; l = g > 0.05 ? g : 1; } out.x /= l; out.z /= l; } return Math.max(0, out.d); // (one bar over another, or gone through to its far side: by where the two bodies are)
     }
 
     // ---- two that meet: what one gives the other takes, by their masses; what they are into each other is taken out as speed, by the same rule

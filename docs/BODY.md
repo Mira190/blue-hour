@@ -40,6 +40,10 @@ he is caught: people down on their haunches with their arms out were 3 to 10 cm 
 as they pose, the further back the more and nobody nearer the lens than their row; where they come to is their place; the last one's is kept free for them;
 and the picture waits until nobody is more than 1 cm in anybody. After 3 s of waiting whoever still is, is not in it.
 
+`mayTouch` in `dog.js` names who may touch him and with which bones (whoever holds him); it is empty. It costs 1.0 ms a frame with 29 people, 0.5 on a phone's tier with 18, 4 to 8 in
+the one worst frame of a round (a desktop's processor, beside a software renderer): a third of the bodies are read a frame, it is solved every other frame, and everybody of the cast is measured
+behind the loader. Before and after: `docs/images/photograph_room.jpg`.
+
 ## Asked of it
 
 The head of the file has every call. Behind the loader: `load()`, `build(rig)` for each character, `warm(who)` once. A frame: `unlay()` before
