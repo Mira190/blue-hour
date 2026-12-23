@@ -1073,6 +1073,7 @@
     "OEGameRegion": [],
     "OEHud": [
      "baseMap",
+     "chip",
      "clock",
      "dialogue",
      "length",
@@ -1684,6 +1685,7 @@
    "files": [
     "web/quality.js",
     "web/glcare.js",
+    "web/bank.js",
     "web/lifeline.js",
     "web/telemetry.js",
     "web/version.js",
@@ -1696,6 +1698,9 @@
     "gl"
    ],
    "offers": {
+    "OEBank": [
+     "end"
+    ],
     "OEGLCare": [
      "fit",
      "fitWatch",
