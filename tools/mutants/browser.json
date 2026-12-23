@@ -3455,6 +3455,38 @@
   ]
  },
  {
+  "name": "mem.still_verdict",
+  "check": "mem",
+  "why": "a still for the eye that did not come in time ended the radio's check, on a runner whose page drew the street whole",
+  "run": "node tools/draw_skip_check.js",
+  "timeout": 120,
+  "expect": "FAIL draw_skip_check: a still for the eye",
+  "edits": [
+   {
+    "file": "tools/draw_skip.js",
+    "old": "timeout: ms }).catch(e => console.log(",
+    "new": "timeout: ms }).then(e => e || console.log("
+   }
+  ]
+ },
+ {
+  "name": "walk.visitors_held",
+  "check": "walk",
+  "part": "walk2",
+  "why": "the people a place keeps given time while the world is held (visitors.js: they stand still in a Stop)",
+  "serve": true,
+  "timeout": 900,
+  "run": "PHONE=1 xvfb-run -a node tools/visitors_check.js",
+  "expect": "with time held, a visitor moved",
+  "edits": [
+   {
+    "file": "web/game/visitors.js",
+    "old": "          v.rig.animate(dt, 0,",
+    "new": "          v.rig.animate(dt || 0.02, 0,"
+   }
+  ]
+ },
+ {
   "name": "mem.paws_grey",
   "check": "mem",
   "why": "a body lower than the shade's lift drawn before it: a dog's white paws came out grey under his own shade",

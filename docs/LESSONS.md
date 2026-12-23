@@ -887,3 +887,13 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   three ways of the story, 1 after.
 - **Enforced by:** `roomAt` in `web/game/companion.js`, asked from his way abreast of the place; `tools/guide_unit.js` with a
   kerb his way goes over and one it runs along (`guide.kerb_room`, `guide.kerb_open`).
+
+### L178 A check that passes by luck passes on the branch and fails on main
+- **Cause:** two checks passed on the branch and failed on main an hour later, on the same files. One measured whether anybody
+  moves in held time from the frame before the hold, when an arm still on its way out of the body is laid where it was going at
+  once: one moment in seven read as moving. The other waited on a picture nobody judges, of a page that drew the whole street in
+  software for a check that asks only the radio's state, and ended when the picture took 30 s.
+- **Bit:** the first merge of the batch of December 2026: main red, the site not published.
+- **Enforced by:** `tools/visitors_check.js` measures from the first held frame (`walk.visitors_held`); `eye()` in
+  `tools/draw_skip.js` for a still that is no verdict (`mem.still_verdict`), and `radio_check` draws one frame in six. A check
+  that failed by chance is asked from many moments at once, not run again: ninety took five minutes and gave the rule.
