@@ -163,7 +163,9 @@ const phone = !!process.env.PHONE;
     const g0 = groups[0];
     await stand(g0.at[0] + 10, g0.at[1] - 6, g0.at[2], g0.at[0] - 20, g0.at[1] + 10, 20);
     const pose = () => p.evaluate(() => window.__game.visitors.groups.flatMap(G => G.people.filter(v => v.shown).map(v => { const w = []; v.rig.model.traverse(o => { if (o.isBone && /(Head|R_Hand|L_Hand)$/.test(o.name)) w.push(o.getWorldPosition(new THREE.Vector3()).toArray()); }); return w; })).flat(2));
-    await p.evaluate(() => { const g = window.__game; g.hold(true); });
+    // (measured from the first held frame on: in it an arm on its way out of the body is laid where it was going, at once, since
+    // a hold has no time to ease it in, people.js spring. From before it, one moment in seven read that as moving: LESSONS L178)
+    await p.evaluate(() => { const g = window.__game; g.hold(true); g.frame(0); });
     const a = await pose();
     await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 100; i++) { g.frame(0); if (i % 10 === 9) await new Promise(r => setTimeout(r, 0)); } });
     const c = await pose();

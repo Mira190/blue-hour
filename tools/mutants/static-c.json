@@ -600,6 +600,18 @@
   ]
  },
  {
+  "name": "static.cover_parts",
+  "check": "static/cover",
+  "why": "a check changed in walk2 alone was played as walk1, which does not run it: a branch that mended it landed without its check played",
+  "edits": [
+   {
+    "file": "tools/check_cache.py",
+    "old": "re.fullmatch(re.escape(t) + r'\\d', k) and f in closure(HARNESS[k])]",
+    "new": "False]"
+   }
+  ]
+ },
+ {
   "name": "static.walk_intro",
   "check": "static/walk_intro",
   "why": "a harness sets out on the walk in a fresh profile with the office's call left to ring on its own timer: furnish_play was offered nothing beside the lamp while the call was up (December 2026)",

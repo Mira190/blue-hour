@@ -24,6 +24,7 @@ Anything else reaches it, and `hit` says what: the function that ran and where i
   python3 tools/check_cache.py save <target> <server.log> <line> <t0> [seconds] [cover dir]   # after a pass: what it read since
   python3 tools/check_cache.py drop <target>                      # after a failure
   python3 tools/check_cache.py users <tools/file.js>              # the targets whose harness requires it
+  python3 tools/check_cache.py parts <tools/file.js>              # the same, a whole given as its parts that run it
   python3 tools/check_cache.py files <target>                     # what the last pass read
   python3 tools/check_cache.py why <target>                       # each file changed since the pass, and whether it reaches
   python3 tools/check_cache.py ran <target> <web/file.js> [name]  # the functions of a script the pass ran (or did not)
@@ -631,6 +632,12 @@ def main(a):
     if cmd == 'users':
         f = os.path.normpath(a[1])
         print(' '.join(t for t in HARNESS if not re.search(r'\d$', t) and f in closure(HARNESS[t])))
+        return 0
+    if cmd == 'parts':   # (the same, a whole given as its own parts that run the file: the people a place keeps are looked at in walk2 alone, and "walk" was played as walk1. L178)
+        f, out = os.path.normpath(a[1]), []
+        for t in (t for t in HARNESS if not re.search(r'\d$', t) and f in closure(HARNESS[t])):
+            out += [k for k in HARNESS if re.fullmatch(re.escape(t) + r'\d', k) and f in closure(HARNESS[k])] or [t]
+        print(' '.join(out))
         return 0
     if cmd == 'hit':
         said = ''

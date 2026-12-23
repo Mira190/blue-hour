@@ -94,6 +94,11 @@ def unit():
         if got != wanted:
             bad += 1
             print(f'FAIL cover    {name}: missing {got}, wanted {wanted}')
+    # (and a changed harness is played where it is run: the parts tools/check.sh routes it to, L178)
+    here = subprocess.run([sys.executable, 'tools/check_cache.py', 'parts', 'tools/visitors_check.js'], capture_output=True, text=True).stdout.split()
+    if here != ['walk2']:
+        bad += 1
+        print(f'FAIL cover    tools/visitors_check.js, run by walk2 alone, is routed to {" ".join(here) or "nothing"}')
     if bad:
         return 1
     print(f'ok   cover    a stored result counts for a target only where it or a pass behind it played it ({len(cases)} cases)')
