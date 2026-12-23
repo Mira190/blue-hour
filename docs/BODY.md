@@ -29,6 +29,17 @@ late and costs a phone too much. Where two bodies meet, or one is past its feet,
 - **Nothing is made in a fall**: two of them are made behind the loader (one on a phone) and used again. Numbers pass through the engine's young heap, 3 MB a fall;
   after twenty falls 30 kB are kept.
 
+## The room a body takes
+
+`room(rig)` reads it from the bones as they stand, a clip and every turn laid over it: some thirty round bars, the same flesh as a fall's, with hands,
+feet, long hair and whatever is carried (no skin is more than 4 cm outside them). `into(a, b, out)` is how far two of them are in each
+other and the level way out.
+
+`dog.js` `settle` keeps the photograph by it. Its places were points for heads, 0.4 m apart in the front rows, and `apart`, a circle about each, stops when
+he is caught: people down on their haunches with their arms out were 3 to 10 cm in each other, 3 to 11 pairs a picture. Now those who are in each other step apart
+as they pose, the further back the more and nobody nearer the lens than their row; where they come to is their place; the last one's is kept free for them;
+and the picture waits until nobody is more than 1 cm in anybody. After 3 s of waiting whoever still is, is not in it.
+
 ## Asked of it
 
 The head of the file has every call. Behind the loader: `load()`, `build(rig)` for each character, `warm(who)` once. A frame: `unlay()` before
@@ -59,7 +70,10 @@ in no target of `tools/check.sh` yet; `holdFeet` and `holdPaws` share the leg's 
 ## Held by
 
 `node tools/body_play.js stage` (ten seconds, in `look`): four people at three speeds; into a kerb, a post, a car, somebody, the puppy and three people; a
-thousand pushes; the cost. Six counterexamples in `tools/mutants/browser.json` (`look.body_*`).
+thousand pushes; the cost; and the room four people take against their skin (`tools/bodies_room.js`), 60 times near each other. Eight counterexamples in `tools/mutants/browser.json` (`look.body_*`).
 `xvfb-run -a node tools/body_play.js film out_dir 960x540`: one of the crowd dives at the puppy on the crossing at night.
+
+`SCENE=short xvfb-run -a node tools/dog_seen.js out_dir 1440x900`: the photograph, everybody in it by their skin, no two more than 2 cm in each other. `BREAK=room`
+is its counterexample. By hand, with the rest of the toy's.
 
 Not held: one step in ten of those who walk and turn, stumbles, a push seen in the street, a real phone or GPU.

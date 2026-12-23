@@ -8,7 +8,7 @@
 // lowest of them always on the ground, they get up.
 //
 //   create({ THREE, max, floor(x, y, z) -> z | null (a wall), near(x, y, r, put), hit(ref, dvx, dvy), wet() -> 0..1 })
-//     -> { load(), build(rig), warm(who), fall(who, o), step(dt), lay(), unlay(), of(who), shade(rig, add), push(a, b), state }
+//     -> { load(), build(rig), warm(who), fall(who, o), step(dt), lay(), unlay(), of(who), shade(rig, add), room(rig), into(a, b, out), push(a, b), state }
 //   who: { rig (people.js: root), at() -> { x, y, z, h }, put(x, y, h) }   game metres and headings; put: where they are now
 //   fall(who, { v: [vx, vy], dive: true, look: () -> [x, y, z], mass })    false: nobody more can fall now, or no such skeleton
 //   once a frame: unlay() before the clips are asked for, step(dt), and lay() after them and before the picture
@@ -16,6 +16,7 @@
 //   near: what stands within r of a faller, said by put.round(ref, x, y, z, r, top, vx, vy, mass) and put.box(ref, x, y, z, h, hl, hw, top, vx, vy);
 //     mass 0: it does not give. hit: what a faller gave to whoever they ran into (m/s, the same impulse the faller took)
 //   shade(rig, add): a faller's own dark on the ground, in the place of a standing one's (grounding.js add); false when they are not one
+//   room(rig, was) -> the room a body takes as it is posed now; into(a, b, out) -> how far two of those are in each other (m), out.x, out.z the level way out for b
 //   push(a, b, e): two that meet, { m, x, y, vx, vy, r } each: one impulse shared by mass, in N s; 0 when they do not touch or part already
 'use strict';
 window.OEBody = (function () {
@@ -81,7 +82,7 @@ window.OEBody = (function () {
       for (let t = 7; t < 10; t += 2) { const g = B.seg[t], keep = new Set(); for (let th = 0.9; th < 2.5; th += 0.25) for (let d = -0.4; d < 1.3; d += 0.2) { let m = -9, at = null; q1.setFromAxisAngle(X, th); for (const q of g.bend || []) { v1.copy(q[1]).applyQuaternion(q1); v1.y -= g.len; v1.lerp(q[0], 1 - q[2]); const l = -v1.y * Math.cos(d) + v1.z * Math.sin(d); if (l > m) { m = l; at = q; } } if (at) keep.add(at); } g.bend = [...keep]; }
       const pc = (a, k) => a[Math.min(a.length - 1, Math.max(0, Math.round((a.length - 1) * k)))];
       B.seg.forEach((s, i) => { const x = [], y = [], z = []; for (let k = 0; k < s.pts.length; k += 3) { x.push(s.pts[k]); y.push(s.pts[k + 1]); z.push(s.pts[k + 2]); } const P = s.pts; s.pts = null; if (i > 6) { s.hull = []; for (let a = 0; a < (i > 10 ? 80 : 24); a++) { const t = i > 10 ? (Math.floor(a / 16) - 2) * 0.45 : 0, w = i > 10 ? a / 8 : a / 12, cx = Math.sin(t), cy = Math.cos(w * Math.PI) * Math.cos(t), cz = Math.sin(w * Math.PI) * Math.cos(t); let m = -9, at = -1; for (let k = 0; k < P.length; k += 3) { const q = P[k] * cx + P[k + 1] * cy + P[k + 2] * cz; if (q > m) { m = q; at = k; } } if (at >= 0 && !s.hull.some(q => q[1] === P[at + 1] && q[2] === P[at + 2])) s.hull.push([P[at], P[at + 1], P[at + 2]]); } } // (a leg's own outline seen from the side, a foot's from all round, as it may lie on its edge: what kneels and stands is held to it both ways)
-        s.at = h => { const X = [], Z = []; for (let k = 0; k < P.length; k += 3) if (Math.abs(P[k + 1] - h) < 0.05) { X.push(P[k]); Z.push(P[k + 2]); } if (X.length < 8) return s.box.slice(0, 2).concat(s.box.slice(4)); X.sort((a, b) => a - b); Z.sort((a, b) => a - b); const c = i > 2 && i < 7 ? 0.01 : 0.03; return [pc(X, c), pc(X, 1 - c), pc(Z, Math.min(c, 0.02)), pc(Z, 1 - Math.min(c, 0.02))]; }; for (const a of [x, y, z]) a.sort((a, b) => a - b); const e = x.length ? 1 : 0; s.box = e ? [pc(x, 0.03), pc(x, 0.97), pc(y, 0.02), pc(y, 0.98), pc(z, 0.02), pc(z, 0.98)] : [-0.05, 0.05, -s.len, 0, -0.05, 0.05]; });
+        s.at = h => { const X = [], Z = []; for (let k = 0; k < P.length; k += 3) if (Math.abs(P[k + 1] - h) < 0.05) { X.push(P[k]); Z.push(P[k + 2]); } if (X.length < 8) return s.box.slice(0, 2).concat(s.box.slice(4)); X.sort((a, b) => a - b); Z.sort((a, b) => a - b); const c = i > 2 && i < 7 ? 0.01 : 0.03; return [pc(X, c), pc(X, 1 - c), pc(Z, Math.min(c, 0.02)), pc(Z, 1 - Math.min(c, 0.02))]; }; s.at.pts = P; for (const a of [x, y, z]) a.sort((a, b) => a - b); const e = x.length ? 1 : 0; s.box = e ? [pc(x, 0.03), pc(x, 0.97), pc(y, 0.02), pc(y, 0.98), pc(z, 0.02), pc(z, 0.98)] : [-0.05, 0.05, -s.len, 0, -0.05, 0.05]; });
       B.hand = ['L', 'R'].map((d, k) => B.seg[4 + k * 2].ref.clone().invert().multiply(bind(d + '_Hand').q)); // (straight on from the forearm)
       B.finger = {}; for (const n in at) if (/^[LR]_(Finger|Toe0$)/.test(n)) { const u = S.bones[at[n]].parent.name.replace(/^Bip01[_ ]?/, '').replace(/ /g, '_'); if (at[u] != null) B.finger[n] = bind(u).q.invert().multiply(bind(n).q); }
       // where each segment turns on the one above it, in that one's frame
@@ -97,6 +98,9 @@ window.OEBody = (function () {
         else for (const [h, more] of [[-0.03, 0], [-s.len * 0.55, 0], [-s.len, i < 7 ? 0.065 : 0.04]]) { const [a, b, f, g] = s.at(h), r = clamp(Math.max(b - a, g - f) / 2, more || 0.035, i > 6 ? 0.11 : 0.105); S.push([clamp((a + b) / 2, -0.03, 0.03), h, clamp((f + g) / 2, -0.03, 0.03), r]); }
         if (i === 8 || i === 10) S.push([0, -s.len - 0.115, 0.06, 0.04]); // (the foot, its toes pointed as they are in a dive)
         for (const q of S) q[3] += i === 1 ? 0.04 : !i ? 0.03 : i === 2 ? 0.022 : i < 7 ? 0.035 : 0.012; // (a fold of cloth, the few hundredths of the skin the measure leaves out)
+        // (what they carry, or wear out beyond that, a rucksack, a bag, long hair: up to eight balls about whatever skin of the trunk and the head the bars leave out. A fall goes without them; room() has them)
+        if (i < 3) { const P = s.at.pts, out = [], C = S.map(q => q.slice()); s.more = []; for (let k = 0; k < P.length; k += 3) { let m = 9; for (let a = 0; a < C.length; a += 2) { const A = C[a], Z = C[a + 1], ux = Z[0] - A[0], uy = Z[1] - A[1], uz = Z[2] - A[2], t = clamp(((P[k] - A[0]) * ux + (P[k + 1] - A[1]) * uy + (P[k + 2] - A[2]) * uz) / Math.max(1e-6, ux * ux + uy * uy + uz * uz), 0, 1); m = Math.min(m, Math.hypot(P[k] - A[0] - ux * t, P[k + 1] - A[1] - uy * t, P[k + 2] - A[2] - uz * t) - A[3] - (Z[3] - A[3]) * t); } if (m > 0.02) out.push([P[k], P[k + 1], P[k + 2], m]); }
+          while (out.length > 5 && s.more.length < 8) { const f = out.reduce((a, b) => (b[3] > a[3] ? b : a)), n = out.filter(q => Math.hypot(q[0] - f[0], q[1] - f[1], q[2] - f[2]) < 0.16), c = [0, 1, 2].map(a => n.reduce((x, q) => x + q[a], 0) / n.length), r = Math.min(0.12, Math.max(...n.map(q => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]))) * 0.85 + 0.01); if (n.length > 5) s.more.push([...c, r]); for (const q of n) out.splice(out.indexOf(q), 1); } }
         s.com = i < 3 ? V().set(cx, (y0 + y1) / 2, cz) : V().set(0, -s.len * 0.45, 0); s.at = null;
       });
       builds.set(key, B); return B;
@@ -400,13 +404,41 @@ window.OEBody = (function () {
     }
     const palmAt = (P, i, out) => out.copy(DOWN).multiplyScalar(0.33).applyQuaternion(P.q[i]).add(P.J[i]);
 
+    // ---- the room a body takes as it stands on its bones now, its clip and whatever is laid over it: round bars along the trunk, the limbs, the
+    // hands and the feet, and balls for what they carry, in the world, each two ends and a radius at either. into(a, b, out): how far two are in each other, and the level way out for b
+    const BARS = 50, boneOf = (rig, n) => { const T = rig.bodyAt = rig.bodyAt || {}; return n in T ? T[n] : (T[n] = rig.bodyBones.find(b => b.name.replace(/^Bip01[_ ]?/, '').replace(/ /g, '_') === n) || null); };
+    function room(rig, R) {
+      const B = build(rig); if (!B) return null; R = R || { b: new Float32Array(BARS * 8), n: 0, x: 0, z: 0, r: 0 }; R.n = 0; const add = (a, r, b, q) => { const k = R.n++ * 8, D = R.b; D[k] = a.x; D[k + 1] = a.y; D[k + 2] = a.z; D[k + 3] = r; D[k + 4] = b.x; D[k + 5] = b.y; D[k + 6] = b.z; D[k + 7] = q; };
+      rig.root.updateWorldMatrix(true, true); const s = boneOf(rig, 'L_Thigh').getWorldPosition(v1).distanceTo(boneOf(rig, 'L_Calf').getWorldPosition(v2)) / B.seg[7].len;
+      for (let i = 0; i < N; i++) {
+        const S = B.seg[i], b = boneOf(rig, SEG[i].bone); b.matrixWorld.decompose(v1, q1, v2); q1.multiply(q2.copy(S.off).invert()); const at = (k, out) => out.set(S.balls[k][0], S.balls[k][1], S.balls[k][2]).multiplyScalar(s).applyQuaternion(q1).add(v1);
+        if (S.more) for (const q of S.more) { v2.set(q[0], q[1], q[2]).multiplyScalar(s).applyQuaternion(q1).add(v1); add(v2, q[3] * s, v2, q[3] * s); }
+        if (i < 3) for (let k = 0; k + 1 < S.balls.length; k += 2) add(at(k, v2), S.balls[k][3] * s, at(k + 1, v3), S.balls[k + 1][3] * s); else for (let k = 0; k < 2; k++) add(at(k, v2), S.balls[k][3] * s + (i > 6 ? 0.02 : 0), at(k + 1, v3), S.balls[k + 1][3] * s + (i > 6 ? 0.02 : 0)); // (a trouser leg hangs wider than the flesh a fall is measured by)
+      }
+      for (const d of ['L_', 'R_']) for (const [n, f, k, r] of [['Hand', 'Finger2', 1.8, 0.04], ['Foot', 'Toe0', 1.4, 0.065]]) { const a = boneOf(rig, d + n), b = boneOf(rig, d + f); if (a && b) { a.getWorldPosition(v1); v2.copy(v1).lerp(b.getWorldPosition(v3), k); add(v1, r * s, v2, r * 0.8 * s); } }
+      let x0 = 9e9, x1 = -9e9, z0 = 9e9, z1 = -9e9; for (let k = 0; k < R.n * 8; k += 4) { const D = R.b, r = D[k + 3]; x0 = Math.min(x0, D[k] - r); x1 = Math.max(x1, D[k] + r); z0 = Math.min(z0, D[k + 2] - r); z1 = Math.max(z1, D[k + 2] + r); } R.x = (x0 + x1) / 2; R.z = (z0 + z1) / 2; R.r = Math.hypot(x1 - x0, z1 - z0) / 2; return R;
+    }
+    const nearA = new Int32Array(64), nearB = new Int32Array(64);
+    function into(a, b, out) { // (the nearest points of two bars; of all the pairs the deepest)
+      out.d = 0; if (Math.hypot(a.x - b.x, a.z - b.z) > a.r + b.r) return 0; const A = a.b, C = b.b;
+      // (only those of either that reach into the other's round)
+      const near = (P, n, q, L) => { let m = 0; for (let i = 0; i < n * 8; i += 8) { const x = (P[i] + P[i + 4]) / 2 - q.x, z = (P[i + 2] + P[i + 6]) / 2 - q.z, l = q.r + 0.32; if (x * x + z * z < l * l) L[m++] = i; } return m; }, na = near(A, a.n, b, nearA), nb = near(C, b.n, a, nearB);
+      for (let e = 0; e < na; e++) for (let f = 0; f < nb; f++) { const i = nearA[e], j = nearB[f];
+        const px = A[i], py = A[i + 1], pz = A[i + 2], ux = A[i + 4] - px, uy = A[i + 5] - py, uz = A[i + 6] - pz, vx = C[j + 4] - C[j], vy = C[j + 5] - C[j + 1], vz = C[j + 6] - C[j + 2], wx = px - C[j], wy = py - C[j + 1], wz = pz - C[j + 2];
+        const uu = ux * ux + uy * uy + uz * uz, vv = vx * vx + vy * vy + vz * vz, most = Math.max(A[i + 3], A[i + 7]) + Math.max(C[j + 3], C[j + 7]); { const mx = wx + (ux - vx) / 2, my = wy + (uy - vy) / 2, mz = wz + (uz - vz) / 2; if (mx * mx + my * my + mz * mz > 1.5 * ((uu + vv) / 2 + 2 * most * most)) continue; }
+        const uv = ux * vx + uy * vy + uz * vz, uw = ux * wx + uy * wy + uz * wz, vw = vx * wx + vy * wy + vz * wz, D = uu * vv - uv * uv; let s = D > 1e-9 ? clamp((uv * vw - vv * uw) / D, 0, 1) : 0.5, t = vv > 1e-9 ? (uv * s + vw) / vv : -1; if (t < 0 || t > 1) { t = clamp(t, 0, 1); s = uu > 1e-9 ? clamp((uv * t - uw) / uu, 0, 1) : 0; }
+        const x = vx * t - wx - ux * s, y = vy * t - wy - uy * s, z = vz * t - wz - uz * s, l = Math.sqrt(x * x + y * y + z * z), d = A[i + 3] + (A[i + 7] - A[i + 3]) * s + C[j + 3] + (C[j + 7] - C[j + 3]) * t - l; if (d > out.d) { out.d = d; out.x = x; out.z = z; }
+      }
+      if (out.d > 0) { let l = Math.hypot(out.x, out.z); const g = Math.hypot(b.x - a.x, b.z - a.z); if (l < 0.06 || g > 0.05 && out.x * (b.x - a.x) + out.z * (b.z - a.z) < 0) { out.x = g > 0.05 ? b.x - a.x : 1; out.z = g > 0.05 ? b.z - a.z : 0; l = g > 0.05 ? g : 1; } out.x /= l; out.z /= l; } return out.d; // (one bar over another, or gone through to its far side: by where the two bodies are)
+    }
+
     // ---- two that meet: what one gives the other takes, by their masses; what they are into each other is taken out as speed, by the same rule
     function push(a, b, e = 0.1) {
       let x = b.x - a.x, y = b.y - a.y; const l = Math.hypot(x, y), d = (a.r || 0.2) + (b.r || 0.2) - l; if (d <= 0) return 0; if (l > 1e-4) { x /= l; y /= l; } else { x = 1; y = 0; }
       const ia = a.m > 0 ? 1 / a.m : 0, ib = b.m > 0 ? 1 / b.m : 0; if (!(ia + ib)) return 0; const near = (a.vx - b.vx) * x + (a.vy - b.vy) * y, apart = Math.min(1.2, d * 8), j = Math.max(0, near + Math.max(e * near, apart)) / (ia + ib);
       a.vx -= j * ia * x; a.vy -= j * ia * y; b.vx += j * ib * x; b.vy += j * ib * y; return j;
     }
-    return { load, warm, fall, step, lay, unlay, of: of_, build, shade, push, state: st, get live() { return live; } };
+    return { load, warm, fall, step, lay, unlay, of: of_, build, built: rig => builds.has(rig.character || rig.root.uuid), room, into, shade, push, state: st, get live() { return live; } };
   }
   return { create };
 })();

@@ -356,6 +356,38 @@
   "expect": "FAIL body_play"
  },
  {
+  "name": "look.body_room_pack",
+  "check": "look",
+  "why": "a rucksack left out of the room its wearer takes: whoever crouches behind them in the photograph is in it",
+  "edits": [
+   {
+    "file": "web/game/body.js",
+    "old": "if (S.more) for (const q of S.more)",
+    "new": "if (false) for (const q of S.more)"
+   }
+  ],
+  "serve": true,
+  "timeout": 180,
+  "run": "node tools/body_play.js stage",
+  "expect": "FAIL the room"
+ },
+ {
+  "name": "look.body_room_limbs",
+  "check": "look",
+  "why": "the room two bodies take asked of their trunks alone: arms and knees go through whoever is beside them, as two did in the photograph the owner sent back (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/body.js",
+    "old": "else for (let k = 0; k < 2; k++) add(at(k, v2)",
+    "new": "else for (let k = 0; k < 0; k++) add(at(k, v2)"
+   }
+  ],
+  "serve": true,
+  "timeout": 180,
+  "run": "node tools/body_play.js stage",
+  "expect": "FAIL the room"
+ },
+ {
   "name": "look.body_shoulders",
   "check": "look",
   "why": "the shoulders and hips taken from the bind pose and not from this stride: the arms are drawn 5 cm into the ground, the knees 3 cm over it",

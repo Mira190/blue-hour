@@ -3142,6 +3142,7 @@ transformed = crowdPose(transformed, false);`);
         const F = free[name], fk = F && F.length ? (W ? Math.max(0, F.findIndex(x => x.headOf === W.head)) : F.length - 1) : -1;
         const pooled = fk >= 0 ? F.splice(fk, 1)[0] : null, r = pooled || person(lib, Object.assign({}, look));
         r.setLook(Object.assign({ pattern: null, pattern2: null, acc: null, clip: null }, look)); // (clip: a person taken from the pool keeps none of the last one's phone)
+        r.wornBy = null; // (dog.js wear: whatever clip was asked of it is gone)
         if (rn) r.dress(p.dress);
         const reheaded = !!(W && r.wear && r.wear(W));
         r.standFor = rn && name !== rn ? rn : null;
