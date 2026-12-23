@@ -1947,8 +1947,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // both screens with a toast counted as a line said, had one stretch over 3 s: frame 5's flight, 3.2 s, the film coming in)
   { const BLANK_MAX = +(process.env.BLANK_MAX || 5), dead = (await require('./story_blank').report(p, BLANK_MAX).catch(() => []));
     for (const x of dead) errors.push(`a dead moment: frame ${x.f}, ${x.beat}, ${x.s} s of the game's with nothing on the screen to read, do or watch (at ${x.t0.toFixed(1)})`); }
+  { const slow = await require('./story_blank').capped(p).catch(() => []); if (slow.length) console.log(`lines let go by the wall's clock on a page this slow, each up long enough to read: ${slow.map(x => `frame ${x.f} "${x.text.slice(0, 20)}" ${x.s} s of the story's, ${x.wall} s of the wall's`).join('; ')}`); }
   { const cut = (await require('./story_blank').short(p).catch(() => [])); // (a line given by the story's clock stays by it: L103)
-    for (const x of cut) errors.push(`frame ${x.f}: a line went after ${x.s} s of the story's clock, and takes ${x.due} s to read ("${x.text}")`); }
+    for (const x of cut) errors.push(`frame ${x.f}: a line went after ${x.s} s of the story's clock, ${x.wall} s of the wall's, and takes ${x.due} s to read ("${x.text}")`); }
   if (+process.env.FROM === 4) { const W = await p.evaluate(() => window.__flightWait).catch(() => null); console.log(`frame 5, the flight's wait for its film: ${W ? `${(W.wait / 10).toFixed(1)} s, ${(W.empty / 10).toFixed(1)} s of it with no goal on screen` : 'not read'}`);
     if (W && W.empty > 10) { errors.push(`frame 5: the flight's wait for its film left the screen with no goal for ${(W.empty / 10).toFixed(1)} s`); console.log(errors[errors.length - 1]); } }
   { const bl = await require('./story_blank').report(p).catch(() => []); console.log(`the story's blank moments over ${process.env.BLANK_S || 3} s: ${bl.length ? bl.map(x => `frame ${x.f} ${x.beat} ${x.s} s (at ${x.t0.toFixed(1)})`).join('; ') : 'none'}`); console.log(`the screen's tenths of a second in the case, by what was on it: ${JSON.stringify(await require('./story_blank').tally(p).catch(() => ({})))}`); }

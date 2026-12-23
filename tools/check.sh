@@ -674,7 +674,9 @@ else
     # after it; the story's are measured after budget1 to budget3, which a change to the page plays already. Issue 318)
     case "$f" in
       web/index.html|web/*.css|web/game/*.css|web/i18n/*|web/game/edges.js|web/game/walk.js|web/game/menus.js|web/game/hud.js|web/game/finds.js|web/game/wardrobe.js|web/game/commissions.js|tools/ui_fit.js|tools/ui_dump.js) add walk2 budget1 budget2 budget3 sidep ;;
-      web/game/story.js|tools/story_play.js|tools/press.js) add sidep ;;   # (the story on a phone held sideways: the chip's yielding, the landscape rules met live, issue 270)
+      web/game/story.js|tools/story_play.js) add sidep budgetm ;;   # (budgetm too: the medium tier's play was main's alone, and what the play asks failed there after landing, L179)
+      tools/story_blank.js) add budgetm ;;
+      tools/press.js) add sidep ;;   # (the story on a phone held sideways: the chip's yielding, the landscape rules met live, issue 270)
     esac
   done
   if [ -n "$glbs" ] && [ "$TIER" != full ]; then

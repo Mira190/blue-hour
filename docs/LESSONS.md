@@ -897,3 +897,11 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `tools/visitors_check.js` measures from the first held frame (`walk.visitors_held`); `eye()` in
   `tools/draw_skip.js` for a still that is no verdict (`mem.still_verdict`), and `radio_check` draws one frame in six. A check
   that failed by chance is asked from many moments at once, not run again: ninety took five minutes and gave the rule.
+
+### L179 One rule in the page and another in its check, and the tier that parts them played only on main
+- **Cause:** a story's line stays by the story's clock, and never past eight times its length by the wall's. The check knew the
+  first half only. On the medium tier a frame drawn whole took nine seconds on a runner, the second half let the line go, and
+  the check read a line that had stood half a minute as gone too soon.
+- **Bit:** budgetm2 on main, December 2026, the first play of that check at that tier: a branch did not play it.
+- **Enforced by:** `tools/story_blank.js` counts both clocks and names both; a line let go by the wall's is said in the log.
+  `tools/check.sh` plays `budgetm` on a branch that changes the story, its play or that watcher.
