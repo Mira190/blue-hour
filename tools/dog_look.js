@@ -26,5 +26,8 @@ module.exports = () => {
   const inside = () => { trunk(); const L = []; for (const [p, r] of near(2.2)) { r.root.updateMatrixWorld(true); for (const [k, q] of LIMBS) { at(r, k, e0); at(r, q, e1); const m = segs(e0, e1, e2, e3), thick = /t/.test(k) ? 0.07 : /c/.test(k) ? 0.05 : 0.035; if (m < 0.07 + thick) L.push([p === d.owner ? 'owner' : d.hunts.some(h => h.p === p) ? 'catcher' : 'other', k, +(m).toFixed(3)]); } } return L; };
   // (how high their knees and ankles are over the ground, m)
   const legs = r => { r.root.updateMatrixWorld(true); return ['lc', 'rc', 'lo', 'ro'].map(k => +(at(r, k, a).y - d.player.z).toFixed(2)); };
-  return { seen, hands, inside, near, legs };
+  // (his lowest paw in the picture, -1 its bottom edge; and for whoever has him: how they stand to him)
+  const low = () => { cam.updateMatrixWorld(); let m = 9; for (const n of ['paw_f.L', 'paw_f.R', 'foot.L', 'foot.R']) { const b1 = d.dog.bone(n) || d.dog.bone(n.replace('.', '')); if (b1) m = Math.min(m, b1.getWorldPosition(a).project(cam).y); } return m; };
+  const about = (h, r) => `${h.ph} D ${Math.hypot(h.p.x - d.player.x, h.p.y - d.player.y).toFixed(2)} drawn ${Math.hypot((h.p.rx ?? h.p.x) - d.player.x, (h.p.ry ?? h.p.y) - d.player.y).toFixed(2)} root ${Math.hypot(r.root.position.x - d.player.x, -r.root.position.z - d.player.y).toFixed(2)} bend ${(h.deep ?? 0).toFixed(2)} near ${(h.short ?? 0).toFixed(2)} faces ${(Math.atan2(Math.sin(h.p.h - h.a - Math.PI), Math.cos(h.p.h - h.a - Math.PI))).toFixed(1)} clip ${h.clip} hips ${(at(r, 'hips', b).y - d.player.z).toFixed(2)}`;
+  return { seen, hands, inside, near, legs, low, about };
 };

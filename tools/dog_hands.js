@@ -79,7 +79,7 @@ const [,, size = '960x600'] = process.argv, [w, h] = size.split('x').map(Number)
     await b.close(); return;
   }
   const T0 = Date.now(); console.log(`the street is up after ${process.uptime().toFixed(0)} s`);
-  const out = {}, all = [];
+  const out = {}, all = [], heldAll = [];
   for (const hand of ['straight', 'person', 'turn', 'random']) {
     if (process.env.ONLY && process.env.ONLY !== hand) continue; const L = out[hand] = [];
     for (let k = 0; k < N; k++) {
@@ -91,13 +91,16 @@ const [,, size = '960x600'] = process.argv, [w, h] = size.split('x').map(Number)
       if (hand === 'person') { for (const w of r.why || []) console.log('  waiting ' + w); r.L.forEach((o, i) => console.log(`  ${i + 1}: from ${(o.D0 || 0).toFixed(1)} m, ${(o.wind || 0).toFixed(2)} s down before they go, ${o.ph}; in the middle ${(100 * o.in / o.n).toFixed(0)} %, not hidden ${(100 * o.free / o.n).toFixed(0)} % of ${o.n} frames ${o.by ? 'hidden by ' + JSON.stringify(o.by) : ''} ${(o.bad || []).join(' | ')}`)); }
       if (r.dry > 8) console.log('  nobody goes for him: ' + await why());
       // (round again: caught by standing still if he is free yet)
-      await p.evaluate(async free => { const d = window.__game.dogPlay, F = window.__fr; for (let i = 0; i < 1500 && !(d.photo); i++) { window.__game.stick(0, 0); window.__draw.all = i % 45 === 0; window.__draw.frames = 1; window.__draw.on = window.__draw.all; F.t += 1000 / 60; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); if (i % 60 === 0) await new Promise(ok => setTimeout(ok, 0)); } const a = document.querySelector('.dog-ui .shot [data-k=again]'); if (a) a.click(); }, !r.over);
+      const held = await p.evaluate(async free => { const d = window.__game.dogPlay, F = window.__fr, K = window.__look, C = { n: 0, off: 0, worst: 0, at: 0, cut: 0, cold: 0, bad: [] }; for (let i = 0; i < 1500 && !(d.photo); i++) { window.__game.stick(0, 0); window.__draw.all = i % 45 === 0; window.__draw.frames = 1; window.__draw.on = window.__draw.all; F.t += 1000 / 60; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t);
+        if (d.caught && !d.photo && i % 3 === 0) { const h = d.state.by, r = d.rigOf(h.p), t = (C.n++) / 20; if (!r) C.cold++; else { const u = K.hands(r), m = Math.max(u[0], u[1]); if (m > C.worst) { C.worst = m; C.at = t; } if (m > 0.15) { C.off++; if (C.bad.length < 5 && C.off % 4 === 1) C.bad.push(`${t.toFixed(1)} s ${K.hands(r)} m, ${K.about(h, r)}`); } } if (K.low() < -1) C.cut++; }
+        if (i % 10 === 0) await new Promise(ok => setTimeout(ok, 0)); } const a = document.querySelector('.dog-ui .shot [data-k=again]'); if (a) a.click(); return C; }, !r.over); if (held.n) { console.log(`  held to the photograph: ${held.n} looks in ${(held.n / 20).toFixed(1)} s, a hand over 15 cm from him in ${held.off}, the furthest ${(held.worst * 100).toFixed(0)} cm at ${held.at.toFixed(1)} s; not a whole person in ${held.cold}; his feet out of the picture in ${held.cut} ${held.bad.join(' | ')}`); heldAll.push(held); }
       if (await p.evaluate(() => { const s = window.__game.dogPlay.state; return !!s.mouth || window.__game.dogPlay.caught; })) { fails.push(`${hand} ${k + 1}: stood still among them he is not caught, or there was no photograph`); console.log(fails[fails.length - 1], await why()); break; }
     }
     const T = L.map(q => q.over ? q.run : MAX).sort((a, b) => a - b); console.log(`${hand}: they went by at ${await p.evaluate(() => (window.__game.dogPlay.state.passes || []).sort((a, b) => a - b).join(' '))} m`); console.log(`${hand}: ${T.map(x => x.toFixed(0)).join(', ')} s; the middle one ${T[T.length >> 1].toFixed(0)}`);
   }
   { const q = (await p.evaluate(() => window.__game.dogPlay.state.passes || [])).sort((a, b) => a - b), at = k => (q[Math.floor((q.length - 1) * k)] || 0).toFixed(2); console.log(`they went by at ${at(0)}, ${at(0.25)}, ${at(0.5)}, ${at(0.75)}, ${at(1)} m (nearest, a quarter, half, three quarters, furthest of ${q.length}); ${await p.evaluate(() => window.__game.dogPlay.state.near || 0)} of them close`); }
   if (all.length) { const ok = all.filter(o => o.in >= o.n * 0.95 && o.free >= o.n * 0.95).length, a = all.filter(o => o.in >= o.n * 0.95).length; console.log(`of ${all.length} lunges ${ok} were in the middle of the picture, and no more than a third hidden, in 95 % of their frames (${(100 * ok / all.length).toFixed(0)} %); in the middle ${a}`); if (ok < 0.9 * all.length) fails.push('a lunge where he is not looking'); }
+  if (heldAll.some(q => q.off + q.cold > q.n * 0.02)) fails.push('caught, and no hands on him');
   const T = k => (out[k] || []).map(q => q.over ? q.run : MAX), mid = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
   if (out.straight && T('straight').some(x => x > 15)) fails.push('held straight he is not caught within 15 s');
   if (out.turn && T('turn').filter(x => x >= 40).length < 0.8 * out.turn.length) fails.push('turned at the right time he does not last 40 s');

@@ -4953,6 +4953,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (in the air a third of it, carried with the helicopter: it lights nothing below from its height, and the body,
     // dark paint against a dark city, read as a hole with four coloured dots on it)
     nightFill.intensity = nightFill.userData.cd * n * (air ? 0.35 : heroFill);
+    // (caught, he and whoever has him are lit from the lens's side until the picture is taken, wherever in the street that is: under a building the four seconds the round is for were dark shapes on a dark wall)
+    const g = dogPlay && dogPlay.on ? dogPlay.glow : 0; if (g) { camera.getWorldDirection(nightFill.position).multiplyScalar(-1).add(camera.position); nightFill.position.y += 0.6; nightFill.intensity += (6 * n - nightFill.intensity) * g; return; }
     if (!nightFill.intensity) return;
     const v = air ? heli.st : player.mode === 'ferry' && player.vehicle ? player.vehicle : player, z = air ? heli.st.z - 1 : player.mode === 'ferry' ? 5 : player.z;
     const p = W(v.x, v.y, z + 3), dx = camera.position.x - p.x, dz = camera.position.z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.min(2.5, d * 0.4) / d;
