@@ -1,6 +1,6 @@
 # Handoff: the dog's toy, and who goes for whom
 
-Branch `claude/who-with-whom`, 23 December 2026. It holds `claude/body-physics`, `claude/akita-puppy` and `main` at `f3e4123e`. Not
+Branch `who-with-whom` (branch names here are without their prefix), 23 December 2026. It holds `body-physics`, `akita-puppy` and `main` at `f3e4123e`. Not
 merged into `main`, not published. The pages of the other two pieces are `docs/handoff/body-physics.md` and `akita-puppy.md`.
 
 ## What it is
@@ -56,7 +56,7 @@ One browser at a time, each as a job (`tools/job.sh run <name> -- ...`).
 | A round's frames | `CHASE=round SECS=36 TIER=medium ... dog_cost.js` | `1edf7175`: 20.7 and 16.8 ms, 6 and 1 of 2160 over 50 |
 | How long, and what is seen of a lunge | `ONLY=person N=8 ... tools/dog_hands.js 390x844` or `960x600`, some 15 minutes | `ef10cb51`: phone 18 to over 60 s, median 32; desktop 12 to over 60, median 21; nobody waited over 4.0 s |
 | Caught in ten awkward places | `PLACES=10 OUT=dir ... tools/dog_hands.js 390x844` or `640x400` | `1edf7175`'s code: 10 of 10 on both |
-| A round looked at | `STILLS=1 ... tools/dog_seen.js dir 1440x900` or `390x844` | desktop ok; phone ok in 2 of the last 3 |
+| A round looked at | `STILLS=1 ... tools/dog_seen.js dir 1440x900` or `390x844` | desktop ok; phone ok in 2 of the last 4: once the lens-back height, once a finger |
 
 A frame at the median, against the first toy the owner played (`fcea17d6`, in a worktree on another port with `PORT=`), in turn:
 

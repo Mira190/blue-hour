@@ -1,11 +1,11 @@
-# Handoff: the bodies' physics (`claude/body-physics`)
+# Handoff: the bodies' physics (`body-physics`)
 
 Written on 23 December 2026, 21:00 UTC, over 81257b53. How it works is in docs/BODY.md; this is where it stands. It is all for the dog's round (`?dog=1`),
 but `people.js` and `companion.js` are played by the whole game.
 
 ## Read this first
 
-- **`claude/who-with-whom` (ef10cb51) contains all of this branch, 81257b53 included, and all of `main` as it was then (f3e4123e).** It has gone on from
+- **`who-with-whom` (ef10cb51) contains all of this branch, 81257b53 included, and all of `main` as it was then (f3e4123e).** It has gone on from
   here: it holds the lunge, the catch and the holder's arms. Go on there, not here. Nothing on this branch is missing from it but this file.
 - Nothing of it is on `main`: neither `dog.js` nor `body.js` nor docs/BODY.md is there.
 
@@ -25,14 +25,14 @@ but `people.js` and `companion.js` are played by the whole game.
 
 | What | Next step |
 |---|---|
-| A round from its start since the photograph's slack went to nothing (0fb53a00) and since the merge. The last four were at e482f556 | `SCENE=short xvfb-run -a node tools/dog_seen.js out 1440x900`, then `390x844`, on `claude/who-with-whom` |
+| A round from its start since the photograph's slack went to nothing (0fb53a00) and since the merge. The last four were at e482f556 | `SCENE=short xvfb-run -a node tools/dog_seen.js out 1440x900`, then `390x844`, on `who-with-whom` |
 | The phone's size on 81257b53 | the same, `390x844` |
-| The full `tools/check.sh`: the browser targets have never played this branch | run it on `claude/who-with-whom`, once, when that is ready to land |
+| The full `tools/check.sh`: the browser targets have never played this branch | run it on `who-with-whom`, once, when that is ready to land |
 | A real phone and a real GPU: every figure here is from a software renderer | the owner's own play |
 | The start of whoever he runs by, and her bow, in motion: only still poses were looked at | five seconds of film of each |
 | The busker and the singer: changed in code, never looked at | a still of each, old beside new |
 | Looks in the real street: large angles changed for everybody, and a small nod is new everywhere | stills of a walk's talk, by `tools/game_shot.js` |
-| The phone's lens cut him at 2.4 to 3.0 s, in the opening's swing (95.9 to 96.6 % whole, limit 97). Not from here: it is so with the settling off | f9b893a0 on `claude/who-with-whom` speaks of the lens: see whether it is mended |
+| The phone's lens cut him at 2.4 to 3.0 s, in the opening's swing (95.9 to 96.6 % whole, limit 97). Not from here: it is so with the settling off | f9b893a0 on `who-with-whom` speaks of the lens: see whether it is mended |
 | Few people about where he is caught, few in the picture: one round of 20 had 13 heads (limit 16) | decide how far `stage()` may call people from (11 m now) |
 | Feet: 117 of 401 steps of people slid over 3 cm, 24 of 546 of the puppy's over 2 cm; 29 % of people's were never traced | begin with those who stand and turn (docs/BODY.md, Feet) |
 | `foot_slip.js` is in no target of `tools/check.sh`, and `BREAK=hold` is no entry in `tools/mutants/` | add both, or say in `tools/unrun.json` why not |
@@ -46,16 +46,16 @@ but `people.js` and `companion.js` are played by the whole game.
    `tools/unrun.json` clash as lists: keep both sides.
 2. **01257598, the feet**, after it. On `main` it also clashes over docs/BODY.md, which is not there. The part for people works alone; the puppy's
    (`holdPaws`) acts only while he is driven, which `main`'s companion does not know, and waits for the dog.
-3. **All the rest with the dog**, by `claude/who-with-whom`. The posture (51249117 on) could go alone after 2, but its commits change `dog.js` too, so it would
+3. **All the rest with the dog**, by `who-with-whom`. The posture (51249117 on) could go alone after 2, but its commits change `dog.js` too, so it would
    have to be taken out by hand.
 
-If the whole of `claude/who-with-whom` lands first, 1 and 2 are in it.
+If the whole of `who-with-whom` lands first, 1 and 2 are in it.
 
 ## Known clashes
 
 - **With `main` (f3e4123e), from this branch: `web/game/game.js` only**, where the loader goes out: `loaderOut` here, `OEBank.end()` there. Both are wanted.
-  `claude/who-with-whom` has it settled, `OEBank.end()` as the first thing `loaderOut` does.
-- **With `claude/who-with-whom`: none.** It is ahead of this branch and has the same `settle` and `posture`; `people.js` has 21 lines more.
+  `who-with-whom` has it settled, `OEBank.end()` as the first thing `loaderOut` does.
+- **With `who-with-whom`: none.** It is ahead of this branch and has the same `settle` and `posture`; `people.js` has 21 lines more.
 - `tools/check.sh`, `tools/unrun.json` and the mutants are lists that every branch adds to: keep both sides, then `python3 tools/check_mutants.py --listed`.
 
 ## The figures, and how to take them again

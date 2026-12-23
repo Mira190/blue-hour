@@ -1,6 +1,6 @@
 # Handoff: the Akita puppy
 
-Branch `claude/akita-puppy`, 23 December 2026. The model is finished. The branch is not merged into `main`, and `main` has no puppy yet.
+Branch `akita-puppy`, 23 December 2026. The model is finished. The branch is not merged into `main`, and `main` has no puppy yet.
 
 ## What he is
 
@@ -34,7 +34,7 @@ shank foot ear eye lid brow cheek`. The loader drops the dot: `earL`.
 16 clips. Loops: `idle walk trot run sit wag sniff`; right at 0.62, 1.55 and 3.4 m/s for the three gaits. Once: `tilt shake bow yawn
 sit_yawn`. Laid over another: `bark pant carry blink`.
 
-## What claude/who-with-whom has
+## What who-with-whom has
 
 - It merged this branch at `86487170` (merge `1b2e19a0`), and in `fdfd015a` took the two model files of `3b5173bd`, with the fuller
   cheeks. Its model is the same as this branch's to the byte. No bone, clip or size changed in between.
