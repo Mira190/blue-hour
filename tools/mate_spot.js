@@ -21,7 +21,7 @@ const [,, JID = '801'] = process.argv;
   await p.addInitScript(() => { try { localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); } catch (e) { /* storage blocked */ } });
   await pinClock(p, 'shibuya');
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-  await p.waitForFunction('window.__game && window.__game.crowd && window.__game.crowd.plazas', null, { timeout: 600000, polling: 500 });
+  await p.waitForFunction('window.__game && window.__game.cars && window.__game.crowd && window.__game.crowd.plazas && window.__game.crowd.plazas.length', null, { timeout: 600000, polling: 500 });
   await p.evaluate(async () => { const g = window.__game; g.hold(true, true); await g.ways.build(); if (g.lateReady) await g.lateReady(); });
   await startPlay(p);
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
