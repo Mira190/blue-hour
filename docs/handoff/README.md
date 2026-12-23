@@ -35,6 +35,7 @@ taken out or made small before it lands, and `contracts/parts.json` written agai
 - The core first: what is seen and felt in the first minute. How many people are in the street is not the point; that the place looks like the
   Scramble is, so the rows waiting at the kerbs stay.
 - You are the dog. A puppy, and a sweet one. The new score.
+- The puppy's fuller cheeks are right, seen in the films of ef10cb51 (23 December). His model is settled; `akita-puppy.md` was written before they said so.
 - Films first, a link later. **A link to the dog's toy goes to the owner only when a whole minute on a desktop page has been watched and it
   runs smoothly.** The first toy was too slow for them, and the dog could not be seen.
 - When every check has passed, merge into main and tell them afterwards what changed for a player. Small faults found on the way are fixed on the way.
@@ -44,7 +45,6 @@ taken out or made small before it lands, and `contracts/parts.json` written agai
 
 - **The dusk's sky at sunset + 20.** The branch had it violet; the default now being built keeps the warm band just after sunset and gives the
   blue back by + 20. They have been sent the pictures side by side and have not answered.
-- Whether the puppy's fuller cheeks are right: their last word was that they looked hollow in the opening's light.
 - Which computer the first dog's toy was slow on.
 - Whether the second host opens on their phone, how long it takes there from opening to Start, and whether the sound pops.
 - In the repository's settings, which only they can change: a rule on `main` against forced pushes and deletion.
