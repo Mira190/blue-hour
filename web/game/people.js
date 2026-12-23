@@ -1446,7 +1446,7 @@ ${PAT_GLSL}`)
     const keep = (L, o) => { const u = o.userData, k = L === laid ? 'poseQ' : 'lookQ', K = u[k] = u[k] || { q: Q(), p: V() }; K.q.copy(o.quaternion); K.p.copy(o.position); L.push(o, K); };
     const back = L => { while (L.length) { const K = L.pop(), o = L.pop(); o.quaternion.copy(K.q); o.position.copy(K.p); } };
     const facing = (n, out) => b[n].getWorldQuaternion(out).multiply(off[n]);
-    const by = (o, q, L) => { keep(L, o); o.parent.getWorldQuaternion(q3); o.quaternion.premultiply(q3).premultiply(q).premultiply(q3.invert()); }; // (turned by q in the world. Nothing here brings the bones below up to date: each is asked for its place by getWorld*, which works out its own way up, and whoever reads them all does it once)
+    const by = (o, q, L) => { keep(L, o); o.parent.getWorldQuaternion(q3); o.quaternion.premultiply(q3).premultiply(q).premultiply(q3.invert()).normalize(); }; // (turned by q in the world. Nothing here brings the bones below up to date: each is asked for its place by getWorld*, which works out its own way up, and whoever reads them all does it once)
     // to look at a point: the chest gives a share of a turn the neck would have to strain for, then the neck and the head go the rest of the way, held to what they
     // can do on that chest and as upright as it lets them. w: how much of it. chest false: the arms are at something, and it stays
     const last = { at: V(), w: 0, chest: true }; function look(at, w, chest = true) {
@@ -1458,7 +1458,7 @@ ${PAT_GLSL}`)
       m.lookAt(v2, v0.set(0, 0, 0), Math.abs(v2.y) > 0.97 ? v1.set(0, 0, 1).applyQuaternion(C) : up); q1.setFromRotationMatrix(m); // (its +z to the point, upright)
       e.setFromQuaternion(q0.copy(C).invert().multiply(q1)); yaw = Math.abs(e.x) > 1.45 ? 0 : e.y; e.set(bound(e.x, -TURN.up, TURN.down), bound(yaw, -TURN.yaw, TURN.yaw), bound(e.z, -TURN.roll, TURN.roll)); q1.setFromEuler(e).premultiply(C);
       q1.copy(q2.copy(H).slerp(q1, w)); const d = q1.multiply(q0.copy(H).invert()), n = Q().slerp(d, TURN.neck); const head = d.clone().multiply(H).multiply(q0.copy(off.Head).invert()); // (the turn from the clip's head to that one)
-      by(b.Neck, n, looks); keep(looks, b.Head); b.Head.quaternion.copy(b.Neck.getWorldQuaternion(q3).invert().multiply(head));
+      by(b.Neck, n, looks); keep(looks, b.Head); b.Head.quaternion.copy(b.Neck.getWorldQuaternion(q3).invert().multiply(head)).normalize();
       // (the eyes the last of it, 20 degrees and no more; not where face.js has them)
       if (rig.ownEyes && b.LEye && b.REye) { facing('Head', H); v1.set(0, 0, 1).applyQuaternion(H); q1.setFromUnitVectors(v1, v2); const a = 2 * Math.acos(Math.min(1, Math.abs(q1.w))); if (a > 1e-3) { q1.copy(q2.identity().slerp(q1, w * Math.min(1, 0.35 / a))); for (const n of ['LEye', 'REye']) by(b[n], q1.clone(), looks); } }
     }
@@ -3432,5 +3432,7 @@ transformed = crowdPose(transformed, false);`);
     return api;
   }
 
-  return { load, close, legTo, person, randomLook, pickCharacter, crowdRenderer, farFigure, colours, setStyle, setLight, uncovered, exposure, oldCamera, opts: OPT }; // (oldCamera: the camera of 1964, its materials shared by every copy hung on a rig, warmed ahead: game.js)
+  // (for a copy of a body with no rig of its own, the stage's and the song room's: the same bends, taken off by off())
+  const stance = model => { const bone = {}; model.traverse(o => { if (o.isBone) bone[o.name.replace(/ /g, '_')] = o; }); return posture({}, model, bone, n => n); };
+  return { load, close, legTo, stance, person, randomLook, pickCharacter, crowdRenderer, farFigure, colours, setStyle, setLight, uncovered, exposure, oldCamera, opts: OPT }; // (oldCamera: the camera of 1964, its materials shared by every copy hung on a rig, warmed ahead: game.js)
 })();

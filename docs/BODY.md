@@ -59,7 +59,8 @@ behind the loader. Before and after: `docs/images/photograph_room.jpg`.
 
 `node tools/posture_play.js [out_dir]` (seconds, in `look`): four people, three clips, 144 looks each; six bends; four counterexamples (`look.posture_*`). `dog_seen` holds
 the same limits in the photograph. It costs what the old turn did, 0.05 ms a person. A talk's
-ordinary turn is as it was (`docs/images/look_and_bend.jpg`: old over new at 10, 35, 60, 85 and 175 degrees; below, the photograph, old and new). Not taken over yet: the stage's dancers, the busker and the karaoke singer sway and bow by `Bip01_Spine`, and their legs with it.
+ordinary turn is as it was (`docs/images/look_and_bend.jpg`: old over new at 10, 35, 60, 85 and 175 degrees; below, the photograph, old and new). The stage's dancers, the busker and the karaoke singer are copies of a body: `OEPeople.stance(model)` gives
+them the same bend. (The dancers' bow lifted the feet 14 cm, and went backwards.)
 
 ## Asked of it
 
