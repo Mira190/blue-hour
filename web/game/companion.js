@@ -58,6 +58,7 @@ window.OECompanion = (function () {
     o.onBeforeRender = r => { r.getCurrentViewport(vp); U.thinH.value = vp.w; }; // (the height drawn to, in pixels)
     o.castShadow = false; // (a fraction of a texel of the shadow map: speckles on the cheek under it)
     Object.assign(m, { transparent: true, depthWrite: false });
+    o.renderOrder = 1; // (after the coat, which is drawn in the see-through's turn too: grounding.js over)
     m.userData.thin = true;
     m.customProgramCacheKey = () => 'oe-thin';
     m.onBeforeCompile = (sh, r) => {
@@ -107,7 +108,7 @@ window.OECompanion = (function () {
     root.add(ring);
     const s = { clock: 0, wl: { me: {}, you: {} }, x: 0, y: 0, z: 0, h: 0, state: 'away', ready: false, to: null, reach: 3, look: null, done: null, t: 0, speed: 0, fade: 1, greeted: false };
     let mixer = null, acts = {}, cur = '', head = null, neck = null, mats = [], soles = []; // (soles: the paws' points of skin, onSoles)
-    const bones = [];
+    const bones = [], tips = []; // (tips: how far the flesh of each bone reaches from it, tipsOf)
     // his body as the model has it: the capsule's spine (metres along his heading from where he stands), its radius, and
     // how far any of him reaches from where he stands (what game.js keeps off posts, belts and cars)
     const body = { spine: [SPINE[0] * height, SPINE[1] * height], flank: FLANK * height, reach: Math.max(0.52, 0.72) * height };
@@ -141,7 +142,7 @@ window.OECompanion = (function () {
       // it he was 55,000 triangles of a 128-pixel map each time it was made, and left a dry patch where he had sat)
       if (window.OEPeople && OEPeople.uncovered) OEPeople.uncovered.push(m);
       if (lean) leanBody(m);
-      soles = solesOf(m); // (points of the skin by their vertices: the lean index draws the same ones)
+      soles = solesOf(m); tips.push(...tipsOf(m)); // (points of the skin by their vertices: the lean index draws the same ones)
       mixer = new THREE.AnimationMixer(m);
       for (const c of g.animations) acts[c.name] = mixer.clipAction(c);
       // (warm: his programs compiled off the frame, whole and fading, before he is drawn: made at the Stop's guide beat, he
@@ -177,7 +178,29 @@ window.OECompanion = (function () {
       cur = name;
     }
     const dist = (x, y) => Math.hypot(x - s.x, y - s.y);
-    const turn = (to, rate, dt) => { let d = to - s.h; d = Math.atan2(Math.sin(d), Math.cos(d)); s.h += Math.sign(d) * Math.min(Math.abs(d), rate * dt); return Math.abs(d); };
+    // He never turns a whole turn on the spot, whatever asks him to turn. What he has turned is kept while he stays about one
+    // place (the last 9 s, within TURN_M: a little wider than the street watch's 3 m in 8 s, web/telemetry.js), and a turn goes
+    // the shorter way only where that leaves the whole of it under TURN_MAX; else back the way he came, as an animal does.
+    // Between the two ways the one that winds him less is always under a whole turn. (One rule at the one place he turns: each
+    // aim that wound him round, his look back, the crowd's push, a corner gone by, had a rule of its own before, L180.)
+    const TURN_M = 3.5, TURN_MAX = 1.2 * Math.PI, turns = [];
+    let turnT = 0, turnA = 0, turnH = null;
+    const turnedBy = dt => { // (every frame, before he turns; dt 0: no time gone)
+      if (turnH != null) turnA += Math.atan2(Math.sin(s.h - turnH), Math.cos(s.h - turnH));
+      turnH = s.h; turnT += dt;
+      const e = turns[turns.length - 1];
+      if (!e || turnT - e.t >= 0.1) turns.push({ t: turnT, x: s.x, y: s.y, a: turnA });
+      while (turns.length && turnT - turns[0].t > 9) turns.shift();
+    };
+    const turnWay = d => {
+      if (Math.abs(d) < 0.3) return d;
+      turnedBy(0);
+      let lo = turnA, hi = turnA;
+      for (const e of turns) if (Math.abs(e.x - s.x) < TURN_M && Math.abs(e.y - s.y) < TURN_M) { lo = Math.min(lo, e.a); hi = Math.max(hi, e.a); }
+      const wound = q => Math.max(turnA + q - lo, hi - turnA - q), back = d - Math.sign(d) * 2 * Math.PI;
+      return wound(d) <= TURN_MAX || wound(d) <= wound(back) ? d : back;
+    };
+    const turn = (to, rate, dt) => { let d = to - s.h; d = Math.atan2(Math.sin(d), Math.cos(d)); const w = turnWay(d); s.h += Math.sign(w) * Math.min(Math.abs(w), rate * dt); return Math.abs(d); };
     // a step towards a point at a speed, turning as it goes (slower through a sharp turn)
     function move(tx, ty, speed, dt) {
       const d = dist(tx, ty);
@@ -208,20 +231,7 @@ window.OECompanion = (function () {
         const L = edge(s.x + lx * EDGE_KEEP, s.y + ly * EDGE_KEEP, s.z, s.x, s.y), R = edge(s.x - lx * EDGE_KEEP, s.y - ly * EDGE_KEEP, s.z, s.x, s.y);
         if (L !== R) { const k = L ? -0.8 : 0.8; vx = vx / vl + lx * k; vy = vy / vl + ly * k; }
       }
-      // He turns to go on the way his looking round turned him back, unwinding it: turned round to look at you, and round
-      // again to go on, the shorter way was the same way round both times (each near half a turn, the side a hair's choice),
-      // and he went a whole turn on the spot, issue 283 (tools/guide_spin.js); an animal turns back the way it came
-      let off;
-      const want = Math.atan2(vy, vx), dw = Math.atan2(Math.sin(want - s.h), Math.cos(want - s.h)), L = s.lookTurn || 0;
-      // (and once begun the unwinding goes on until he faces the way: it began at 1.2 of a turn looked round and stopped
-      // there, and at 68 degrees left the shorter way on was the way he had looked, round again, a whole turn at the
-      // start of a lead with the player behind him, tools/guide_spin.js KNOT=1)
-      if (s.unwind && !(Math.abs(L) > 0.05 && Math.abs(dw) > 0.6)) s.unwind = false;
-      if (s.unwind || (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2)) {
-        s.unwind = true;
-        const way = -Math.sign(L), go = Math.sign(dw) === way ? Math.abs(dw) : 2 * Math.PI - Math.abs(dw), step = Math.min(go, 5.5 * dt);
-        s.h += way * step; s.lookTurn = L + way * step; s.goTurn = (s.goTurn || 0) + way * step; off = Math.abs(dw);
-      } else { const h0 = s.h; off = turn(want, 5.5, dt); if (Math.abs(dw) > 1.2) s.goTurn = (s.goTurn || 0) + Math.atan2(Math.sin(s.h - h0), Math.cos(s.h - h0)); if (Math.abs(dw) < 0.6) s.lookTurn = 0; }
+      const off = turn(Math.atan2(vy, vx), 5.5, dt);
       const v = speed * Math.max(0.25, 1 - off / 1.6);
       const step = Math.min(d, v * dt), dx = Math.cos(s.h) * step, dy = Math.sin(s.h) * step;
       if (slide) {
@@ -259,20 +269,7 @@ window.OECompanion = (function () {
     // pushed him off, and he turned back in, every frame of frame 4's Stop and after it. What he would face is kept
     // (s.want), so that when he has to step off a wall he steps to where he can face it.
     const turnStill = (to, rate, dt) => { s.want = to; const h0 = s.h, d = turn(to, rate, dt); if (wall && s.h !== h0 && !fits(s.x, s.y, s.h) && fits(s.x, s.y, h0)) s.h = h0; return d; };
-    // (and how far his looking round has turned him, s.lookTurn, for his turn to go on to undo: see move)
-    // (and a look round of near half a turn goes back the way his last turn to go on came, s.goTurn: round to go on, then
-    // round the same way to look back again, was the other half of the whole turn, issue 283)
-    const face = (x, y, dt) => {
-      const to = Math.atan2(y - s.y, x - s.x), h0 = s.h, dd = Math.atan2(Math.sin(to - s.h), Math.cos(to - s.h)), G = s.goTurn || 0;
-      let d;
-      if (Math.abs(dd) > 2.3 && Math.abs(G) > 1.2 && Math.sign(dd) === Math.sign(G)) {
-        s.want = to; const way = -Math.sign(G), step = Math.min(2 * Math.PI - Math.abs(dd), 4 * dt), h1 = s.h + way * step;
-        if (!wall || fits(s.x, s.y, h1) || !fits(s.x, s.y, s.h)) s.h = h1;
-        s.goTurn = G + way * step; d = Math.abs(dd);
-      } else { d = turnStill(to, 4, dt); if (Math.abs(dd) < 0.3) s.goTurn = 0; }
-      s.lookTurn = Math.max(-7, Math.min(7, (s.lookTurn || 0) + Math.atan2(Math.sin(s.h - h0), Math.cos(s.h - h0))));
-      return d;
-    };
+    const face = (x, y, dt) => turnStill(Math.atan2(y - s.y, x - s.x), 4, dt);
     // The player's body has the right of way over his. Each frame, whatever he is doing (leading, at heel, sitting
     // where the picture is taken from, standing where he was put), if the player's circle reaches his spine he is moved
     // off it at once, along the way out from them (as a walker steps, never into a wall); and when he was sitting or
@@ -310,7 +307,7 @@ window.OECompanion = (function () {
       // (still in it after half a second, held there by the player, a corner or his own turn: the nearest place and
       // heading round him where both ends stand clear of every wall and he is off the player, and he steps there)
       if (s.wallT > 0.5) {
-        const x0 = s.x, y0 = s.y, h0 = s.h, clear = () => body.spine.every(a => !wall(s.x + Math.cos(s.h) * a, s.y + Math.sin(s.h) * a, s.z, body.flank)) && offPlayer() >= -TOUCH;
+        const x0 = s.x, y0 = s.y, h0 = s.h, clear = () => body.spine.every(a => !wall(s.x + Math.cos(s.h) * a, s.y + Math.sin(s.h) * a, s.z, body.flank)) && offPlayer() >= 0.1; // (a place he steps to has a hand's width to spare: set down touching them, turned about in one step, his tail was in their legs)
         // (first where he can face what he was facing, s.want, so that his next turn does not take him back in; then
         // any way round)
         const any = [h0, h0 + Math.PI / 2, h0 - Math.PI / 2, h0 + Math.PI];
@@ -337,8 +334,9 @@ window.OECompanion = (function () {
     // head turned to look at them reached out of the capsule's side, and his nose went into their legs. Any skinned
     // model has bones, so this holds for whatever animal stands in for the Akita. True where a wall held him there)
     const v3 = new THREE.Vector3();
-    function bonesOff(px, py) {
-      if (!bones.length) return false;
+    // (how deep the deepest of them is, and which way he would go to be off them: [m, x, y], or null)
+    function boneIn(px, py) {
+      if (!bones.length) return null;
       const re = root.matrixWorld.elements, flesh = Math.max(0.08, Math.min(0.15, body.flank * 0.6)), need = PLAYER_R + flesh;
       let worst = 0, wx = 0, wy = 0;
       for (const b of bones) {
@@ -347,7 +345,18 @@ window.OECompanion = (function () {
         const dx = s.x + ox - px, dy = s.y + oy - py, d = Math.hypot(dx, dy) || 1e-3;
         if (need - d > worst) { worst = need - d; wx = dx / d; wy = dy / d; }
       }
-      if (worst <= 0) return false;
+      // (and the flesh furthest from each, to the circle you walk with)
+      if (Math.hypot(s.x - px, s.y - py) < body.reach + PLAYER_R + 0.3) for (const [b, q] of tips) {
+        v3.copy(q).applyMatrix4(b.matrixWorld); if (v3.y - re[13] > 1.7) continue;
+        const dx = s.x + v3.x - re[12] - px, dy = s.y - (v3.z - re[14]) - py, d = Math.hypot(dx, dy) || 1e-3;
+        if (PLAYER_R - d > worst) { worst = PLAYER_R - d; wx = dx / d; wy = dy / d; }
+      }
+      return worst > 0 ? [worst, wx, wy] : null;
+    }
+    function bonesOff(px, py) {
+      const B = boneIn(px, py);
+      if (!B) return false;
+      const [worst, wx, wy] = B;
       const mx = wx * (worst + 0.01), my = wy * (worst + 0.01), x0 = s.x, y0 = s.y;
       if (slide) { const m = slide(s.x, s.y, s.z, mx, my); s.x = m.x; s.y = m.y; } else { s.x += mx; s.y += my; }
       return Math.hypot(s.x - x0, s.y - y0) < 0.5 * Math.hypot(mx, my);
@@ -520,6 +529,30 @@ window.OECompanion = (function () {
     // they stand on it (and how far off it they are)
     // (each one's distance left along his way, from where they stand on it, and how far off it they are)
     const pathLeft = (P, x, y) => { let best = Infinity, out = Infinity, rest = 0; for (let i = P.length - 1; i > 0; i--) { const a = P[i - 1], b = P[i], ux = b[0] - a[0], uy = b[1] - a[1], L = Math.hypot(ux, uy) || 1e-9, k = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (L * L))), d = Math.hypot(a[0] + ux * k - x, a[1] + uy * k - y); if (d < best - 0.01) { best = d; out = rest + L * (1 - k); } rest += L; } return [out, best]; };
+    // Is there room for him at (x, y)? Past a kerb it is asked from where his way runs abreast of it, not from the footway he
+    // stands on: a way out over a crossing had no room beyond the kerb, and he stood at the heels of a player waiting there
+    // for as long as they waited for him, 240 s (guide4's f7). A way along the kerb is on the footway abreast of it, and the
+    // carriageway stays shut to him
+    function roomAt(x, y) {
+      if (stand && !stand(x, y, s.z)) return false;
+      if (!edge || !edge(x, y, s.z, s.x, s.y)) return true;
+      const P = s.path; let bd = 16, at = null;
+      for (let i = 1; P && i < P.length; i++) {
+        const a = P[i - 1], b = P[i], ux = b[0] - a[0], uy = b[1] - a[1], L = Math.hypot(ux, uy) || 1, k = Math.max(0, Math.min(L, ((x - a[0]) * ux + (y - a[1]) * uy) / L)), on = k => { k = Math.max(0, Math.min(L, k)) / L; return [a[0] + ux * k, a[1] + uy * k]; }, q = on(k), d = (x - q[0]) ** 2 + (y - q[1]) ** 2;
+        if (d < bd) { bd = d; at = [q, on(k + 2), on(k - 2)]; }
+      }
+      return !!at && at.some(q => !edge(x, y, s.z, q[0], q[1])); // (and 2 m on and back: on the kerb's own step the road is not yet all round)
+    }
+    // Wide of a player who stands in his way, to a point across their front, the side he is on first: kept until he reaches it
+    // or three seconds. False with no room on either side
+    function passWide(w) {
+      const px = player.x, py = player.y, ux = w[0] - s.x, uy = w[1] - s.y, ul = Math.hypot(ux, uy) || 1, gx = ux / ul, gy = uy / ul, sd0 = Math.sign((s.x - px) * gy - (s.y - py) * gx) || 1;
+      for (const far of [2.5, 4]) for (const sd of [sd0, -sd0]) { // (4: past a kerb his way goes out over, clear of it)
+        const qx = px + gx * far + gy * sd * 1.3, qy = py + gy * far - gx * sd * 1.3;
+        if (roomAt(qx, qy) && roomAt(qx + gy * sd * PASS_ROOM, qy - gx * sd * PASS_ROOM) && roomAt(px + gy * sd * 1.3, py - gx * sd * 1.3)) { s.pass = [qx, qy, s.clock + 3]; return true; }
+      }
+      return false;
+    }
     function onAhead() {
       const P = s.path, px = player.x, py = player.y;
       if (!s.to) return false;
@@ -577,6 +610,27 @@ window.OECompanion = (function () {
     // points of skin its bone carries as bound, skinned as the GPU skins them. And where his hind feet stand over a higher
     // floor than his middle (the sky lobby's planks, 11 cm over the ground beside them, as he sat at the lift in frame 4)
     const PAW = /^(lower_f|foot)|paw/i, SV = new THREE.Vector3(), SW = new THREE.Vector3();
+    // the flesh of each bone where it stands furthest from it, each way along the bone's own axes: [bone, the point in its frame].
+    // Kept off you by a hand's flesh round each bone alone, his muzzle, 0.2 m ahead of the head's, and a shoulder met your
+    // chest by a centimetre or two where he looked round at you (tools/guide_body.js, WALL_TURN)
+    const WAYS = []; for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) { const l = Math.hypot(x, y, z); WAYS.push([x / l, y / l, z / l]); } // (along its axes and between them)
+    function tipsOf(m) {
+      const by = new Map(), p = new THREE.Vector3();
+      m.traverse(o => {
+        if (!o.isSkinnedMesh || !o.geometry.attributes.skinIndex || /guard|outer|whisker/i.test(`${o.name} ${(o.material && o.material.name) || ''}`)) return;
+        const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, K = o.skeleton;
+        for (let i = 0; i < pos.count; i++) {
+          let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bi = si.getComponent(i, k); } }
+          const b = K.bones[bi]; if (!b || !K.boneInverses[bi]) continue;
+          p.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix).applyMatrix4(K.boneInverses[bi]);
+          let l = by.get(b); if (!l) by.set(b, l = WAYS.map(() => [0, 0, 0, 0]));
+          for (let k = 0; k < WAYS.length; k++) { const a = WAYS[k], v = p.x * a[0] + p.y * a[1] + p.z * a[2]; if (v > l[k][0]) l[k] = [v, p.x, p.y, p.z]; }
+        }
+      });
+      const out = [];
+      for (const [b, l] of by) { const had = new Set(); for (const [v, x, y, z] of l) { const k = `${x},${y},${z}`; if (v > 0 && !had.has(k)) { had.add(k); out.push([b, new THREE.Vector3(x, y, z)]); } } }
+      return out;
+    }
     const PAW_SHARE = 0.4; // (of each paw bone's points, the lowest as bound: its underside)
     function solesOf(m) {
       const by = new Map(), p = new THREE.Vector3();
@@ -631,11 +685,11 @@ window.OECompanion = (function () {
     }
     // its coat's opacity: faded in where it appears, out where it goes (opaque again when whole, so that it sorts as a solid)
     // (a strand thin() draws is always blended: its opacity is how much of a pixel it covers)
-    function shade(a) { for (const m of mats) { m.transparent = a < 1 || !!m.userData.thin; m.opacity = a; m.depthWrite = a > 0.5 && !m.userData.thin; } }
+    function shade(a) { for (const m of mats) { if (window.OEGrounding) OEGrounding.over(m, a >= 1 && !m.userData.thin); else m.transparent = a < 1 || !!m.userData.thin; m.opacity = a; m.depthWrite = a > 0.5 && !m.userData.thin; } }
     function tick(dt) {
       if (s.state === 'away') return;
       if (coat && eye) coat.visible = Math.hypot(eye.position.x - root.position.x, eye.position.y - root.position.y, eye.position.z - root.position.z) < COAT_M;
-      s.t += dt; s.clock += dt;
+      s.t += dt; s.clock += dt; turnedBy(dt);
       const px = player.x, py = player.y;
       // (where he is and how far off the player as the tick begins: what it may not end further inside of, keepOff's rule)
       const x0 = s.x, y0 = s.y, h0 = s.h, gap0 = offPlayer();
@@ -690,7 +744,12 @@ window.OECompanion = (function () {
           // behind; they are never kept for him, issue 207)
           // (and held behind a player who has stopped a pace or two ahead, in a doorway or between a lift's belts: he
           // stands at their heels until they go on, not walking on the spot against their legs, issue 207)
-          if (s.held >= 1 && ps < 0.3 && dp < 2.5 && onAhead()) { s.v = 0; s.speed = 0; s.gain = 0; s.gainT = 0; const w = onWay() || s.to; face(w[0], w[1], dt); }
+          if (s.held >= 1 && ps < 0.3 && dp < 2.5 && onAhead()) {
+            // (the count of being held is move()'s, and he does not move here: it never fell, and he stood for as long as they did,
+            // while they waited to be led. So he tries wide of them each second and a half; with no room, he stands on)
+            s.v = 0; s.speed = 0; s.gain = 0; s.gainT = 0; const w = onWay() || s.to; face(w[0], w[1], dt);
+            if ((s.heelT = (s.heelT || 0) + dt) > 1.5) { s.heelT = 0; if (passWide(w)) s.held = 0; }
+          }
           else if (s.held >= 4 && onAhead()) { catchUp(); s.held = 0; }
           else {
           // (the gap measured along the way, not across it: a player level with him on the far side of a planter, or a
@@ -725,8 +784,7 @@ window.OECompanion = (function () {
               const sd0 = s.wideSd || Math.sign(lat) || 1;
               for (const sd of s.wideSd || Math.abs(lat) >= 0.6 ? [sd0] : [sd0, -sd0]) {
                 const qx = px + fx * 3.5 + fy * sd * 1.5, qy = py + fy * 3.5 - fx * sd * 1.5;
-                const ok = (x, y) => (!stand || stand(x, y, s.z)) && (!edge || !edge(x, y, s.z, s.x, s.y));
-                if (ok(qx, qy) && ok(qx + fy * sd * PASS_ROOM, qy - fx * sd * PASS_ROOM) && ok(px + fy * sd * 1.5, py - fx * sd * 1.5)) { w = [qx, qy]; s.wideSd = sd; s.wideNo = 0; break; }
+                if (roomAt(qx, qy) && roomAt(qx + fy * sd * PASS_ROOM, qy - fx * sd * PASS_ROOM) && roomAt(px + fy * sd * 1.5, py - fx * sd * 1.5)) { w = [qx, qy]; s.wideSd = sd; s.wideNo = 0; break; }
                 // (no room there this frame: kept to all the same, unless it has had none for half a second)
                 if (sd === s.wideSd && (s.wideNo = (s.wideNo || 0) + dt) < 0.5) { w = [qx, qy]; break; }
                 if (sd === s.wideSd) s.wideSd = 0;
@@ -744,13 +802,7 @@ window.OECompanion = (function () {
             const lt = dist(s.to[0], s.to[1]);
             if (s.blkT == null || lt < s.blkD - 0.3 || dp >= 2.5 || ps > 1 || s.pass) { s.blkT = s.clock; s.blkD = lt; }
             if (!s.pass && ps <= 1 && s.clock - s.blkT > 1 && dp < 2.5 && lead() < 1.5) {
-              const ux = w[0] - s.x, uy = w[1] - s.y, ul = Math.hypot(ux, uy) || 1, gx = ux / ul, gy = uy / ul, sd0 = Math.sign((s.x - px) * gy - (s.y - py) * gx) || 1;
-              const ok = (x, y) => (!stand || stand(x, y, s.z)) && (!edge || !edge(x, y, s.z, s.x, s.y));
-              for (const sd of [sd0, -sd0]) {
-                const qx = px + gx * 2.5 + gy * sd * 1.3, qy = py + gy * 2.5 - gx * sd * 1.3;
-                if (ok(qx, qy) && ok(qx + gy * sd * PASS_ROOM, qy - gx * sd * PASS_ROOM) && ok(px + gy * sd * 1.3, py - gx * sd * 1.3)) { s.pass = [qx, qy, s.clock + 3]; break; }
-              }
-              if (!s.pass) stay = true;
+              if (!passWide(w)) stay = true;
             }
             if (s.pass) w = s.pass;
             if (stay) { s.v = 0; s.speed = 0; s.gain = 0; s.gainT = 0; face(w[0], w[1], dt); }
@@ -817,15 +869,29 @@ window.OECompanion = (function () {
       onSoles();
       for (const b of [neck, head]) if (b) b.userData.raw = (b.userData.raw || new THREE.Quaternion()).copy(b.quaternion);
       // the head turns to what it is watching, over the clip's own pose
+      const hy0 = s.hy || 0, hp0 = s.hp || 0;
       if (head && lookAt) {
         let yaw = Math.atan2(lookAt[1] - s.y, lookAt[0] - s.x) - s.h; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
         const up = Math.atan2((lookAt[2] ?? s.z + 0.8) - (s.z + 0.8), Math.max(1, dist(lookAt[0], lookAt[1])));
         s.hy = (s.hy || 0) + (Math.max(-1.25, Math.min(1.25, yaw)) - (s.hy || 0)) * Math.min(1, dt * 5);
         s.hp = (s.hp || 0) + (Math.max(-0.3, Math.min(0.21, up)) - (s.hp || 0)) * Math.min(1, dt * 4);
       } else { s.hy = (s.hy || 0) * Math.max(0, 1 - dt * 4); s.hp = (s.hp || 0) * Math.max(0, 1 - dt * 4); }
-      if (head && (Math.abs(s.hy) > 0.01 || Math.abs(s.hp) > 0.01)) {
+      const over = () => {
+        if (!head || !(Math.abs(s.hy) > 0.01 || Math.abs(s.hp) > 0.01)) return;
         const yAxis = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(Math.sin(s.h), 0, Math.cos(s.h)); // (the axis a raised nose turns about)
         for (const [b, k] of [[neck, 0.4], [head, 0.6]]) { if (!b) continue; rotateWorld(b, yAxis, s.hy * k); rotateWorld(b, side, s.hp * k); }
+      };
+      over();
+      // (and it stops short of you: turned on into you in one frame, 6 cm at its pace, it was in your chest until the next moved
+      // you or him off. Asked only within his reach of you)
+      if (head && (s.hy !== hy0 || s.hp !== hp0) && !(player.mode && player.mode !== 'foot') && Math.hypot(s.x - player.x, s.y - player.y) < body.reach + PLAYER_R + 0.3) {
+        root.updateMatrixWorld(true);
+        const B = boneIn(player.x, player.y);
+        if (B) {
+          const hy1 = s.hy, hp1 = s.hp, back = (y, q) => { for (const b of [neck, head]) if (b) b.quaternion.copy(b.userData.raw); s.hy = y; s.hp = q; over(); root.updateMatrixWorld(true); };
+          back(hy0, hp0); const A = boneIn(player.x, player.y);
+          if (A && A[0] >= B[0]) back(hy1, hp1); // (turning away, or not the head's doing)
+        }
       }
       for (const b of [neck, head]) if (b) b.userData.over = (b.userData.over || new THREE.Quaternion()).copy(b.quaternion);
     }
@@ -843,7 +909,7 @@ window.OECompanion = (function () {
       warm(fn) { if (!mats.length) return null; shade(1); return Promise.resolve(fn(root)).then(() => { shade(0.5); return fn(root); }).catch(() => {}).then(() => shade(s.fade)); }, // (whole, then fading: each compile waited for, a sliced one runs over frames with the state it was given)
       get x() { return s.x; }, get y() { return s.y; }, get z() { return s.z; }, get state() { return s.state; }, get to() { return s.to; }, get ready() { return s.ready; }, get clip() { return cur; }, root,
       // (standing: on his feet, looking at you, and there already, not faded in: a film's first sight of him)
-      place(x, y, h = 0, standing = false) { s.x = x; s.y = y; s.h = h; s.z = ground(x, y, player.z); s.state = standing ? 'stand' : 'sit'; s.t = 1; s.fade = standing ? 1 : 0; shade(s.fade); s.det = null; root.visible = s.ready; root.position.copy(W(x, y, s.z)); root.rotation.y = h; return api; },
+      place(x, y, h = 0, standing = false) { s.x = x; s.y = y; s.h = h; s.z = ground(x, y, player.z); s.state = standing ? 'stand' : 'sit'; s.t = 1; s.fade = standing ? 1 : 0; shade(s.fade); s.det = null; turns.length = 0; turnH = null; root.visible = s.ready; root.position.copy(W(x, y, s.z)); root.rotation.y = h; return api; },
       // a place near (x, y) he may stand on, clear of the people round it: the nearest within r, or null
       free(x, y, r = 1.5) {
         const them = people ? people(x, y, r + 1) : [];
@@ -863,9 +929,10 @@ window.OECompanion = (function () {
       met() { s.greeted = true; if (s.state === 'greet') { s.state = 'lead'; s.t = 0; } return api; },
       get speed() { return s.speed; }, get h() { return s.h; }, get detour() { return s.det ? s.det.pts : null; }, get way() { return s.path ? s.path.map(q => [q[0], q[1]]) : null; }, get wayAt() { return s.pi; }, // (the way he follows, and the point of it he makes for: tools/guide_way.js)
       // (makeWay: game.js, at once after the player has moved: off them, or jammed, in the same frame)
-      get jammed() { return !!s.jam; }, plant() { if (s.ready && root.visible && mixer) onSoles(); return api; }, posed(clip, k) { if (!mixer || !acts[clip]) return false; play(clip, 0); acts[clip].time = k * acts[clip].getClip().duration; root.position.copy(W(s.x, s.y, s.z)); mixer.update(0); onSoles(); return true; }, // (a harness's: a clip at a share of its length, posed and planted, tools/paw_floor.js)
+      get jammed() { return !!s.jam; }, boneIn: (x, y) => (root.visible ? boneIn(x, y) : null), get tips() { return tips; }, plant() { if (s.ready && root.visible && mixer) onSoles(); return api; }, posed(clip, k) { if (!mixer || !acts[clip]) return false; play(clip, 0); acts[clip].time = k * acts[clip].getClip().duration; root.position.copy(W(s.x, s.y, s.z)); mixer.update(0); onSoles(); return true; }, // (a harness's: a clip at a share of its length, posed and planted, tools/paw_floor.js)
        // (his paws on the floor once more before a frame is measured and drawn: game.js, as your own soles)
        makeWay() { if (s.ready && s.state !== 'away') keepOff(0); return api; }, get clearance() { return PLAYER_R + body.flank; }, get reach() { return body.reach; }, get body() { return { spine: body.spine.slice(), flank: body.flank, reach: body.reach }; }, get yielded() { return s.yielded || 0; }, spineNear, // (game.js: the player stops at his flank where a wall holds him; tools/guide_body.js)
+      get waits() { return { v: +(s.v || 0).toFixed(2), held: +(s.held || 0).toFixed(1), blk: s.blkT == null ? null : +(s.clock - s.blkT).toFixed(1), pass: !!s.pass, side: s.wideSd || 0, stand: s.standT || 0, lead: +lead().toFixed(2) }; }, // (why he stands: tools/guide_way.js)
       get behind() { return (s.state === 'lead' || s.state === 'fetch') && onAhead(); }, // (the player further along the way than he is)
       leave(to, done = null) { s.to = to; s.done = done; s.state = 'leave'; s.t = 0; replan(); return api; },
       tick,

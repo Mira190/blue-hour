@@ -28,6 +28,7 @@ async function answer(p, k = 0, { phone = false, tries = 3, timeout = 30000 } = 
       if (!(await p.locator(sel).count())) return (await sig()) !== before;
       if (!(await require('./press').press(p, sel, { touch: true, timeout: 4000 }).catch(() => null))) return (await sig()) !== before;
     } else await p.keyboard.press(`Digit${k + 1}`);
+    // (wall-clock: pressed again where it was not taken, so no verdict)
     const took = await p.waitForFunction(([s, b]) => { const now = [...document.querySelectorAll('#gd-choices button')].map(e => e.textContent).join('|') + '#' + (document.getElementById('gd-text') || {}).textContent; return now !== b || !document.querySelector(s); }, [sel, before], { timeout: 4000, polling: 100 }).then(() => true, () => false);
     if (took) return true;
     console.log(`(the answer ${k + 1} was not taken at try ${n + 1}: pressed again)`);

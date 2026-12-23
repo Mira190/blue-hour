@@ -8,6 +8,8 @@ node_modules/
 .DS_Store
 .claude/worktrees/
 web/version.json
+# made at each deploy (tools/bank_record.js)
+web/data/*/programs_*.json
 .cache/
 # scratch output of the tools (stills, counts, probes): never committed
 out/

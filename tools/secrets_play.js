@@ -101,7 +101,12 @@ const ok = m => console.log('ok  ', m);
             // (what holds the walker: the step ahead towards the next point, as the walk tests it, and what is there)
             const [wx, wy] = way[k], a = Math.atan2(wx - me.x, wy - me.y), ax = me.x + Math.sin(a) * 0.5, ay = me.y + Math.cos(a) * 0.5, f = g.nav.floorAt(ax, ay, me.z + 0.5);
             const w = g.nav.walk(ax, ay, me.z, true);
-            return { why: 'stuck', ahead: { floor: f && [f.kind, +f.z.toFixed(2)], walk: w && (w.ok || w.why || w) }, at: [+me.x.toFixed(1), +me.y.toFixed(1), +me.z.toFixed(2)], next: way[k], ok: false, d, k, n: way.length, mode: me.mode, near: way.slice(Math.max(0, k - 2), k + 3) };
+            // (and what stands within a pace and a half: people, cars, posts and the story's own, and what they are)
+            const by = []; g.crowd && g.crowd.P.forEach((q, i) => { if (i < g.crowd.active && (q.line >= 0 || q.pz) && Math.hypot(q.x - me.x, q.y - me.y) < 1.5) by.push(`walker ${q.x.toFixed(2)},${q.y.toFixed(2)} ${q.ph || q.state || ''}`); });
+            if (g.cars && g.cars.near) g.cars.near(me.x, me.y, 4, c => by.push(`car ${c.x.toFixed(2)},${c.y.toFixed(2)} h${(+c.h || 0).toFixed(2)} v${(+c.v || 0).toFixed(1)} ${c.why || ''} ${c.half}x${c.hw}`), me.z);
+            if (g.posts && g.posts.near) g.posts.near(me.x, me.y, 1.5, q => by.push(`${q.kind} ${q.x.toFixed(2)},${q.y.toFixed(2)} r${q.r}`), me.z);
+            const sl = g.nav.slide(me.x, me.y, me.z, Math.sin(a) * 0.3, Math.cos(a) * 0.3);
+            return { why: 'stuck', by, slide: [+(sl.x - me.x).toFixed(2), +(sl.y - me.y).toFixed(2), !!sl.hit], speed: +(me.speed || 0).toFixed(2), exact: [me.x, me.y], ahead: { floor: f && [f.kind, +f.z.toFixed(2)], walk: w && (w.ok || w.why || w) }, at: [+me.x.toFixed(1), +me.y.toFixed(1), +me.z.toFixed(2)], next: way[k], ok: false, d, k, n: way.length, mode: me.mode, near: way.slice(Math.max(0, k - 2), k + 3) };
           }
           way = r2.pts.map(q => (Array.isArray(q) ? [q[0], q[1]] : [q.x, q.y])); k = 1; still = 0; best = d;
         }
@@ -125,6 +130,13 @@ const ok = m => console.log('ok  ', m);
     });
   }, [pts, from]);
 
+  // the notebook's pages, once the game has drawn: a page is taken in the page's own drawn frame (secrets.update), which
+  // frames() steps past (it steps the world alone), so a slow machine was asked before it had drawn one
+  const pages = id => G(async id => {
+    const F = window.__game.finds; if (!F || !F.found) return null;
+    for (let i = 0; i < 20 && !F.found()[id]; i++) await new Promise(r => requestAnimationFrame(r));
+    return Object.keys(F.found());
+  }, id);
   const ONLY = process.env.ONLY || '';
   // ================================================================== Nonbei Yokocho
   const camBad = [];
@@ -136,9 +148,9 @@ const ok = m => console.log('ok  ', m);
     const r = await G(label => {
       // (the drawn world: every mesh drawn and opaque, not a person; the lens's line from the head through any of them is
       // the lens through a wall, an eave, a sign: the drawn meshes decide, never the walking grid's raster)
-      const g = window.__game, T = window.THREE, rc = new T.Raycaster(), me = g.player, drawn = [];
-      g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array || q.material.transparent || q.material.alphaTest > 0 || /_rail$/.test(q.name) || q.material.colorWrite === false) return; for (let o = q; o; o = o.parent) if (!o.visible) return; drawn.push(q); }); // (a railing's bars, or a see-through panel, are seen through: not a wall)
-      const bad = [];
+      const g = window.__game, T = window.THREE, F = window.__front, rc = new T.Raycaster(), me = g.player, drawn = [], moves = window.__moves = window.__moves || {};
+      g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array || q.material.transparent || q.material.alphaTest > 0 || /_rail$/.test(q.name) || q.material.colorWrite === false) return; for (let o = q; o; o = o.parent) if (!o.visible) return; if (!F.stands(q)) { moves[F.chain(q)] = 1; return; } drawn.push(q); }); // (what stands only, tools/drawn_front.js: a walker's bag is a mesh of its own on a body, and one passing the lens in the west lane read as the city. A railing's bars, or a see-through panel, are seen through: not a wall)
+      const bad = drawn.length > 10 ? [] : [{ at: label, why: `only ${drawn.length} meshes stand here to ask: nothing measured` }];
       for (let a = 0; a < 16; a++) for (const pitch of [-0.35, 0.05, 0.6]) {
         // (where the lens comes to rest for that view: snapped there as a cut puts it, then settled; on its way between two
         // views it eases, which is the view turning, not where it stands)
@@ -146,7 +158,7 @@ const ok = m => console.log('ok  ', m);
         for (let i = 0; i < 16; i++) g.frame(0.05);
         const c = g.camera.position, head = new T.Vector3(me.x, me.z + 1.6, -me.y);
         const dir = c.clone().sub(head), L = dir.length();
-        if (L > 0.2) { rc.set(head, dir.normalize()); rc.far = L; const h = rc.intersectObjects(drawn, false)[0]; if (h) bad.push({ at: label, yaw: a * 22.5, pitch, why: `through ${h.object.name || 'the city'}`, d: +h.distance.toFixed(2), lens: +L.toFixed(2), hit: [+h.point.x.toFixed(2), +(-h.point.z).toFixed(2), +(h.point.y - me.z).toFixed(2)], me: [+me.x.toFixed(2), +me.y.toFixed(2)] }); }
+        if (L > 0.2) { rc.set(head, dir.normalize()); rc.far = L; const h = rc.intersectObjects(drawn, false)[0]; if (h) bad.push({ at: label, yaw: a * 22.5, pitch, why: `through ${F.chain(h.object)}`, d: +h.distance.toFixed(2), lens: +L.toFixed(2), hit: [+h.point.x.toFixed(2), +(-h.point.z).toFixed(2), +(h.point.y - me.z).toFixed(2)], me: [+me.x.toFixed(2), +me.y.toFixed(2)] }); }
       }
       g.cam.pitch = 0.05;
       return bad;
@@ -155,6 +167,34 @@ const ok = m => console.log('ok  ', m);
   };
   // (ONLY=leg: only the walk from the end of Nonbei's east lane to the river's head, the longest leg)
   if (ONLY === 'leg') await G(L => { const g = window.__game; g.spawn([L[0][0] + (L[1][0] - L[0][0]) * 0.85, L[0][1] + (L[1][1] - L[0][1]) * 0.85]); for (let i = 0; i < 20; i++) g.frame(0.05); }, [D.nonbei.lanes[1].line[0], D.nonbei.lanes[1].line[D.nonbei.lanes[1].line.length - 1]]);
+  // (under the west lane's name board at its north end, a step at a time: ONLY=gate, this alone. The lens went out through it)
+  const underGate = async () => {
+    const a = west.line[0], z = west.line[west.line.length - 1];
+    for (const k of [0.82, 0.86, 0.9, 0.94]) {
+      await G(([x, y]) => { const g = window.__game, me = g.player, f = g.nav.floorAt(x, y, g.nav.terrain(x, y) + 1); Object.assign(me, { x, y, z: f ? f.z : g.nav.terrain(x, y), mode: 'foot', speed: 0, auto: null }); for (let i = 0; i < 4; i++) g.frame(0.05); }, [a[0] + (z[0] - a[0]) * k, a[1] + (z[1] - a[1]) * k]);
+      await camCheck(`west ${k}, by the board`);
+      // (and wherever the lens may be lifted to there, past a crowd or a wall: whatever of the bar's lane a line from the head meets,
+      // the lens's own walls stop it there or before. How high it is lifted turns on who is about, and one play in many met it)
+      camBad.push(...await G(k => {
+        const g = window.__game, T = window.THREE, me = g.player, lane = g.world.getObjectByName('bar_lane'), rc = new T.Raycaster(), bad = [], head = new T.Vector3(me.x, me.z + 1.6, -me.y);
+        lane.updateMatrixWorld(true);
+        for (let a = 0; a < 48; a++) for (const up of [0.1, 0.2, 0.3, 0.4, 0.5]) {
+          const d = new T.Vector3(Math.sin(a * Math.PI / 24), up, -Math.cos(a * Math.PI / 24)).normalize(); rc.set(head, d); rc.far = 5.5;
+          const h = rc.intersectObject(lane, true)[0]; if (!h) continue;
+          const free = g.nav.clearFraction(head, head.clone().addScaledVector(d, 5.5)) * 5.5;
+          if (free > h.distance + 0.05) bad.push({ at: `west ${k}, a line ${a * 7.5} up ${up}`, why: 'past a thing of the lane that is no wall to the lens', d: +h.distance.toFixed(2), free: +free.toFixed(2), hit: [+h.point.x.toFixed(2), +(-h.point.z).toFixed(2), +(h.point.y - me.z).toFixed(2)] });
+        }
+        return bad;
+      }, k));
+    }
+  };
+  if (ONLY === 'gate') {
+    await G(([x, y]) => { window.__game.spawn([x, y]); }, west.line[west.line.length - 1]);
+    const up = await worldFor(p, () => { const g = window.__game; g.frame(0.05); return !!g.world.getObjectByName('bar_lane') && g.secrets.live().includes('nonbei'); }, null, { timeout: 120000, polling: 250 }).then(() => true, () => false);
+    if (!up) fail('the lane and its bar not built by its north end'); else await underGate();
+    if (camBad.length) fail(`the lens through what is drawn or in a building, ${camBad.length} times: ${JSON.stringify(camBad.slice(0, 6))}`); else ok('the lens clear of the lane\'s name board');
+    await b.close(); process.exit(errors.length ? 1 : 0);
+  }
   if (!ONLY) {
   const toMouth = await walkTo([mouth[0], mouth[1] - 1.2]);
   if (!toMouth.ok) fail(`from the walk's start ${start.map(v => v.toFixed(1))} the way to Nonbei's west lane was not walked: ${JSON.stringify(toMouth)}`);
@@ -181,7 +221,8 @@ const ok = m => console.log('ok  ', m);
     }
   };
   await lane(west, 'west');
-  const page = await G(() => { const F = window.__game.finds; return F && F.found ? Object.keys(F.found()) : null; });
+  if (await G(() => !!window.__game.world.getObjectByName('bar_lane'))) await underGate();
+  const page = await pages('place_nonbei');
   if (page && !page.includes('place_nonbei')) fail(`standing in the lanes, the notebook has no page for them (${page})`); else if (page) ok('the notebook took the lanes\' page'); else ok('(no notebook on the page)');
   // the ground and the fronts against what is drawn
   // the lane's floor where it lays one (outside a hero level's circle): the first thing drawn, on the ground drawn under it
@@ -255,7 +296,7 @@ const ok = m => console.log('ok  ', m);
   if (ONLY) ok('(the river alone)'); else if (!rb.includes('nonbei')) ok('Nonbei let go behind you'); else fail('walked on to the river, Nonbei was not let go');
   const rw = await G(() => ({ inside: window.__game.secrets.inside, sound: window.__game.secrets.sound }));
   if (!rw.inside || rw.inside.id !== 'river' || !rw.sound || rw.sound.verb !== 'culvert') fail(`at the river's head: ${JSON.stringify(rw)}`); else ok('at the river\'s head: the culvert\'s room and the river\'s mix');
-  const page2 = await G(() => { const F = window.__game.finds; return F && F.found ? Object.keys(F.found()) : null; });
+  const page2 = await pages('place_river');
   if (page2 && !page2.includes('place_river')) fail('the notebook has no page for the river\'s head'); else if (page2) ok('the notebook took the river\'s page');
   // the mouth in the head wall: a ray down the channel's axis from 10 m out meets the frame within 25 cm of the wall
   const mouthHit = await G(R => {
@@ -284,6 +325,7 @@ const ok = m => console.log('ok  ', m);
   // walked away from both: let go
   const gone = await G(async () => { const g = window.__game; g.spawn([376.9, -1013.1]); for (let i = 0; i < 40; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 30)); } return g.secrets.live(); });
   if (gone.length) fail(`back at the Scramble, still built: ${gone}`); else ok('back at the Scramble, both let go');
+  { const m = await G(() => Object.keys(window.__moves || {})); if (m.length) console.log(`      (left out of the lens's walls, as they do not stand: ${m.length}; ${m.slice(0, 12).join('; ').slice(0, 900)})`); }
   if (camBad.length) fail(`the lens through what is drawn or in a building, ${camBad.length} times: ${JSON.stringify(camBad.slice(0, 6))}`); else ok('the lens clear of the eaves, the signs, the wires and the walls at every step');
   await b.close();
   console.log(errors.length ? `${errors.length} failure(s)` : 'secrets: all passed');

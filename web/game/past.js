@@ -12,6 +12,12 @@
 //   open(on)                                     whether the camera stands where that year was seen from: off it, what
 //                                                had formed goes back into the grain (FADE_MS), and the finder holds
 //                                                tonight only; back on it, it forms again
+//   trace([x, y, z] | null, q)                   a thing made with `trace`, seen before the place is found (docs/STORY.md, "The
+//                                                finder answers by degrees"): twice, faint, once where it stood and once moved by
+//                                                [x, y, z], which is how far the lens is from where it was seen from: so
+//                                                the second is the old picture itself, as large and in the same
+//                                                direction as it was that day, and tonight's street moves behind it by its
+//                                                own parallax. q (0..1): how nearly the two lie on each other. null: no trace
 //   whole(on)                                    the whole picture is the finder's (the photograph being taken)
 //
 // The look of the past is one look, a silver print's: warm grey tones with a little of the colour left in them,
@@ -29,7 +35,7 @@ window.OEPast = (function () {
     let kit = null;
     const U = { uPast: { value: new THREE.Vector4(1, 1, -1, -1) }, uT: { value: 0 } }, keep = new THREE.Vector4(1, 1, -1, -1);
     const waiting = [], live = new Set();
-    let isOpen = true, full = false;
+    let isOpen = true, full = false, traceQ = -1; const traceAt = new THREE.Vector3();
     // (the things of the other year; tonight's own set dressing, which is always seen (`set`), would be models of the same
     // file. SKY GATE's lobby was one until it became a hero level of its own: cities/shibuya/hero_skylobby.py, issue 53)
     let pending = 1; const got = {}, uses = {};
@@ -97,9 +103,9 @@ void main() { vec2 nd = vPastClip.xy / vPastClip.w; if (nd.x < uPast.x || nd.x >
     };
     const setMat = make(false, true);
     const at = new THREE.Vector3(), ORIGIN = new THREE.Vector3(), corner = new THREE.Vector3();
-    function relic(model, pos, heading = 0, { scale = 1, over = false, set = false, key = null } = {}) {
+    function relic(model, pos, heading = 0, { scale = 1, over = false, set = false, key = null, trace = false } = {}) {
       const g = new THREE.Group(); g.position.copy(pos); g.rotation.y = heading; g.scale.setScalar(scale); // (heading: radians anticlockwise from the model's own axes, which are the map's: +x east, +y north)
-      const first = set ? setMat : make(over, false), mat = over && !set ? make(true, false, first) : first, one = { shown: set, t0: set ? -1e9 : null, k: set ? 1 : 0, last: 0 };
+      const first = set ? setMat : make(over, false), mat = over && !set ? make(true, false, first) : first, one = { shown: set, t0: set ? -1e9 : null, k: set ? 1 : 0, last: 0, tr: 0, step: null };
       let gone = false;
       if (key && !set) first.userData.own.uPastKey.value.set(key[0], key[2], -key[1]).normalize(); // (a place's own evening light: [east, north, up], the one its colours were lit by, blender/build_past.py SITES)
       const put = () => {
@@ -111,6 +117,20 @@ void main() { vec2 nd = vPastClip.xy / vPastClip.w; if (nd.x < uPast.x || nd.x >
         if (mat !== first) { lead = new THREE.Mesh(kit[model], first); lead.frustumCulled = false; lead.renderOrder = 39; g.add(lead); } // (its depth, before its colour)
         // it forms the first time the camera is up, in place, and it is inside the lines; off the place it goes back
         // into the grain, and forms again from where it had got to when the lens is back on the place
+        // (the trace's second image: the same thing through the same grain, held over whatever of tonight is in its way)
+        let echo = null;
+        if (trace && !set) {
+          const em = make(false, false); em.depthTest = false; em.depthWrite = false;
+          echo = new THREE.Mesh(kit[model], em); echo.frustumCulled = false; echo.renderOrder = 41; echo.visible = false; one.echo = echo; one.echoMat = em;
+          echo.onBeforeRender = () => { em.userData.own.uReveal.value = full ? 0 : one.tr; };
+          g.add(echo);
+        }
+        one.step = () => { // (once a frame, whether or not the thing is in the picture: how far the two images are apart, eased, and gone as they are one)
+          const on = traceQ >= 0 && !full, to = !on ? 0 : isOpen ? 0 : 0.24 + 0.3 * traceQ; const now = performance.now(), dt = Math.min(0.1, (now - (one.trAt || now)) / 1000); one.trAt = now; one.tr += (to - one.tr) * (1 - Math.exp(-dt * 7));
+          if (!echo) return;
+          echo.visible = one.tr > 0.02;
+          if (echo.visible) { g.updateMatrixWorld(); echo.position.copy(g.position).add(traceAt); g.worldToLocal(echo.position); }
+        };
         if (!set) lead.onBeforeRender = (r, s, cam) => {
           const now = performance.now(), dt = one.last ? Math.min(100, now - one.last) : 0; one.last = now; U.uT.value = now / 1000;
           if (full) { mat.userData.own.uReveal.value = 1; return; } // (the photograph: whole, whatever it had got to)
@@ -125,7 +145,7 @@ void main() { vec2 nd = vPastClip.xy / vPastClip.w; if (nd.x < uPast.x || nd.x >
             }
             if (one.t0 != null) one.k = Math.min(1, (now - one.t0) / REVEAL_MS);
           }
-          mat.userData.own.uReveal.value = one.k; one.shown = one.k >= 1;
+          mat.userData.own.uReveal.value = Math.max(one.k, one.tr); one.shown = one.k >= 1;
         };
         g.add(m);
       };
@@ -133,7 +153,7 @@ void main() { vec2 nd = vPastClip.xy / vPastClip.w; if (nd.x < uPast.x || nd.x >
       world.add(g); live.add(one);
       // (taken away, its model leaves the GPU when nothing else of the frame is drawn with it: a phone at frame 5 held
       // the board, the boy's box, the lamp and the dome it had photographed, issue 105; drawn again, it is sent again)
-      return { remove() { if (gone) return; gone = true; world.remove(g); live.delete(one); if (one.model && !--uses[one.model]) kit[one.model].dispose(); if (!set) { first.dispose(); if (mat !== first) mat.dispose(); } }, get shown() { return one.shown; }, get k() { return one.k; }, get missing() { return !!one.missing; },
+      return { remove() { if (gone) return; gone = true; world.remove(g); live.delete(one); if (one.model && !--uses[one.model]) kit[one.model].dispose(); if (!set) { first.dispose(); if (mat !== first) mat.dispose(); if (one.echoMat) one.echoMat.dispose(); } }, get trace() { return +one.tr.toFixed(3); }, get shown() { return one.shown; }, get k() { return one.k; }, get missing() { return !!one.missing; },
         // corners(fn): fn(v) for each corner of the box round its model, where it stands (THREE's axes; v is reused); false
         // while its model is still loading, or is missing
         corners(fn) { const m = g.children[0]; if (!m || !kit || !kit[model]) return false; g.updateMatrixWorld(true); const b = kit[model].boundingBox; for (let i = 0; i < 8; i++) fn(corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(m.matrixWorld)); return true; } };
@@ -167,6 +187,7 @@ void main() { vec2 nd = vPastClip.xy / vPastClip.w; if (nd.x < uPast.x || nd.x >
       rect(r) { if (r) keep.set(r[0], r[1], r[2], r[3]); else keep.set(1, 1, -1, -1); U.uPast.value.copy(keep); },
       open(on) { isOpen = !!on; },
       get isOpen() { return isOpen; },
+      trace(v, q = 0) { if (v) traceAt.set(v[0], v[2], -v[1]); else traceAt.multiplyScalar(0.8); /* (in line: the second image runs into the first as it goes, not left beside the solid) */ traceQ = v ? q : -1; for (const o of live) if (o.step) o.step(); }, // (the map's east, north and up)
       whole(on) { full = !!on; if (on) U.uPast.value.set(-1, -1, 1, 1); else U.uPast.value.copy(keep); }, // (the photograph has it whole)
       none() { U.uPast.value.set(1, 1, -1, -1); }, // (one picture of tonight only: the print before the other year comes up in it)
     };

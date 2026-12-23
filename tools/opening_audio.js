@@ -58,7 +58,7 @@ const [,, size = '390x844'] = process.argv;
     // (each step of the load as game.js marks it, and whether the opening's film was on at that moment: read in the mark
     // itself, not in an observer, whose entries come later, when the film may have begun after a step taken just before it)
     { const mark = performance.mark.bind(performance);
-      performance.mark = function (name, o) { if (name === 'oe:step' && o && o.detail) { const g = window.__game, f = g && g.overture && g.overture(); R.steps.push({ step: o.detail.step, t: performance.now(), film: !!(f && f.active) }); } return mark(name, o); }; }
+      performance.mark = function (name, o) { if (name === 'oe:step' && o && o.detail) { const g = window.__game, f = g && g.overture && g.overture(); R.steps.push({ step: o.detail.step, t: performance.now(), film: !!(f && f.active) }); if (o.detail.step === 'late in') R.lateIn = true; } return mark(name, o); }; }
     setInterval(() => {
       const A = window.OEAudio; if (!A) return;
       if (A.tuneWav && !A.tuneWav.seen) { const f = A.tuneWav; A.tuneWav = Object.assign((chs, rate, gain = 1) => { let pk = 0; for (const a of chs) for (let i = 0; i < a.length; i++) { const v = Math.abs(a[i]); if (v > pk) pk = v; } R.wavs.push({ peak: pk * gain, s: chs[0].length / rate, phase: R.phase }); return f(chs, rate, gain); }, { seen: true }); }
@@ -115,7 +115,9 @@ const [,, size = '390x844'] = process.argv;
   // guard: docs/SOUND.md "The guard"): a touch meanwhile, as a player's first on the street, makes no context that runs
   const guard = !WEB && await p.evaluate(() => !!window.OEAudio.guard);
   if (guard) {
-    await p.evaluate(() => { window.__snd.phase = 'late'; window.__snd.lateIn = false; window.__game.lateReady().then(() => { window.__snd.lateIn = true; }); });
+    await p.evaluate(() => { window.__snd.phase = 'late'; window.__game.lateReady().catch(() => {}); });
+    // (when they are in is the game's own mark, not lateReady's answer: they may have come in behind the title, and on a page
+    // held up a reading was taken before the answer, which said they were still coming: L181)
     await p.waitForTimeout(1500);
     await p.touchscreen.tap(w / 2, h * 0.3);
     const tl = Date.now();
@@ -128,7 +130,7 @@ const [,, size = '390x844'] = process.argv;
   // then one touch, as a player's on the street, and the context is made
   await p.waitForTimeout(guard ? 500 : 2500);
   await p.touchscreen.tap(w / 2, h * 0.3);
-  const made = await p.waitForFunction(() => window.OEAudio.ctx && window.OEAudio.ctx.state === 'running', null, { timeout: 10000, polling: 250 }).then(() => true, () => false);
+  const made = (await require('./world_wait').frameWait(p, () => window.OEAudio.ctx && window.OEAudio.ctx.state === 'running', { seconds: 10 })).met;
   await p.waitForTimeout(3000);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   // (what the page's probe noted last and what its health says of the street: a street the guard gave up on is suspended too)

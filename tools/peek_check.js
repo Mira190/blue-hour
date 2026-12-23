@@ -9,6 +9,7 @@
 //   python3 -m http.server 8800 --directory web &   xvfb-run -a node tools/peek_check.js [desktop,phone]
 const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
+const { pageWait } = require('./world_wait');
 const [,, WHICH = 'desktop,phone,car'] = process.argv;
 const PORT = process.env.PORT || 8800, MAX = +(process.env.PEEK_MAX || 0.45);
 
@@ -28,8 +29,12 @@ async function one(b, kind) {
     await p.waitForTimeout(3000);
     await p.evaluate(() => { const g = window.__game; if (g.advance) g.advance(0.3); g.enterCar(); });
     await p.waitForFunction(() => { const g = window.__game, q = g.peekState(); return g.player.mode === 'car' && q.on && q.k > 0.9; }, null, { timeout: 120000, polling: 500 });
-    await p.keyboard.down('w'); await p.waitForTimeout(2500); await p.keyboard.up('w'); await p.keyboard.down('s'); await p.waitForTimeout(1500); await p.keyboard.up('s');
-    await p.waitForFunction(() => { const g = window.__game, q = g.peekState(), t = new window.THREE.Vector3(...q.target).applyMatrix4(g.camera.matrixWorldInverse); return -t.z > 3 && -t.z < 20 && Math.abs(t.x / -t.z) < 0.5; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
+    // (the view behind the car and at rest there, come from where you stood when the check put you in: 60 m, on the page's own
+    // clock. The car is not driven: rolling, it takes the lens on past the post between two draws)
+    const behind = await pageWait(p, () => { const g = window.__game, q = g.peekState(), c = g.camera, t = new window.THREE.Vector3(...q.target).applyMatrix4(c.matrixWorldInverse), T = g.t(), was = window.__lens;
+      if (!was || T > was.t) window.__lens = { t: T, at: c.position.clone(), moved: was ? c.position.distanceTo(was.at) / (T - was.t) : 99 }; // (m/s, between frames the page's clock ran in)
+      return window.__lens.moved < 0.05 && -t.z > 3 && -t.z < 14 && Math.abs(t.x / -t.z) < 0.5; }, { seconds: 15, wall: 600000, why: () => ({ moved: +window.__lens.moved.toFixed(2), d: +window.__game.camera.position.distanceTo(new window.THREE.Vector3(...window.__game.peekState().target)).toFixed(1) }) });
+    if (!behind.met) { await ctx.close(); return [`FAIL ${kind}: the chase view is not behind the car in ${behind.s} s of the page's time (${behind.wall} s of the wall; ${JSON.stringify(behind.why)}): nothing measured`]; }
   }
   const r = await p.evaluate(async () => {
     const g = window.__game, THREE = window.THREE, cam = g.camera, R = g.renderer, gl = R.getContext(), W = g.world;
@@ -41,9 +46,7 @@ async function one(b, kind) {
     for (let i = 0; i < 4; i++) await frame();
     const head = () => new THREE.Vector3(g.player.x, g.player.z + 1.5, -g.player.y);
     const h = head(), dir = h.clone().sub(cam.position), dAll = dir.length(); dir.normalize();
-    // (nor from far off: on a slow runner the view was 52 m behind, still on its way to the car, and a post by the lens was not on the
-    // line the fade is made along; the wait above is for its coming, and one that never comes is told as that)
-    if (dAll < 3 || dAll > 25) return { none: true, why: `the lens ${dAll.toFixed(2)} m from your head: the chase view has not come up behind you` };
+    if (dAll < 3) return { none: true, why: `the lens ${dAll.toFixed(2)} m from your head` };
     const col = (m, at) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 3, 16), m); o.position.copy(at); W.add(o); o.updateMatrixWorld(); return o; };
     // (on the line the fade is made along: from the lens to what the chase view looks at, game.js camTarget, read from the
     // page; nearer than the band's far end. A ray from the lens is one point of the picture: the target's own)

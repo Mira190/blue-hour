@@ -78,6 +78,9 @@ const [,, out = '/tmp/pad-check', size = '1440x900'] = process.argv;
   await p.evaluate(() => { const g = window.__game, J = g.story.state.fr.job, pl = g.player; if (J) { g.cam.yaw = Math.atan2(J.at[0] - pl.x, J.at[1] - pl.y); g.cam.pitch = 0.3; } });
   await p.waitForTimeout(800); await set('LT', 1); await frames(4);
   if (!(await p.evaluate(() => !!window.__game.story.state.cam || window.__game.story.state.phase === 'stop'))) fail('the left trigger did not raise your camera to her corner');
+  // (framed, the right trigger takes the picture, and the world stops on it)
+  await p.waitForFunction(() => { const s = window.__game.story.state; return s.phase === 'stop' || s.jobT > 0; }, null, { timeout: 120000, polling: 100 }).catch(() => {});
+  await set('RT', 1); await frames(4); await set('RT', 0);
   await until(async s => s.phase === 'stop', 600, 'the world to stop in the finder'); await set('LT', 0);
   await until(async s => s.phase === 'stop' && s.beat === 'seek', 1500, 'the first Stop');
   console.log('the first Stop; rumbles so far:', await p.evaluate(() => window.__vpad.rumbles.length));
@@ -125,7 +128,15 @@ const [,, out = '/tmp/pad-check', size = '1440x900'] = process.argv;
   if (keysBack.pad) fail('a key pressed, and the pad\'s prompts stayed');
   // and the roll: Y opens it, the d-pad moves through it, B closes it
   // (what is said of the print: A through it, until time runs again)
-  for (let i = 0; i < 60; i++) { const s = await st(); if (s.phase === 'after' || s.phase === 'go') break; if (s.dlg) await press('A'); await p.waitForTimeout(400); }
+  // (for as long as the talk moves on: sixty presses were not all of it on a slow runner, and a minute was then waited with an
+  // answer up and nobody pressing. It has stopped when a minute and a half brings no new word)
+  { const said = () => p.evaluate(() => document.getElementById('gd-text').textContent + '|' + document.querySelectorAll('#gd-choices button').length);
+    let was = '', at = Date.now(), n = 0;
+    for (const t0 = Date.now(); Date.now() - t0 < 900e3 && Date.now() - at < 90e3; await p.waitForTimeout(400)) {
+      const s = await st(); if (s.phase === 'after' || s.phase === 'go') break;
+      const now = `${s.phase}${s.beat}${await said()}`; if (now !== was) { was = now; at = Date.now(); }
+      if (s.dlg) { await press('A'); n++; } }
+    console.log(`the talk of the print: ${n} presses`); }
   await until(async s => s.phase === 'after' || s.phase === 'go', 60, 'time to run again');
   await press('Y'); await p.waitForTimeout(500);
   if (!(await p.evaluate(() => document.getElementById('g-story-album').classList.contains('on')))) fail('Y did not open the roll');

@@ -247,4 +247,61 @@ What was moved on 21 December 2026, and what stays where it was:
   faster for it with the same output (`herosolid` 50 s to 1, `seams` 29 to 4, `titles` 13 to 6);
 - not moved: L06 (a body on what is drawn) needs the built scene, L04's last word is an iPhone's, L35 is a habit at the
   prompt, and the most frequent causes of all (the drive to 109, the car's rails, the Scramble's turns, a phone's GPU
-  memory) are the world running and can only be seen in it.
+  memory) are the world running and were said to be seen only in it. The cars and the crowd are arithmetic,
+  and nothing of it needs a picture: on 22 December the traffic's checks were moved to a page that draws nothing and is the same
+  street every time (docs/CHECKS.md, "The street on its own"); seven of them play before the push where the traffic changed.
+
+## 8. Right the first time
+
+Shift left finds a fault sooner. It does not say why the thing was built wrong, and the owner asked that on 22 December 2026: why is so
+much done twice? The redone work of that week, each traced to its first wrong step:
+
+| Done again | What was believed and not tried | When it was found | The trial that would have shown it |
+|---|---|---|---|
+| the dog's first page: too slow, the dog hidden | that the walk's lens and the whole city's crowd would do for a dog | by the owner, playing | one minute filmed at his height, his share of the picture counted |
+| the dog's looks | that the breed's measurements make a dog somebody loves | by the owner, on the film | one sheet of stills before any clip was made |
+| the traffic's checks without pictures | that frames drawn between two steps change nothing | after 36 minutes of checks | two pages side by side for eight seconds |
+| `side_step` red on a runner | that its own line, rounded for reading, was the measure | after 46 minutes on a runner | its case at 12.04 m |
+| a notebook's page "lost by the game" | that what is asked after a step is as drawn | after the game was changed for it | one frame waited for |
+| the set-up baked again, 45 commits of 569 in a month | that code moved means the answer moved (L70) | 73 of 83 bakes came out the same | the comparison, made before the bake |
+
+They have one cause. Work is a guess about what is wanted or how a thing behaves, and it is paid for in full before the
+guess is tested: the test comes last because it is thought of as a check of the work, not as a part of choosing it.
+The cost of a wrong guess is what was built on it. So the order of work is by that cost:
+
+1. **Say what done is**, in what a player sees and in a number, before the first line. "Better" cannot be missed, so it is
+   missed at the end, by the owner.
+2. **Name the belief that would throw most of the work away**, and try it first, as small as it goes: a still, a minute of
+   film, two pages side by side, one case by hand. A question of taste is tried on the owner with a picture, not with a finished thing.
+3. **Then build**, and look at the first tenth of it against the number, not at the last.
+4. **When a thing is redone**, its row goes in the table above, with the trial that was missing. The same trial missing twice is a tool to make.
+
+A brief holds the first two: `docs/briefs/<topic>.md`, four lines (`tools/brief_check.py` says which). Static `brief` asks for it at the commit
+once a branch has added 250 lines to what a player gets, so the work stops there and not at a finished thing. The machine
+can see that a trial is named and where it is shown; whether it was the right one is for whoever reads the brief, and
+whoever starts a session's work writes the first three lines into its task.
+
+## 9. A red run, step by step
+
+Of main's last twelve runs that ended (12 to 23 December 2026) one was green. Of the seven faults of the last two, five were
+one kind: a page that draws a frame in five to nine seconds, and somewhere a second counted by another clock. Three had been
+mended before, as a case (the name's card, the first photograph, the guide's turns). The steps are the same each time, so they are these:
+
+1. **Read it all at once**: `python3 tools/triage.py <run>` (or `main`). It gives each failure's own words, how slow the page
+   was, whether the target passed before, the lessons that name it, and leaves the logs beside it.
+2. **Is it a cause come back?** A lesson that names the target, or a number in the code that was raised once already, says the
+   last mend held one case. Then the mend is another kind of thing, not another number or another rule: one place everybody goes
+   through (the guide's turns, L180), one clock for what is given and taken (L103), an event in place of a limit (L182).
+3. **Name the fault, and who has it**: the page's (a player on a slow device has it too: the name nobody saw, the picture lost) or
+   the check's (it asked before the page had drawn). A pass on another run settles neither.
+4. **Make it happen here, cheaply.** The rule alone, without a browser, thousands of times (`SEED=`, `FPS=`: `tools/guide_spin.js`
+   met seven spins in 4500 runs, in a minute and a half); else the one frame, in the runner's own configuration
+   (`FROM`, `UPTO`, `TIER`, `DRAW`, `AFTER=1` for what follows a print). A replay that passes on a faster machine proves nothing:
+   print the figure that would show the cause (both clocks, frames and seconds), here and on the runner.
+5. **Mend it at the source, on both sides**: the page, and the check that misread it.
+6. **Move it left**: the class as a rule at the commit, its counterexample seen to fail, and the target that plays it on the
+   branch that changes it (`check_cache.py parts`). Look for the others of the class in the same hour.
+7. **Then the whole check, once.** The local replay and the runners go side by side. Work that does not touch `web/` meanwhile costs
+   the run nothing.
+
+What it settles is written down in the same commit: the lesson with its number, and here if a step was missing.

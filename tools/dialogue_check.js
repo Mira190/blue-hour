@@ -29,10 +29,9 @@ const [,, out = '/tmp/dialogue-check', size = '1440x900'] = process.argv;
   const press = async () => { if (phone) await require('./press').press(p, '#gd-text', { touch: true }); else await p.keyboard.press('KeyE'); await p.waitForTimeout(120); };
   const D = () => p.evaluate(() => ({ open: window.__game.dlg.open, text: document.getElementById('gd-text').textContent, back: document.getElementById('gd').classList.contains('back'), choices: document.querySelectorAll('#gd-choices button').length, name: document.getElementById('gd-name').textContent }));
   // (what a press does shows with the page's next frame, a second away on a slow machine: read once it is so, and what it
-  // is when it never comes. A fixed 120 ms failed the phone's first press; docs/LESSONS.md L42.
-  // a line is typed on the page's frames, so the time runs from the last thing that changed: a slow machine had 22 of a line's 25
-  // letters after 20 s and was failed for it. One that stops short still fails)
-  const until = async (ok, s = 20) => { let d, was = ''; for (let t0 = Date.now(); Date.now() - t0 < s * 1000; await p.waitForTimeout(100)) { d = await D(); if (ok(d)) break; const now = `${d.name}|${d.text}|${d.choices}`; if (now !== was) { was = now; t0 = Date.now(); } } return d; }; // (wall-clock: the page's own frames, with no world to count)
+  // is when it never comes. A fixed 120 ms failed the phone's first press; docs/LESSONS.md L42)
+  // (and s seconds since a letter last came, not since the press: a line of 25 was at its 24th when a runner's 20 s were up)
+  const until = async (ok, s = 20) => { let d, was = ''; for (let t0 = Date.now(), n = 0; Date.now() - t0 < s * 1000 && n < 3000; n++, await p.waitForTimeout(100)) { d = await D(); if (ok(d)) break; const now = `${d.name}|${d.text}|${d.choices}`; if (now !== was) { was = now; t0 = Date.now(); } } return d; }; // (wall-clock: the page's own frames, with no world to count)
   const A = 'Kagami left the camera with the stationmaster at a quarter past five, and said that whoever came for it would know what it was for.';
   const B = 'Nobody came. The stationmaster kept it in a drawer for sixty years, with the film still in it.';
   const Q = 'What did he leave it for?';

@@ -92,8 +92,8 @@ window.OEStory = (function () {
   function save(key, o) {
     const put = v => { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } };
     if (put(o)) return 'full';
-    const bare = p => { const c = Object.assign({}, p); delete c.src; return c; };
-    if (put(Object.assign({}, o, { prints: (o.prints || []).map(bare), lean: true }))) return 'lean';
+    const bare = p => { const c = Object.assign({}, p); delete c.src; delete c.near; return c; };
+    if (put(Object.assign({}, o, { prints: (o.prints || []).map(bare), job: o.job ? bare(o.job) : null, lean: true }))) return 'lean';
     try { localStorage.removeItem(key); } catch (e) { /* storage blocked */ } // (not an older state of the case, to be taken up as if it were this one)
     return 'none';
   }
@@ -214,13 +214,6 @@ window.OEStory = (function () {
     // the story's own film (meetGuide): its words at the foot of the frame, over the bars, and how to end it
     // a hint, asked for (hint() below): the button, under the camera's own
     const hintBtn = el('g-story-hint', '', 'button');
-    // the camera taught, the first time it is in the hand (task.teach): what to do, in order, and what each step does,
-    // ticked as it is done (teachTick below)
-    const teachEl = el('g-story-teach', '');
-    // how far up the stage the card reaches (--teach-up, story.css): on a phone it is a strip at the foot whose height
-    // is its step's words, and a word said over the picture is set above it rather than at a height guessed for it
-    // (the M3's play, issue 13: "In the frame · the planetarium's board" lay half under the card)
-    if (window.ResizeObserver) new ResizeObserver(() => { const s = ctx.stage.getBoundingClientRect(), r = teachEl.getBoundingClientRect(); if (r.height) ctx.stage.style.setProperty('--teach-up', `${Math.round(s.bottom - r.top)}px`); }).observe(teachEl);
     hintBtn.type = 'button'; hintBtn.addEventListener('click', e => { e.stopPropagation(); hint(); });
     const movEl = el('g-story-mov', `<p></p><button type="button">${tr(ctx.touch ? 'story.film.skip_touch' : 'story.film.skip_key')}</button>`);
     movEl.querySelector('button').addEventListener('click', e => { e.stopPropagation(); movEnd(true); });
@@ -244,24 +237,8 @@ window.OEStory = (function () {
     const ctl = what => { const pad = ctx.padOn && ctx.padOn(), hand = pad ? 'pad' : ctx.touch ? 'touch' : 'key'; return tr(`dyn.story.ctl.${what}_${hand}`, { key: K(what === 'raise' ? 'R' : what === 'walk' ? 'W' : 'F') }); };
     const sfx = name => { if (ctx.sfx) ctx.sfx(name); }, sting = kind => { if (ctx.sting) ctx.sting(kind); };
     const say = text => { sfx('word'); chip.textContent = text; chip.classList.remove('on'); void chip.offsetWidth; chip.classList.add('on'); };
-    // The chip yields to the words that stand in its band when it is said: a notice (in the finder's band, under the lines)
-    // the card dropped at a frame's end, the camera's lesson while it shows, a print developing, and the goal on a short screen. It stands under them where there is room over the floor (the shutter, the
-    // camera, the roll's tally), over them where there is not, and steps aside where neither fits. Judged from its own
-    // place, kept while nothing moves it: judged from where it was moved to, it went back and forth a frame at a time. A
-    // notice lay over IN THE FRAME and the card's title over TIME RUNS AGAIN on a phone (the review of issue 318)
-    const chipYield = () => {
-      if (!chip.textContent) return;
-      if (!chip.style.top && !chip.style.visibility) st.chipAt = chip.getBoundingClientRect();
-      const cq = st.chipAt, g = ctx.stage.getBoundingClientRect(), box = ctx.stage.querySelector('#g-toasts'), cd = card.classList.contains('on') && card.firstElementChild;
-      const by = [box && box.childElementCount ? box.getBoundingClientRect() : null, cd ? cd.getBoundingClientRect() : null, teachEl.classList.contains('on') && +getComputedStyle(teachEl).opacity > 0.05 ? teachEl.getBoundingClientRect() : null, printEl.classList.contains('on') && printEl.firstElementChild ? printEl.firstElementChild.getBoundingClientRect() : null, goalEl.classList.contains('on') ? goalEl.getBoundingClientRect() : null].filter(q => q && q.height > 4 && cq && cq.height > 4 && cq.bottom > q.top - 8 && cq.top < q.bottom + 8);
-      let at = '', away = '';
-      if (by.length) {
-        const lo = Math.max(...by.map(q => q.bottom)), hi = Math.min(...by.map(q => q.top)), floor = Math.min(g.bottom - 24, ...[shutter, camBtn, frames].map(e => e.getBoundingClientRect()).filter(q => q.height > 4 && q.top > lo).map(q => q.top));
-        if (lo + 8 + cq.height <= floor) at = `${Math.round(lo - g.top + 8)}px`; else if (hi - 8 - cq.height >= g.top + 60) at = `${Math.round(hi - g.top - 8 - cq.height)}px`; else away = 'hidden';
-      }
-      if (chip.style.top !== at) { chip.style.top = at; chip.style.bottom = at ? 'auto' : ''; }
-      if (chip.style.visibility !== away) chip.style.visibility = away;
-    };
+    // (the chip yields to the words that stand in its band: hud.js chip, the same for the game and for a screen laid out again)
+    const chipYield = () => OEHud.chip();
     const camLabel = () => { camBtn.innerHTML = `<i></i>${tr(st.cam ? (ctx.touch ? 'story.cam.lower_touch' : 'story.cam.lower_key') : (ctx.touch ? 'story.cam.raise_touch' : 'story.cam.raise_key'))}`; };
     // (the buttons drawn once, drawn again in a language picked mid-play: web/i18n.js)
     { const off = OEI18n.on(() => {
@@ -276,7 +253,7 @@ window.OEStory = (function () {
       if (st.phase === 'go' && st.beat === 'job') return jobRaise(on); // (the first frame's job: your own camera, before the world stops)
       if (st.phase !== 'stop' || st.beat !== 'shoot' || st.cam === on) return;
       if (on && camWait()) return; // (a press left over from the talk: nothing)
-      if (on && !camCan(framed())) { teachNudge(); say(tr('story.cam.not_here_light')); goal((st.fr.task.goals || {}).stand || tr('story.goal.not_here_light')); st.miss = 2.5; return; } // (off the light: the step to do shakes, and the goal says where)
+      if (on && !camCan(framed())) { say(tr('story.cam.not_here_light')); goal((st.fr.task.goals || {}).stand || tr('story.goal.not_here_light')); st.miss = 2.5; return; } // (off the light: the step to do shakes, and the goal says where)
       st.cam = on; if (on) st.raised = (st.raised || 0) + 1; camLabel(); camBtn.classList.toggle('up', on); // (raised: counted, so the game aims the lens at each raise, game.js fp.raised)
       if (st.fr.task.lens && ctx.lens) ctx.lens(on ? (st.meet ? st.lensNow : st.fr.task.lens) : null, !!st.meet); // (a frame taken through a long lens: task.lens, degrees; the last frame's, closed on the two of them as they meet)
       if (on) fitFinder(); shutter.classList.toggle('on', on); finder.classList.toggle('on', on);
@@ -296,9 +273,11 @@ window.OEStory = (function () {
     // The first frame's job (fr.job), while the street still runs. The order is put away and the phone buzzes: the office,
     // heard hands-free (hud.js free) while the player walks and looks and the crowd crosses round them, with the goal and
     // the mark on her corner across the road from the first word. Its last line (prologue.push) asks for the photograph,
-    // and from then the player's own camera comes up (R, the button, the left trigger, the release): raised to her corner
-    // and held on it for a moment, the world stops in the finder (rule 4: a camera raised to her corner at the hour, as his
-    // was), the office's voice cut off with it; once the street has braked to nothing the camera comes down for the Stop's
+    // and from then the player's own camera comes up (R, the button, the left trigger, the release): raised to her corner,
+    // the picture is taken, and on the release the world stops in the finder (rule 4: a camera raised to her corner at the
+    // hour, as his was), the office's voice cut off with it. The release is the game's one verb, and what it does is learnt
+    // by doing it: held on her corner for 0.8 s the world had stopped by itself, no picture was taken, and the first the
+    // player took came minutes later under a card of four steps (docs/STORY.md, "The first photograph"); once the street has braked to nothing the camera comes down for the Stop's
     // turn round you. It used to stop a second after the order, before the player had walked a step of the live street
     // or knew why they were there, and the office rang only after the first print, ten seconds after time ran again
     // (the owner, 21 November 2026: the call first, as a buffer, and not the Stop at once).
@@ -306,7 +285,7 @@ window.OEStory = (function () {
     const officeOf = P => Object.assign({ alive: true, voice: Object.assign({ pitch: 150 }, P.voice || {}) }, P.who || {});
     function jobBegin() {
       const fr = st.fr, J = fr.job, P = st.ep.prologue || {};
-      st.beat = 'job'; st.t = 0; st.jobReady = false; st.jobT = 0; st.cutCall = false; st.cam = false; camLabel(); camBtn.classList.remove('up', 'on'); finder.classList.remove('on');
+      st.beat = 'job'; st.t = 0; st.jobReady = false; st.jobT = 0; st.jobSaid = false; st.cutCall = false; st.cam = false; camLabel(); camBtn.classList.remove('up', 'on'); finder.classList.remove('on');
       finder.dataset.year = ''; delete finder.dataset.fix; delete finder.dataset.off;
       goal(J.goal || ''); aimAt(spot(J.at), true, 'frame');
       if (!st.walked) { st.from = [ctx.player.x, ctx.player.y]; keysHint(true); } // (the street is the player's now: the walking keys, until they have walked)
@@ -332,7 +311,8 @@ window.OEStory = (function () {
       if (st.cam === on) return;
       if (on && (!st.jobReady || camWait())) return; // (not before the office has asked for the picture, nor on a press that passed a line)
       if (on) fitFinder(); // (the same lines as every frame's: inside the print)
-      st.cam = on; st.jobT = 0; if (on) st.raised = (st.raised || 0) + 1; camLabel(); camBtn.classList.toggle('up', on); finder.classList.toggle('on', on);
+      st.cam = on; st.jobT = 0; if (on) st.raised = (st.raised || 0) + 1; camLabel(); camBtn.classList.toggle('up', on); finder.classList.toggle('on', on); shutter.classList.toggle('on', on); if (!on) shutter.classList.remove('ready');
+      if (st.fr.job.lens && ctx.lens) { const P = printRect(); ctx.lens(on ? st.fr.job.lens * (P[3] - P[1] > 0.95 ? 0.68 : 1) : null); } // (the same picture on both screens: a wide screen's angle is up and down, a phone's across, game.js lensOf)
       say(on ? tr('story.cam.up') : tr('story.cam.down')); sfx(on ? 'cam-up' : 'cam-down');
     }
     // her corner inside the frame lines, and near enough to be the picture of it
@@ -358,7 +338,25 @@ window.OEStory = (function () {
       st.jobT = on ? st.jobT + dt : 0;
       const text = !st.jobReady ? J.goal || '' : !st.cam ? J.raise || tr('story.job.raise') : on ? J.held || tr('story.job.held') : J.aim || tr('story.job.aim');
       if (text !== goalText) goal(text);
-      if (st.jobT >= (J.hold_s || 0.8)) stop();
+      finder.classList.toggle('ready', on); shutter.classList.toggle('ready', on);
+      // (framed and not taken: the release said once, for the hand in use, and the shutter beats)
+      if (st.jobT > 5 && !st.jobSaid) { st.jobSaid = true; const only = ctx.touch && !(ctx.padOn && ctx.padOn()); ctx.toast(esc(only ? tr('story.how.shutter_touch') : tr('story.how.shutter_key', { key: K('F') })), 'now'); shutter.classList.add('nudge'); }
+    }
+    // The job's own picture, taken as the world stops: tonight, whoever stands in it (job.her: the old woman of the cast, at
+    // her kerb all evening, named to nobody). The held crowd steps out from between under the flash, as it does for the
+    // lane to her afterimage; the picture is read a moment into the Stop, so that the crowd is drawn where it now stands. It is
+    // never on the roll of seven: the office has it as time runs (resume), the album keeps it, and the last card looks at it again
+    const NEAR = 0.45;
+    function jobPrint() {
+      const J = st.fr.job, h = st.cast[J.her], P = printRect(), at = h && [h.x, h.y, (h.z || 0) + 1.1], q = at && ctx.screen(at);
+      const x = q ? (q.x - P[0]) / (P[2] - P[0]) : 0, y = q ? (q.y - P[1]) / (P[3] - P[1]) : 0, lady = !!q && q.front && x > 0.04 && x < 0.96 && y > 0.04 && y < 0.96 && (!ctx.seen || ctx.seen(at));
+      const shot = st.jobShot = { src: null, stamp: st.fr.stamp || '', cap: J.cap || '', her: lady ? [+x.toFixed(3), +y.toFixed(3)] : null };
+      if (lady) st.flags.lady = true;
+      // (and taken again through the lens closed on her, NEAR of the frame's height hers, for the last card: enlarged from the first
+      // she was 20 to 50 pixels tall, a smudge among the crowd, and the card's *she is in it* was not to be seen)
+      if (lady) { const a = ctx.screen([h.x, h.y, h.z || 0]), b = ctx.screen([h.x, h.y, (h.z || 0) + 1.6]), tall = Math.abs(a.y - b.y) / (P[3] - P[1]), k = Math.min(1, tall / NEAR), cy = ((a.y + b.y) / 2 - P[1]) / (P[3] - P[1]), in1 = v => Math.max(0, Math.min(1 - k, v - k / 2)), x0 = in1(x), y0 = in1(cy); shot.at = [x0, y0, x0 + k, y0 + k].map(v => +v.toFixed(4)); }
+      const got = (src, base, near) => { shot.src = src || null; shot.near = near || null; keep(); };
+      try { ctx.snap({ near: shot.at || [0, 0, 1, 1], done: got }); } catch (e) { /* no picture: the case goes on without it */ }
     }
     // a print's postmark: struck on it when it is taken, as a letter's stamp is cancelled; the place round the top,
     // the hour in the middle, the frame under it, and the wavy lines of the cancel running off to the side
@@ -377,12 +375,13 @@ window.OEStory = (function () {
     function showPrint(p, n, base) {
       if (!p || !p.src) return;
       const two = !!base && !p.plain;
-      printEl.innerHTML = `<figure class="${two ? 'two' : ''}${p.plain ? ' plain' : ''}"><span class="dev"><img alt="" src="${two ? base : p.src}">${two ? `<img alt="" class="then" src="${p.src}">` : ''}</span>${postmark(p.stamp, n)}<figcaption><b>${n}</b>${esc(p.cap || p.stamp || '')}</figcaption></figure>`;
+      printEl.classList.toggle('job', !n); // (n 0: the office's picture, not on the roll: no postmark, held up aside while the player walks)
+      printEl.innerHTML = `<figure class="${two ? 'two' : ''}${p.plain ? ' plain' : ''}"><span class="dev"><img alt="" src="${two ? base : p.src}">${two ? `<img alt="" class="then" src="${p.src}">` : ''}</span>${n ? postmark(p.stamp, n) : ''}<figcaption>${n ? `<b>${n}</b>` : ''}${esc(p.cap || p.stamp || '')}</figcaption></figure>`;
       printEl.classList.remove('on'); void printEl.offsetWidth; printEl.classList.add('on');
       if (two) later(1900, () => sfx('found')); // (glass, as the other year comes up)
-      later(3000, () => sfx('stamp')); // (the postmark comes down)
-      later(3600, () => sting('note')); // (and the score has one more note of its tune)
-      later(6400, () => printEl.classList.remove('on'));
+      if (n) later(3000, () => sfx('stamp')); // (the postmark comes down)
+      if (n) later(3600, () => sting('note')); // (and the score has one more note of its tune)
+      later(n ? 6400 : 11000, () => printEl.classList.remove('on')); // (the office's: until they have said who is in it)
     }
     // the roll so far: every print kept, laid out as prints on a table; opened from the film strip or with Tab
     const album = el('g-story-album', '');
@@ -426,7 +425,7 @@ window.OEStory = (function () {
       const P = st.prints, cell = i => { const p = P[i]; return p ? `<li class="${i === big ? 'big' : ''}" style="--r:${((i * 37) % 7 - 3) * 0.6}deg"><button type="button" data-i="${i}" aria-label="${tr('story.frame_n', { n: i + 1 })}">${p.src ? `<img alt="" src="${p.src}">` : '<i></i>'}${postmark(p.stamp, i + 1)}<span><b>${i + 1}</b>${esc(p.stamp)}</span></button>${p.cap ? `<p>${esc(p.cap)}</p>` : ''}${P.length > 1 ? `<button type="button" class="vs${vs.includes(i) ? ' on' : ''}" data-c="${i}">${tr(vs.includes(i) ? 'story.roll.chosen' : 'story.roll.set_beside')}</button>` : ''}${p.src ? `<a download="${fileName(`frame-${i + 1}`)}.jpg" href="${p.src}">${tr('story.roll.save_print')}</a>` : ''}</li>` : `<li class="blank"><span><b>${i + 1}</b>${tr('story.roll.not_taken')}</span></li>`; };
       album.innerHTML = `<div class="table"><header><small>${esc(S.title || '')}${st.ep && st.ep.no ? ` · ${tr('story.ep.no', { no: st.ep.no })}` : ''}</small><h2>${tr('story.roll.title')}</h2><span>${tr('story.roll.taken', { n: P.length, of: N })}</span></header>
 ${vs.length === 2 ? `<div class="versus${st.pairs.includes(pairKey(vs[0], vs[1])) ? ' hit' : ''}" role="status"><figure>${vs.slice().sort((a, b) => a - b).map(k => `<span>${P[k].src ? `<img alt="${tr('story.frame_n', { n: k + 1 })}" src="${P[k].src}">` : '<i></i>'}<b>${k + 1}</b></span>`).join('')}</figure><p>${esc(vsSaid)}</p></div>` : P.length > 1 ? `<p class="how">${st.pairs.length ? tr('story.roll.how_found', { n: st.pairs.length }) : tr('story.roll.how')}</p>` : ''}
-<ol>${Array.from({ length: N }, (_, i) => cell(i)).join('')}</ol>
+<ol>${st.jobShot && st.jobShot.src ? `<li class="job"><button type="button" data-i="job" aria-label="${esc(st.jobShot.cap)}"><img alt="" src="${st.jobShot.src}"><span>${esc(st.jobShot.stamp)}</span></button><p>${esc(st.jobShot.cap)}</p></li>` : ''}${Array.from({ length: N }, (_, i) => cell(i)).join('')}</ol>
 ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"><h3>${tr('story.file.title')}</h3><ul>${st.file.map(e => `<li class="${e.struck ? 'struck' : ''}${e.kind ? ` ${e.kind}` : ''}"><b>${esc(e.at)}</b><span>${esc(e.text)}</span></li>`).join('')}</ul></section>` : ''}
 <div class="row">${ctx.log ? `<button type="button" data-do="log">${tr('story.roll.log')}${ctx.touch ? '' : ' <kbd>L</kbd>'}</button>` : ''}${P.some(p => p.src) ? `<button type="button" data-do="sheet">${tr('story.roll.save_sheet')}</button>` : ''}<button type="button" class="go" data-do="close">${tr(st.reask || (ctx.asking && ctx.asking()) ? 'story.roll.back_question' : 'story.roll.back_street')}${ctx.touch ? '' : ' <kbd>Tab</kbd>'}</button></div></div>`;
     }
@@ -480,8 +479,15 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       card.querySelector('small').textContent = small; card.querySelector('span').textContent = big;
       card.classList.toggle('drop', !!drop); // (drop: the story's name, once, low and small over the live street: resume)
       if (drop) card.style.setProperty('--drop-b', `${dropClear()}px`);
-      card.classList.add('on');
+      card.classList.add('on'); st.cardUp = { at: st.clk || 0, secs, fade: ctx.reduced ? 0.001 : drop ? 1.3 : 1.2 }; cardFade();
       soon(secs, () => card.classList.remove('on'));
+    }
+    // it comes and goes on the clock that gives it and takes it, not in a style's transition, which is the wall's: on a page slower
+    // than real time the name was taken off before it had come up, and nobody saw it (L103)
+    function cardFade() {
+      const C = st.cardUp, t = (st.clk || 0) - C.at, e = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+      if (t >= C.secs + C.fade) { st.cardUp = null; card.style.opacity = ''; return; }
+      const o = (t < C.secs ? e(t / C.fade) : e(Math.min(1, C.secs / C.fade)) * (1 - e((t - C.secs) / C.fade))).toFixed(3); if (o !== C.o) card.style.opacity = C.o = o;
     }
     // where the drop stands: low, at the first height in the lower half where its words cover no head in view (the owner:
     // words never over a face; in the first stills the name lay across a passer-by's head, and its script on the dog's).
@@ -493,9 +499,11 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       const d = st.dog, heads = ctx.heads ? ctx.heads(d && d.x != null ? [{ x: d.x, y: d.y, z: d.z, h: 0.62, r: 0.42 }] : []) : [];
       const low = Math.max(H * 0.12, 72), high = H * 0.48, x0 = Wd / 2 - bw / 2, x1 = Wd / 2 + bw / 2;
       const hits = b => { const top = H - b - bh, bot = H - b; let n = 0; for (const q of heads) { const cx = Math.max(x0, Math.min(x1, q.x)), cy = Math.max(top, Math.min(bot, q.y)); if (Math.hypot(q.x - cx, q.y - cy) < q.r + 6) n++; } return n; };
-      let best = Math.max(H * 0.16, 96), bn = Infinity;
+      let best = Math.max(H * 0.16, 96), bn = Infinity; card.style.setProperty('--drop-x', '0px');
       st.dropHeads = heads.length;
       for (let b = low; b <= high; b += 12) { const n = hits(b); if (n === 0) { st.dropHits = 0; return Math.round(b); } if (n < bn) { bn = n; best = b; } }
+      // (a screen as low as a phone's on its side has no clear band across its middle: then to a side of it, where the street is clear)
+      for (const sx of [-0.22, 0.22, -0.3, 0.3]) { const dx = Math.max(-(Wd - bw) / 2, Math.min((Wd - bw) / 2, Wd * sx)); for (let b = low; b <= high; b += 12) { const top = H - b - bh, bot = H - b, n = heads.filter(q => Math.hypot(q.x - Math.max(x0 + dx, Math.min(x1 + dx, q.x)), q.y - Math.max(top, Math.min(bot, q.y))) < q.r + 6).length; if (n < bn) { bn = n; best = b; card.style.setProperty('--drop-x', `${Math.round(dx)}px`); } if (n === 0) { st.dropHits = 0; return Math.round(b); } } }
       st.dropHits = bn === Infinity ? 0 : bn; // (for the checks: heads it could not keep clear of, tools/opening_play.js)
       return Math.round(best);
     }
@@ -504,7 +512,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     let keptAs = 'full';
     const keep = () => {
       if (st.phase === 'done') return; // (the case is closed: a note filed after the last card does not make it one going again, its photographs a second time in the store)
-      const how = save(KEY(), { v: shape(st.ep), fi: st.fi, left: st.left, prints: st.prints, flags: st.flags, pairs: st.pairs, file: st.file, failed: st.failed || 0, snaps: st.snaps, helped: st.helped, told: st.told || 0, misses: st.misses || 0 });
+      const how = save(KEY(), { v: shape(st.ep), fi: st.fi, left: st.left, prints: st.prints, job: st.jobShot || null, flags: st.flags, pairs: st.pairs, file: st.file, failed: st.failed || 0, snaps: st.snaps, helped: st.helped, told: st.told || 0, misses: st.misses || 0 });
       // (said once, when it first happens: what is lost if the page is closed, and that the evening goes on)
       if (how !== 'full' && keptAs === 'full' && ctx.toast) ctx.toast(how === 'lean' ? tr('story.save.lean')
         : tr('story.save.none'));
@@ -573,7 +581,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     function aimAt(at, turn, kind) { st.target = at; st.kind = kind || 'go'; mark.dataset.kind = st.kind; guideTo(at); light(null); if (!at) mark.classList.remove('on'); else { if (turn && ctx.look) ctx.look(at); markTick(0); } } // (turn: the view is brought round to it, so that a new goal is in front of you)
     // the light standing in the street, set only when it changes
     // (a standpoint's light has the size of the place: its edge on the ground at task.within_m, so that inside it can be seen)
-    function light(at, kind) { const k = at ? `${at}|${kind}` : ''; if (k === st.lightK) return; st.lightK = k; const T = st.fr && st.fr.task, r = at && kind === 'stand' && T && T.stand && Math.hypot(at[0] - T.stand[0], at[1] - T.stand[1]) < 0.5 ? T.within_m || 4 : 0; ctx.beacon(at, kind, r); }
+    function light(at, kind) { const tall = !!at && (!!st.lost || st.hint >= 3), k = at ? `${at}|${kind}|${tall}` : ''; if (k === st.lightK) return; st.lightK = k; const T = st.fr && st.fr.task, r = at && kind === 'stand' && T && T.stand && Math.hypot(at[0] - T.stand[0], at[1] - T.stand[1]) < 0.5 ? T.within_m || 4 : 0; ctx.beacon(at, kind, r, tall); }
     // Who shows the way. A dog going ahead of you is the way, and anything else that says where to go is a second voice
     // saying it: a column of light over the street, a gold line on the paving, a ring at the edge of the frame with
     // its metres. Each draws the eye off him to a sign, and he becomes something walking beside the instructions. So
@@ -618,7 +626,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       // reached the seek spent 104 s there and left for the title, docs/PLAYERS.md "Frame 1 up close")
       if (SEEK_GROW && st.lost && st.beat === 'seek' && !st.seekTurned && ctx.look) { st.seekTurned = true; ctx.look(to); }
       st.guided = led && !st.lost;
-      light((st.guided && !(st.hint >= 3)) || st.kind === 'frame' ? null : to, via ? 'go' : st.kind); // (the third hint is the light, his lead or not)
+      light((st.guided && !(st.hint >= 3) && st.kind !== 'stand') || st.kind === 'frame' ? null : to, via ? 'go' : st.kind); // (the third hint is the light, his lead or not; and a place to stand in, which the goal calls a light: he sits by it, and it was not lit)
       let k = via || (person && !talk) ? 'go' : st.kind;
       // Where the signs show the way (he is not leading), the mark is of the way, not of the goal as the crow flies: on
       // the paving by the Shibuchika stair the arrow pointed up and right at the lift "127 m" off, over the station's
@@ -784,8 +792,8 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       setDress(ep);
       for (const c of ep.cast || []) if (!st.cast[c.id]) { st.cast[c.id] = Object.assign(ctx.figure(Object.assign({ alive: true }, c), c.at), { name: c.name, role: c.role, age: c.age, voice: c.voice }); if (c.face && st.cast[c.id].face) st.cast[c.id].face(c.face[0], c.face[1]); } // (face: where they look all evening, the old man at the crossing)
       const k = kept();
-      if (k) { st.left = k.left; st.prints = k.prints; st.flags = k.flags || {}; st.pairs = k.pairs || []; st.file = k.file || k.prints.map(p => ({ at: p.stamp, text: p.note || p.cap || '' })).filter(e => e.text); st.failed = k.failed || 0; st.snaps = Array.isArray(k.snaps) ? k.snaps : []; st.helped = k.helped || {}; st.told = k.told || 0; st.misses = k.misses || 0; }
-      else { st.flags = {}; st.pairs = []; st.file = []; st.snaps = []; }
+      if (k) { st.left = k.left; st.prints = k.prints; st.jobShot = k.job || null; st.flags = k.flags || {}; st.pairs = k.pairs || []; st.file = k.file || k.prints.map(p => ({ at: p.stamp, text: p.note || p.cap || '' })).filter(e => e.text); st.failed = k.failed || 0; st.snaps = Array.isArray(k.snaps) ? k.snaps : []; st.helped = k.helped || {}; st.told = k.told || 0; st.misses = k.misses || 0; }
+      else { st.flags = {}; st.jobShot = null; st.pairs = []; st.file = []; st.snaps = []; }
       st.resumed = !!k;
       const R = resume && resume.begun ? resume : null;
       if (ep.walk_in_s != null && !k && !R) ctx.walkIn(ep.walk_in_s);
@@ -840,7 +848,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
         // a message on the phone (fr.call: { who, voice, lines }): heard once as the frame begins, before anything is
         // asked of the player; a frame taken up again after a slip does not ring twice
         if (fr.call && !st.called && !st.again && L(fr.call.lines).length) { st.called = true; st.beat = 'call'; goal(''); aimAt(null); return ctx.say(Object.assign({ alive: true, auto: true, voice: Object.assign({ pitch: 150 }, fr.call.voice || {}) }, fr.call.who || {}), L(fr.call.lines), go); }
-        if (fr.meet) { st.beat = 'meet'; goal(fr.meet.goal || ''); const m = living(fr.meet); if (m) aimAt(spot([m.x, m.y, m.z]), true, 'meet'); }
+        if (fr.meet) { st.beat = 'meet'; goal(fr.meet.goal || ''); const m = living(fr.meet); if (m) aimAt(spot([m.x, m.y, m.z]), true, 'meet'); if (st.office) { const o = st.office; st.office = null; soon(3.5, () => officeBack(o)); } }
         else approach();
       };
       // a frame reached by air: the flight to it first (ctx.film: the helicopter, the city under it, and the place it sets you down)
@@ -859,6 +867,15 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       else if (pad) board();
       else if (fr.flight && ctx.film && !st.again) fly();
       else go();
+    }
+    // The office, back on the line once the second frame's goal has been read: what the Stop cut off, and then the picture,
+    // which has come in: the print is held up at the side as it is spoken of. Hands-free, over the walk (docs/UX.md F6): they send
+    // the player home, and the player is already walking the other way
+    function officeBack(o) {
+      const w = officeOf(st.ep.prologue || {}), here = () => st.fi === 1 && st.phase === 'go' && st.beat === 'meet';
+      const seen = () => { if (!here() || !o.got.length) return; showPrint(st.jobShot, 0); ctx.say(w, o.got, () => {}, { free: true }); };
+      if (!here()) return;
+      if (o.first.length) ctx.say(w, o.first, seen, { free: true }); else seen();
     }
     const living = m => (m.cast ? st.cast[m.cast] : ctx.person(m.npc));
     function approach() {
@@ -1056,7 +1073,8 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       const job = st.phase === 'go' && st.beat === 'job', lens = job && st.cam, HOLD = lens ? 1100 : 0; // (raised to her corner: the world stops in the finder)
       { const k = job && ctx.cut ? ctx.cut() : false; // (the office, cut off with the world)
         if (k) { st.cutCall = true; const R = st.callRest || []; st.callLeft = (k.i != null && R.length ? R.slice(k.i + 1) : []).filter(l => !(st.callPush || []).includes(l)); st.callRest = null; } } // (what it had still to say, but its ask for the picture, which the Stop has answered)
-      st.phase = 'stop'; st.t = 0; st.beat = 'still'; st.lensHold = lens;
+      st.phase = 'stop'; st.t = 0; st.beat = 'still'; st.lensHold = lens; st.jobDue = lens;
+      if (lens) { sfx('shutter'); sting('release'); shutter.classList.remove('on', 'ready', 'nudge'); finder.classList.remove('ready'); }
       // (once the street has braked to nothing, the camera comes down: in the story's own time, in the stop's tick, so that a
       // slow frame does not take the lens down before the street has stopped in it)
       if (job && !lens) { camBtn.classList.remove('on', 'up'); finder.classList.remove('on'); st.cam = false; }
@@ -1075,6 +1093,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       // the dog leads down it. In the first Stop players looked for her for four minutes: she was thirty metres off across
       // the crossing behind a hundred people standing as still as she did)
       if (st.ghost && (a.lines || []).length && ctx.clear) ctx.clear([ctx.player.x, ctx.player.y], [st.ghost.x, st.ghost.y], 1.3);
+      if (lens && ctx.clear) { const h = st.cast[fr.job.her]; if (h) { const p = ctx.player, dx = h.x - p.x, dy = h.y - p.y, l = Math.hypot(dx, dy) || 1; ctx.clear([p.x, p.y], [h.x + dx / l * 9, h.y + dy / l * 9], 1.5); if (ctx.clearRound) ctx.clearRound(h.x, h.y, 2.2); } } // (and from whoever stands in the office's picture: after the lane, which parts the crowd to its sides, one of them across her)
       if (fr.afterimage2 && !st.ghost2) { st.ghost2 = ctx.figure(fr.afterimage2, fr.afterimage2.at); st.ghost2.face(ctx.player.x, ctx.player.y); }
       // the world holds a breath, and then the one thing to do (nothing written over the turn round you: the story's name
       // falls once, as the first frame resolves, resume)
@@ -1242,7 +1261,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
         // (and a toast says the step and its control only, a line or two: the whole how-line was five lines on a phone, and
         // stood over the finder's middle however it was placed)
         if (shown) { goalEl.classList.remove('again'); void goalEl.offsetWidth; goalEl.classList.add('again'); st.stepWhere = 'goal'; } else { const only = ctx.touch && !(ctx.padOn && ctx.padOn()), step = st.stepIs, short = step === 'raise' ? tr(only ? 'story.how.raise_touch' : 'story.how.raise_key', { key: K('R') }) : step === 'turn' ? tr('story.how.turn_in', { ctl: ctl('turn') }) : step === 'shutter' ? (only ? tr('story.how.shutter_touch') : tr('story.how.shutter_key', { key: K('F') })) : step === 'stand' ? tr('story.how.stand_light', { ctl: ctl('walk') }) : st.how; st.stepSaid = short; ctx.toast(esc(short)); st.stepWhere = 'toast'; } };
-      const beat = () => { camBtn.classList.remove('nudge'); void camBtn.offsetWidth; camBtn.classList.add('nudge'); teachNudge(); };
+      const beat = () => { camBtn.classList.remove('nudge'); void camBtn.offsetWidth; camBtn.classList.add('nudge'); };
       if (st.stepN < 1 && st.stepT > STEP1_S) { st.stepN = 1; again(); if (step === 'raise' || step === 'shutter') beat(); }
       else if (st.stepN < 2 && st.stepT > STEP2_S) {
         st.stepN = 2;
@@ -1297,36 +1316,6 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       }
       if (n === 3) { st.lit = true; if (H.go || H.only) aimAt(spot(H.at), false, H.only ? 'stand' : 'go'); if (H.only) st.hintLight = spot(H.at); if (text) say(text); }
     }
-    // The camera taught, the first time it is in the hand (task.teach: { title, steps: [{ is, do, say, key }] }; `is` is
-    // stand, raise, frame or shoot). A rule is learnt when the player is told what will happen, does it, and sees it
-    // happen at once: so each step says what it does before it is done, the world answers the moment it is (the light
-    // under your feet, the other year forming in the lines, the lines going amber, the print), and the card ticks it.
-    // The steps are live, not a list that only goes forward: with the camera up off the light, the first is not ticked
-    // and the second is, and the finder holds tonight only. A release pressed early shakes the step not yet done.
-    const TEACH_IS = { stand: f => f.placed, raise: () => !!st.cam, frame: f => f.placed && f.aimed && f.formed && !!st.cam, shoot: () => st.beat === 'shown' };
-    function teach(T) {
-      st.teach = T && (T.steps || []).length ? T : null; st.teachK = ''; st.teachHand = KEYS();
-      if (!st.teach) { teachEl.classList.remove('on', 'done'); return; }
-      const bare = ctx.touch && !(ctx.padOn && ctx.padOn()), keyOf = k => (!k || bare ? '' : `<kbd>${esc(K(k))}</kbd>`);
-      teachEl.innerHTML = `<small>${esc(T.title || '')}</small><ol>${T.steps.map((q, i) => `<li data-is="${esc(q.is)}"><b>${i + 1}</b><span>${esc(bare && q.do_touch ? q.do_touch : q.do)}${keyOf(q.key)}</span><p>${esc(bare && q.say_touch ? q.say_touch : q.say || '')}</p></li>`).join('')}</ol>`;
-      teachEl.classList.remove('done'); teachEl.classList.add('on');
-    }
-    function teachTick(f) {
-      if (!st.teach) return;
-      if (KEYS() !== st.teachHand) { const T = st.teach; teach(T); } // (the keys, or the pad's signs, as the hand changes)
-      let now = -1, k = '';
-      st.teach.steps.forEach((q, i) => { const done = !!(TEACH_IS[q.is] && TEACH_IS[q.is](f)); if (!done && now < 0) now = i; k += done ? '1' : '0'; });
-      k += `|${now}`;
-      if (k === st.teachK) return;
-      st.teachK = k;
-      teachEl.querySelectorAll('li').forEach((e, i) => { const done = k[i] === '1'; if (done && !e.classList.contains('done')) { e.classList.remove('ticked'); void e.offsetWidth; e.classList.add('ticked'); } e.classList.toggle('done', done); e.classList.toggle('now', i === now); });
-    }
-    function teachNudge() { const e = st.teach && teachEl.querySelector('li.now'); if (e) { e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge'); } }
-    function teachDone() { // (the picture taken: the last step ticked, and the card goes a moment later)
-      if (!st.teach) return;
-      teachEl.querySelectorAll('li').forEach(e => { if (!e.classList.contains('done')) { e.classList.add('done', 'ticked'); } e.classList.remove('now'); });
-      st.teach = null; later(1800, () => teachEl.classList.add('done'));
-    }
     function movSay(text) { movEl.querySelector('p').textContent = text; if (ctx.log && ctx.log.aside) ctx.log.aside(esc(text)); } // (and in the log of the evening, as what was seen)
     // the photograph: of what, from where
     function task() {
@@ -1336,10 +1325,9 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       if (st.fr.task.both && ctx.clearRound) for (const g of [st.ghost, st.ghost2]) if (g) ctx.clearRound(g.x, g.y, 3.5); // (each alone on their kerb)
       if (st.fr.task.both && st.fr.task.hint_at && ctx.clear) for (const g of [st.ghost, st.ghost2]) if (g) ctx.clear(st.fr.task.hint_at, [g.x, g.y]); // (the held crowd out of the two ways from the corner the hints lead to: two figures among umbrellas forty metres off were not to be found in the print)
       { const T = st.fr.task, from = T.stand || [ctx.player.x, ctx.player.y]; if (ctx.clear) for (const c of T.clear || []) ctx.clear(from, c); if (T.clear_round && ctx.clearRound && T.relic) ctx.clearRound(T.relic.at[0], T.relic.at[1], T.clear_round); } // (task.clear: the way on past the thing kept clear too, to points beyond it; task.clear_round: a ring round it. Frame 2's stool had a held walker a metre off and the crowd standing on it from behind)
-      if (st.fr.task.relic && ctx.relic && !st.relic) st.relic = ctx.relic(Object.assign({ from: st.fr.task.stand }, st.fr.task.relic)); // (what the camera sees here that tonight does not have; from: where it is seen from)
+      if (st.fr.task.relic && ctx.relic && !st.relic) st.relic = ctx.relic(Object.assign({ from: st.fr.task.stand, trace: !!st.fr.task.line }, st.fr.task.relic)); // (what the camera sees here that tonight does not have; from: where it is seen from)
       { const R = st.fr.task.relic; finder.dataset.year = (R ? R.year || 1964 : st.fr.afterimage && st.fr.afterimage.year) || ''; } // (the year the finder shows is the year of what it sees: a thing of 1964 even where the one who asks for it is of 2024) // (the year the finder shows: the camera sees the evening it was loaded for)
       st.cam = false; camLabel(); camBtn.classList.remove('up', 'on'); st.camAfter = performance.now() + 700; // (the button comes up in the tick, when the camera may: camCan)
-      teach(st.fr.task.teach);
       // (the guide goes to sit where the picture is taken from, or beside what it is of, looking at it)
       if (st.dog) { const T = st.fr.task, R = T.relic, px = ctx.player.x, py = ctx.player.y; let to = T.stand && !T.find ? [T.stand[0] + 1.2, T.stand[1] + 0.8] : null; if (!to && R && Math.hypot(R.at[0] - px, R.at[1] - py) < 30) { const l = Math.hypot(px - R.at[0], py - R.at[1]) || 1, ux = (px - R.at[0]) / l, uy = (py - R.at[1]) / l, q = [R.at[0] + ux * 1.2 - uy * 2.2, R.at[1] + uy * 1.2 + ux * 2.2]; to = (st.dog.free && st.dog.free(q[0], q[1], 1.5)) || q; } /* (beside it, off the line from the lens: on that line, 2.2 m before the lamp, his head filled the foot of the third print) */ if (to) st.dog.go(to, R ? [R.at[0], R.at[1], (R.at[2] != null ? R.at[2] : ctx.floor(R.at[0], R.at[1])) + 0.8] : T.subject || null); } // (in the hand: the player raises it)
     }
@@ -1353,7 +1341,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     let printAt = '';
     function fitFinder() {
       const P = printRect(), x = `${(P[0] * 100).toFixed(2)}%`, y = `${(P[1] * 100).toFixed(2)}%`;
-      { const h = goalEl.querySelector('small'); if (h) h.dataset.subject = ((st.fr && st.fr.task && st.fr.task.relic) || {}).name || ''; } // (what to frame, said in the goal's one line while shooting on a short screen, story.css)
+      { const h = goalEl.querySelector('small'); if (h) h.setAttribute('data-subject', ((st.phase === 'go' && st.beat === 'job' ? st.fr.job : st.fr && st.fr.task && st.fr.task.relic) || {}).name || ''); } // (what to frame, said in the goal's one line while shooting on a short screen, story.css)
       if (x + y === printAt) return;
       printAt = x + y; finder.style.setProperty('--print-x', x); finder.style.setProperty('--print-y', y); ctx.stage.style.setProperty('--print-x', x); ctx.stage.style.setProperty('--print-y', y);
     }
@@ -1366,8 +1354,23 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     // stool under the print's edge. One too big for the print (the dome in its tower, the river under the street) is judged
     // by its point. And the release is ready once it has come up in the lines (past.js, 0.8 s), never before: in the place,
     // the camera raised, the lens turned onto it, it forms, and then it is taken
+    // How nearly the old day and tonight lie on each other from here (task.line; docs/STORY.md, "The finder answers by
+    // degrees"). The thing is seen from here in one direction and at one size, and was seen from where that person stood in
+    // another; e is how far apart the two are, 1 at the edge of what counts as one: LINE_DEG of turn, or LINE_SIZE of size (a
+    // fifth larger or smaller), more by touch. So any place the two lie on each other from is the place, not one point of the
+    // ground. q: 1 in line, 0 where nothing of it helps; by: from there to here, what the second image is moved by (past.js trace)
+    const LINE_DEG = 8, LINE_SIZE = 0.2, LINE_TOUCH = 1.3, LINE_STILL_S = 10;
+    function lineUp(T, from = null) {
+      const R = T.relic.at, S = T.stand, p = from ? { x: from[0], y: from[1] } : ctx.player, ax = R[0] - p.x, ay = R[1] - p.y, bx = R[0] - S[0], by = R[1] - S[1], a = Math.hypot(ax, ay) || 1e-3, b = Math.hypot(bx, by) || 1e-3;
+      const turn = Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / (a * b)))) * 180 / Math.PI, wide = ctx.touch ? LINE_TOUCH : 1;
+      const e = Math.hypot(turn / (LINE_DEG * wide), Math.log(a / b) / (LINE_SIZE * wide));
+      // (shown, the second image keeps inside the lines however far off the place is, on the side and at the size it truly has,
+      // and the two meet as they come to count as one: through a lens of 20 degrees the true picture left the finder at 10)
+      const ox = p.x - S[0], oy = p.y - S[1], far = Math.hypot(ox, oy) || 1e-3, room = Math.min(1, (T.lens || 40) * 0.6 / Math.max(0.1, turn), a * 0.4 / far), c = (1 - 1 / Math.max(1, e)) * room;
+      return { e, q: Math.max(0, Math.min(1, 1 - Math.log2(Math.max(1, e)) / 4)), by: [ox * c, oy * c, 0] }; // (q: each halving of what is between them is a step)
+    }
     function framed() {
-      const T = st.fr.task, placed = !T.stand || near(T.stand, T.within_m || 4);
+      const T = st.fr.task, placed = !T.stand || (T.line ? lineUp(T).e <= 1 : near(T.stand, T.within_m || 4));
       let aimed, formed = true;
       if (!st.cam) aimed = false; // (nothing is framed with the camera down)
       else if (T.relic) {
@@ -1385,7 +1388,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       return { placed, aimed, formed };
     }
     function shoot(yes) { // (yes === true: the frame is spent, answered on the card that asks)
-      if (st.phase === 'go' && st.beat === 'job') { if (!st.cam) jobRaise(true); else if (jobFramed()) stop(); return; } // (your own camera: up, then her corner framed is the moment)
+      if (st.phase === 'go' && st.beat === 'job') { if (!st.cam) jobRaise(true); else if (jobFramed()) stop(); else { goalEl.classList.remove('again'); void goalEl.offsetWidth; goalEl.classList.add('again'); } return; } // (your own camera: up, then her corner framed and the release is the moment)
       if (st.phase !== 'stop' || st.beat !== 'shoot' || (st.spendAsk && yes !== true)) return;
       const fr = st.fr, T = fr.task, G = T.goals || {};
       if (!st.cam) return raise(true); // (the release with the camera down brings it up)
@@ -1399,8 +1402,8 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       // without what stood here. Not the first frame, which teaches the camera, nor the last, which is the ending.
       const spare = st.fi > 0 && !T.both && !fr.finale, off = !f.placed || !f.aimed, spend = off && spare && yes === true;
       if (off && spare && !spend && st.spendT > 0) return spendAsk();
-      if (off && !spend) { teachNudge(); { const g0 = !f.placed ? (T.find && !st.lit ? tr('story.goal.not_here_find', { find: G.find || tr('story.goal.find_place') }) : G.stand || tr('story.goal.not_here_light')) : G.aim || tr('story.goal.turn_light'); goal(spare ? tr('story.goal.spare', { goal: g0 }) : g0); } st.miss = spare ? 5 : 2.5; st.spendT = spare ? 5 : 0; return; }
-      if (!off && !f.formed) { teachNudge(); goal(G.forming || tr('story.goal.forming')); st.miss = 1.5; return; } // (the release before the thing has come up in the lines: it is waited for, not taken without it)
+      if (off && !spend) { { const g0 = !f.placed ? (T.find && !st.lit ? tr('story.goal.not_here_find', { find: G.find || tr('story.goal.find_place') }) : G.stand || tr('story.goal.not_here_light')) : G.aim || tr('story.goal.turn_light'); goal(spare ? tr('story.goal.spare', { goal: g0 }) : g0); } st.miss = spare ? 5 : 2.5; st.spendT = spare ? 5 : 0; return; }
+      if (!off && !f.formed) { goal(G.forming || tr('story.goal.forming')); st.miss = 1.5; return; } // (the release before the thing has come up in the lines: it is waited for, not taken without it)
       // (the frame without the goal's marks on it: the beacon is a guide, not a thing in the street)
       light(null);
       let print = null, late = null; // (late: the print develops a few frames on, read back without waiting on the GPU: game.js snap, issue 118)
@@ -1417,7 +1420,6 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       pulse(); sfx('shutter'); sfx('wind');
       st.left = Math.max(0, st.left - 1); show();
       shutter.classList.remove('on'); finder.classList.remove('on'); camBtn.classList.remove('on', 'up'); st.cam = false; aimAt(null); goal(''); if (ctx.here) ctx.here(null);
-      teachDone();
       st.beat = 'shown';
       if (fr.finale) return finale();
       // (what the print shows is said, and what the player makes of it is asked: task.ask, task.then; a frame spent has
@@ -1471,7 +1473,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
         return roll ? atHand(go) : go();
       }
       veil.classList.remove('on'); ctx.stage.classList.remove('story-stop', 'story-walk-ask');
-      shutter.classList.remove('on'); finder.classList.remove('on'); camBtn.classList.remove('on', 'up'); st.cam = false; keysHint(false); teach(null); if (ctx.here) ctx.here(null);
+      shutter.classList.remove('on'); finder.classList.remove('on'); camBtn.classList.remove('on', 'up'); st.cam = false; keysHint(false); if (ctx.here) ctx.here(null);
       ctx.hush(false); ctx.hold(false); st.orbit = 0; if (ctx.score) ctx.score({ held: false }); if (ctx.held) ctx.held(false);
       for (const k of ['ghost', 'ghost2', 'relic']) if (st[k]) { st[k].remove(); st[k] = null; }
       if (ctx.finder) ctx.finder(null);
@@ -1539,23 +1541,23 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       st.phase = 'after'; st.t = 0; st.beat = ''; st.late = !!late; st.afterQ = [];
       veil.classList.remove('on'); ctx.stage.classList.remove('story-stop', 'story-walk-ask');
       shutter.classList.remove('on'); finder.classList.remove('on'); camBtn.classList.remove('on', 'up'); st.cam = false; keysHint(false); aimAt(null); goal(''); if (ctx.here) ctx.here(null);
-      if (st.teach) teach(null); // (a Stop run out with the camera untaught: the card goes with it, and comes again with the frame)
       ctx.hush(false); ctx.hold(false); st.orbit = 0; // (the street comes back alone: the score stays out over what is said now, and the next frame brings its own cue in, frame(); after the last, the last card does)
       if (!late && fr.turn) later(1500, () => sting(fr.turn)); // (the case turned over, or the false solution: under the first line said after)
+      if (!late && fr.finale && ctx.coda) ctx.coda(true); // (the last card's piece, got ready)
       say(tr('story.say.runs')); sfx('run'); if (ctx.held) ctx.held(false);
       pulse();
       for (const k of ['ghost', 'ghost2', 'relic']) if (st[k]) { st[k].remove(); st[k] = null; }
       if (st.dog) st.dog.heel(); // (the guide stays with you as the world runs on, to lead you to the next frame)
       if (ctx.finder) ctx.finder(null);
       const said = late ? [fr.late || tr('story.late')] : L(fr.after);
-      // (the first frame: the office's line comes back as time runs, if the Stop cut it off, and the next goal follows at once:
-      // the call was said before the Stop now, so nothing is waited for)
-      const P0 = st.ep.prologue || {}, back = !late && st.fi === 0 && st.cutCall ? L(P0.back).concat(st.callLeft || []) : []; // (and what the Stop cut off of the call)
+      // (the first frame: the office is back on the line over the walk to the second frame's goal, never before it: officeBack)
+      const P0 = st.ep.prologue || {};
+      if (!late && st.fi === 0) { const got = st.jobShot ? L(P0.got) : []; st.office = { got, first: st.cutCall ? L(P0.back).concat(st.callLeft || []) : [] }; st.cutCall = false; if (!got.length && !st.office.first.length) st.office = null; }
       // the title drop (docs/STORY.md "The title, once"): the first frame is the cold open, and as it resolves (the print,
-      // time running, the office back on the line) the story's name comes up once over the live crossing, low and small,
-      // for 2.5 s with a phrase of the score, the player walking on. It waits for the office's line to have passed (at
-      // reading pace, so not by a clock of its own), and the after-lines and the next goal wait for it. Not in the film,
-      // not over the Stop's turn round you; a case taken up at a later frame does not see it, nor the walk
+      // time running) the story's name comes up once over the live crossing, low and small, for 2.5 s with a phrase of the
+      // score, the player walking on, and the after-lines and the next goal follow it. It waited for the office's call to be
+      // said first: 31 s with the street running, nothing to do and no goal, and 13 more to the goal (tools/first_photo.js).
+      // Not in the film, not over the Stop's turn round you; a case taken up at a later frame does not see it, nor the walk
       const dropDue = !late && st.fi === 0 && !st.dropped, NAME_MS = 2500 + 1300;
       // (on the story's own clock, as the wait for the next frame is: a timer of the wall's let the lines come and go on a
       // page drawn slower than real time while the story's clock had seconds yet to run before the next goal, and the street
@@ -1569,15 +1571,10 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
         title((S.card && S.card.native) || '', S.title || '', 2.5, true); sting('title');
         st.wait = st.t + Math.max(NAME_MS / 1000 + 0.4, sayAfter(NAME_MS + 300)); // (what is said after, and the next goal, once the name has gone)
       };
-      if (back.length) { st.cutCall = false; soon(0.9, () => ctx.say(officeOf(P0), back, () => { if (dropDue) soon(0.5, dropNow); }, { free: true })); }
-      // (by the story's own clock, not the wall's: on a slow machine the line read at its pace outlasted fifteen seconds of
-      // the wall, and the name fell over it; back on the line, it falls when the line has passed, or by the time the call takes
-      // and a quarter more. A fixed twenty seconds was shorter than the call when the Stop cut it early, and the name fell over
-      // its fourth line, "And your sister rang again", issue 325's first play of tools/opening_play.js)
-      if (dropDue) { st.dropFn = dropNow; st.dropBy = st.t + (back.length ? Math.max(20, 0.9 + 1.25 * (ctx.lasts ? ctx.lasts(back) : 16) + 2) : 1.4); st.wait = 60; }
+      if (dropDue) { st.dropFn = dropNow; st.dropBy = st.t + 1.4; st.wait = 60; } // (on the story's own clock, not the wall's)
       else {
         st.wait = late ? 7 : st.fi === 0 && rings() ? 1.6 + said.length * 4.2 : 2.2;
-        if (said.length) st.wait = Math.max(st.wait, sayAfter(1400 + (back.length ? 3200 : 0))); // (the next goal once what is said after the picture is said, the last of it due and gone, afterSaid: never two frames' words at once)
+        if (said.length) st.wait = Math.max(st.wait, sayAfter(1400)); // (the next goal once what is said after the picture is said, the last of it due and gone, afterSaid: never two frames' words at once)
       }
       if (!late && fr.finale && st.meet && ctx.walkIn) ctx.walkIn(0); // (the lights went to walk in the Stop: now the street crosses on them)
       if (!late && fr.finale && st.cast[fr.crosses]) { const c = st.cast[fr.crosses]; c.walkTo(fr.cross_to[0], fr.cross_to[1], 0.8); } // (and the living cross)
@@ -1620,17 +1617,19 @@ ${face(`<text x="115" y="78" text-anchor="middle" transform="rotate(-7 115 61)" 
     // (the case that was going is taken out first: with it kept, the seven photographs were in the store twice, more than
     // Safari's five million characters on a desktop's prints, the write failed and the last card had no way back in;
     // and where one copy is still too much the case is kept without its pictures, save())
-    function close() { forget(); save(CLOSED(st.ep.id), { v: shape(st.ep), prints: st.prints, snaps: st.snaps, stamps: st.ep.frames.map(f => f.stamp || '') }); }
+    function close() { forget(); save(CLOSED(st.ep.id), { v: shape(st.ep), prints: st.prints, job: st.jobShot || null, snaps: st.snaps, stamps: st.ep.frames.map(f => f.stamp || '') }); }
     const goBack = C => (C ? `<nav class="back" aria-label="${tr('story.back.title')}"><small>${tr('story.back.title')}</small><span>${C.stamps.map((t, i) => (C.snaps[i] || i === 0 ? `<button type="button" data-back="${i}"><b>${i + 1}</b>${esc(t)}</button>` : '')).join('')}</span></nav>` : '');
     enterLater = (i) => enter(i, eps[0]);
     function enter(i, ep = st.ep) {
       const C = closedOf(ep.id), s = C && C.snaps[i], key = `bh-story-${ep.id}`;
       try {
         if (!s || i === 0) localStorage.removeItem(key);
-        else localStorage.setItem(key, JSON.stringify({ v: shape(ep), fi: i, left: s.left, prints: C.prints.slice(0, s.n), flags: s.flags, pairs: s.pairs, file: s.file, failed: s.failed, snaps: C.snaps.slice(0, i + 1) }));
+        else localStorage.setItem(key, JSON.stringify({ v: shape(ep), fi: i, left: s.left, prints: C.prints.slice(0, s.n), job: C.job || null, flags: s.flags, pairs: s.pairs, file: s.file, failed: s.failed, snaps: C.snaps.slice(0, i + 1) }));
       } catch (e) { /* storage blocked */ }
       ctx.again();
     }
+    // (seconds into the last card's piece: where its phrases end and its bars begin; tools/coda_render.js --check)
+    const CODA = { ends: [8.6, 21, 33.4, 45.8, 58.6, 70.5, 83.1], bars: [4.3, 8.6, 12.7, 16.9, 21, 25.2, 29.3, 33.4, 37.6, 41.7, 45.8, 50, 54.6, 58.6, 62.5, 66.5, 70.5, 74.5, 79, 83.1, 87.2, 91.4, 96.2, 101.6] };
     // the last card: the whole roll, what it was, and two ways on
     function end() {
       const ep = st.ep, E = typeof ep.end === 'string' ? { title: ep.end } : ep.end || {};
@@ -1643,11 +1642,23 @@ ${face(`<text x="115" y="78" text-anchor="middle" transform="rotate(-7 115 61)" 
 ${st.prints.length > 1 ? `<ol class="sheet">${st.prints.slice(0, -1).map((p, i) => `<li>${p.src ? `<img alt="${tr('story.frame_n', { n: i + 1 })}" src="${p.src}">` : ''}<span>${i + 1} · ${esc(p.stamp)}</span></li>`).join('')}</ol>` : ''}
 <small>${esc(S.title || '')}${ep.no ? ` · ${tr('story.ep.no', { no: ep.no })}` : ''}</small><h2>${esc(E.title || '')}</h2>
 ${E.found ? `<div class="found">${ticket(E.found.ticket || {})}<p>${esc(E.found.line || '')}</p></div>` : ''}
+${E.first && st.jobShot && st.jobShot.src && st.jobShot.her ? `<div class="first"><figure>${(() => { const J = st.jobShot, A = J.at || [0.3, 0.3, 0.7, 0.7], k = A[2] - A[0], o = i => (k > 0.99 ? 50 : A[i] / (1 - k) * 100).toFixed(2); return `<span class="dev" style="--at:${o(0)}% ${o(1)}%; --k:${k.toFixed(4)}; --in:${(1 / k).toFixed(4)}"><img alt="${esc(J.cap)}" src="${J.src}">${J.near ? `<img class="near" alt="" src="${J.near}">` : ''}</span>`; })()}</figure><p>${esc(E.first.line || '')}</p></div>` : ''}
 ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p class="last">${esc(E.last)}</p>` : ''}${goBack(closedNow())}
 <div class="row">${st.prints.some(p => p.src) ? `<button type="button" data-do="sheet">${tr('story.roll.save_sheet')}</button>` : ''}<button type="button" class="go" data-do="free">${esc(E.free || tr('story.end.free'))}</button><button type="button" data-do="again">${tr('story.play_again')}</button><button type="button" data-credits>${tr('story.end.credits')}</button></div></div>`;
       endEl.classList.add('on');
-      later(2400, () => { if (!(ctx.coda && ctx.coda()) && E.found) sting('found'); }); // (as the ticket comes up: the piece the evening ends on, once; without it, two notes of it)
+      // the piece the evening ends on, once (without it, two notes of its tune). It begins with the look into the first
+      // photograph, whose lens comes to rest on her on the last note of the first phrase (story.css g-story-look); with no such
+      // picture on the screen by then, a little after the ticket comes up. A picture come to later (on a phone it is under the
+      // ticket) waits its lens so that it rests on the end of a phrase, or on a bar line where that is far off
+      let played = false; const play = () => { if (played || st.phase !== 'done') return; played = true; if (!(ctx.coda && ctx.coda()) && E.found) sting('found'); };
+      later(endEl.querySelector('.first figure') ? 4000 : 2400, play);
       requestAnimationFrame(() => endEl.classList.add('in'));
+      // (the first photograph is looked into once it is on the screen: further down the card, it was over before it was seen)
+      { const f = endEl.querySelector('.first figure'), look = () => {
+          const x = ctx.codaAt ? ctx.codaAt() : null, LOOK = 7;
+          if (x != null) { const from = x + LOOK + 0.6, end = CODA.ends.find(t => t >= from), bar = CODA.bars.find(t => t >= from), P = end != null && end - from < 5 ? end : bar; if (P != null) f.querySelector('img').style.animationDelay = `${(P - x - LOOK).toFixed(2)}s`; }
+          f.classList.add('look'); play(); st.look = { x, wait: parseFloat(f.querySelector('img').style.animationDelay) || 1.6 }; // (x: seconds into the piece, null where the look began it; for tools/story_play.js)
+        }; if (f) { if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(q => q.isIntersecting)) { io.disconnect(); look(); } }, { threshold: 0.7 }); io.observe(f); } else look(); } }
       const go = endEl.querySelector('button.go');
       if (go) go.focus({ preventScroll: true });
     }
@@ -1690,6 +1701,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       const ep = st.ep, fr = st.fr;
       st.clk = (st.clk || 0) + dt;
       if (st.soonQ && st.soonQ.length) { const due = st.soonQ.filter(q => q.at <= st.clk); if (due.length) { st.soonQ = st.soonQ.filter(q => q.at > st.clk); for (const q of due) q.fn(); } } // (the story's own clock's timers: soon)
+      if (st.cardUp) cardFade();
       placeSlip();
       if (st.gone) { st.gone.tick(dt); if (st.gone.state === 'away') st.gone = null; } // (a guide on his way off)
       // (the case closed and the street walked on, release(): tonight's people go once the lens no longer has them, never in view)
@@ -1705,9 +1717,9 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       { // under the goal, how: one plain line for whoever has not played a game like this (and the first frame says the keys)
         const f = st.beat === 'shoot' && fr.task ? framed() : null;
         const dogN = st.dog ? (st.ep.guide || {}).name || tr('story.dog_lc') : '', only = ctx.touch && !(ctx.padOn && ctx.padOn()), how = !goalText ? '' : st.beat === 'meet' ? (dogN ? tr('story.how.meet_dog', { dog: dogN }) : tr('story.how.meet')) : st.beat === 'approach' ? (fr.find && !st.lit ? tr('story.how.no_ring', { roll: ctx.touch ? tr('story.how.tap_it') : K('Tab') }) : dogN ? tr('story.how.follow', { dog: dogN }) : tr('story.how.follow_ring')) : st.beat === 'seek' ? `${st.walked ? '' : `${ctx.padOn && ctx.padOn() ? tr('story.how.walks_pad') : ctx.touch ? tr('story.how.walks_touch') : tr('story.how.walks_key', { key: K('W') })} `}${SEEK_GROW && st.lost ? tr('story.how.seek_lost', { ctl: ctl('turn') }) : st.dog ? tr('story.how.seek_dog', { dog: (st.ep.guide || {}).name || tr('story.dog_lc') }) : tr('story.how.seek_ring')}`
-          : st.beat === 'job' ? (!st.jobReady ? (only ? tr('story.how.call') : tr('story.how.call_key', { key: K('E') })) : !st.cam ? (only ? tr('story.how.raise_touch') : tr('story.how.raise_key', { key: K('R') })) : tr('story.how.hold_corner'))
+          : st.beat === 'job' ? (!st.jobReady ? (only ? tr('story.how.call') : tr('story.how.call_key', { key: K('E') })) : !st.cam ? (only ? tr('story.how.raise_touch') : tr('story.how.raise_key', { key: K('R') })) : !(st.jobT > 0) ? tr('story.how.turn_in', { ctl: ctl('turn') }) : only ? tr('story.how.shutter_touch') : tr('story.how.shutter_key', { key: K('F') }))
           : st.beat === 'ride' ? (st.inCar ? ((ctx.rideNow() || {}).arrived ? (ctx.touch ? tr('story.how.there_touch') : tr('story.how.there_key', { key: K('E') })) : (ctx.touch ? tr('story.how.skip_touch') : tr('story.how.skip_key', { key: K('F') }))) : (ctx.touch ? tr('story.how.car_touch') : tr('story.how.car_key', { key: K('E') })))
-          : st.beat === 'board' ? tr(`dyn.story.how.board${dogN ? '_dog' : ''}_${ctx.touch ? 'touch' : 'key'}`, { dog: dogN, key: K('E') }) : f ? (!f.placed ? (fr.task.find && !st.lit ? tr('story.how.find_raise', { ctl: ctl('raise') }) : tr('story.how.stand_light', { ctl: ctl('walk') })) : !st.cam ? tr('story.how.cam_hand', { ctl: ctl('raise') }) : !f.aimed ? (fr.task.relic ? tr('story.how.relic', { ctl: ctl('turn') }) : tr('story.how.turn_in', { ctl: ctl('turn') })) : only ? tr('story.how.shutter_touch') : tr('story.how.shutter_key', { key: K('F') })) : '';
+          : st.beat === 'board' ? tr(`dyn.story.how.board${dogN ? '_dog' : ''}_${ctx.touch ? 'touch' : 'key'}`, { dog: dogN, key: K('E') }) : f ? (!f.placed ? (fr.task.find && !st.lit ? tr(fr.task.line ? st.cam ? 'story.how.line_walk' : 'story.how.line_raise' : 'story.how.find_raise', { ctl: ctl('raise') }) : tr('story.how.stand_light', { ctl: ctl('walk') })) : !st.cam ? tr('story.how.cam_hand', { ctl: ctl('raise') }) : !f.aimed ? (fr.task.relic ? tr('story.how.relic', { ctl: ctl('turn') }) : tr('story.how.turn_in', { ctl: ctl('turn') })) : only ? tr('story.how.shutter_touch') : tr('story.how.shutter_key', { key: K('F') })) : '';
         if (how !== st.how) { st.how = how; goalEl.querySelector('em').textContent = how; placeSlip(); }
         const hk = hunting() && st.hint < 3 && !st.mov ? `${tr(st.hint ? 'story.hint.another' : 'story.hint.a')}<i>${'●'.repeat(st.hint)}${'○'.repeat(3 - st.hint)}</i>${ctx.touch && !(ctx.padOn && ctx.padOn()) ? '' : `<kbd>${K('H')}</kbd>`}` : '';
         if (hk !== st.hk) { st.hk = hk; hintBtn.innerHTML = hk; hintBtn.classList.toggle('on', !!hk); }
@@ -1771,7 +1783,8 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
             sfx('ghost'); hear(a, who(a), () => task());
           }
         }
-        if (st.lensHold && st.t >= 1.1) { st.lensHold = false; st.cam = false; camLabel(); camBtn.classList.remove('on', 'up'); finder.classList.remove('on'); sfx('cam-down'); } // (the first Stop, seen in your own camera's finder: then it comes down)
+        if (st.jobDue && st.t >= 0.15) { st.jobDue = false; jobPrint(); }
+        if (st.lensHold && st.t >= 1.1) { st.lensHold = false; st.cam = false; if (ctx.lens) ctx.lens(null); camLabel(); camBtn.classList.remove('on', 'up'); finder.classList.remove('on'); sfx('cam-down'); } // (the first Stop, seen in your own camera's finder: then it comes down)
         if (st.beat === 'guide') movTick(dt);
         // (the finder's lines, and whether the lens stands where the other year was seen from: off it, nothing of that year forms)
         if (st.beat === 'shoot') fitFinder(); // (a phone turned, a window resized: the lines kept inside the print)
@@ -1788,8 +1801,8 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         }
         chipYield();
         const inPlace = st.beat !== 'shoot' || !fr.task || framed().placed;
-        if (ctx.finder) ctx.finder(st.beat === 'shoot' && st.cam ? finderRect() : null, inPlace);
-        if (st.beat === 'shoot') { if (inPlace) delete finder.dataset.off; else finder.dataset.off = ''; }
+        if (ctx.finder) ctx.finder(st.beat === 'shoot' && st.cam ? finderRect() : null, inPlace, st.beat === 'shoot' && fr.task && fr.task.line && !inPlace ? lineUp(fr.task) : null);
+        if (st.beat === 'shoot') { if (inPlace) delete finder.dataset.off; else finder.setAttribute('data-off', ''); }
         if (st.beat === 'shoot') { // the goal says where to stand, then when the lens is on it, and the button shows it
           const T = fr.task, G = T.goals || {}, f = framed(), on = f.placed && f.aimed;
           // (a frame whose place the player finds, task.find: the goal says what is known of it, a second line after
@@ -1806,17 +1819,20 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
           // patch that only warmed within 9 m said nothing to a player 44 m off, and nothing about which way was nearer)
           // (every frame with a place, lit or found: the first frame's light teaches the line that the later frames are found by)
           if (T.stand) {
-            const w = T.within_m || 4, d = Math.hypot(T.stand[0] - ctx.player.x, T.stand[1] - ctx.player.y), fix = f.placed ? 'on' : d < Math.max(w * 3, 14) ? 'near' : 'far'; // (nearer within a stone's throw: from the wrong blossom of four, the right one is twelve metres off)
-            const split = f.placed ? 0 : 30 * (1 - Math.exp(-Math.max(0, d - w) / 14));
+            const w = T.within_m || 4, d = Math.hypot(T.stand[0] - ctx.player.x, T.stand[1] - ctx.player.y), L1 = T.line ? lineUp(T) : null, fix = f.placed ? 'on' : (L1 ? L1.e < 3.2 : d < Math.max(w * 3, 14)) ? 'near' : 'far'; // (nearer within a stone's throw: from the wrong blossom of four, the right one is twelve metres off)
+            const split = f.placed ? 0 : L1 ? 30 * (1 - L1.q) + 3 : 30 * (1 - Math.exp(-Math.max(0, d - w) / 14));
             finder.style.setProperty('--split', split.toFixed(1));
-            if (finder.dataset.fix !== fix) { finder.dataset.fix = fix; finder.querySelector('.rf small').textContent = tr(fix === 'on' ? 'story.finder.here' : fix === 'near' ? 'story.finder.nearer' : 'story.finder.far'); }
+            finder.classList.toggle('line', !!L1);
+            // (the two images say it by themselves: the words are for whoever has stood LINE_STILL_S without a step, the camera up)
+            if (L1) { const at = st.lineAt, moved = !st.cam || !at || Math.hypot(at[0] - ctx.player.x, at[1] - ctx.player.y) > 0.4; if (moved) { st.lineAt = [ctx.player.x, ctx.player.y]; st.lineStill = 0; } else st.lineStill += dt; finder.classList.toggle('still', st.lineStill > LINE_STILL_S); }
+            if (L1 && st.cam && fix !== finder.dataset.fix && fix === 'near') sfx('word'); // (the two begin to close: heard)
+            if (finder.dataset.fix !== fix) { finder.dataset.fix = fix; finder.querySelector('.rf small').textContent = tr(fix === 'on' ? 'story.finder.here' : L1 ? (fix === 'near' ? 'story.finder.two_near' : 'story.finder.two_far') : fix === 'near' ? 'story.finder.nearer' : 'story.finder.far'); }
             if (f.placed && !st.placedOnce) { st.placedOnce = true; if (!st.lit) { sfx('found'); say(tr('story.say.place')); } }
             // (stepping into the light: said, and heard, each time it is come into after a while out of it)
             if (f.placed !== st.wasPlaced) { if (f.placed && lit0(T)) st.miss = 0; /* (a word that sent you to the light goes once you are in it) */ if (f.placed && st.lit && st.t - (st.outAt ?? -9) > 2) { sfx('goal'); say(tr('story.say.in_light')); } if (!f.placed) st.outAt = st.t; st.wasPlaced = f.placed; }
             if (ctx.here) ctx.here(f.placed ? spot(T.stand) : null, w);
           }
           else if (finder.dataset.fix) delete finder.dataset.fix;
-          teachTick(f);
           camBtn.classList.toggle('on', st.cam || camCan(f)); // (the button: to raise it once it may come up, and to lower it)
           const standGoal = hunt ? (st.hintText || G.find || tr('story.goal.no_light')) : G.stand || tr('story.goal.find_where');
           const raiseText = G.raise || (ctx.touch && !(ctx.padOn && ctx.padOn()) ? tr('story.goal.raise') : tr('story.goal.raise_key', { key: K('R') }));
@@ -1855,6 +1871,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       tidy() { if (st.ep && !kept()) forget(); }, // (before the log restores its lines: a case that is not taken up has none)
       get resumes() { return !!(st.ep && kept()); }, // (a case kept at a later frame: Continue takes it up there, with no opening film, game.js open)
       get stopped() { return st.phase === 'stop'; },
+      lineUp: at => { const T = st.fr && st.fr.task; return T && T.line && T.relic ? lineUp(T, at) : null; }, // (how nearly the two days lie on each other from a point of the map: tools/finder_line.js)
       get guided() { return !!st.guided; }, // the dog shows the way, and nothing else does: the game draws no gold line
       // the story's own film (the guide coming to you, meetGuide): the lens's place, what it looks at (the map's x, y and
       // height) and its angle, while it plays; and its end, at once, with him beside you

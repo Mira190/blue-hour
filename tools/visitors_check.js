@@ -11,6 +11,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const { pageWait } = require('./world_wait');
 const { startPlay } = require('./start_play');
 const { drawnSeat } = require('./drawn_seat');
 const { keepArrays } = require('./keep_arrays');
@@ -47,13 +48,19 @@ const phone = !!process.env.PHONE;
   const groups = (G.visitors || {}).groups || [];
   if (!groups.length) fail('no game.visitors groups');
   const want = g => g.people.filter(q => !phone || q.phone).length;
+  // the camera come to rest behind the player. It flies there from the last place, and what is asked of the picture on its way
+  // is answered from wherever it had got to: half way to SKY EDGE's stair the deck's edge hides both speakers (LESSONS L176)
+  const settled = async () => {
+    const s = await p.evaluate(() => { const g = window.__game, c = g.camera.position, q = c.clone(); for (let t = 0; t < 12; t += 0.5) { q.copy(c); g.advance(0.5); if (c.distanceTo(q) < 0.02) return t; } return null; });
+    if (s == null) fail('the camera does not come to rest in 12 s behind a player who stands still');
+  };
   // stand the player (and so the camera) at (x, y) on the floor nearest z, facing (fx, fy), and run a few frames
   const stand = (x, y, z, fx, fy, n = 40) => p.evaluate(async ([x, y, z, fx, fy, n]) => {
     const g = window.__game, f = g.nav.floorAt(x, y, z + 1);
     Object.assign(g.player, { x, y, z: f ? f.z : z, h: Math.atan2(fx - x, fy - y), speed: 0, vz: 0 });
     g.cam.yaw = g.player.h; g.cam.pitch = 0.08; g.advance(0.3); // (held, the camera moves only with advance())
     for (let i = 0; i < n; i++) { g.frame(0.05); if (i % 8 === 7) await new Promise(r => setTimeout(r, 0)); }
-  }, [x, y, z, fx, fy, n]);
+  }, [x, y, z, fx, fy, n]).then(settled);
   const shown = () => p.evaluate(() => (window.__game.visitors ? window.__game.visitors.shown() : null));
   // before: on the Scramble, nobody of the roof is made or drawn
   await stand(372, -1020, 15.3, 372, -990);
@@ -122,11 +129,19 @@ const phone = !!process.env.PHONE;
     // deck, looking down it, where a player coming to the corner stands)
     const o = c.at[2] < 241 ? [490.3, -1127.2] : [c.at[0] + 7, c.at[1] - 2];
     await stand(o[0], o[1], 241.8, c.at[0], c.at[1], 30);
+    // (a phone lets a character go from the GPU ten seconds after it was last in the picture, people.js idle, and the wall below
+    // is that far on a slow runner: the roof was asked before its people were back, 0 of 2, walk2 now and then in December 2026.
+    // So here they are let go every time, on either machine, and must come back)
+    const gone = phone ? await p.evaluate(() => { const L = window.__game.peopleLib; let n = 0; for (const G of window.__game.visitors.groups) if (G.g.id === 'sky-stage') for (const v of G.people) if (v.rig && L.letGo(v.rig.character)) n++; return n; }) : 0;
+    const back = await pageWait(p, ([x, y, z, r]) => window.__game.visitors.near(x, y, z, r).length >= 2, { arg: [c.at[0], c.at[1], c.at[2], c.reach || 5], seconds: 60, step: 0.05 });
+    if (!back.met) fail(`"${c.lines[0][1]}": its speakers not back in ${back.s} s of the page (${gone} characters let go)`);
     // (looking at the two of them nearest where it is said, as a player looks at people, not at a point: on a phone's
     // narrow screen the point between was a frame with one of them out of it)
-    await p.evaluate(([x, y, z, r]) => { const g = window.__game, n = g.visitors.near(x, y, z, r).slice(0, 2); const m = n.length ? n.reduce((a, q) => [a[0] + q.x / n.length, a[1] + q.y / n.length, a[2] + q.z / n.length], [0, 0, 0]) : [x, y, z]; g.camera.lookAt(m[0], m[2] + 1.2, -m[1]); g.camera.updateMatrixWorld(); }, [c.at[0], c.at[1], c.at[2], c.reach || 5]);
-    const n = await p.evaluate(([x, y, z, r]) => window.__game.speakers(x, y, z, r).filter(f => f()).length, [c.at[0], c.at[1], c.at[2], c.reach || 5]);
-    if (n < 2) fail(`"${c.lines[0][1]}": ${n} speaker(s) of SHIBUYA SKY's visitors within ${c.reach || 5} m and in sight`);
+    // (when they are not heard: each of them, and what is in the way)
+    const { n, why } = await p.evaluate(([x, y, z, r]) => { const g = window.__game, n = g.visitors.near(x, y, z, r).slice(0, 2); const m = n.length ? n.reduce((a, q) => [a[0] + q.x / n.length, a[1] + q.y / n.length, a[2] + q.z / n.length], [0, 0, 0]) : [x, y, z]; g.camera.lookAt(m[0], m[2] + 1.2, -m[1]); g.camera.updateMatrixWorld(); 
+      const heard = g.speakers(x, y, z, r).filter(f => f()).length, c = g.camera.position, all = g.visitors.shown();
+      return { n: heard, why: heard > 1 ? '' : `the camera at ${[c.x, -c.z, c.y].map(v => v.toFixed(1))}, the player at ${[g.player.x, g.player.y, g.player.z].map(v => (+v).toFixed(1))}; ${all.length} drawn on the map; near: ${g.visitors.near(x, y, z, r).map(q => `${[q.x, q.y, q.z].map(v => v.toFixed(1))} ${g.nav.col.pick(c.x, -c.z, c.y, q.x, q.y, q.z + 1.6) ? 'behind something' : 'in the clear'}`).join(' | ') || 'nobody'}` }; }, [c.at[0], c.at[1], c.at[2], c.reach || 5]);
+    if (n < 2) fail(`"${c.lines[0][1]}": ${n} speaker(s) of SHIBUYA SKY's visitors within ${c.reach || 5} m and in sight (${why})`);
     else ok(`"${c.lines[0][1]}": said by two of SHIBUYA SKY's visitors`);
   }
   // Hachiko's wall: the free place offered by the person sitting beside it, and by no mark
@@ -148,7 +163,9 @@ const phone = !!process.env.PHONE;
     const g0 = groups[0];
     await stand(g0.at[0] + 10, g0.at[1] - 6, g0.at[2], g0.at[0] - 20, g0.at[1] + 10, 20);
     const pose = () => p.evaluate(() => window.__game.visitors.groups.flatMap(G => G.people.filter(v => v.shown).map(v => { const w = []; v.rig.model.traverse(o => { if (o.isBone && /(Head|R_Hand|L_Hand)$/.test(o.name)) w.push(o.getWorldPosition(new THREE.Vector3()).toArray()); }); return w; })).flat(2));
-    await p.evaluate(() => { const g = window.__game; g.hold(true); });
+    // (measured from the first held frame on: in it an arm on its way out of the body is laid where it was going, at once, since
+    // a hold has no time to ease it in, people.js spring. From before it, one moment in seven read that as moving: LESSONS L178)
+    await p.evaluate(() => { const g = window.__game; g.hold(true); g.frame(0); });
     const a = await pose();
     await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 100; i++) { g.frame(0); if (i % 10 === 9) await new Promise(r => setTimeout(r, 0)); } });
     const c = await pose();

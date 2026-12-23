@@ -11,4 +11,10 @@ c=${VERCEL_GIT_COMMIT_SHA:-}
 # The stamp (tools/stamp.js, issue 116): version.json, and every address the page asks for given the hash of its
 # file, so that one page load is of one commit whatever a browser kept from the one before.
 node tools/minify_site.js
+# The title's shader programs (web/bank.js): recorded where there is a browser, by the Pages deploy of the same commit, which is
+# up before `live` moves. Without them, or with a list of the commit before, the page makes what it lacks as it goes.
+for t in low medium high; do
+  f="web/data/shibuya/programs_$t.json"
+  curl -fsS --retry 3 --max-time 60 -A 'blue-hour-build (+https://github.com/Mira190/blue-hour)' "https://mira190.github.io/blue-hour/data/shibuya/programs_$t.json?c=${c:-local}" -o "$f" || { echo "no programs for $t"; rm -f "$f"; }
+done
 node tools/stamp.js --commit "${c:-local}" --version "$v" --release "$(printf '%s+%.7s' "$v" "$c")"

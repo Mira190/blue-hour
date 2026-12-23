@@ -3583,7 +3583,7 @@ phone's script, and what of them is out of sight could step at half the rate. An
 interface changing every frame, reading two boxes from the layout lays the page out again each time, 6% of the
 script while a camera is up. Keeping the box for a tenth of a second was tried and undone: the camera then no longer
 came up on the thing when raised (the story's check, frame 1). It wants the box worked out from the lines' own
-numbers, not measured.
+numbers, not measured. (It wanted neither: see "What a frame writes to the page".)
 
 ## The crowd's script (issue 130, 23 November, evening)
 
@@ -3643,6 +3643,42 @@ in the body's own frame and laid on through the same springs. The story's people
 desktop 14.1 to 13.8 ms a call (`armsClear` 3.7 to 3.0), phone 3.7 to 3.5 (1.1 to 0.8). The near crowd's arms in their
 bodies every frame for twenty seconds (`ARMS=20 node tools/crowd_cost.js`, `tools/hold_depth.js`): on a desktop none
 deeper than 2 cm either way, the deepest 1.0 cm on main and 1.7 cm here, of some 800 readings.
+
+## What a frame writes to the page (December 2026)
+
+The heaviest single function of a frame's script was the browser's own `getBoundingClientRect`, asked once by the finder's
+box (`story.js` `finderRect`): 14.8 ms of a desktop's 108 and 14.3 of a phone's 46.6, on a session's machine. Keeping the
+box would have moved the cost and not removed it: what took the time was the stage's style, worked out again before the box
+could be read, two to three times a frame, 964 elements a frame.
+
+**Why.** Eight writes a frame changed nothing: `hidden = true` on the prompt already hidden, `aria-pressed` and a button's
+words set to what they were. A browser takes each for a change, and with a hundred rules in the sheet that ask `:has()`,
+one of a child's attributes has the whole stage judged again. The game says what its interface is each frame from some two
+hundred places, so a guard at each is one forgotten at the next.
+
+**What is done.** `web/quiet.js`, before every script that writes: `hidden`, `setAttribute` and an element's `textContent`
+let a write of the same value go. And an endless animation of a mark, a radio or a fare that is out of sight stands still
+(`story.css`, `animation-play-state`): each had the style worked out every frame for nobody.
+
+| frame 1, a session's machine | before | after |
+|---|---|---|
+| a phone's page, style a frame (one page, the guard on and off in turn) | 24.05 ms, 964 elements | 1.58 ms, 27 elements |
+| `getBoundingClientRect` a frame, phone / desktop | 14.25 / 14.78 ms | 0.74 / under 0.2 ms |
+| all script a frame, phone / desktop (`tools/crowd_cost.js`) | 46.6 / 108 ms | 38.4 / 67.3 ms |
+| the 25 s after Play at a phone's CPU (`tools/play_minute.js`): the median frame's busy time | 175 ms | 147 ms |
+| in it, long frames made by style and layout | 90 of 503 | 2 of 507 |
+
+The first row is the one to go by: its blocks alternate in one page. The two pages of the third row are two plays, and the
+phone's second ran beside another browser. The picture is the same: nothing that changes is left unwritten. Not measured:
+a real device, Safari's own style engine.
+
+Two more of the same kind, found once that was gone. `people.js` read `window.innerHeight` for every person drawn near, and
+that too has the style worked out before it answers: 2.3 ms of a desktop's frame. The height is kept, and read again when the
+window changes. And `actors.js` `intoSolid` asked the walls where a walker stands even when where it would step is in none: the
+second question is asked only when the first says yes, which cannot change the answer.
+
+**Held by** `tools/idle_writes.js`: on a small page of its own before the push, and over every play of the story, which
+fails over half a write a frame that changed nothing.
 
 ## What is left of issue 130
 
@@ -4465,3 +4501,34 @@ the title, and two fifths of it comments and spaces. `tools/minify_site.js` take
 - terser (BSD-2-Clause) is fetched at the deploy, held to a version and a hash by `tools/minify/package-lock.json`. When it
   cannot be had the scripts go out as they are, and the deploy says so.
 - The checks and a session play `web/` as written. Held by static `minify` (counterexample `static.minify`).
+
+## The title's programs, linked while the page downloads (23 December 2026)
+
+Twenty iPhones of late November had the game built at 6.9 s and the shader programs of its title ready at 15.8 (medians of the
+telemetry's `load`): nearly half of the way to the title was the GPU compiling about 75 programs, one after another, about
+0.13 s each. 75 of the 81 linked before the first frame are drawn by the title (`tools/warm_census.js`), so there was next to
+nothing to leave out. The compile was meant to overlap the build (`game.js` `earlyWarm`), and did not: a program could be asked for
+only once its material existed and only between the build's tasks, and 76 of the 81 were linked after the build had ended.
+Until then the GPU had stood idle through the download and most of the build.
+
+The programs are the same ones on every load, so they are written down and linked from the page's start:
+
+- `tools/bank_record.js` loads the page, writes the two sources of each program linked before the first frame, line by line
+  with each line kept once (81 programs: 6.5 MB as text, 1 MB so, 0.12 gzipped), one file a tier.
+- `web/bank.js` fetches the tier's file beside the packs, makes the game's context, and links them four at a time.
+- three.js, about to make a program, asks `OEBank.take` with its sources (`web/vendor/three/three.module.min.js`, three edits in
+  `WebGLProgram`; make them again when three.js is updated, or `mem` fails: nothing is recorded). Only the same text is
+  given, so the picture is the one it would have drawn.
+
+What differs between devices was measured, not assumed: a page told it is an iPhone's Safari with 16 texture units and no
+filtering of float textures asks for the same 81 programs; 32 units instead of 16 change a comment `glcare.js` writes, which
+is left out of the comparison. A device that does ask for others stops the bank after eight, and loads as before.
+
+Measured with a software GPU and its cache off, so only the difference means anything. A simulated phone, from the opening to Start, three
+pairs: 51.2, 53.1 and 53.3 s without, 48.8, 46.1 and 51.2 with. From the build's end to the last program, one load each, not on the same
+network setting: medium 20.1 s without, 7.2 with; high 20.8 and 5.5. No real phone has been timed; `bank_*` in the telemetry will say.
+
+The lists are made at the deploy and never committed: in the repository they would be out of date with the next change to any
+material, on every branch. The Pages deploy records them; Vercel, whose build has no browser, takes them from there.
+`tools/check.sh mem` records one and loads with it as an iPhone (counterexample `mem.bank_units`). The telemetry's `bank_hit` and
+`bank_miss` say what a real device took.

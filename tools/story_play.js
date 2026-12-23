@@ -49,7 +49,7 @@
 // Ceiling (issue 208): every frame on foot in the station's free passage on frame 4's way to SKY's lift, the lens must be
 // under its ceiling (tools/ceiling_watch.js); a frame with it through fails the play.
 const { chromium } = require('playwright');
-const { worldFor } = require('./world_wait');
+const { worldFor, frameWait } = require('./world_wait');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
 const fs = require('fs');
 const { audit: escalators } = require('./escalator_route');
@@ -74,6 +74,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +process.env.DPR || 1, hasTouch: Math.min(w, h) < 500, isMobile: Math.min(w, h) < 500,
     ...(process.env.PHONE ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1' } : {}) });
   watchPage(p);
+  await require('./idle_writes').watch(p); // (what the page writes to itself that changes nothing, over the whole play: judged at the end)
   const errors = [];
   p.on('pageerror', e => { errors.push(String(e)); console.log('pageerror:', String(e).slice(0, 300), (e.stack || '').split('\n').slice(1, 3).join(' | ').slice(0, 300)); });
   p.on('response', r => { if (r.status() >= 400) console.log('http', r.status(), r.url()); });
@@ -402,7 +403,10 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // has the goal on screen; cleared there, 5.3 s of nothing stood before the film on two runners, December 2026)
   if (+process.env.FROM === 4) await p.addInitScript(() => { const W = window.__flightWait = { wait: 0, empty: 0 }; setInterval(() => { const g = window.__game, s = g && g.story && g.story.state; if (!s || s.phase !== 'go' || s.beat !== 'flight') return; const ov = g.overture && g.overture(); if (ov && ov.active) return; W.wait++; const e = document.getElementById('g-story-goal'); if (!(e && e.classList.contains('on') && (e.textContent || '').trim())) W.empty++; }, 100); });
   if (+process.env.FROM === 4 && process.env.HELI_SLOW !== '0') await p.route('**/vehicles/helicopter.glb*', r => setTimeout(() => r.continue().catch(() => {}), +(process.env.HELI_SLOW || 5000)));
-  if (process.env.FROM) await p.addInitScript(n => { try { localStorage.setItem('bh-story-late', JSON.stringify({ fi: n, left: 7 - n, prints: Array.from({ length: n }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } }, +process.env.FROM);
+  // (the office's picture of frame 1 with it, which the last card looks at again: JOBPIC=file, a picture a play has saved, or a plain one)
+  const jobShot = process.env.JOBSHOT ? JSON.parse(fs.readFileSync(process.env.JOBSHOT, 'utf8')) : null; // (JOBSHOT=file: the picture tools/office_picture.js took, with its second)
+  const jobPic = process.env.JOBPIC ? `data:image/jpeg;base64,${fs.readFileSync(process.env.JOBPIC).toString('base64')}` : 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22720%22 height=%22480%22%3E%3Crect width=%22720%22 height=%22480%22 fill=%22%23303a5a%22/%3E%3C/svg%3E';
+  if (process.env.FROM) await p.addInitScript(([n, src, shot]) => { try { localStorage.setItem('bh-story-late', JSON.stringify({ fi: n, left: 7 - n, job: shot || { src, stamp: '17:14', cap: '', her: [0.35, 0.52], at: [0.2, 0.35, 0.55, 0.7], near: src }, prints: Array.from({ length: n }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } }, [+process.env.FROM, jobPic, jobShot]);
   // BACK=n: the menu's Title screen in the middle of frame n (menus.js #gm-title): a case kept at frame n, seeded once (not
   // again when the page opens on the title), taken up; Title screen; the title on its menu, Continue there at frame n; and
   // Continue back in frame n
@@ -424,6 +428,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // (a still is of frames drawn whole: every frame drawn from the one before it until it is taken)
   let whole = 0;
   const ONE = process.env.ONE !== '0';
+  const drawOn = on => p.evaluate(on => { const D = window.__draw; if (D) D.all = on; }, on); // (every frame drawn, and the world running on: drawAll holds it at the one it drew)
   const drawAll = on => { whole += on ? 1 : -1; return DRAW > 1 ? p.evaluate(([on, one, held]) => new Promise(r => { const D = window.__draw; D.all = on; if (!on) { if (D.hold) D.holdOff(); return r(); } if (one) { D.one = true; D.oneDone = r; D.oneHold = held; } else requestAnimationFrame(() => requestAnimationFrame(r)); if (!D.inFrame) requestAnimationFrame(() => {}); }), [whole > 0, ONE, process.env.HOLD !== '0']) : null; };
   // PROFILE=still:seconds: the page's script profiled for that long after that still is taken (where a frame's time goes,
   // #51); the functions that took the most of it, by their own time and with what they call, to the log (and profile.cpuprofile)
@@ -645,7 +650,16 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     // (the lines given to the dialogue for the story's people, as they are given: every line of a talk is shown, one press at a time;
   // read from the call, not the screen, where a line passed between two looks was missed)
   const listen = () => p.evaluate(() => { const d = window.__game.dlg, show = d.show, H = window.__heard = window.__heard || { lines: [] };
-    d.show = function (npc, lines, ...rest) { if (npc && npc.log) H.lines.push(...lines); return show.call(this, npc, lines, ...rest); }; });
+    // (a call said hands-free ends when somebody is spoken to: what it had still to say was never said, so it is not heard.
+    // Budget1 failed on the office's second line, 22 December 2026)
+    const said = () => window.__game.storyLog.entries.filter(q => q.kind === 'line' || q.kind === 'q').length;
+    let call = null;
+    d.show = function (npc, lines, ...rest) {
+      if (call && d.free) { const n = Math.max(1, said() - call.was); H.lines.splice(call.from + n, Math.max(0, call.n - n)); }
+      call = npc && npc.log ? { from: H.lines.length, n: lines.length, was: window.__game.storyLog ? said() : 0 } : null;
+      if (call) H.lines.push(...lines);
+      return show.call(this, npc, lines, ...rest);
+    }; });
   await listen();
   // (the job sheet in the hand, seen by the page itself the moment it comes up with its ink: it goes away on the wall clock,
   // 14 s after the ink, and a loop that first saw its beat late, or a still that took longer than that, found it already gone)
@@ -850,8 +864,13 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // walks straight there is at her before him; he goes on and sits by them. So at a talk the distance is read again for
       // up to 20 s of the play while he comes, and fails only if he never comes within 15 m: run 473, 16.3 m at the talk)
       if (G && G.made && s.beat === 'talk' && G.d >= 15) {
-        const t0 = Date.now(); let far = [G.d];
-        while (Date.now() - t0 < 20000) { await p.waitForTimeout(1000); const dd = await p.evaluate(() => { const g = window.__game, d = g.guideMade(); return d ? +Math.hypot(d.x - g.player.x, d.y - g.player.y).toFixed(1) : 99; }).catch(() => 99); far.push(dd); if (dd < 15) { G.came = far; G.d = dd; break; } }
+        // (twenty seconds of the game's clock, not the wall's: on a runner at a talk's still the wall's twenty were 0.7 of the
+        // game's, he stood where he was at every look, 16.7 m, and the check failed a guide who had no time to walk: budgetm1,
+        // run 50725983835. Up to four minutes of the wall for them; how much of the game's he had is in the failure)
+        const t0 = Date.now(), look = () => p.evaluate(() => { const g = window.__game, d = g.guideMade(); return { d: d ? +Math.hypot(d.x - g.player.x, d.y - g.player.y).toFixed(1) : 99, t: g.t ? g.t() : 0 }; }).catch(() => null);
+        const far = [G.d], c0 = await look(); let ran = 0;
+        while (Date.now() - t0 < 240000 && ran < 20) { await p.waitForTimeout(1000); const q = await look(); if (!q) continue; if (c0) ran = q.t - c0.t; far.push(q.d); if (q.d < 15) { G.came = far; G.d = q.d; break; } }
+        G.ran = +ran.toFixed(1);
         if (!G.came) G.never = far;
       }
       if (G) {
@@ -1215,18 +1234,29 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         const away = await p.evaluate(() => ({ phase: window.__game.story.state.phase, finder: !!window.__game.story.finder }));
         console.log('frame 1: the camera raised away from her corner:', JSON.stringify(away));
         if (away.phase !== 'go' || !away.finder) { errors.push(`frame 1: raised away from her corner, ${JSON.stringify(away)} (the world still running, the lens's view)`); console.log(errors[errors.length - 1]); }
+        await shoot(); await frames(4); if (await p.evaluate(() => window.__game.story.state.phase) !== 'go') { errors.push('frame 1: the release pressed with the kerb behind the camera, and the world stopped'); console.log(errors[errors.length - 1]); }
         await face(J.at);
-        // (the world stops once her corner has stood in the frame lines for the job's hold, 0.8 s of the game's own time,
-        // story.js jobTick. Waited for by the game's state, up to two minutes of the wall's, not by 400 frames drawn: on a
-        // phone's tier a drawn frame carries little of the game's time, the hold reached 0.77 s at the 80th of 200 here, and
-        // on main's budget run on 169c9fe the 400 frames ran out with the lens on her corner. The harness's, not the game's:
-        // a player holding the lens there 0.8 s always stops it. Where it does not stop, how far the hold came is said)
-        let held = 0;
-        await p.waitForFunction(() => { const st = window.__game.story.state; window.__jobMax = Math.max(window.__jobMax || 0, st.jobT || 0); return st.phase !== 'go'; }, null, { timeout: 120000, polling: 100 }).catch(() => {});
-        held = await p.evaluate(() => +(window.__jobMax || 0).toFixed(2));
+        // (framed, the picture is the player's to take: the world runs on while the kerb stands in the lines, a second of the
+        // game's time, and stops on the release. Waited for by the game's state, up to two minutes of the wall's: on a phone's
+        // tier a drawn frame carries little of the game's time)
+        await p.waitForFunction(() => { const st = window.__game.story.state; window.__jobMax = Math.max(window.__jobMax || 0, st.jobT || 0); return st.phase !== 'go' || st.jobT > 1; }, null, { timeout: 120000, polling: 100 }).catch(() => {});
+        const held = await p.evaluate(() => +(window.__jobMax || 0).toFixed(2)), ran = await p.evaluate(() => ({ phase: window.__game.story.state.phase, ready: document.getElementById('g-story-shutter').classList.contains('ready') }));
+        if (ran.phase !== 'go' || !ran.ready) { errors.push(`frame 1: the kerb framed and nothing pressed, ${JSON.stringify(ran)} (the world running, the shutter ready)`); console.log(errors[errors.length - 1]); }
+        await snap('1-office-framed'); await drawOn(true); await shoot(); // (drawn whole till its picture is read, a moment into the Stop, and not held: taken in a frame not drawn it was black in every play, and nothing said so)
+        await p.waitForFunction(() => window.__game.story.state.phase !== 'go', null, { timeout: 60000, polling: 100 }).catch(() => {});
         const st0 = await p.evaluate(h => ({ phase: window.__game.story.state.phase, finder: !!window.__game.story.finder, cut: document.getElementById('gd').classList.contains('cut'), held: h }), held);
         console.log('frame 1: her corner held in the finder:', JSON.stringify(st0));
         if (st0.phase !== 'stop' || !st0.finder) { errors.push(`frame 1: her corner held in the finder, ${JSON.stringify(st0)} (the world stopped, seen in the lens)`); console.log(errors[errors.length - 1]); }
+        // (the office's picture: kept, and the old woman at the kerb in it, whom nobody names until the last card looks again)
+        const got = await frameWait(p, () => { const q = window.__game.story.state.jobShot; return !!(q && q.src); }, { frames: 20, seconds: 60, wall: 900000 }); await drawOn(false);
+        const pic = await p.evaluate(() => { const q = window.__game.story.state.jobShot; return q ? { src: q.src || '', her: q.her } : null; });
+        console.log(`frame 1: the office's picture: ${pic && pic.src ? 'taken' : 'none'} after ${got.frames} frames, ${got.s} s, the old woman ${pic && pic.her ? `in it at ${pic.her.join(', ')}` : 'not in it'}`);
+        if (!pic || !pic.src || !pic.her) { errors.push(`frame 1: the office's picture was ${pic && pic.src ? 'taken without the old woman in it' : 'not taken'}, and the last card looks at her in it`); console.log(errors[errors.length - 1]); }
+        else {
+          fs.writeFileSync(`${out}/1-office-picture.jpg`, Buffer.from(pic.src.split(',')[1], 'base64'));
+          const top = await p.evaluate(src => new Promise(r => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 72; c.height = 48; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 72, 48); r(x.getImageData(0, 0, 72, 48).data.reduce((m, v, i) => (i % 4 === 3 ? m : Math.max(m, v)), 0)); }; im.onerror = () => r(0); im.src = src; }), pic.src);
+          if (top < 40) { errors.push(`frame 1: the office's picture is black (its brightest ${top} of 255)`); console.log(errors[errors.length - 1]); }
+        }
         await snap('1-stop-in-the-finder');
         if (process.env.HEARD) console.log('call at the Stop:', JSON.stringify(await p.evaluate(() => { const st = window.__game.story.state; return { cut: st.cutCall, left: st.callLeft, rest: st.callRest }; })));
       }
@@ -1240,6 +1270,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // control for the hand in use and the how-line is brought up; after 30 s the view is turned to the mark. Once a play,
       // on its first walk to someone after the first frame (frames 3 to 7 from Continue stood 25 s with nothing more, the
       // phone's contact sheet, December 2026). ?stepgrow=0 fails it: story.walk_help
+      // (wall-clock: a look whether this is such a walk, asked again at the next frame of the story; no verdict)
       if (s.fi >= 1 && !seen.has('walk-help') && await p.waitForFunction(() => { const st = window.__game.story.state; return st.beat === 'meet' && !!st.target; }, null, { timeout: 5000, polling: 100 }).then(() => true, () => false)) {
         seen.add('walk-help');
         const WALKS = Object.entries(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'))).filter(([k]) => /^story\.how\.walks_/.test(k)).map(([, v]) => new RegExp(v.replace(/[.,]+$/, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('\\{key\\}', '\\S+').replace(/\{key\}/, '\\S+'), 'i'));
@@ -1416,33 +1447,34 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         else console.log(`frame ${s.fi + 1}: spent`);
         await p.waitForTimeout(1500); await snap(`${s.fi + 1}-spent`); continue;
       }
-      // the camera taught (task.teach, the first frame; story.js teach): raised off the light, nothing of the other year forms
-      // in the lines, the year over them says so, and the card still has the light to stand in (the raise ticked); in the
-      // light, the ground there is lit and the card ticks it; raised there, the thing forms. For a day the board stood in
-      // the finder from anywhere while the goal said to step into the light, and the light meant nothing
-      if (T.stand && T.subject && !seen.has(`teach-${s.fi}`) && await p.evaluate(() => !!window.__game.story.state.teach)) {
-        seen.add(`teach-${s.fi}`);
-        const card = () => p.evaluate(() => { const g = window.__game, st = g.story.state, e = document.getElementById('g-story-teach'), L = [...e.querySelectorAll('li')]; return { on: e.classList.contains('on'), now: L.findIndex(l => l.classList.contains('now')), done: L.map(l => (l.classList.contains('done') ? 1 : 0)).join(''), formed: st.relic ? +st.relic.k.toFixed(2) : -1, off: 'off' in document.getElementById('g-story-finder').dataset, here: g.lights().here, ready: !!st.ready, cam: !!st.cam, btn: document.getElementById('g-story-cam').classList.contains('on') }; });
+      // the camera of 1964 taught by its own goals (the first frame; a card of four steps said it twice until the job's own
+      // picture taught the raise and the release): off the light it does not come up, no button is offered and the goal says to
+      // step into it; in the light the ground is lit, the button is up and the goal says to raise it; raised there, the thing
+      // forms. For a day the board stood in the finder from anywhere while the goal said to step into the light
+      if (s.fi === 0 && T.stand && T.subject && !seen.has('taught')) {
+        seen.add('taught');
+        const G = await p.evaluate(() => window.__game.story.state.fr.task.goals);
+        const look = () => p.evaluate(() => { const g = window.__game, st = g.story.state; return { goal: document.querySelector('#g-story-goal span').textContent, formed: st.relic ? +st.relic.k.toFixed(2) : -1, off: 'off' in document.getElementById('g-story-finder').dataset, here: g.lights().here, light: !!g.lights().story, ready: !!st.ready, cam: !!st.cam, btn: document.getElementById('g-story-cam').classList.contains('on') }; });
         const side = await p.evaluate(([st, sub]) => { const g = window.__game, pl = g.player, dx = sub[0] - st[0], dy = sub[1] - st[1], l = Math.hypot(dx, dy) || 1, r = (g.story.state.fr.task.within_m || 4) * 2 + 1; pl.x = st[0] + dy / l * r; pl.y = st[1] - dx / l * r; return r; }, [T.stand, T.subject]);
         await face(T.subject); await raise(true); await frames(24); await p.waitForTimeout(1200);
-        const off = await card(); await snap(`${s.fi + 1}-teach-off-the-light`);
+        const off = await look(); await snap(`${s.fi + 1}-off-the-light`);
         console.log(`frame ${s.fi + 1} taught, raised ${side} m off the light:`, JSON.stringify(off));
-        // (the camera comes up only in the light: off it the raise is refused, the card stays on its first step, and the button
+        // (the camera comes up only in the light: off it the raise is refused, the goal stays the light, and the button
         // is not offered. It was offered at once, where the talk's words had been, and the talk's last tap raised it)
-        if (!off.on || off.now !== 0 || off.done !== '0000' || off.cam || off.btn || off.formed !== 0 || off.here || off.ready) { errors.push(`frame ${s.fi + 1}: raised off the light, ${JSON.stringify(off)} (the camera still down and no button for it, the card on its first step, nothing of 1964 formed, no light underfoot)`); console.log(errors[errors.length - 1]); }
+        if (off.goal !== G.stand || !off.light || off.cam || off.btn || off.formed !== 0 || off.here || off.ready) { errors.push(`frame ${s.fi + 1}: raised off the light, ${JSON.stringify(off)} (the camera still down and no button for it, the goal the light to stand in and the light lit, nothing of 1964 formed, no light underfoot)`); console.log(errors[errors.length - 1]); }
         await raise(false); await frames(4);
         await goTo(T.stand, 0.6); await face(T.subject); await frames(6); await p.waitForTimeout(600);
         // (each state looked for until it comes, up to a minute of the wall's: on a phone's tier a drawn frame carries little of
         // the game's time, and three of frame 1's reads after so many frames failed on CI on 24 November. What may not happen
         // off the light is still read after its fixed wait)
-        const until = async ok => { const t0 = Date.now(); let c = await card(); while (!ok(c) && Date.now() - t0 < 60000) { await frames(4); c = await card(); } return c; };
-        const inL = await until(c => c.now === 1 && c.here && c.btn); await snap(`${s.fi + 1}-teach-in-the-light`);
+        const until = async ok => { const t0 = Date.now(); let c = await look(); while (!ok(c) && Date.now() - t0 < 60000) { await frames(4); c = await look(); } return c; };
+        const inL = await until(c => c.goal === G.raise && c.here && c.btn); await snap(`${s.fi + 1}-in-the-light`);
         console.log(`frame ${s.fi + 1} taught, in the light:`, JSON.stringify(inL));
-        if (inL.now !== 1 || inL.done !== '1000' || !inL.here || !inL.btn) { errors.push(`frame ${s.fi + 1}: in the light, ${JSON.stringify(inL)} (the light ticked, the raise to do and its button up, the ground lit)`); console.log(errors[errors.length - 1]); }
+        if (inL.goal !== G.raise || !inL.here || !inL.btn) { errors.push(`frame ${s.fi + 1}: in the light, ${JSON.stringify(inL)} (the goal the raise, its button up, the ground lit)`); console.log(errors[errors.length - 1]); }
         await raise(true); await frames(24); await p.waitForTimeout(1500);
-        const up = await until(c => c.formed >= 1 && c.ready && c.now === 3); await snap(`${s.fi + 1}-teach-raised-in-the-light`);
+        const up = await until(c => c.formed >= 1 && c.ready && c.goal === G.ready); await snap(`${s.fi + 1}-raised-in-the-light`);
         console.log(`frame ${s.fi + 1} taught, raised in the light:`, JSON.stringify(up));
-        if (up.formed < 1 || up.off || !up.ready || up.done !== '1110' || up.now !== 3) { errors.push(`frame ${s.fi + 1}: raised in the light, ${JSON.stringify(up)} (the thing formed in the lines, ready, the card at its last step)`); console.log(errors[errors.length - 1]); }
+        if (up.formed < 1 || up.off || !up.ready || up.goal !== G.ready) { errors.push(`frame ${s.fi + 1}: raised in the light, ${JSON.stringify(up)} (the thing formed in the lines, ready, the goal the picture to take)`); console.log(errors[errors.length - 1]); }
         await raise(false); await frames(4);
       }
       if (T.stand) await goTo(T.stand, 0.6);
@@ -1612,9 +1644,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         if (over) { errors.push(`the story's menu button: under ${over} where it is tapped (#248)`); console.log(errors[errors.length - 1]); }
         if (!(await tap('#g-story-menu'))) { errors.push('the story has no menu button to press (issue 48)'); console.log(errors[errors.length - 1]); }
         else {
-          // (the menu waited for, ten seconds of the wall, not read 600 ms on: on a phone's page at 30 frames a second of a
+          // (the menu waited for, ten seconds and thirty frames, not read 600 ms on: on a phone's page at 30 frames a second of a
           // software renderer's the pause came up after it, #248)
-          const open = await p.waitForFunction(() => !document.getElementById('g-menu').hidden, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
+          const open = (await frameWait(p, () => !document.getElementById('g-menu').hidden)).met;
           if (open) await snap('1-menu');
           // (issue 114: the story's pause is a player's, not the builder's: no hour, date, weather, clock speed or route
           // line; going on, the words' size, the case begun again, and by touch the thumbs' controls in place of keys)
@@ -1625,7 +1657,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
             else console.log(`the story's pause: "${m.at}", resume, sound, words, frame rate, ${Math.min(w, h) < 500 ? "the thumbs' controls" : 'the keys'} the case begun again and the Credits; none of the map's tools`);
           }
           await tap('#g-menu-close');
-          const shut = await p.waitForFunction(() => document.getElementById('g-menu').hidden, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
+          const shut = (await frameWait(p, () => document.getElementById('g-menu').hidden)).met;
           if (!open || !shut) { errors.push(`the story's menu button: ${open ? 'the menu opened and its close button did not shut it' : 'the menu did not open'}`); console.log(errors[errors.length - 1]); }
           else console.log(`the menu: opened from the story's own button by ${Math.min(w, h) < 500 ? 'touch' : 'the mouse'}, and shut again`);
         }
@@ -1737,6 +1769,20 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   if (+process.env.SPEND && !spent) { errors.push(`frame ${process.env.SPEND}: was to be spent, and was not`); console.log(errors[errors.length - 1]); }
   { const fm = await p.evaluate(() => window.__findMarked || 0); if (fm) { errors.push(`frame ${fm}: its place is to be found, and a ring stands on it`); console.log(errors[errors.length - 1]); } }
   if (done) { await p.waitForTimeout(3000); await snap('end'); console.log('end', JSON.stringify(await state())); }
+  if (done && !upto) { // (the first photograph, looked at again on the last card: whole, then in to the old woman in it; docs/STORY.md, "The first photograph")
+    if (Math.min(w, h) < 500) await p.waitForTimeout(12000); // (a phone's is under the ticket: come to after a reading, with the coda on its way)
+    const q = await p.evaluate(() => { const J = window.__game.story.state.jobShot, e = document.querySelector('#g-story-end .first'), im = e && e.querySelector('img'); if (e) e.scrollIntoView({ block: 'center' }); return { taken: !!(J && J.src && J.her), up: !!im && im.complete && im.naturalWidth > 0 && (!J.near || !!e.querySelector('img.near')), says: e ? e.textContent.trim().slice(0, 60) : '' }; });
+    const lw = q.taken ? await frameWait(p, () => !!document.querySelector('#g-story-end .first .look')) : { met: true };
+    q.look = lw.met; q.after = lw; // (frames and seconds)
+    // (and its lens comes to rest with the piece that plays: on a bar of it, or on its first phrase where the look began it)
+    q.rest = await p.evaluate(() => { const L = window.__game.story.state.look; return L ? { x: L.x, wait: L.wait, at: +((L.x || 0) + L.wait + 7).toFixed(2) } : null; });
+    { const C = /const CODA = \{ ends: \[[^\]]*\], bars: \[([^\]]*)\]/.exec(require('fs').readFileSync(require('path').join(__dirname, '../web/game/story.js'), 'utf8')), bars = C ? C[1].split(',').map(Number) : [];
+      if (q.rest && q.look && q.rest.at < bars[bars.length - 1] && !bars.some(b => Math.abs(b - q.rest.at) < 0.15)) { errors.push(`the last card's look rests ${q.rest.at} s into the coda, on no bar of it`); console.log(errors[errors.length - 1]); } }
+    console.log(`the last card, the office's picture: ${JSON.stringify(q)}`);
+    if (q.taken && !(q.up && q.says && q.look)) { errors.push(`the last card does not look at the first photograph again: ${JSON.stringify(q)}`); console.log(errors[errors.length - 1]); }
+    await p.waitForTimeout(9500); await snap('end-first');
+    await p.evaluate(() => { document.getElementById('g-story-end').scrollTop = 0; });
+  }
   if (process.env.HEARD) console.log('heard:', JSON.stringify(await p.evaluate(() => (window.__heard || { lines: [] }).lines)));
   { const q = await p.evaluate(() => (window.__pops || []).splice(0)); // (and nobody seen to jump with the finder up since the last after's count: the last frame's ends on its after, #232)
     if (q.length) { errors.push(`${q.length} of the crowd jumped or left the street in view with the finder up (${q.slice(0, 4).map(e => (e.gone ? `walker ${e.i} gone ${e.m} m off` : `walker ${e.i} ${e.m} m at once, ${e.at} m off`) + ` in frame ${e.fi + 1}'s ${e.phase}`).join('; ')})`); console.log(errors[errors.length - 1]); }
@@ -1897,11 +1943,15 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   }
   { const over = await require('./finder_clear').report(p).catch(() => []); console.log(`words over the finder's middle: ${over.length ? JSON.stringify(over) : 'none'}`);
     for (const x of over) errors.push(`frame ${x.f}, ${x.beat}: a ${x.kind} over the finder's middle third, where the subject is framed ("${x.words}")`); }
+  { const w = await require('./idle_writes').report(p).catch(() => null); if (w) { console.log(`idle writes: ${w.said}`); if (w.bad) errors.push(`the page writes what it already says: ${w.said} (web/quiet.js)`); } }
   // (and a first-time player is never left with nothing on the screen to read, do or watch for more than BLANK_MAX of the
   // game's seconds, default 5: the owner's bar, a goal always on screen and no dead moment. The baseline, every frame on
   // both screens with a toast counted as a line said, had one stretch over 3 s: frame 5's flight, 3.2 s, the film coming in)
   { const BLANK_MAX = +(process.env.BLANK_MAX || 5), dead = (await require('./story_blank').report(p, BLANK_MAX).catch(() => []));
-    for (const x of dead) errors.push(`a dead moment: frame ${x.f}, ${x.beat}, ${x.s} s of the game's with nothing on the screen to read, do or watch (at ${x.t0.toFixed(1)})`); }
+    for (const x of dead) errors.push(`a dead moment: frame ${x.f}, ${x.beat}, ${x.s} s of the game's with nothing on the screen to read, do or watch (at ${x.t0.toFixed(1)}; ${JSON.stringify(x.held || {})})`); }
+  { const slow = await require('./story_blank').capped(p).catch(() => []); if (slow.length) console.log(`lines let go by the wall's clock on a page this slow, each up long enough to read: ${slow.map(x => `frame ${x.f} "${x.text.slice(0, 20)}" ${x.s} s of the story's, ${x.wall} s of the wall's`).join('; ')}`); }
+  { const cut = (await require('./story_blank').short(p).catch(() => [])); // (a line given by the story's clock stays by it: L103)
+    for (const x of cut) errors.push(`frame ${x.f}: a line went after ${x.s} s of the story's clock, ${x.wall} s of the wall's, and takes ${x.due} s to read ("${x.text}")`); }
   if (+process.env.FROM === 4) { const W = await p.evaluate(() => window.__flightWait).catch(() => null); console.log(`frame 5, the flight's wait for its film: ${W ? `${(W.wait / 10).toFixed(1)} s, ${(W.empty / 10).toFixed(1)} s of it with no goal on screen` : 'not read'}`);
     if (W && W.empty > 10) { errors.push(`frame 5: the flight's wait for its film left the screen with no goal for ${(W.empty / 10).toFixed(1)} s`); console.log(errors[errors.length - 1]); } }
   { const bl = await require('./story_blank').report(p).catch(() => []); console.log(`the story's blank moments over ${process.env.BLANK_S || 3} s: ${bl.length ? bl.map(x => `frame ${x.f} ${x.beat} ${x.s} s (at ${x.t0.toFixed(1)})`).join('; ') : 'none'}`); console.log(`the screen's tenths of a second in the case, by what was on it: ${JSON.stringify(await require('./story_blank').tally(p).catch(() => ({})))}`); }

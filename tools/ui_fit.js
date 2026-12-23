@@ -31,7 +31,7 @@ const WORDS = process.env.WORDS != null ? process.env.WORDS.split(',').map(Numbe
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 const BLANK = process.env.BLANK === '1', STILLS = BLANK ? 'none' : process.env.STILLS || 'some';
 // (the screens put in front of a person at every size: one of each kind)
-const SHOW = /^(title-.*|fail-card|1-order|1-teach-in-the-light|1-raised|1-print|.*-met|.*-show-a-print|.*-seen-through|.*-hint-place|roll-file|roll-versus|log|end|end-worked|end-back|walk-2-step|walk-4-out|walk-6-menu|walk-6-menu-open|walk-7-photo|walk-7-photo-adjust)$/;
+const SHOW = /^(title-.*|fail-card|1-order|1-in-the-light|1-raised|1-print|.*-met|.*-show-a-print|.*-seen-through|.*-hint-place|roll-file|roll-versus|log|end|end-worked|end-back|walk-2-step|walk-4-out|walk-6-menu|walk-6-menu-open|walk-7-photo|walk-7-photo-adjust)$/;
 const PORT = process.env.PORT || 8800;
 
 // The audit, in the page: what does not fit, at this size. Only what is seen counts (shown, not transparent, not
@@ -233,7 +233,9 @@ const setWords = n => { const s = document.getElementById('game-stage'); s.class
   }
   // (screens no still caught, staged on one that did with the story's own template and its longest words: the card of a
   // frame failed, story.js failed(), with frame 6's line)
-  const STAGED = [{ name: 'fail-card', base: /^\d-stop$/, run: () => { const f = document.getElementById('g-story-fail'); f.innerHTML = '<div class="card"><small>17:46 · frame 6</small><h2>He turned back to the station</h2><p>An old man asked to be shown where he sat as a boy, and was shown somewhere else twice. He will not tell the rest to someone guessing. The roll has his pitch in it: find it before you go back to him.</p><div class="row"><button type="button" class="go">Take it up again · 17:46</button></div></div>'; f.classList.add('on'); } }];
+  const STAGED = [{ name: 'fail-card', base: /^\d-stop$/, run: () => { const f = document.getElementById('g-story-fail'); f.innerHTML = '<div class="card"><small>17:46 · frame 6</small><h2>He turned back to the station</h2><p>An old man asked to be shown where he sat as a boy, and was shown somewhere else twice. He will not tell the rest to someone guessing. The roll has his pitch in it: find it before you go back to him.</p><div class="row"><button type="button" class="go">Take it up again · 17:46</button></div></div>'; f.classList.add('on'); } },
+    // (the office's picture held up while a player walks to the first person, under the goal: eleven seconds of a play, which a still met now and then)
+    { name: 'job-print', base: /^2-(led|walk-help)$/, run: () => { const f = document.getElementById('g-story-print'); f.className = 'job on'; f.style.cssText = 'animation: none; opacity: 1'; f.innerHTML = '<figure><span class="dev"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></span><figcaption>For the office: the kerb, 17:14.</figcaption></figure>'; } }];
   for (const k of Object.keys(dumps)) for (const S of STAGED) { if (ONLY && !ONLY.test(S.name)) continue; const b = dumps[k].find(x => S.base.test(x.name)); if (b && !dumps[k].some(x => x.name === S.name)) dumps[k].push({ name: S.name, d: b.d, then: S.run }); }
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
@@ -293,8 +295,9 @@ const setWords = n => { const s = document.getElementById('game-stage'); s.class
         if (ins) { const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: ins }).catch(e => console.log(`(no safe area here: ${String(e).slice(0, 80)})`)); await cdp.detach().catch(() => {}); }
         if (lay) await lay();
         // (and the page's own placing done again at this size, as the page does it when its screen changes: the corner's foot
-        // and a phone's lane for a notice, hud.js; a screen written down at 390 and laid at 360 kept the places worked out at 390)
-        if (lay) await p.evaluate(() => { try { if (window.OEHud && OEHud.relayout) OEHud.relayout(); if (window.OEEdges && OEEdges.sweepNow) OEEdges.sweepNow(); } catch (e) { /* an older page */ } });
+        // and a phone's lane for a notice, hud.js; a screen written down at 390 and laid at 360 kept the places worked out at 390.
+        // The chip is placed again only at another size than it was written down at: at its own, what the game left is what is judged)
+        if (lay) await p.evaluate(() => { try { if (window.OEHud && OEHud.relayout) OEHud.relayout(!!window.__recW && (window.__recW !== innerWidth || window.__recH !== innerHeight)); if (window.OEEdges && OEEdges.sweepNow) OEEdges.sweepNow(); } catch (e) { /* an older page */ } });
         await p.waitForTimeout(60);
         for (const n of WORDS) {
           await p.evaluate(setWords, n);
@@ -315,7 +318,7 @@ const setWords = n => { const s = document.getElementById('game-stage'); s.class
     for (const [name, prep, scr] of TITLES) { if (ONLY && !ONLY.test(name)) continue; await open(prep); await p.evaluate(() => { window.__recW = 0; }); await check(name, scr ? toScreen(scr) : null); }
     if (dumps[src].length) {
       if (!p) await open(null);
-      for (const { name, d, then } of dumps[src]) await check(name, async () => { await p.evaluate(lay, d); await p.evaluate(w => { window.__recW = w; }, d.vw || 0); if (then) await p.evaluate(then); });
+      for (const { name, d, then } of dumps[src]) await check(name, async () => { await p.evaluate(lay, d); await p.evaluate(([w, h]) => { window.__recW = w; window.__recH = h; }, [d.vw || 0, d.vh || 0]); if (then) await p.evaluate(then); });
     }
     await ctx.close();
   }

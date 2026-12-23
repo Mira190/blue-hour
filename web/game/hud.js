@@ -547,8 +547,13 @@ window.OEHud = (function () {
     box.appendChild(el);
     while (box.children.length > (gone ? 1 : 3)) box.firstChild.remove(); // keep the stack short
     lane();
-    setTimeout(() => { el.classList.add('out'); lane(); }, stay);
-    setTimeout(() => { el.remove(); lane(); if (gone) gone(); }, stay + 600);
+    // (a story's line stays by the story's own clock, as it is given by it: story.js afterQ. By the wall's, a line on a page
+    // slower than real time was gone while the story had seconds to run to the next one, and where a single slow frame outlasted
+    // it, two such gaps were one: 5.1 to 5.7 s with nothing on the street, on the runners. L103. Never past eight times the wall's)
+    const c0 = gone && api.clock ? api.clock() : null, w0 = performance.now();
+    const out = () => { el.classList.add('out'); lane(); setTimeout(() => { el.remove(); lane(); if (gone) gone(); }, 600); };
+    if (c0 == null) { setTimeout(out, stay); return; }
+    const t = setInterval(() => { const c = api.clock(); if (c != null && c >= c0 && (c - c0) * 1000 < stay && performance.now() - w0 < stay * 8) return; clearInterval(t); out(); }, 100);
   }
 
   // ------------------------------------------------------------ a passport stamp comes down, then flies to the Passport button
@@ -566,6 +571,28 @@ window.OEHud = (function () {
     setTimeout(() => el.remove(), 3200);
   }
 
-  const api = { baseMap, minimap, rideMap, rideLine, dialogue, toast, drawIcon, stamp, keys: null, log: null, relayout: () => { under(); lane(); } }; // (log: a story's log, log.js)
+  // The story's chip yields to the words that stand in its band when it is said: a notice (in the finder's band, under the lines),
+  // the card dropped at a frame's end, a print developing, and the goal on a short screen. It stands under them where there is
+  // room over the floor (the shutter, the camera, the roll's tally), over them where there is not, and steps aside where
+  // neither fits. Judged from its own place, kept while nothing moves it: judged from where it was moved to, it went back and
+  // forth a frame at a time. (fresh: the screen has another size, so its own place is measured again)
+  let chipAt = null;
+  function chip(fresh) {
+    const el = $('#g-story-chip'), stage = $('#game-stage'); if (!el || !stage || !el.textContent) return;
+    if (fresh) { el.style.top = el.style.bottom = el.style.visibility = ''; }
+    if (!el.style.top && !el.style.visibility) chipAt = el.getBoundingClientRect();
+    const rect = e => (e ? e.getBoundingClientRect() : null), up = id => { const e = $(id); return e && e.classList.contains('on') ? e : null; };
+    const g = stage.getBoundingClientRect(), box = $('#g-toasts'), cd = up('#g-story-card'), pr = up('#g-story-print'), cq = chipAt;
+    const by = [box && box.childElementCount ? rect(box) : null, rect(cd && cd.firstElementChild), rect(pr && pr.firstElementChild), rect(up('#g-story-goal'))].filter(q => q && q.height > 4 && cq.height > 4 && cq.bottom > q.top - 8 && cq.top < q.bottom + 8);
+    let at = '', away = '';
+    if (by.length) {
+      const lo = Math.max(...by.map(q => q.bottom)), hi = Math.min(...by.map(q => q.top)), floor = Math.min(g.bottom - 24, ...['#g-story-shutter', '#g-story-cam', '#g-story-frames'].map(id => rect($(id))).filter(q => q && q.height > 4 && q.top > lo).map(q => q.top));
+      if (lo + 8 + cq.height <= floor) at = `${Math.round(lo - g.top + 8)}px`; else if (hi - 8 - cq.height >= g.top + 60) at = `${Math.round(hi - g.top - 8 - cq.height)}px`; else away = 'hidden';
+    }
+    if (el.style.top !== at) { el.style.top = at; el.style.bottom = at ? 'auto' : ''; }
+    if (el.style.visibility !== away) el.style.visibility = away;
+  }
+
+  const api = { baseMap, minimap, rideMap, rideLine, dialogue, toast, drawIcon, stamp, keys: null, clock: null, log: null, chip, relayout: resized => { under(); lane(); if (resized) chip(true); } }; // (log: a story's log, log.js)
   return api;
 })();

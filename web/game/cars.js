@@ -37,6 +37,8 @@ window.OECars = (function () {
   // road widths by class (m), as the streets are drawn in game.js; a car pulls in to half of it less a car's width
   const ROADW = { motorway: 14, trunk: 12, primary: 12, secondary: 10, tertiary: 9, residential: 7, unclassified: 6, living_street: 5 };
   const LANE = 1.7; // the traffic's lane, off the centre line (actors.js)
+  const SWING_CLEAR = 0.35; // (m short of the car it goes round by which a driver is out of its line)
+  const SWING_LOCK = 0.55, SWING_V = 1.4; // (across by this much of each metre along, up to this speed, m/s: about 30 degrees to its lane, its wheels hard over)
   const WEDGE_GIVE = 20; // (s wedged against a car that won't move off, asked to again and again, neither able to back off, before a ride's driver goes on through it)
   const LOOK_STEP = 1.5, LOOK_N = 34; // a driver's way ahead, as the traffic's: points every 1.5 m from the bumper (up to 50 m)
   // how far off the line a car pulls in at the kerb of a road of class c: its kerb-side wheels on the band's edge;
@@ -1613,10 +1615,14 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       // of a queue is passed only with room to pull back in ahead of it, short of the queue, and never
       // up the side of the queue itself
       let qBack = Infinity;
+      // one it is going round and out beside already, its bonnet past that car's tail: gone round to the end while it stands,
+      // whatever it has come to wait for since. It waits then on the car beside it, and reads as one queueing, or as one the
+      // driver is to back off for: taken so, the line came back in through its flank, out again and in, from second to second
+      const beside = (o, a) => rounding.has(o.of || o) && Math.abs(st.shift) > 1 && (o.v || 0) < 0.5 && a < (o.half || 0.4) + C.half;
       for (const o of others) {
         if (!queueing(o, ruledQ)) continue;
         const dx = o.x - st.x, dy = o.y - st.y, a = dx * fx + dy * fy;
-        if (a <= 0 || a > 100) continue;
+        if (a <= 0 || a > 100 || beside(o, a)) continue;
         P.at(Math.min(P.len, st.s + a), c);
         const w = (o.x - c.x) * -c.hy + (o.y - c.y) * c.hx, lane = lat(st.s + a) * keep, [along, across] = reach(o, c.hx, c.hy);
         if (Math.abs(w - lane - st.shift) < Math.max(1.5, across + C.hw + 0.1)) qBack = Math.min(qBack, a - along);
@@ -1646,7 +1652,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
         // (nor one whose car ahead is moving off: a queue that has begun to move, its tail not yet off)
         const oq = queueing(o, ruledQ), oc = o.of || o;
         // (nor one that stands waiting on this very ride: it is not stopped for good, and the ride backs off for it instead, game.js)
-        const stopped = !oq && !(oc.why === 'you' && (oc.youBy || '').startsWith(id)) && !(o.front && (o.front.v || 0) >= 0.5) && qBack - (a + half) > 2 * C.half + 4 && (o.still === true || o.still > 6 || (st.held > 6 && (o.v || 0) < 0.1) || (rounding.has(oc0) && (o.v || 0) < 0.5)) && a < 40 && (!end || st.end - st.s - (a + half) > 2 * C.half + 8 || !o.stay); // (not one parked where it is to pull in: one parked short of it, with room past it to pull back in to the kerb, it goes round, and pulls in beside you, not 20 m back behind it)
+        const stopped = beside(o, a) || !oq && !OERight.forYours(oc, id) && !(o.front && (o.front.v || 0) >= 0.5) && qBack - (a + half) > 2 * C.half + 4 && (o.still === true || o.still > 6 || (st.held > 6 && (o.v || 0) < 0.1) || (rounding.has(oc0) && (o.v || 0) < 0.5)) && a < 40 && (!end || st.end - st.s - (a + half) > 2 * C.half + 8 || !o.stay); // (not one parked where it is to pull in: one parked short of it, with room past it to pull back in to the kerb, it goes round, and pulls in beside you, not 20 m back behind it)
         // (side by side, clear; a stopped car in its lane is judged by the lane, not by where it has
         // swung out to: else, once out, it would count as clear, swing back in, and so on every frame)
         if (!stopped && o.still === true && !st.passNo && Math.abs(w - lane) < room) st.passNo = oq ? 'queueing' : qBack - (a + half) <= 2 * C.half + 4 ? `no room before the queue (${(qBack - a - half).toFixed(1)} m)` : 'not stopped'; // (why one flagged still is not gone round, for the game check)
@@ -1679,6 +1685,23 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       if (!pass) for (const [g, stay] of passing) if (g < gap) { gap = g; still = stay && !end; }
       rounding.clear();
       if (pass) for (const o of passed) rounding.add(o.of || o);
+      // how fast it may go and still be out of the line of each one it goes round before its bonnet is there (Infinity: any
+      // speed). Swinging out it moves across by 0.05 + 0.3 v (below), so over g metres at v by g (0.05 + 0.3 v) / v; at a
+      // walking pace its wheels go round further, 0.05 + SWING_LOCK v. One it
+      // goes round sets no gap: with nothing said of it here, it drove its bonnet into the tail of a car 1 to 5 m ahead
+      // before it was out from behind it, and stood against it with its way read as clear
+      st.swing = Infinity;
+      if (pass) for (const o of passed) {
+        const dx = o.x - st.x, dy = o.y - st.y, a = dx * fx + dy * fy;
+        if (a <= 0) continue;
+        P.at(Math.min(P.len, st.s + a), c);
+        const [half, across] = reach(o, c.hx, c.hy), g = a - half - C.half;
+        if (g < -0.3) continue; // (beside it already)
+        const miss = across + C.hw + 0.1 - Math.abs((o.x - c.x) * -c.hy + (o.y - c.y) * c.hx - lat(st.s + a) * keep - st.shift), run = Math.max(0, g - SWING_CLEAR),
+          // (its bonnet leads its middle out by its turn: as it is turned now, and as a circle of 4.5 m turns it by there; not all of it, the flank follows)
+          turned = Math.asin(clamp((fx * -c.hy + fy * c.hx) * Math.sign(pass), -1, 1)), lead = 0.7 * C.half * Math.sin(clamp(turned + run / 4.5, 0, Math.atan(SWING_LOCK)));
+        if (miss > 0.3 * run) st.swing = Math.min(st.swing, SWING_V, miss - lead > SWING_LOCK * run ? 0.05 * run / (miss - lead - SWING_LOCK * run) : Infinity);
+      }
       st.pass = pass; st.passed = passed; // (what it goes round, for the game check)
       if (pass) st.rounded = { cars: passed.slice(), held: st.held }; // (and what it last went round, kept: the game check samples it between steps)
       return gap;
@@ -1981,9 +2004,17 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       // out round something stopped in the lane, and back in after it, at a crawl
       // (across no faster than its speed allows a car to steer, and easing in as it gets there, so
       // that it straightens out as a car does rather than snapping straight when it is across)
-      const sr = Math.min(1.4, 0.05 + 0.3 * st.v, 1.6 * Math.abs(st.pass - st.shift) + 0.05);
+      const sr = Math.min(1.4, 0.05 + (st.pass && st.swing < Infinity && st.v <= SWING_V + 0.1 ? SWING_LOCK : 0.3) * st.v, 1.6 * Math.abs(st.pass - st.shift) + 0.05);
       st.shift += clamp(st.pass - st.shift, -sr * dt, sr * dt);
       if (st.pass || Math.abs(st.shift) > 0.2) want = Math.min(want, 5);
+      // too near the one it goes round to get out from behind it at better than a crawl: back a little first, as a driver
+      // boxed in does, while the road behind is clear; with no room behind, out at that crawl
+      if (st.pass && st.swing < want) {
+        want = st.swing; st.why = `swinging out at ${want.toFixed(2)} m/s`;
+        // (once for each it goes round, and only with a metre to gain: asked at every step, it rocked to and fro)
+        if (!dry && want < 0.5 && st.v < 0.3 && st.backed !== 2 && (st.backed || backable(1))) { st.backed = 1; st.backoff = Math.max(st.backoff || 0, 0.2); }
+        else if (st.backed) st.backed = 2;
+      } else if (!st.pass) st.backed = 0; else if (st.backed) st.backed = 2;
       // (the traffic brakes by the Intelligent Driver Model's interaction term too, actors.js idm; a ride's
       // driver keeps the limit alone: with it, creeping up a stop-and-go queue more slowly, it was held long
       // enough to read a car in the queue as stopped for good and go round it)
@@ -1997,7 +2028,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       // backing off (above): back along its way at a walking pace while the road behind stays clear
       if (st.backoff > 0 && !dry) {
         st.backoff -= dt; st.v = 0; st.brake = false;
-        if (backable(1.2 * dt)) st.s = Math.max(0, s0 - 1.2 * dt); else st.backoff = 0;
+        if (backable(1.2 * dt)) st.s = Math.max(0, s0 - 1.2 * dt); else { st.backoff = 0; if (st.backed) st.backed = 2; }
       }
       // across the road it eases to its line as it goes, never sideways on the spot (so an end
       // brought forward bends its path in rather than jumping it)
