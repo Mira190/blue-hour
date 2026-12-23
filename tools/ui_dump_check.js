@@ -16,7 +16,8 @@ const { dump } = require('./ui_dump');
   });
   let up = 0, wrong = 0;
   for (let i = 0; i < 40; i++) {
-    const f = path.join(dir, `${i}.json`); await p.evaluate(on => { document.getElementById('g-toasts').innerHTML = on ? '<div class="g-toast">said</div>' : ''; }, i % 2 === 0); await dump(p, f);
+    const f = path.join(dir, `${i}.json`); const put = p.evaluate(on => { document.getElementById('g-toasts').innerHTML = on ? '<div class="g-toast">said</div>' : ''; }, i % 2 === 0); await dump(p, f); await put; // (not waited for: the screen is asked for in the same breath)
+   
     const h = JSON.parse(fs.readFileSync(f, 'utf8')).html.join(''), said = /g-toast"/.test(h), moved = /top: 9px/.test(h);
     if (said) up++; if (said !== moved) wrong++;
   }
