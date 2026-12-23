@@ -46,9 +46,9 @@ lip is brought half of what the jaw leaves open. `animal.py pup face` counts wha
 
 | | the adult | the puppy | at most |
 |---|---|---|---|
-| the file | 2.79 MB | 1.49 MB | 1.8 MB |
-| triangles, a desktop | 126,000 | 48,079 | 60,000 |
-| triangles, a phone | | 22,238 | 25,000 |
+| the file | 2.79 MB | 1.48 MB | 1.8 MB |
+| triangles, a desktop | 126,000 | 47,922 | 60,000 |
+| triangles, a phone | | 22,193 | 25,000 |
 | draws | 5 | 10 | |
 | a phone's pixels filled, today's lens, screens | 0.21 | 0.09 | |
 | the same, a lens brought down to him, screens | 1.05 | 0.39 | |

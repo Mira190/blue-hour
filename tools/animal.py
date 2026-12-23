@@ -82,6 +82,7 @@ def main():
     bad = judge(a["measures"], measured(a["model"]))
     if stage == "face":
         sheet(a, f"{args[0]}-face", [(c.split(":")[0], c.split(":")[1], "face,close,faceside,front") for c in a["face"]])
+        sheet(a, f"{args[0]}-graze", [(c.split(":")[0], c.split(":")[1], "face,close,face34,three") for c in a["face"][:2]], LIGHT="graze")
         bad += shut(a)
         return 1 if bad else 0
     if bad or shut(a):
