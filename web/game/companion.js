@@ -533,14 +533,27 @@ window.OECompanion = (function () {
     // they stand on it (and how far off it they are)
     // (each one's distance left along his way, from where they stand on it, and how far off it they are)
     const pathLeft = (P, x, y) => { let best = Infinity, out = Infinity, rest = 0; for (let i = P.length - 1; i > 0; i--) { const a = P[i - 1], b = P[i], ux = b[0] - a[0], uy = b[1] - a[1], L = Math.hypot(ux, uy) || 1e-9, k = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (L * L))), d = Math.hypot(a[0] + ux * k - x, a[1] + uy * k - y); if (d < best - 0.01) { best = d; out = rest + L * (1 - k); } rest += L; } return [out, best]; };
+    // Is there room for him at (x, y)? Past a kerb it is asked from where his way runs abreast of it, not from the footway he
+    // stands on: a way out over a crossing had no room beyond the kerb, and he stood at the heels of a player waiting there
+    // for as long as they waited for him, 240 s (guide4's f7). A way along the kerb is on the footway abreast of it, and the
+    // carriageway stays shut to him
+    function roomAt(x, y) {
+      if (stand && !stand(x, y, s.z)) return false;
+      if (!edge || !edge(x, y, s.z, s.x, s.y)) return true;
+      const P = s.path; let bd = 16, at = null;
+      for (let i = 1; P && i < P.length; i++) {
+        const a = P[i - 1], b = P[i], ux = b[0] - a[0], uy = b[1] - a[1], L = Math.hypot(ux, uy) || 1, k = Math.max(0, Math.min(L, ((x - a[0]) * ux + (y - a[1]) * uy) / L)), on = k => { k = Math.max(0, Math.min(L, k)) / L; return [a[0] + ux * k, a[1] + uy * k]; }, q = on(k), d = (x - q[0]) ** 2 + (y - q[1]) ** 2;
+        if (d < bd) { bd = d; at = [q, on(k + 2), on(k - 2)]; }
+      }
+      return !!at && at.some(q => !edge(x, y, s.z, q[0], q[1])); // (and 2 m on and back: on the kerb's own step the road is not yet all round)
+    }
     // Wide of a player who stands in his way, to a point across their front, the side he is on first: kept until he reaches it
     // or three seconds. False with no room on either side
     function passWide(w) {
       const px = player.x, py = player.y, ux = w[0] - s.x, uy = w[1] - s.y, ul = Math.hypot(ux, uy) || 1, gx = ux / ul, gy = uy / ul, sd0 = Math.sign((s.x - px) * gy - (s.y - py) * gx) || 1;
-      const ok = (x, y) => (!stand || stand(x, y, s.z)) && (!edge || !edge(x, y, s.z, s.x, s.y));
-      for (const sd of [sd0, -sd0]) {
-        const qx = px + gx * 2.5 + gy * sd * 1.3, qy = py + gy * 2.5 - gx * sd * 1.3;
-        if (ok(qx, qy) && ok(qx + gy * sd * PASS_ROOM, qy - gx * sd * PASS_ROOM) && ok(px + gy * sd * 1.3, py - gx * sd * 1.3)) { s.pass = [qx, qy, s.clock + 3]; return true; }
+      for (const far of [2.5, 4]) for (const sd of [sd0, -sd0]) { // (4: past a kerb his way goes out over, clear of it)
+        const qx = px + gx * far + gy * sd * 1.3, qy = py + gy * far - gx * sd * 1.3;
+        if (roomAt(qx, qy) && roomAt(qx + gy * sd * PASS_ROOM, qy - gx * sd * PASS_ROOM) && roomAt(px + gy * sd * 1.3, py - gx * sd * 1.3)) { s.pass = [qx, qy, s.clock + 3]; return true; }
       }
       return false;
     }
@@ -775,8 +788,7 @@ window.OECompanion = (function () {
               const sd0 = s.wideSd || Math.sign(lat) || 1;
               for (const sd of s.wideSd || Math.abs(lat) >= 0.6 ? [sd0] : [sd0, -sd0]) {
                 const qx = px + fx * 3.5 + fy * sd * 1.5, qy = py + fy * 3.5 - fx * sd * 1.5;
-                const ok = (x, y) => (!stand || stand(x, y, s.z)) && (!edge || !edge(x, y, s.z, s.x, s.y));
-                if (ok(qx, qy) && ok(qx + fy * sd * PASS_ROOM, qy - fx * sd * PASS_ROOM) && ok(px + fy * sd * 1.5, py - fx * sd * 1.5)) { w = [qx, qy]; s.wideSd = sd; s.wideNo = 0; break; }
+                if (roomAt(qx, qy) && roomAt(qx + fy * sd * PASS_ROOM, qy - fx * sd * PASS_ROOM) && roomAt(px + fy * sd * 1.5, py - fx * sd * 1.5)) { w = [qx, qy]; s.wideSd = sd; s.wideNo = 0; break; }
                 // (no room there this frame: kept to all the same, unless it has had none for half a second)
                 if (sd === s.wideSd && (s.wideNo = (s.wideNo || 0) + dt) < 0.5) { w = [qx, qy]; break; }
                 if (sd === s.wideSd) s.wideSd = 0;

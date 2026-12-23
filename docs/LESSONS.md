@@ -871,3 +871,19 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   what a player's hands changed. The owner asked whether thirty mattered.
 - **Enforced by:** practice, before a play is tuned: script a player who does nothing clever, one who plays at random and one who
   plays well. If the three end alike, there is no play yet, and that is the only thing to work on.
+
+### L176 Asked before the camera had come to rest
+- **Cause:** a harness put the player somewhere, gave the camera 0.3 s, and asked what it could see. The camera flies there from
+  the last place, so the answer came from wherever it had got to, which goes by the machine's pace.
+- **Bit:** `visitors_check` failed once on a runner: half way to SKY EDGE's stair the deck's edge hides both who speak there. Here
+  the same check passed, from another point of the same flight.
+- **Enforced by:** `settled()` in `tools/visitors_check.js`, for every place it stands. And a failure's line is long enough to
+  say where it asked from: the reason was in the log and cut off at 170 letters in the report.
+
+### L177 A question asked from the wrong place
+- **Cause:** whether there is room past somebody was asked from the footway the guide stands on. Where his way goes out over a
+  kerb, all of the crossing is "past the edge" from there. He waited for the player and the player for him.
+- **Bit:** guide4's f7, 240 s at the Scramble's kerb, where anybody waits for a green light: 85 of 815 places to stand along
+  three ways of the story, 1 after.
+- **Enforced by:** `roomAt` in `web/game/companion.js`, asked from his way abreast of the place; `tools/guide_unit.js` with a
+  kerb his way goes over and one it runs along (`guide.kerb_room`, `guide.kerb_open`).

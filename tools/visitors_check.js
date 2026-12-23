@@ -48,13 +48,19 @@ const phone = !!process.env.PHONE;
   const groups = (G.visitors || {}).groups || [];
   if (!groups.length) fail('no game.visitors groups');
   const want = g => g.people.filter(q => !phone || q.phone).length;
+  // the camera come to rest behind the player. It flies there from the last place, and what is asked of the picture on its way
+  // is answered from wherever it had got to: half way to SKY EDGE's stair the deck's edge hides both speakers (LESSONS L176)
+  const settled = async () => {
+    const s = await p.evaluate(() => { const g = window.__game, c = g.camera.position, q = c.clone(); for (let t = 0; t < 12; t += 0.5) { q.copy(c); g.advance(0.5); if (c.distanceTo(q) < 0.02) return t; } return null; });
+    if (s == null) fail('the camera does not come to rest in 12 s behind a player who stands still');
+  };
   // stand the player (and so the camera) at (x, y) on the floor nearest z, facing (fx, fy), and run a few frames
   const stand = (x, y, z, fx, fy, n = 40) => p.evaluate(async ([x, y, z, fx, fy, n]) => {
     const g = window.__game, f = g.nav.floorAt(x, y, z + 1);
     Object.assign(g.player, { x, y, z: f ? f.z : z, h: Math.atan2(fx - x, fy - y), speed: 0, vz: 0 });
     g.cam.yaw = g.player.h; g.cam.pitch = 0.08; g.advance(0.3); // (held, the camera moves only with advance())
     for (let i = 0; i < n; i++) { g.frame(0.05); if (i % 8 === 7) await new Promise(r => setTimeout(r, 0)); }
-  }, [x, y, z, fx, fy, n]);
+  }, [x, y, z, fx, fy, n]).then(settled);
   const shown = () => p.evaluate(() => (window.__game.visitors ? window.__game.visitors.shown() : null));
   // before: on the Scramble, nobody of the roof is made or drawn
   await stand(372, -1020, 15.3, 372, -990);

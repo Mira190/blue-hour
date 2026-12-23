@@ -1103,7 +1103,7 @@ walk_on() {
     local vph=; [ "$d" = 390x844 ] && vph=1
     if [ -n "$vph" ]; then
       if PHONE=$vph timeout 900 $X node tools/visitors_check.js >"$OUT/visitors-$n.log" 2>&1; then said="$said, $(grep -c '^ok' "$OUT/visitors-$n.log") of the people a place keeps"
-      else ok=0; echo "FAIL walk   the people a place keeps ($d): $(grep '^FAIL\|Error\|pageerror' "$OUT/visitors-$n.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/visitors-$n.log)"; fi
+      else ok=0; echo "FAIL walk   the people a place keeps ($d): $(grep '^FAIL\|Error\|pageerror' "$OUT/visitors-$n.log" | head -3 | cut -c1-600 | paste -sd ';' -)   (see $OUT/visitors-$n.log)"; fi
     fi
     # (and every screen the phone's walk showed, at a phone's 390x844 and a narrow 360x740: words in their boxes and on the
     # screen, none across a button, the title's own states with them; tools/ui_fit.js, issue 318)

@@ -1404,6 +1404,38 @@
   "expect": "was not posed"
  },
  {
+  "name": "guide.kerb_room",
+  "check": "guide",
+  "part": "static",
+  "why": "the room past a player asked only from the footway the guide stands on: at a kerb his way goes out over there is none, and he stands at their heels for good (guide4's f7, 240 s)",
+  "timeout": 60,
+  "run": "node tools/guide_unit.js",
+  "expect": "FAIL he never led on from a player at the kerb",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "return !!at && at.some(q => !edge(x, y, s.z, q[0], q[1]));",
+    "new": "return false;"
+   }
+  ]
+ },
+ {
+  "name": "guide.kerb_open",
+  "check": "guide",
+  "part": "static",
+  "why": "the kerb left out of the room past a player: he goes round them through the carriageway his way runs along",
+  "timeout": 60,
+  "run": "node tools/guide_unit.js",
+  "expect": "FAIL he went out into the road round them",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "return !!at && at.some(q => !edge(x, y, s.z, q[0], q[1]));",
+    "new": "return true;"
+   }
+  ]
+ },
+ {
   "name": "guide.held_back",
   "check": "guide",
   "part": "guide4",
