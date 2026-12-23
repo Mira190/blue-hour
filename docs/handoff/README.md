@@ -75,7 +75,14 @@ At ef10cb51, a frame's work, the first toy then this one, two pairs:
 A whole round on the desktop (`CHASE=round SECS=36`, once): median 17.7 ms, 7 frames of 2160 over 50, the longest 63: four at the start and three
 as he is held for the photograph. On a phone the mean is the figure to read: it draws every other frame, so the median falls on either kind.
 
-Its films on both screens were being made as this was written; what they showed is added here once they have been watched.
+Its films, 41 seconds on each screen (`FILM=1 SCENE=round SECS=60 tools/dog_seen.js out 960x600`, then `390x844`), looked at a still a second:
+
+- Good: the rows at the kerbs are back behind him on a desktop, and people cross there; five or six dives, each different; the catch, the crowd round him, the
+  photograph (17 heads to be seen of 20 on a desktop, 9 of 17 on a phone), and Again within four seconds.
+- To mend: on a phone some directions are still bare (towards MAGNET and the station corner, seconds 20 to 22), and as he is caught the holder's back covers him
+  for up to a second.
+- A film made here is drawn frame by frame, so it says nothing of how smoothly a real machine runs. That is the condition for the link, and it is still open:
+  the last word is a play on a real desktop.
 
 How: `tools/dog_cost.js` of the newest build laid into a checkout of fcea17d6 (the first toy, the one the owner found too slow), both served on one
 machine and run in turn, `SECS=10`, `TIER=medium` at 1440x900 and `TIER=low` at 390x844. The page's own work without the GPU. The machine wanders
