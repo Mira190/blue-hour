@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#223}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/","three-mesh-bvh":"./vendor/three-mesh-bvh/index.module.min.js"}}</script>
+<script>window.OEV = u => u;</script>
+<script src="game/people.js"></script>
+<script type="module">
+// (the stage of tools/posture_play.js: one person of the crowd's cast, made by the game's own people.js, with the clips of those who come to the dog)
+import * as T from 'three'; import { GLTFLoader } from './gltf.js'; import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+window.THREE = Object.assign({}, T, { GLTFLoader, SkeletonUtils });
+const who = new URLSearchParams(location.search).get('who'), sex = /Female/.test(who) ? 'f' : 'm';
+const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
+const sc = new T.Scene(); sc.background = new T.Color('#8a94a6'); sc.add(new T.HemisphereLight('#fff', '#667', 2.2)); const L = new T.DirectionalLight('#fff', 2); L.position.set(3, 6, 4); sc.add(L); sc.add(new T.GridHelper(6, 24, '#334', '#556'));
+const lib = await OEPeople.load('assets/people/'); await lib.require(who); const rig = OEPeople.person(lib, { character: who, scale: 1 }); sc.add(rig.root); rig.root.traverse(o => { o.frustumCulled = false; });
+const dogs = await new GLTFLoader().loadAsync(`assets/people/R_clips_dog_${sex}.glb`); rig.borrow(dogs.animations);
+const dot = new T.Mesh(new T.SphereGeometry(0.05), new T.MeshBasicMaterial({ color: '#f40' })); sc.add(dot); const cam = new T.PerspectiveCamera(36, innerWidth / innerHeight, 0.05, 50), X = new T.Vector3(1, 0, 0), M = new T.Vector3(-1, 0, 0);
+const AT = { down: [0.35, 0.42, 0.6], side: [0.75, 0.42, 0.1], knees: [0.1, 0.42, 0.8], reach: [0.2, 0.42, 0.9], laugh: [-0.8, 0.42, 1], up: [0.6, 0.42, 1.8], wind: [0.4, 0.42, 2.4], grab: [0, 0.42, 1.1], back: [0.5, 0.42, 0.9], pick: [0, 0.05, 0.6] }, P = { knees: [1.2, 1.2, 0.1], reach: [0.85, 1.75, 0.1], laugh: [0.6, 0.95, 1.5], up: [-0.08, 2.75, 0.15], wind: [0.7, 2.35, 0.1], grab: [1.2, 2.5, -0.2], back: [-0.5, 1.75, 0.55], pick: [1.26, 1.55, 0] };
+let t = 500;
+window.S = { T, rig, lib, clips: [null, 'CrouchPet', 'Photo'], show(n) { rig.setLook({ clip: n === 'down' || n === 'side' ? 'CrouchPet' : null }); const at = new T.Vector3(...AT[n]); dot.position.copy(at); rig.lookTarget = at; for (let i = 0; i < 60; i++) rig.animate(1 / 30, 0, 'ground', t += 1 / 30);
+  const A = rig.stance, p = P[n]; if (p && A) { A.off(); A.bend(X, p[0], n === 'knees' ? 0.15 : 0); A.arms(M, p[1], p[2]); if (n === 'knees') A.onKnees(1); A.look(at, 1); } cam.position.set(1.5, 1.25, 3.1); cam.lookAt(0, 0.85, 0.1); R.render(sc, cam); } };
+window.ready = true;
+</script>

@@ -1421,14 +1421,68 @@ ${PAT_GLSL}`)
   }
   // a leg of two bones bent so that its foot's joint is at `to` (the scene's), the knee going the way it went and the foot turned as it was:
   // whoever lays it over a clip keeps the three turns and puts them back before the clip is asked for the next (people.js legsBack, companion.js)
-  const L = []; function legTo(ul, ll, ft, to) {
+  const L = []; function legTo(ul, ll, ft, to, pole) { // (pole: the way the joint between is to point, where what it is now does not say it)
     if (!L.length) { for (let i = 0; i < 7; i++) L.push(new THREE.Vector3()); for (let i = 0; i < 4; i++) L.push(new THREE.Quaternion()); }
     const [H, K, A, w, k, a1, b1, q, p, t, was] = L; ul.getWorldPosition(H); ll.getWorldPosition(K); ft.getWorldPosition(A); ft.getWorldQuaternion(was);
     const a = H.distanceTo(K), b = K.distanceTo(A), D = Math.min((a + b) * 0.998, Math.max(Math.abs(a - b) + 0.02 * (a + b), w.subVectors(to, H).length())); w.normalize(); a1.subVectors(K, H).normalize(); b1.subVectors(A, K).normalize();
-    k.subVectors(K, H); k.addScaledVector(w, -k.dot(w)); if (k.lengthSq() < 1e-8) return false; k.normalize();
+    if (pole) k.copy(pole); else k.subVectors(K, H); k.addScaledVector(w, -k.dot(w)); if (k.lengthSq() < 1e-8) return false; k.normalize();
     const x = (a * a - b * b + D * D) / (2 * D), y = Math.sqrt(Math.max(0, a * a - x * x)); K.copy(w).multiplyScalar(x).addScaledVector(k, y); A.copy(w).multiplyScalar(D).sub(K).normalize(); K.normalize(); // (the thigh's way, and the shin's)
     const by = (o, r) => { o.parent.getWorldQuaternion(p); t.copy(p).invert().multiply(r).multiply(p); o.quaternion.premultiply(t); o.updateWorldMatrix(false, true); };
     by(ul, q.setFromUnitVectors(a1, K)); b1.applyQuaternion(q); by(ll, q.setFromUnitVectors(b1, A)); ll.getWorldQuaternion(p); ft.quaternion.copy(p.invert().multiply(was)); ft.updateWorldMatrix(false, true); return true;
+  }
+  // ---- how a body turns to look and how it bends (docs/BODY.md, Looking and bending). rad; a neck's and a back's own, short of what hurts:
+  // a head turns 50 degrees on a chest and nods 40 down and 45 up, half of it in the neck; the chest gives 25 more on the hips; a back rounds 40
+  const TURN = { yaw: 0.87, down: 0.7, up: 0.78, roll: 0.26, chest: 0.44, back: 0.7, hip: 1.9, neck: 0.45 };
+  const bound = (x, a, b) => { const m = (a + b) / 2, h = (b - a) / 2, u = (x - m) / h; return Math.abs(u) < 0.7 ? x : m + h * Math.sign(u) * (0.7 + 0.3 * Math.tanh((Math.abs(u) - 0.7) / 0.3)); }; // (slowing as it comes to its end, as a joint does)
+  function posture(rig, model, bone, alias) {
+    const T = THREE, B = n => bone[alias(n)] || bone['Bip01_' + n] || null, b = {}; for (const n of ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'L_Foot', 'R_Foot', 'L_UpperArm', 'R_UpperArm', 'L_Forearm', 'R_Forearm', 'L_Hand', 'R_Hand', 'LEye', 'REye']) b[n] = B(n);
+    let mesh = null; model.traverse(o => { if (o.isSkinnedMesh && (!mesh || o.skeleton.bones.length > mesh.skeleton.bones.length)) mesh = o; });
+    if (!mesh || !b.Head || !b.Neck || !b.Spine2) return null;
+    // (each bone's turn as the figure stands in its bind pose, facing +z: what a bone is turned by since is the body's own turn there)
+    const V = () => new T.Vector3(), Q = () => new T.Quaternion(), off = {}, bindAt = {}; for (const n of ['Head', 'Spine2']) { const i = mesh.skeleton.bones.indexOf(b[n]); if (i < 0) return null; const p = V(), q = Q(); mesh.skeleton.boneInverses[i].clone().invert().decompose(p, q, V()); off[n] = q.invert(); bindAt[n] = p; }
+    const q0 = Q(), q1 = Q(), q2 = Q(), q3 = Q(), H = Q(), C = Q(), v0 = V(), v1 = V(), v2 = V(), v3 = V(), e = new T.Euler(0, 0, 0, 'YXZ'), up = new T.Vector3(0, 1, 0), m = new T.Matrix4();
+    const size = () => model.matrixWorld.getMaxScaleOnAxis() || 1; // (the bones' own is a hundredth: theirs are centimetres)
+    const laid = [], looks = [], state = { yaw: 0, nod: 0, tilt: 0, chest: 0, miss: 0 };
+    const keep = (L, o) => { const u = o.userData, k = L === laid ? 'poseQ' : 'lookQ', K = u[k] = u[k] || { q: Q(), p: V() }; K.q.copy(o.quaternion); K.p.copy(o.position); L.push(o, K); };
+    const back = L => { while (L.length) { const K = L.pop(), o = L.pop(); o.quaternion.copy(K.q); o.position.copy(K.p); } };
+    const facing = (n, out) => b[n].getWorldQuaternion(out).multiply(off[n]);
+    const by = (o, q, L) => { keep(L, o); o.parent.getWorldQuaternion(q3); o.quaternion.premultiply(q3).premultiply(q).premultiply(q3.invert()).normalize(); }; // (turned by q in the world. Nothing here brings the bones below up to date: each is asked for its place by getWorld*, which works out its own way up, and whoever reads them all does it once)
+    // to look at a point: the chest gives a share of a turn the neck would have to strain for, then the neck and the head go the rest of the way, held to what they
+    // can do on that chest and as upright as it lets them. w: how much of it. chest false: the arms are at something, and it stays
+    const last = { at: V(), w: 0, chest: true }; function look(at, w, chest = true) {
+      back(looks); last.at.copy(at); last.w = w; last.chest = chest; if (!(w > 0.01)) return; model.updateWorldMatrix(true, false);
+      const want = () => { facing('Head', H); b.Head.getWorldPosition(v0); const s = size(); v1.set(0, 0.08 * s, 0.08 * s).applyQuaternion(H).add(v0); v2.subVectors(at, v1); if (v2.lengthSq() < 0.01) v2.subVectors(at, v0); v2.normalize(); facing('Spine2', C); return v3.copy(v2).applyQuaternion(q0.copy(C).invert()); };
+      want(); let yaw = Math.atan2(v3.x, v3.z); const flat = Math.hypot(v3.x, v3.z), far = Math.abs(yaw) * Math.min(1, flat / 0.35); w *= 1 - Math.min(1, Math.max(0, (far - 2) / 0.6)); // (what is behind them is not looked for over a shoulder, and from one side of it to the other nothing jumps)
+      state.chest = 0; if (chest && b.Spine1 && Math.abs(yaw) > 0.3) { const a = TURN.chest * Math.tanh((Math.abs(yaw) - 0.3) * 0.55 / TURN.chest) * Math.sign(yaw) * w * Math.min(1, flat / 0.35); state.chest = a; v0.copy(up).applyQuaternion(C); for (const n of ['Spine1', 'Spine2']) by(b[n], q1.setFromAxisAngle(v0, a / 2), looks); want(); }
+      { const nod = -Math.asin(Math.max(-1, Math.min(1, v3.y))), a = Math.abs(nod) > 0.45 && chest && b.Spine1 ? Math.sign(nod) * Math.min(0.3, (Math.abs(nod) - 0.45) * 0.6) * w : 0; if (a) { v0.set(1, 0, 0).applyQuaternion(C); for (const n of ['Spine1', 'Spine2']) by(b[n], q1.setFromAxisAngle(v0, a / 2), looks); want(); } } // (and rounds a little to what is at their feet, or straightens to what is over them)
+      m.lookAt(v2, v0.set(0, 0, 0), Math.abs(v2.y) > 0.97 ? v1.set(0, 0, 1).applyQuaternion(C) : up); q1.setFromRotationMatrix(m); // (its +z to the point, upright)
+      e.setFromQuaternion(q0.copy(C).invert().multiply(q1)); yaw = Math.abs(e.x) > 1.45 ? 0 : e.y; e.set(bound(e.x, -TURN.up, TURN.down), bound(yaw, -TURN.yaw, TURN.yaw), bound(e.z, -TURN.roll, TURN.roll)); q1.setFromEuler(e).premultiply(C);
+      q1.copy(q2.copy(H).slerp(q1, w)); const d = q1.multiply(q0.copy(H).invert()), n = Q().slerp(d, TURN.neck); const head = d.clone().multiply(H).multiply(q0.copy(off.Head).invert()); // (the turn from the clip's head to that one)
+      by(b.Neck, n, looks); keep(looks, b.Head); b.Head.quaternion.copy(b.Neck.getWorldQuaternion(q3).invert().multiply(head)).normalize();
+      // (the eyes the last of it, 20 degrees and no more; not where face.js has them)
+      if (rig.ownEyes && b.LEye && b.REye) { facing('Head', H); v1.set(0, 0, 1).applyQuaternion(H); q1.setFromUnitVectors(v1, v2); const a = 2 * Math.acos(Math.min(1, Math.abs(q1.w))); if (a > 1e-3) { q1.copy(q2.identity().slerp(q1, w * Math.min(1, 0.35 / a))); for (const n of ['LEye', 'REye']) by(b[n], q1.clone(), looks); } }
+    }
+    // to bend by a about a level axis of the world: the hips hinge and the back rounds, up to what it can, on legs that stay under them; the hips go back as the
+    // chest goes forward, so that the weight is over the feet, and the knees give for it. (The thighs hang from the lowest bone of the back in this skeleton, not from
+    // the pelvis: turned there, a bend swung the legs out behind and lifted the feet)
+    const feet = [V(), V()], thigh = [Q(), Q()];
+    function bend(axis, a, sink = 0) { // (sink: how far the knees let the hips down besides, m)
+      if (Math.abs(a) < 1e-3 || !b.Pelvis || !b.Spine1 || !b.L_Thigh || !b.R_Foot) return; model.updateWorldMatrix(true, false);
+      const spine = Math.sign(a) * Math.min(Math.abs(a) * 0.4, TURN.back), hip = Math.max(-0.25, Math.min(TURN.hip, a - spine)); b.L_Foot.getWorldPosition(feet[0]); b.R_Foot.getWorldPosition(feet[1]); b.L_Thigh.getWorldQuaternion(thigh[0]); b.R_Thigh.getWorldQuaternion(thigh[1]);
+      for (const n of ['L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'L_Foot', 'R_Foot']) keep(laid, b[n]);
+      by(b.Pelvis, q0.setFromAxisAngle(axis, hip), laid); for (const n of ['Spine1', 'Spine2']) by(b[n], q0.setFromAxisAngle(axis, spine / 2), laid);
+      const s = size(), go = Math.sin(Math.max(-0.6, Math.min(1.6, a))) * 0.16, x = Math.sign(go) * Math.max(0, Math.abs(go) - 0.02); v0.set(0, 1, 0).applyQuaternion(q0.setFromAxisAngle(axis, Math.PI / 2)).setY(0).normalize().multiplyScalar(-x * s); v0.y = -(0.03 + 0.05 * Math.abs(x) / 0.2) * Math.min(1, Math.abs(a)) * s - sink * s;
+      b.Pelvis.getWorldPosition(v1).add(v0); b.Pelvis.position.copy(b.Pelvis.parent.worldToLocal(v1));
+v2.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(q2)); // (the knees point ahead)
+      ['L', 'R'].forEach((d, i) => { const t = b[d + '_Thigh']; t.quaternion.copy(t.parent.getWorldQuaternion(q0).invert().multiply(thigh[i])); legTo(t, b[d + '_Calf'], b[d + '_Foot'], feet[i], v2); });
+    }
+    const arms = (axis, upper, fore) => { for (const [ns, a] of [[['L_UpperArm', 'R_UpperArm'], upper], [['L_Forearm', 'R_Forearm'], fore]]) if (a) for (const n of ns) if (b[n]) by(b[n], q0.setFromAxisAngle(axis, a), laid); };
+    // (hands on their own knees: the palm over the thigh, a hand's length short of the kneecap, the elbows out. w: how much of the way)
+    function onKnees(w) { for (const d of ['L', 'R']) { const u = b[d + '_UpperArm'], f = b[d + '_Forearm'], h = b[d + '_Hand'], k = b[d + '_Calf'], t = b[d + '_Thigh']; if (!u || !f || !h) continue; const s = size(); k.getWorldPosition(v0); t.getWorldPosition(v1); v0.lerp(v1, 0.16); model.getWorldQuaternion(q0); v0.addScaledVector(v2.set(0, 0.35, 1).normalize().applyQuaternion(q0), 0.095 * s); h.getWorldPosition(v3).lerp(v0, w); legTo(u, f, h, v3.clone(), v2.set(d === 'L' ? 0.8 : -0.8, 0.1, -0.6).applyQuaternion(q0)); } }
+    // (how the head stands on the chest now: for whoever measures it)
+    const read = () => { model.updateWorldMatrix(true, true); facing('Head', H); facing('Spine2', C); e.setFromQuaternion(q0.copy(C).invert().multiply(H)); state.yaw = e.y; state.nod = e.x; state.tilt = e.z; return state; };
+    const pose = fn => { const l = looks.length > 0; back(looks); fn(); if (l) look(last.at, last.w, last.chest); }; // (whatever is laid on the clip goes under the look, and the look is worked out again on it)
+    return { look, pose, bend, arms, onKnees, read, lookOff: () => back(looks), off: () => { back(looks); back(laid); }, get looking() { return looks.length > 0; }, bones: b, face: out => facing('Head', out) };
   }
   // the points of a character's soles that hold them to the ground, each in its bone's own frame: the ends and the sides of the underside of
   // the foot and of the toes. Read once a character
@@ -1472,7 +1526,7 @@ ${PAT_GLSL}`)
     root.add(model);
     const mixer = new THREE.AnimationMixer(model), act = {};
     for (const c of T.clips || lib.clips[T.pack]) act[c.name] = mixer.clipAction(c);
-    let cur = null, cycles = 0, lastT = 0, waveUntil = -Infinity, lookW = 0, talked = false, convoT = -Infinity, glanceUntil = -Infinity, glanceNext = null;
+    const lookAt = new THREE.Vector3(); let cur = null, cycles = 0, lastT = 0, waveUntil = -Infinity, lookW = 0, talked = false, convoT = -Infinity, glanceUntil = -Infinity, glanceNext = null;
     // (when a waiting person looks round: a sequence of their own, the same each time the page is played)
     let gs = [...String(look.character || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     const grnd = () => ((gs = (gs * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -2172,8 +2226,8 @@ ${PAT_GLSL}`)
     // ... and the head turned to look at something: the turn is laid over the clip's pose and taken off before the mixer
     // runs. Laid over the head as the last frame left it, it was added again every frame the mixer wrote nothing (time held
     // in a Stop, or a clip that does not key the head: Aoi's Present), and the head went round and round (tools/head_spin.js)
-    const headQ = new THREE.Quaternion(); let headLaid = false;
-    const headBack = () => { if (headLaid) { head.quaternion.copy(headQ); headLaid = false; } };
+    const headQ = new THREE.Quaternion(); let headLaid = false; const stance = posture(rig, model, bone, alias); rig.stance = stance; // (posed by others too, dog.js: whatever they lay over the clip comes off here)
+    const headBack = () => { if (headLaid) { head.quaternion.copy(headQ); headLaid = false; } if (stance) stance.off(); };
     // ---- a foot that is down stays where it is (within HOLD_M of the lens: lib.eye). A clip walks straight on at one pace: as a body turns, or goes over
     // from one clip to another, its planted foot was carried round with it, 21 to 32 cm a step (tools/foot_slip.js). So the few points of each
     // sole that are down in this frame and were in the last say how far the clip has moved them, and the leg is bent back by that much, the foot turned as
@@ -2306,10 +2360,10 @@ ${PAT_GLSL}`)
       else if (act.Sprint && speed > 7) play('Sprint', 0.2).setEffectiveTimeScale(Math.max(0.7, Math.min(1.6, speed / (speeds.Sprint * s))));
       else play('Run', 0.2).setEffectiveTimeScale(Math.max(0.6, Math.min(2.4, speed / (speeds.Run * s)))); // up to the 8.5 m/s sprint (game.js GAIT)
       if (mode !== 'sit') feetBack();
+      headBack();
       armBack();
       bendBack();
       legsBack();
-      headBack();
       mixer.update(dt);
       if (mode === 'sit') { rig.seatT = t; seat(); }
       else if (rig.hold && reaches) {
@@ -2327,20 +2381,13 @@ ${PAT_GLSL}`)
       rig.phase = (cycles + tt) * Math.PI * 2;
       // turn the head towards whatever is worth looking at
       lookW += ((rig.lookTarget && speed < 2.1 ? 1 : 0) - lookW) * Math.min(1, dt * 4);
-      if (head && lookW > 0.01) {
-        root.updateMatrixWorld(true);
-        head.getWorldPosition(hp);
-        const tgt = rig.lookTarget || hp;
-        tv.subVectors(tgt, hp);
-        headQ.copy(head.quaternion); headLaid = true;
-        const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(root.getWorldQuaternion(tq2));
-        let yaw = Math.atan2(tv.x, tv.z) - Math.atan2(fwd.x, fwd.z);
-        yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
-        yaw = Math.max(-1.1, Math.min(1.1, yaw)) * lookW;
-        head.getWorldQuaternion(tq);
-        tq.premultiply(tq2.setFromAxisAngle(up, yaw));
-        head.parent.getWorldQuaternion(tq2).invert();
-        head.quaternion.copy(tq2.multiply(tq));
+      rig.lookW = lookW; if (head && lookW > 0.01) {
+        if (rig.lookTarget) lookAt.copy(rig.lookTarget);
+        if (stance) stance.look(lookAt, lookW, mode === 'ground' && !rig.hold);
+        else if (rig.lookTarget) { // (our own old figures: no neck and no chest to share it)
+          root.updateMatrixWorld(true); head.getWorldPosition(hp); tv.subVectors(lookAt, hp); headQ.copy(head.quaternion); headLaid = true; const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(root.getWorldQuaternion(tq2)), yaw = Math.atan2(tv.x, tv.z) - Math.atan2(fwd.x, fwd.z);
+          head.getWorldQuaternion(tq); tq.premultiply(tq2.setFromAxisAngle(up, Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(yaw), Math.cos(yaw)))) * lookW)); head.parent.getWorldQuaternion(tq2).invert(); head.quaternion.copy(tq2.multiply(tq));
+        }
       }
       // (reading: the head bowed to the phone, unless something is worth looking up at; off again with headBack)
       if (head && reads && lookW < 0.99 && mode !== 'sit') {
@@ -3143,6 +3190,7 @@ transformed = crowdPose(transformed, false);`);
         const F = free[name], fk = F && F.length ? (W ? Math.max(0, F.findIndex(x => x.headOf === W.head)) : F.length - 1) : -1;
         const pooled = fk >= 0 ? F.splice(fk, 1)[0] : null, r = pooled || person(lib, Object.assign({}, look));
         r.setLook(Object.assign({ pattern: null, pattern2: null, acc: null, clip: null }, look)); // (clip: a person taken from the pool keeps none of the last one's phone)
+        r.wornBy = null; r.mixer.timeScale = 1; // (dog.js wear: whatever clip was asked of it is gone)
         if (rn) r.dress(p.dress);
         const reheaded = !!(W && r.wear && r.wear(W));
         r.standFor = rn && name !== rn ? rn : null;
@@ -3206,7 +3254,7 @@ transformed = crowdPose(transformed, false);`);
         // (the first frame drawn whole after the far copy: the walk set to the copy's stride, the same foot forward, so the
         // swap is not a hitch in the walk; the copy's angle as its shader had it in the last frame, CROWD_POSE)
         if (r.sync) { r.sync = false; if (moving && p.animF != null && r.walkAt) { r.animate(0, pace, how, tNow); r.walkAt(U.uTime.value * p.animF + p.animO); } }
-        r.lookTarget = p.eye || null; // (turned to something the street has seen: a car taken, taken.js)
+        r.ownEyes = true; r.lookTarget = p.eye || null; // (turned to something the street has seen: a car taken, taken.js)
         r.animate(dtNow, pace, how, tNow);
         return;
       }
@@ -3385,5 +3433,7 @@ transformed = crowdPose(transformed, false);`);
     return api;
   }
 
-  return { load, close, legTo, person, randomLook, pickCharacter, crowdRenderer, farFigure, colours, setStyle, setLight, uncovered, exposure, oldCamera, opts: OPT }; // (oldCamera: the camera of 1964, its materials shared by every copy hung on a rig, warmed ahead: game.js)
+  // (for a copy of a body with no rig of its own, the stage's and the song room's: the same bends, taken off by off())
+  const stance = model => { const bone = {}; model.traverse(o => { if (o.isBone) bone[o.name.replace(/ /g, '_')] = o; }); return posture({}, model, bone, n => n); };
+  return { load, close, legTo, stance, person, randomLook, pickCharacter, crowdRenderer, farFigure, colours, setStyle, setLight, uncovered, exposure, oldCamera, opts: OPT }; // (oldCamera: the camera of 1964, its materials shared by every copy hung on a rig, warmed ahead: game.js)
 })();

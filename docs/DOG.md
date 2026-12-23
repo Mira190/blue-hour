@@ -49,7 +49,8 @@ legs, and the loader went before his programs were ready, so that the first stre
   barks, shakes his coat out, and the lens swings round behind him. A hand on the stick swings it at once.
 
 `tools/dog_seen.js` plays a minute and holds it: over 70 % of him in 95 % of the pictures, never under 40 % for longer than half a second,
-and his height. `BREAK=peek` is its counterexample.
+and his height. `BREAK=peek` is its counterexample. The photograph is held by the same tool: enough heads in it, and nobody in anybody
+(`BREAK=room`; docs/BODY.md, The room a body takes).
 
 ## Smooth before pretty
 

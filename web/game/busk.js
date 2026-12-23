@@ -384,7 +384,7 @@ window.OEBusk = (function () {
       F.holder.position.set(0, 0, 0); F.holder.rotation.y = Math.PI - on.p.h; // (the figure's front, its +z, turned to the street: a map heading h faces the scene's (sin h, 0, -cos h))
       const fr = P.frame(F), B = F.B;
       P.stand(F, fr, sway * 3, 0.02);
-      P.turn(B.Spine, fr.fwd, sway);
+      if (F.stance) { F.stance.bend(fr.fwd, sway); F.holder.updateWorldMatrix(true, true); } // (from the hips: perform.js dance)
       const nod = Math.pow(Math.max(0, Math.cos((beat % 1) * Math.PI * 2)), 6) * 0.05;
       P.turn(B.Head, fr.right, -nod + 0.04);
       const K = on.kit, band = on.band;
