@@ -1591,9 +1591,9 @@
   "why": "the chip said over the lesson and a notice on a phone held sideways: its yielding never run, which no recording upright could see (issue 270)",
   "edits": [
    {
-    "file": "web/game/story.js",
-    "old": "      if (!chip.textContent) return;\n",
-    "new": "      return;\n"
+    "file": "web/game/hud.js",
+    "old": "if (!el || !stage || !el.textContent) return;",
+    "new": "return;"
    }
   ]
  },
@@ -2935,6 +2935,23 @@
     "new": "const PLANT_UP = 0.05;"
    }
   ]
+ },
+ {
+  "name": "budget.chip_relaid",
+  "check": "budget",
+  "part": "budget1",
+  "why": "a screen laid out again at another size without the chip's own placing: TIME RUNS AGAIN over the caption of a print still fading, which the game itself moves it clear of (budget on main, 23 December 2026)",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "if (resized) chip(true);",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 300,
+  "run": "BLANK=1 TITLE=0 SIZES=390x844,360x740 WORDS=0 node tools/ui_fit.js $(mktemp -d) tools/chip_fixture",
+  "expect": "words against a card"
  },
  {
   "name": "budget.chip_after",

@@ -134,6 +134,10 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **What the live check then found (11 December):** from the pavement a car took a rail's lower bar into its bonnet at
   0.40 m: `nav.pushFence` pushed a body only from a walker's knee (0.4 m) up. A car's body now starts at its underside
   (`cars.js` BODY_LOW, 0.15 m); car_rail 125 drives, none through.
+- **And its opposite:** a check that takes one of two right answers fails on the other, at the one place that gives it. `ride_pass` asked
+  whether a driver slowed for you beside its nose, by the speed it may pass at; where the lane bends towards you the driver stands and
+  waits for you, and has no such speed (ride1 on main, 23 December 2026). Eight seeds showed nothing; the same question put every 0.3 s
+  along the rest of the ride found the place at once. Before writing a check, list every right answer the rule can give.
 
 ### L09 A check whose input can be absent passes on nothing
 - **Cause:** static `budget` checks only the plays kept in this clone (`.git/oe-budget`). A fresh clone or a runner has
@@ -596,6 +600,10 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   `tools/check.sh --preflight` lays them out again under the sheets as they are, on a page without the game, when a sheet,
   `index.html`, `hud.js` or `edges.js` changed: 190 screens in under a minute, by the same two measures as after the play.
   Counterexamples `budget.screens_read`, `walk.screens_fit`. A screen whose words or markup changed is still the play's to judge.
+- **And:** a screen laid out again at another size needs all the placing the page does itself. The chip's was in the story's own loop, out of
+  the measure's reach, so a chip placed at 390 px was judged at 360, and failed when a print was still fading behind it (budget on main,
+  23 December 2026). What places the interface is in `hud.js`, under `relayout`, for the game and the measure alike (`budget.chip_relaid`). At the size it was
+  written down at the chip is left as the game left it, or the measure would mend what it is there to find.
 - **The class:** anything a play writes down and a tool judges afterwards (beats' counts, routes, screens) is judged again before
   the push, and needs no page of the game.
 

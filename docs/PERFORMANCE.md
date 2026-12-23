@@ -4524,6 +4524,10 @@ What differs between devices was measured, not assumed: a page told it is an iPh
 filtering of float textures asks for the same 81 programs; 32 units instead of 16 change a comment `glcare.js` writes, which
 is left out of the comparison. A device that does ask for others stops the bank after eight, and loads as before.
 
+Measured with a software GPU and its cache off, so only the difference means anything. A simulated phone, from the opening to Start, three
+pairs: 51.2, 53.1 and 53.3 s without, 48.8, 46.1 and 51.2 with. From the build's end to the last program, one load each, not on the same
+network setting: medium 20.1 s without, 7.2 with; high 20.8 and 5.5. No real phone has been timed; `bank_*` in the telemetry will say.
+
 The lists are made at the deploy and never committed: in the repository they would be out of date with the next change to any
 material, on every branch. The Pages deploy records them; Vercel, whose build has no browser, takes them from there.
 `tools/check.sh mem` records one and loads with it as an iPhone (counterexample `mem.bank_units`). The telemetry's `bank_hit` and
