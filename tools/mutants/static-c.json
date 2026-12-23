@@ -708,6 +708,19 @@
   ]
  },
  {
+  "name": "static.held_key",
+  "check": "static/world_clock",
+  "why": "a car driven for 2.5 s of the wall, a fifth of a second of a slow page: the view measured 52 m behind it (mem's peek_check on main, December 2026)",
+  "edits": [
+   {
+    "file": "tools/peek_car_shot.js",
+    "old": "await holdKey(p, 'w', 1.5);",
+    "new": "await p.keyboard.down('w'); await p.waitForTimeout(2500); await p.keyboard.up('w');"
+   }
+  ],
+  "expect": "^FAIL world_clock"
+ },
+ {
   "name": "static.short_wait",
   "check": "static/world_clock",
   "why": "ten seconds of the wall taken for an answer: one or two frames of a runner that draws each whole, and the last card's picture was said not to be looked at (budgetm3 on main, December 2026)",

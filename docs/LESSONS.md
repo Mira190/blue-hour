@@ -927,6 +927,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   reading taken before it says "not yet" of a thing five minutes old (`tools/opening_audio.js`, the late parts, December 2026).
 - **And:** a screen is read in a frame, not between two: what a timer put is given its room in the next frame, before it is painted, and a
   look in between sees a fault nobody was shown (`tools/ui_dump.js`, held by `tools/ui_dump_check.js` before the push).
+- **And:** a key that walks or drives is held for the page's seconds (`tools/world_wait.js` `holdKey`, held by static `world_clock`): 2.5 s of
+  the wall were 0.2 s of a page that drew a frame in one, and a view still 52 m off was measured as the one behind the car.
 - **Enforced by:** `frameWait` in `tools/world_wait.js`: unmet only after thirty frames of the page and the seconds.
   `tools/world_clock_check.py` refuses a verdict on a shorter wait of the wall (`static.short_wait`).
 

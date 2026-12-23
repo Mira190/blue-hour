@@ -4,6 +4,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const { startPlay } = require('./start_play');
+const { holdKey } = require('./world_wait');
 const [,, OUT = '/tmp/peek-car', SIZE = '1440x900'] = process.argv;
 const [w, h] = SIZE.split('x').map(Number), PORT = process.env.PORT || 8800;
 (async () => {
@@ -22,7 +23,7 @@ const [w, h] = SIZE.split('x').map(Number), PORT = process.env.PORT || 8800;
   await p.evaluate(() => { const g = window.__game; if (g.advance) g.advance(0.3); g.enterCar(); });
   await p.waitForFunction(() => { const g = window.__game, q = g.peekState(); return g.player.mode === 'car' && q.on && q.k > 0.9; }, null, { timeout: 120000, polling: 500 });
   // (driven on two seconds, so that the chase view has come round behind the car and follows it)
-  await p.keyboard.down('w'); await p.waitForTimeout(2500); await p.keyboard.up('w'); await p.keyboard.down('s'); await p.waitForTimeout(1500); await p.keyboard.up('s');
+  await holdKey(p, 'w', 1.5); await holdKey(p, 's', 0.8);
   await p.waitForFunction(() => { const g = window.__game, THREE = window.THREE, q = g.peekState(), t = new THREE.Vector3(...q.target).applyMatrix4(g.camera.matrixWorldInverse); return -t.z > 3 && Math.abs(t.x / -t.z) < 0.5; }, null, { timeout: 120000, polling: 500 }).catch(() => console.log('(the chase view did not come round behind the car)'));
   const r = await p.evaluate(async () => {
     const g = window.__game, THREE = window.THREE, cam = g.camera, q = g.peekState();
