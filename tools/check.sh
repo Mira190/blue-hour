@@ -568,7 +568,7 @@ else
   # A harness, or a module harnesses share: the checks that require it (tools/check_cache.py users); on the fast tier only
   # the quickest of several, which shows the module still works, and on main all of them
   harness() {
-    local u k one; u=$(python3 tools/check_cache.py users "$1" | tr ' ' '\n' | grep -vx game | paste -sd ' ' -)
+    local u k one; u=$(python3 tools/check_cache.py $([ "$TIER" = full ] && echo users || echo parts) "$1" | tr ' ' '\n' | grep -vx game | paste -sd ' ' -)
     [ -n "$u" ] || return 0
     one=$(echo "$u" | wc -w)
     # (on the fast tier the story in its parts and the walk's desktop page, as for a change to the page)

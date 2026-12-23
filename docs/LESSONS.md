@@ -897,6 +897,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `tools/visitors_check.js` measures from the first held frame (`walk.visitors_held`); `eye()` in
   `tools/draw_skip.js` for a still that is no verdict (`mem.still_verdict`), and `radio_check` draws one frame in six. A check
   that failed by chance is asked from many moments at once, not run again: ninety took five minutes and gave the rule.
+  And a changed harness is played in the part that runs it (`check_cache.py parts`, `static.cover_parts`): mended, this one was
+  routed to walk1, which does not run it, and would have landed unplayed.
 
 ### L179 One rule in the page and another in its check, and the tier that parts them played only on main
 - **Cause:** a story's line stays by the story's clock, and never past eight times its length by the wall's. The check knew the
