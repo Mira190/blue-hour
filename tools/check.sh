@@ -206,7 +206,7 @@ blank_screens() {   # the screens the last plays wrote down, laid out as the she
 QUIET_FILES='^web/quiet\.js$|^web/index\.html$|^tools/idle_writes\.js$'   # (a write that changes nothing is not made: two seconds)
 DRAW_FILES='^tools/draw_skip'   # (a picture on a page that skips its draws: three seconds)
 CAST_FILES='^web/game/people\.js$|^web/assets/people/|^tools/(cast_check|hold_check|hold_depth)\.js$'   # (whom the crowd is dealt as, ten seconds; and every arm out of every body and bag through every clip, forty: L82)
-POSE_FILES='^web/game/(people|perform)\.js$|^tools/posture_(play\.js|stage\.html)$'   # (how a person looks round and bends, on an empty stage: ten seconds, L180)
+POSE_FILES='^web/game/(people|perform)\.js$|^tools/posture_(play\.js|stage\.html)$'   # (how a person looks round and bends, on an empty stage: ten seconds, L184)
 STREET_FILES='^web/game/(actors|cars|junctions|nav|pilot|autopilot|rides|trips|people|collision|route)\.js$|^cities/[a-z]+/(road|bus)_|^tools/(still_|side_step|box_lanes|bus_lane_hold|lane_strand|lanes_on|pole_lanes)'   # (the street on its own, three at a time: tools/still_page.js)
 STREET_JS="side_step box_lanes bus_lane_hold lane_strand lanes_on pole_lanes"
 street_unit() {   # one of them, on the server at PORT: the same street every time
@@ -314,6 +314,9 @@ statics() {   # every static check, the longest first
     st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
     st mainfirst main_first "a branch never waits on a main run that was cancelled or replaced, nor past its limit" '^FAIL|Error' python3 tools/main_first.py --self-test
     st storyclock story_clock "the story times what the player reads, hears or does on its own clock; a wall-clock timer says why" '^FAIL|Error' python3 tools/story_clock.py
+    st walllimits wall_limits "what is given up on after seconds of the wall is listed with why: a slow page has drawn a frame or two by then" '^FAIL|Error' python3 tools/wall_limits.py
+    st triage triage - '^FAIL|Error' python3 tools/triage.py --self-test   # (a red run read in one step: docs/LEARNING.md 9)
+    st mutantbusy mutant_busy - '^FAIL|Error' python3 tools/check_mutants.py self-test   # (no counterexample is laid over files a page is being played from)
     st prompttap prompt_tap - '^FAIL|Error' python3 tools/prompt_tap_check.py   # (a harness taps the prompt's action, #gp-main, never the bar's middle, where a second button can stand)
     st walkintro walk_intro - '^FAIL|Error' python3 tools/walk_intro_check.py   # (a harness that sets out on the walk has the office's call heard or says it plays it)
     st obccompose obc_compose - '^FAIL|Error' python3 tools/obc_compose_check.py   # (each wrapper of Material's onBeforeCompile laid over the one already there: glcare.js's fitting kept)
@@ -414,7 +417,7 @@ statics() {   # every static check, the longest first
     st minify minify - '^FAIL|Error' node tools/minify_site.js unit   # (a deploy's scripts: less, and the same words)
     st storage storage - '^FAIL|Error' node tools/storage_keys_check.js   # (a storage key in web/ is the page's own)
     st poseover poseover - '^FAIL|Error' python3 tools/pose_over_check.py   # (a turn laid over a pose is put back first)
-    st backbone backbone - '^FAIL|Error' python3 tools/back_bone.py   # (nobody is bent at the bone their legs hang from: L180)
+    st backbone backbone - '^FAIL|Error' python3 tools/back_bone.py   # (nobody is bent at the bone their legs hang from: L184)
     st pup pup - '^FAIL|Error' python3 tools/pup_contract.py   # (the puppy's bones, clips and budget)
     wait
 }
@@ -448,7 +451,8 @@ tools/check.sh found the bake stale: $(grep -m1 '^FAIL' "$OUT/bake-check.log" | 
 # (the modes that need no routing, no job and no runner)
 [ "${1:-}" = --times ] && { ST_LANES=1; ST_TIMES=1; statics | sort -rn; exit 0; }   # (each static check's seconds, alone: what LATER is made from)
 [ "${1:-}" = --preflight ] && { bake_settle; preflight; exit $?; }
-[ "${1:-}" = --quick ] && { ST_NOT="$LATER"; ST_LANES=$(lanes); statics >"$OUT/quick.txt"; grep '^FAIL' "$OUT/quick.txt" && exit 1; grep -q '^ok' "$OUT/quick.txt" || { echo "FAIL quick  nothing was played"; exit 1; }; echo "ok   quick  $(wc -l <"$OUT/quick.txt") rules"; exit 0; }
+# (seams takes five seconds, so the commit plays it only for a script of the page that is new, moved or gone: one in no part; L71)
+[ "${1:-}" = --quick ] && { ST_NOT="$LATER"; git diff --cached --name-only --no-renames --diff-filter=AD -- 'web/*.js' | grep -qvE '^web/(data|vendor|lib)/' && ST_NOT="${LATER/ seams / }"; ST_LANES=$(lanes); statics >"$OUT/quick.txt"; grep '^FAIL' "$OUT/quick.txt" && exit 1; grep -q '^ok' "$OUT/quick.txt" || { echo "FAIL quick  nothing was played"; exit 1; }; echo "ok   quick  $(wc -l <"$OUT/quick.txt") rules"; exit 0; }
 bake_settle
 # (macOS has no timeout: there a check runs for as long as it takes)
 command -v timeout >/dev/null || timeout() { shift; "$@"; }
@@ -572,7 +576,7 @@ else
   # A harness, or a module harnesses share: the checks that require it (tools/check_cache.py users); on the fast tier only
   # the quickest of several, which shows the module still works, and on main all of them
   harness() {
-    local u k one; u=$(python3 tools/check_cache.py users "$1" | tr ' ' '\n' | grep -vx game | paste -sd ' ' -)
+    local u k one; u=$(python3 tools/check_cache.py $([ "$TIER" = full ] && echo users || echo parts) "$1" | tr ' ' '\n' | grep -vx game | paste -sd ' ' -)
     [ -n "$u" ] || return 0
     one=$(echo "$u" | wc -w)
     # (on the fast tier the story in its parts and the walk's desktop page, as for a change to the page)
@@ -680,7 +684,9 @@ else
     # after it; the story's are measured after budget1 to budget3, which a change to the page plays already. Issue 318)
     case "$f" in
       web/index.html|web/*.css|web/game/*.css|web/i18n/*|web/game/edges.js|web/game/walk.js|web/game/menus.js|web/game/hud.js|web/game/finds.js|web/game/wardrobe.js|web/game/commissions.js|tools/ui_fit.js|tools/ui_dump.js) add walk2 budget1 budget2 budget3 sidep ;;
-      web/game/story.js|tools/story_play.js|tools/press.js) add sidep ;;   # (the story on a phone held sideways: the chip's yielding, the landscape rules met live, issue 270)
+      web/game/story.js|tools/story_play.js) add sidep budgetm ;;   # (budgetm too: the medium tier's play was main's alone, and what the play asks failed there after landing, L179)
+      tools/story_blank.js) add budgetm ;;
+      tools/press.js) add sidep ;;   # (the story on a phone held sideways: the chip's yielding, the landscape rules met live, issue 270)
     esac
   done
   if [ -n "$glbs" ] && [ "$TIER" != full ]; then
@@ -867,7 +873,7 @@ X=; command -v xvfb-run >/dev/null && X="xvfb-run -a"
 # The checks that read where the cars, the crowd and the signals are, and no picture: played on tools/still_page.js, whose
 # page draws nothing and deals its clock and its dice from SEED (docs/CHECKS.md, "The street on its own"). STILL=0 plays
 # them on the drawn page as before.
-STILL_JS=" $(for k in still_check junction_flow road_traffic_watch street_watch box_way walk_crawl box_full box_lanes lane_strand follow_slot next_place pole_lanes lanes_on trips_probe bus_lane_hold berth_play pilot_knot side_step hero_barred car_rail deck_drive; do printf "tools/%s.js " $k; done)"
+STILL_JS=" $(for k in still_check junction_flow road_traffic_watch street_watch box_way walk_crawl box_full box_lanes lane_strand follow_slot next_place pole_lanes lanes_on trips_probe bus_lane_hold berth_play pilot_knot foot_round side_step hero_barred car_rail deck_drive kerb_twins; do printf "tools/%s.js " $k; done)"
 if [ -z "${CHECK_SLOW:-}" ]; then CHECK_SLOW=1.6; grep -qm1 '6975P' /proc/cpuinfo 2>/dev/null && CHECK_SLOW=1; fi
 timeout() {
   local lim=$1; shift
@@ -946,8 +952,9 @@ BUDGETS="$(git rev-parse --git-dir)/oe-budget"
 # goal's hint on a phone fell to 2.9:1 on white with nothing failing (December 2026)
 legible_of() {   # <target> <the screens it wrote down>
   [ -d "$2" ] || { printf 'FAIL %-6s no screens written down to measure (%s)\n' "$1" "$2"; return 0; }
-  # (and two screens kept as they were, tools/legible_fixture: frame 4's print with the chip come and gone, which a still
-  # measures only by its timing (train-4, 44d5b174), and frame 1's chip mid-fade, measured at its fullest)
+  # (and three screens kept as they were, tools/legible_fixture: frame 4's print with the chip come and gone, which a still
+  # measures only by its timing (train-4, 44d5b174), frame 1's chip mid-fade, measured at its fullest, and frame 5's
+  # notice under the first frame of the shutter's flash)
   keep_screens "$1" "$2"
   if timeout 900 $X node tools/legible.js "$OUT/$1-legible" "$2" tools/legible_fixture/desk >"$OUT/$1-legible.log" 2>&1; then printf 'ok   %-6s %s\n' "$1" "$(grep -o '[0-9]* lines measured on [0-9]* screens.*' "$OUT/$1-legible.log" | tail -1), each readable over paving and white"
   else printf 'FAIL %-6s %s   (see %s)\n' "$1" "$(grep '^FAIL' "$OUT/$1-legible.log" | head -2 | cut -c6-200 | paste -sd ';' -)" "$OUT/$1-legible.log"; fi
@@ -1108,7 +1115,7 @@ walk_on() {
     local vph=; [ "$d" = 390x844 ] && vph=1
     if [ -n "$vph" ]; then
       if PHONE=$vph timeout 900 $X node tools/visitors_check.js >"$OUT/visitors-$n.log" 2>&1; then said="$said, $(grep -c '^ok' "$OUT/visitors-$n.log") of the people a place keeps"
-      else ok=0; echo "FAIL walk   the people a place keeps ($d): $(grep '^FAIL\|Error\|pageerror' "$OUT/visitors-$n.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/visitors-$n.log)"; fi
+      else ok=0; echo "FAIL walk   the people a place keeps ($d): $(grep '^FAIL\|Error\|pageerror' "$OUT/visitors-$n.log" | head -3 | cut -c1-600 | paste -sd ';' -)   (see $OUT/visitors-$n.log)"; fi
     fi
     # (and every screen the phone's walk showed, at a phone's 390x844 and a narrow 360x740: words in their boxes and on the
     # screen, none across a button, the title's own states with them; tools/ui_fit.js, issue 318)
@@ -1173,7 +1180,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (and a car part way across to its lane with somebody beside it goes straight on, never stood beside them for good:
   # tools/side_step.js, docs/ROADS.md "Who goes first")
   st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 600 $X node tools/side_step.js >"$OUT/roads-side.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a car held beside another by its way across: $(grep '^FAIL\|pageerror' "$OUT/roads-side.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-side.log)"; fi &
-  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/pilot_knot.js >"$OUT/roads-knot.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the autopilot to 109 by a stood car: $(grep '^FAIL\|pageerror' "$OUT/roads-knot.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-knot.log)"; fi &
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/pilot_knot.js >"$OUT/roads-knot.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  the autopilot to 109 by a stood car: $(grep '^FAIL\|pageerror' "$OUT/roads-knot.log" | head -3 | cut -c1-600 | paste -sd ';' -)   (see $OUT/roads-knot.log)"; fi &
+  # (and you, on foot: the key held straight at a standing car takes you round it, tools/foot_round.js)
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/foot_round.js >"$OUT/roads-round.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  on foot, pressed at a standing car: $(grep '^FAIL\|pageerror' "$OUT/roads-round.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/roads-round.log)"; fi &
   # (the drives with the traffic running, as the clip and the game check are: a second run when one fails, and a failure
   # only where the same start fails both times; else FLAKY, which main lists under check-flaky. Issue 175: the autopilot
   # and a bus in Dogenzaka-shita's junction under the expressway can still stand each waiting on the other)

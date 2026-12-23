@@ -18,6 +18,17 @@ const { chromium } = require('playwright');
   p.on('pageerror', e => errors.push(String(e)));
   const url = `http://localhost:${port}/__snd_guard?guard=1&snd=1`;
   await p.route(url, r => r.fulfill({ contentType: 'text/html', body: `<body><script src="http://localhost:${port}/game/audio.js"></script></body>` }));
+  // the context's clock, dealt by the page's own: a machine with other checks on it holds its audio thread back by itself, and
+  // the guard read six of those small breaks as its reason before the check had made its break. Only back() is late now
+  await p.addInitScript(() => {
+    window.steady = c => {
+      const proto = Object.getPrototypeOf(Object.getPrototypeOf(c)), d = Object.getOwnPropertyDescriptor(proto, 'currentTime'), wait = ms => new Promise(r => setTimeout(r, ms));
+      const t0 = d.get.call(c) - performance.now() / 1000, t = () => t0 + performance.now() / 1000;
+      let hold = null;
+      Object.defineProperty(c, 'currentTime', { get() { return hold !== null ? hold : t(); } });
+      return async ms => { hold = t(); await wait(ms); hold = null; await wait(350); };
+    };
+  });
   await p.goto(url);
   await p.waitForFunction(() => window.OEAudio);
   const r = await p.evaluate(async () => {
@@ -25,7 +36,7 @@ const { chromium } = require('playwright');
     localStorage.removeItem('bh-snd-gave');
     o.guard = A.guard;
     let gave = 0; A.onGaveUp(() => { gave++; });
-    A.start(); await A.ctx.resume(); await wait(1500);
+    A.start(); const c = A.ctx, back = window.steady(c); await c.resume(); await wait(1500);
     A.health();
     // held for a busy page, through a touch and the two-second wake
     A.hold(true); await wait(300); o.heldState = A.ctx.state; touch(); await wait(2300); o.heldAfterTouch = A.ctx.state;
@@ -33,10 +44,6 @@ const { chromium } = require('playwright');
     A.hold(false); await wait(400); o.letGo = A.ctx.state;
     await wait(3200); A.health(); // (a break within three seconds of the context leaving or coming back to running is excused: EXCUSE)
     // the clock held back 250 ms: one break of 100 ms and more, and the street gives up
-    const c = A.ctx, proto = Object.getPrototypeOf(Object.getPrototypeOf(c)), d = Object.getOwnPropertyDescriptor(proto, 'currentTime');
-    let hold = null;
-    Object.defineProperty(c, 'currentTime', { get() { const t = d.get.call(c); return hold !== null ? Math.min(hold, t) : t; } });
-    const back = async ms => { hold = d.get.call(c); await wait(ms); hold = null; await wait(350); };
     await back(250); await wait(3300); // (the guard waits three seconds on a break before it gives up)
     o.gave1 = A.gaveUp; o.gave1State = A.ctx.state; o.calls1 = gave; o.note1 = JSON.parse(localStorage.getItem('bh-snd-gave') || 'null');
     touch(); await wait(2300); o.gaveAfterTouch = A.ctx.state;
@@ -71,11 +78,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => localStorage.removeItem('bh-snd-gave')); await p.reload(); await p.waitForFunction(() => window.OEAudio);
   const x = await p.evaluate(async () => {
     const A = window.OEAudio, wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
-    A.start(); await A.ctx.resume(); await wait(3500); A.health();
-    const c = A.ctx, proto = Object.getPrototypeOf(Object.getPrototypeOf(c)), d = Object.getOwnPropertyDescriptor(proto, 'currentTime');
-    let hold = null;
-    Object.defineProperty(c, 'currentTime', { get() { const t = d.get.call(c); return hold !== null ? Math.min(hold, t) : t; } });
-    const back = async ms => { hold = d.get.call(c); await wait(ms); hold = null; await wait(350); };
+    A.start(); const c = A.ctx, back = window.steady(c); await c.resume(); await wait(3500); A.health();
     await back(250); await c.suspend(); await wait(400); await c.resume(); await wait(3500);
     o.interrupted = [A.gaveUp, c.state]; o.kept1 = (A.health() || {}).snd_kept;
     await wait(3500); A.health();

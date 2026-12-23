@@ -169,7 +169,7 @@ window.OENonbei = (function () {
       // the lane round it: its lanterns, its neighbours' signs, its name over its north end (in map metres, then put in
       // the front's group by the inverse of its placement)
       const alley = new THREE.Group(); alley.name = 'bar_lane'; root.add(alley);
-      const lanterns = [];
+      const lanterns = [], cams = []; // (cams: what the lens stops at here, nav.setCamSolids)
       if (lane) {
         const a = lane.a, b = lane.b, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ld = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], ln = [ld[1], -ld[0]], half = (lane.w || 2) / 2;
         const words = ['酒', 'やきとり', 'おでん', '呑', '酒場', 'もつ焼', '酒', 'ビール'];
@@ -182,6 +182,7 @@ window.OENonbei = (function () {
             if (R() < 0.18) continue; // (not every front hangs one)
             const x = a[0] + ld[0] * s + ln[0] * side * (half - 0.25), y = a[1] + ld[1] * s + ln[1] * side * (half - 0.25);
             if (Math.hypot(x - at[0], y - at[1]) < 1.6) continue; // (the bar's own lantern stands there)
+            cams.push({ ring: [x - 0.27, y - 0.27, x + 0.27, y - 0.27, x + 0.27, y + 0.27, x - 0.27, y + 0.27], z0: z + 1.95, z1: z + 2.66 }); // (secrets.js has the row's, and one hangs past the last bar)
             const m = mesh(geo, mats[(i * 2 + (side > 0 ? 1 : 0)) % mats.length], 0, 0, 0, alley); m.position.copy(W(x, y, z + 2.22 + R() * 0.1));
             for (const yy of [0.21, -0.21]) mesh(cap, capM, 0, yy, 0, m);
             m.rotation.y = Math.atan2(ln[0] * side, -ln[1] * side) + Math.PI / 2;
@@ -205,6 +206,8 @@ window.OENonbei = (function () {
         for (const side of (lane.sides || [-1, 1])) {
           const pts = []; for (let i = 0; i <= 24; i++) { const s = (i / 24) * L, x = a[0] + ld[0] * s + ln[0] * side * (half - 0.22), y = a[1] + ld[1] * s + ln[1] * side * (half - 0.22); const v = W(x, y, z + 2.3 - Math.abs(Math.sin(s * 2.03)) * 0.06); pts.push(v); }
           mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.005, 4), dark, 0, 0, 0, alley);
+          const at_ = (s, u) => [a[0] + ld[0] * s + ln[0] * side * u, a[1] + ld[1] * s + ln[1] * side * u], u = half - 0.22;
+          cams.push({ ring: [...at_(0, u - 0.12), ...at_(L, u - 0.12), ...at_(L, u + 0.12), ...at_(0, u + 0.12)], z0: z + 2.1, z1: z + 2.42 }); // (and the cable, past the row's end)
         }
         // the lane's name over its north end: a lit board, the lanterns of the gate under it (docs/BAR.md: its colours
         // are taken from photographs of the gate, cream with black letters; not confirmed against a second source)
@@ -213,6 +216,9 @@ window.OENonbei = (function () {
         const gx = b[0] - ld[0] * 0.3, gy = b[1] - ld[1] * 0.3;
         const gate = mesh(box(Math.max(1.8, half * 2 - 0.1), 0.34, 0.08), [dark, dark, dark, dark, gateM, gateM], 0, 0, 0, alley); gate.position.copy(W(gx, gy, z + 2.75)); gate.rotation.y = Math.atan2(ln[0], -ln[1]) + Math.PI / 2;
         lanterns.push(gate);
+        // (what the lens stops at, as secrets.js has it for the fronts: the board and its lanterns, a hand's width round them. No
+        // wall of the city, the lens went out through the board from under it, tools/secrets_play.js on a phone)
+        if (o.nav && o.nav.setCamSolids) { const at_ = (u, v) => [gx + ln[0] * u + ld[0] * v, gy + ln[1] * u + ld[1] * v], e = Math.max(0.9, half) + 0.12; cams.push({ ring: [...at_(-e, -0.25), ...at_(e, -0.25), ...at_(e, 0.25), ...at_(-e, 0.25)], z0: z + 2.1, z1: z + 3.04 }); o.nav.setCamSolids('bar_lane', cams); }
         for (let i = 0; i < 5; i++) { const t_ = (i - 2) / 2 * (half - 0.3), m = mesh(geo, mats[i % mats.length], 0, 0, 0, alley); m.position.copy(W(gx + ln[0] * t_, gy + ln[1] * t_, z + 2.35)); m.scale.setScalar(0.8); lanterns.push(m); }
       }
       ext = { g, at, n, d, z, glassM, frostM, signM, lanM, lan, pool, noren, leaves, shutter, curtain, shutBox, lanterns, open: 0, lit: 0, DX, DW, DH, alley };
@@ -1011,6 +1017,7 @@ window.OENonbei = (function () {
     function letGo() {
       if (room && room.envRT) room.envRT.dispose();
       if (room) { room.s.traverse(m => { if (m.isMesh && m.geometry) m.geometry.dispose(); }); room = null; }
+      if (ext && o.nav && o.nav.setCamSolids) o.nav.setCamSolids('bar_lane', null);
       ext = null; on = null;
     }
     // the steam: soft rounds that rise, spread and fade (ramen.js's own, here smaller)

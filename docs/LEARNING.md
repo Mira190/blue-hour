@@ -283,10 +283,35 @@ once a branch has added 250 lines to what a player gets, so the work stops there
 can see that a trial is named and where it is shown; whether it was the right one is for whoever reads the brief, and
 whoever starts a session's work writes the first three lines into its task.
 
-## 9. From a picture to a rule
+## 9. A red run, step by step
+
+Of main's last twelve runs that ended (12 to 23 December 2026) one was green. Of the seven faults of the last two, five were
+one kind: a page that draws a frame in five to nine seconds, and somewhere a second counted by another clock. Three had been
+mended before, as a case (the name's card, the first photograph, the guide's turns). The steps are the same each time, so they are these:
+
+1. **Read it all at once**: `python3 tools/triage.py <run>` (or `main`). It gives each failure's own words, how slow the page
+   was, whether the target passed before, the lessons that name it, and leaves the logs beside it.
+2. **Is it a cause come back?** A lesson that names the target, or a number in the code that was raised once already, says the
+   last mend held one case. Then the mend is another kind of thing, not another number or another rule: one place everybody goes
+   through (the guide's turns, L180), one clock for what is given and taken (L103), an event in place of a limit (L182).
+3. **Name the fault, and who has it**: the page's (a player on a slow device has it too: the name nobody saw, the picture lost) or
+   the check's (it asked before the page had drawn). A pass on another run settles neither.
+4. **Make it happen here, cheaply.** The rule alone, without a browser, thousands of times (`SEED=`, `FPS=`: `tools/guide_spin.js`
+   met seven spins in 4500 runs, in a minute and a half); else the one frame, in the runner's own configuration
+   (`FROM`, `UPTO`, `TIER`, `DRAW`, `AFTER=1` for what follows a print). A replay that passes on a faster machine proves nothing:
+   print the figure that would show the cause (both clocks, frames and seconds), here and on the runner.
+5. **Mend it at the source, on both sides**: the page, and the check that misread it.
+6. **Move it left**: the class as a rule at the commit, its counterexample seen to fail, and the target that plays it on the
+   branch that changes it (`check_cache.py parts`). Look for the others of the class in the same hour.
+7. **Then the whole check, once.** The local replay and the runners go side by side. Work that does not touch `web/` meanwhile costs
+   the run nothing.
+
+What it settles is written down in the same commit: the lesson with its number, and here if a step was missing.
+
+## 10. From a picture to a rule
 
 What the owner sends back is mostly a picture and a sentence: this is wrong. The way from there to where it cannot come back, as it went on
-22 and 23 December 2026 with two people in each other and a head wrung round (L180 to L184). Each step has what ends it; the times are those two's.
+22 and 23 December 2026 with two people in each other and a head wrung round (L184 to L188). Each step has what ends it; the times are those two's.
 
 | Step | Do | It is done when | Took |
 |---|---|---|---|

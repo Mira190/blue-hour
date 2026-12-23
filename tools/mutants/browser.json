@@ -1,5 +1,42 @@
 [
  {
+  "name": "budget.flash_words",
+  "check": "budget",
+  "part": "budget2",
+  "why": "the words measured under the shutter's flash, 0.7 s of white over the whole screen: which run failed was the still's timing (frame 5's print on a phone, 22 December 2026)",
+  "serve": true,
+  "timeout": 300,
+  "run": "xvfb-run -a node tools/legible.js /tmp/legible-flash tools/legible_fixture/desk",
+  "expect": "FAIL 1.8",
+  "edits": [
+   {
+    "file": "tools/legible.js",
+    "old": "if (fl) fl.classList.remove('on');",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "ride.umbrella_wind",
+  "check": "ride",
+  "part": "ride6",
+  "why": "the wind takes no hold of the light things: an umbrella let go of in a storm lies where it fell",
+  "serve": true,
+  "timeout": 900,
+  "env": {
+   "ONLY": "wind"
+  },
+  "run": "xvfb-run -a node tools/loose_play.js 390x844",
+  "expect": "FAIL the umbrella let go of did not move",
+  "edits": [
+   {
+    "file": "web/game/loose.js",
+    "old": "if (k * rv > (t.K.light ? 0.2 : 4)) { b.wakeUp();",
+    "new": "if (false) { b.wakeUp();"
+   }
+  ]
+ },
+ {
   "name": "ride.car_rail",
   "check": "ride",
   "why": "the guard rails not solid to your car: neither the rails' push nor the walls' world holds it (the owner's report of 27 November 2026, the white pipes through the bonnet)",
@@ -731,6 +768,22 @@
     "file": "web/game/finds.js",
     "old": "try { localStorage.setItem(KEY, JSON.stringify(book)); return true; }",
     "new": "try { return true; }"
+   }
+  ]
+ },
+ {
+  "name": "secrets.gate_lens",
+  "check": "secrets",
+  "why": "the lane's name board over Nonbei's north end no wall to the lens: it went out through it from under it (secrets on a phone, December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "ONLY=gate xvfb-run -a node tools/secrets_play.js /tmp/secrets-gate 390x844",
+  "expect": "the lens through what is drawn",
+  "edits": [
+   {
+    "file": "web/game/nonbei.js",
+    "old": "if (o.nav && o.nav.setCamSolids) { const at_",
+    "new": "if (false && o.nav) { const at_"
    }
   ]
  },
@@ -1623,6 +1676,38 @@
   "expect": "was not posed"
  },
  {
+  "name": "guide.kerb_room",
+  "check": "guide",
+  "part": "static",
+  "why": "the room past a player asked only from the footway the guide stands on: at a kerb his way goes out over there is none, and he stands at their heels for good (guide4's f7, 240 s)",
+  "timeout": 60,
+  "run": "node tools/guide_unit.js",
+  "expect": "FAIL he never led on from a player at the kerb",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "return !!at && at.some(q => !edge(x, y, s.z, q[0], q[1]));",
+    "new": "return false;"
+   }
+  ]
+ },
+ {
+  "name": "guide.kerb_open",
+  "check": "guide",
+  "part": "static",
+  "why": "the kerb left out of the room past a player: he goes round them through the carriageway his way runs along",
+  "timeout": 60,
+  "run": "node tools/guide_unit.js",
+  "expect": "FAIL he went out into the road round them",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "return !!at && at.some(q => !edge(x, y, s.z, q[0], q[1]));",
+    "new": "return true;"
+   }
+  ]
+ },
+ {
   "name": "guide.held_back",
   "check": "guide",
   "part": "guide4",
@@ -1893,6 +1978,43 @@
   ]
  },
  {
+  "name": "roads.foot_nose",
+  "check": "roads",
+  "why": "you on foot pressed straight at a car that had stopped for you stood against its nose, and it waited for you, for as long as the key was held: the walk to the river's head ended in Meiji-dori's lane (secrets on a desktop, December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/foot_round.js",
+  "expect": "held at the car 12 s",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "if (R.sd) player.along = {",
+    "new": "if (false && R.sd) player.along = {"
+   }
+  ]
+ },
+ {
+  "name": "guide.head_wall",
+  "check": "guide",
+  "why": "the guide kept off you by a hand round each bone alone, his flesh past it and his head's turn not asked: held by a wall, he looked round into your chest (guide2 once on a runner, December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "ONLY=wall xvfb-run -a node tools/guide_body.js /tmp/guide-wall 800x500",
+  "expect": "FAIL sitting against a wall",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "if (Math.hypot(s.x - px, s.y - py) < body.reach + PLAYER_R + 0.3) for (const [b, q] of tips) {",
+    "new": "if (false) for (const [b, q] of tips) {"
+   },
+   {
+    "file": "web/game/companion.js",
+    "old": "        if (B) {\n          const hy1",
+    "new": "        if (false) {\n          const hy1"
+   }
+  ]
+ },
+ {
   "name": "roads.reach_width",
   "check": "roads",
   "why": "a car stood across a driver's way read by its width, not its length across the way: the autopilot drove into its nose and stood against it with its way read as clear, held by the body's guard (junction 938's way out, issue 286)",
@@ -1921,6 +2043,38 @@
     "file": "web/game/cars.js",
     "old": "        if (a > 60 || (a <= 0 && !(rounding.has(oc0) && (P.at(st.s, c), a + reach(o, c.hx, c.hy)[0] + C.half > 0.3)))) continue;",
     "new": "        if (a <= 0 || a > 60) continue;"
+   }
+  ]
+ },
+ {
+  "name": "roads.swing_blind",
+  "check": "roads",
+  "why": "a car being gone round setting no limit on the driver's speed: its bonnet was in that car's tail before it was out from behind it, and it stood there, its way read as clear (a third car stood behind the one across, 22 December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js tail",
+  "expect": "held by its body while its way read clear",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "        if (miss > 0.3 * run) st.swing",
+    "new": "        if (false) st.swing"
+   }
+  ]
+ },
+ {
+  "name": "roads.beside_queue",
+  "check": "roads",
+  "why": "a car gone round, beside the driver and so waiting on it, read as one queueing: the line came back in through its flank, out again and in (22 December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/pilot_knot.js tail",
+  "expect": "FAIL pilot_knot: tail",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "      const beside = (o, a) => rounding.has(o.of || o)",
+    "new": "      const beside = (o, a) => false && rounding.has(o.of || o)"
    }
   ]
  },
@@ -2279,13 +2433,18 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "        if (body && (o.far || (o.look && o.look.character)) === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)",
-    "new": "        "
+    "old": "if (body && (o.far || (o.look && o.look.character)) === body) rr = Math.max(rr, TWIN_GIVEN);",
+    "new": ""
+   },
+   {
+    "file": "web/game/actors.js",
+    "old": "(q.parted || 0) < 2 && twinBy(q)",
+    "new": "false"
    }
   ],
   "serve": true,
   "timeout": 1500,
-  "run": "xvfb-run -a node tools/kerb_twins.js 1440x900",
+  "run": "STILL_SEED=2 node -r ./tools/still_page.js tools/kerb_twins.js 1440x900",
   "expect": "FAIL two of one body"
  },
  {
@@ -3568,6 +3727,38 @@
   ]
  },
  {
+  "name": "mem.still_verdict",
+  "check": "mem",
+  "why": "a still for the eye that did not come in time ended the radio's check, on a runner whose page drew the street whole",
+  "run": "node tools/draw_skip_check.js",
+  "timeout": 120,
+  "expect": "FAIL draw_skip_check: a still for the eye",
+  "edits": [
+   {
+    "file": "tools/draw_skip.js",
+    "old": "timeout: ms }).catch(e => console.log(",
+    "new": "timeout: ms }).then(e => e || console.log("
+   }
+  ]
+ },
+ {
+  "name": "walk.visitors_held",
+  "check": "walk",
+  "part": "walk2",
+  "why": "the people a place keeps given time while the world is held (visitors.js: they stand still in a Stop)",
+  "serve": true,
+  "timeout": 900,
+  "run": "PHONE=1 xvfb-run -a node tools/visitors_check.js",
+  "expect": "with time held, a visitor moved",
+  "edits": [
+   {
+    "file": "web/game/visitors.js",
+    "old": "          v.rig.animate(dt, 0,",
+    "new": "          v.rig.animate(dt || 0.02, 0,"
+   }
+  ]
+ },
+ {
   "name": "mem.paws_grey",
   "check": "mem",
   "why": "a body lower than the shade's lift drawn before it: a dog's white paws came out grey under his own shade",
@@ -3712,8 +3903,8 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "if (c.ex2.e && theirs(c, c.ex2.e.m, a2, no2,",
-    "new": "if (false && theirs(c, c.ex2.e.m, a2, no2,"
+    "old": "if (c.ex2.e && theirs(c, c.ex2.e.m, jArm, no2,",
+    "new": "if (false && theirs(c, c.ex2.e.m, jArm, no2,"
    }
   ]
  }

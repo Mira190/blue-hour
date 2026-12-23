@@ -6,7 +6,7 @@
 // skipped) are counted as they come: a stretch the harness made is told by its beat ('skip' in the log).
 // story_play fails a play on a stretch over BLANK_MAX (5) of the game's seconds; its counterexample is story.dead_after.
 const hook = () => {
-  const B = window.__blank = { runs: [], cur: null, last: null, why: {}, short: [] };
+  const B = window.__blank = { runs: [], cur: null, last: null, why: {}, short: [], capped: [] };
   const lines = new Map(); // (the story's lines up, each with the story's clock as it came: hud.js put; one gone well before its time by that clock is `short`)
   const shown = e => { if (!e || e.hidden) return false; const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
   const IDS = ['g-story-card', 'g-story-end', 'g-story-fail', 'g-story-print', 'g-story-order', 'g-story-album', 'g-story-spend', 'g-story-menu', 'g-story-mov', 'g-story-veil'];
@@ -19,8 +19,9 @@ const hook = () => {
     const going = st && (st.phase === 'dressed' ? B.titleSeen && t && t.hidden : !['idle', 'done'].includes(st.phase));
     if (st && going) {
       const up = new Set(document.querySelectorAll('.game-stage.story:not(.walk) #g-toasts .g-toast:not(.out)'));
-      for (const e of up) if (!lines.has(e)) lines.set(e, { t: st.clk, n: e.textContent.length, f: st.fi + 1 });
-      for (const [e, q] of lines) if (!up.has(e)) { lines.delete(e); const due = Math.max(2.8, Math.min(7, 1.2 + 0.055 * q.n)), life = st.clk - q.t; if (q.t != null && life < due * 0.7) B.short.push({ f: q.f, s: +life.toFixed(1), due: +due.toFixed(1), text: (e.textContent || '').slice(0, 40) }); }
+      for (const e of up) if (!lines.has(e)) lines.set(e, { t: st.clk, w: performance.now(), n: e.textContent.length, f: st.fi + 1 });
+      for (const [e, q] of lines) if (!up.has(e)) { lines.delete(e); const due = Math.max(2.8, Math.min(7, 1.2 + 0.055 * q.n)), life = st.clk - q.t; const wall = (performance.now() - q.w) / 1000; // (hud.js lets go of a line at eight times its length by the wall's clock, whatever the story's: on a page that slow it was up long enough to read. L179)
+        if (q.t != null && life < due * 0.7) (wall < due * 4 ? B.short : B.capped).push({ wall: +wall.toFixed(1), f: q.f, s: +life.toFixed(1), due: +due.toFixed(1), text: (e.textContent || '').slice(0, 40) }); }
     }
     if (!st || (t && !t.hidden) || !going) { B.cur = null; B.last = null; return; }
     const goal = document.getElementById('g-story-goal'), finder = document.getElementById('g-story-finder');
@@ -59,4 +60,5 @@ async function report(p, limit = +(process.env.BLANK_S || 3)) {
   return p.evaluate(L => { const B = window.__blank; if (!B) return []; const r = B.runs.slice(); if (B.cur) r.push(Object.assign({}, B.cur, { s: +(B.cur.t1 - B.cur.t0).toFixed(1) })); return r.filter(x => x.s > L); }, limit);
 }
 async function short(p) { return p.evaluate(() => (window.__blank ? window.__blank.short : [])); }
-module.exports = { hook, report, tally, short };
+async function capped(p) { return p.evaluate(() => (window.__blank ? window.__blank.capped : [])); }
+module.exports = { hook, report, tally, short, capped };

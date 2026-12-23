@@ -7,6 +7,7 @@
 // one, first written in tools/guide_way.js, for the harnesses that only need the draws gone.
 //   const { skip, whole } = require('./draw_skip');
 //   await skip(page, n);                         // before the page is opened; n < 2: every frame drawn, as without it
+//   await eye(page, file);                       // a still for the eye: one that does not come is said, and fails nothing
 //   await whole(page, () => page.screenshot())   // two frames drawn whole, then what is asked, then as before
 // page.screenshot() is whole by itself on such a page: asked for plainly, it was of the last frame drawn, up to n old, and
 // the walk judged SKY GATE's hall from a picture taken before the hall had come (walk2 now and then, December 2026).
@@ -64,4 +65,7 @@ async function whole(p, fn) {   // (one inside another is one)
     return await fn();
   } finally { if (on) await p.evaluate(() => { const D = window.__draw; if (--D.asked <= 0) D.all = false; }).catch(() => {}); }
 }
-module.exports = { skip, whole };
+// A still for the eye, whose check reads the page's state and not the picture: one that does not come is said, and is no
+// verdict. (On a software renderer a street drawn whole can keep a picture waiting past any limit: LESSONS L178)
+const eye = (p, file, ms = 60000) => p.screenshot({ path: file, timeout: ms }).catch(e => console.log(`(no still ${require('path').basename(file)}: ${String(e.message || e).split('\n')[0].slice(0, 120)})`));
+module.exports = { skip, whole, eye };

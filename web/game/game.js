@@ -2353,7 +2353,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let storyBeacon = null, storyHere = null, lensWas = null, lensWide = false, storySnapBase = null;
   // A rectangle of the picture just drawn, read back without waiting (issue 118): copied on the GPU into a buffer of its
   // own, and taken from it once a fence says the GPU is past it, polled from later tasks; null if the context goes or the
-  // GPU has not got there in ten seconds. Resolves to { px (rows from the bottom), w, h }.
+  // GPU never does. Resolves to { px (rows from the bottom), w, h }.
   function readLater(gl, x, y, w, h) {
     let buf = null, sync = null;
     try {
@@ -2362,12 +2362,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
     } catch (e) { try { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); if (buf) gl.deleteBuffer(buf); } catch (e2) { /* gone */ } return Promise.resolve(null); }
-    const t0 = performance.now();
+    let polls = 0;
     return new Promise(res => {
       const poll = () => {
         if (gl.isContextLost()) { res(null); return; }
         const s = gl.clientWaitSync(sync, 0, 0);
-        if (s === gl.TIMEOUT_EXPIRED && performance.now() - t0 < 10000) { setTimeout(poll, 16); return; }
+        // (a limit only on a fence that never comes, counted in looks at it and not in seconds: a minute or so of a page that runs,
+        // however long on one that draws a frame in eight seconds. By the wall's clock, ten seconds and then fifty, such a page's
+        // first photograph was thrown away as it was being drawn. A picture late is kept; a context lost ends the wait above)
+        if (s === gl.TIMEOUT_EXPIRED && ++polls < 3000) { setTimeout(poll, 16); return; }
         gl.deleteSync(sync);
         if (s === gl.TIMEOUT_EXPIRED || s === gl.WAIT_FAILED) { gl.deleteBuffer(buf); res(null); return; }
         const px = new Uint8Array(w * h * 4);
@@ -5806,6 +5809,18 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         moved = Math.hypot(player.x - x0, player.y - y0);
       }
     }
+    // (pressed straight at a standing car half a second, going nowhere: round it, by the nearer corner, and by the other where
+    // that way is shut, as anybody does. A driver who has stopped for you waits as long as you stand there, and the two stood
+    // nose to knee for good: tools/foot_round.js)
+    { const dir = cam.yaw + Math.atan2(side, fwd), on = m > 0.05 && player.ground && boxes.length ? OECars.pushOut(player.x + Math.sin(dir) * 0.35, player.y + Math.cos(dir) * 0.35, player.z, 0.35, boxes).hit : null;
+      if (!on || (on.ref && (on.ref.v || 0) > 0.3)) player.round = null;
+      else {
+        const R = player.round || (player.round = { t: 0, sd: 0, x: player.x, y: player.y, ct: 0 });
+        if (!R.sd) { R.t = (player.x - x0) * Math.sin(dir) + (player.y - y0) * Math.cos(dir) < 0.3 * target * dt ? R.t + dt : 0;
+          if (R.t > 0.5) { R.sd = (player.x - on.x) * Math.cos(dir) - (player.y - on.y) * Math.sin(dir) >= 0 ? 1 : -1; R.x = player.x; R.y = player.y; } }
+        else if ((R.ct += dt) > 0.8) { if (Math.hypot(player.x - R.x, player.y - R.y) < 0.3) R.sd = -R.sd; R.ct = 0; R.x = player.x; R.y = player.y; }
+        if (R.sd) player.along = { h: dir + R.sd * Math.PI / 2, dir, until: clockT + 0.25 };
+      } }
     // and so are people: a step into someone stops at their shoulder (a step away from someone you already stand
     // against is let go). In the Stop above all, where nobody can make way
     for (let k = 0; k < 3; k++) {
@@ -5821,6 +5836,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // and where a wall holds him and he cannot, a step into his flank stops at it, in this same frame
     { const gd = guideMade; if (gd && gd.makeWay && gd.root && gd.root.visible) gd.makeWay();
       if (gd && gd.jammed && gd.spineNear && gd.root && gd.root.visible) {
+      // (at his head, a paw, whatever of him reaches past his flank: held by the wall he looked round at you, and the step that
+      // stopped at his flank stood you 2 to 6 cm in his head, tools/guide_body.js;
+      // his flank after, which has the last word)
+      const B = gd.boneIn && gd.boneIn(player.x, player.y);
+      if (B) { const nx = player.x - B[1] * B[0], ny = player.y - B[2] * B[0]; if (nav.walk(nx, ny, player.z, true).ok) { player.x = nx; player.y = ny; moved = Math.hypot(player.x - x0, player.y - y0); } }
       const [cx, cy] = gd.spineNear(player.x, player.y), dx = player.x - cx, dy = player.y - cy, d = Math.hypot(dx, dy) || 1e-3, need = gd.clearance;
       if (d < need) { const nx = cx + dx / d * need, ny = cy + dy / d * need; if (nav.walk(nx, ny, player.z, true).ok) { player.x = nx; player.y = ny; } else { player.x = x0; player.y = y0; } moved = Math.hypot(player.x - x0, player.y - y0); }
     } }

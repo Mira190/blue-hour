@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nobody bends a person at Bip01_Spine (docs/LESSONS.md L180; docs/BODY.md, Looking and bending).
+"""Nobody bends a person at Bip01_Spine (docs/LESSONS.md L184; docs/BODY.md, Looking and bending).
 
 In the crowd's skeleton the thighs hang from the lowest bone of the back, not from the pelvis. Turned there, a bend swings
 both legs with it: five places in four scripts had done it, each found by eye, months apart. A person is bent and turned by

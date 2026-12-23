@@ -699,7 +699,9 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** *a dead moment*, 5.1 to 5.7 s after frames 1 and 5, on the runners (budgetm1, budgetm2), December 2026. Frame 5's flight
   (story2, 5.1 to 5.3 s) read alike and was another cause, mended before: its goal was cleared before its film began.
 - **Enforced by:** `tools/story_blank.js` times every line by the story's clock, and `tools/story_play.js` fails one gone before it
-  could be read. Counterexample: `story.line_short`.
+  could be read. Counterexample: `story.line_short`. A fade is a clock as well: the name's card was given and taken by the
+  story's and came up in a style's transition, the wall's, so it was gone before it was seen (budgetm1 on main, the third
+  time). `tools/story_clock.py` refuses one on it (`static.story_clock_fade`).
 
 
 
@@ -845,6 +847,15 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   `tools/check.sh`): a day of replays of one fault were of another street, and a fix was credited with it (22 December 2026).
 - **Enforced by:** practice: before a cause is claimed, the replay shows the runner's own car and place, to the digit.
 
+### L93 A rule asked once, of something that goes on moving
+- **Cause:** where one stands was judged as the place was given, and the place then followed the walker as the crowd shoved by. The
+  check that held it looked at the same people three and four times over, and its figure for one crowd ran from 0.42 to 0.86,
+  so it could not tell the rule from no rule and failed now and then with nothing changed.
+- **Bit:** `hold` on run 51001636795: 0.92 of chance, held to 0.92; no rule at all measures 0.91 to 0.98 (22 December 2026).
+- **Enforced by:** the rule asked again each half metre one is shoved (`twinBy`, actors.js), and `tools/kerb_twins.js` on the
+  still page, one look a cycle, held to 0.7 (`hold.kerb_twins`: both parts taken out). The asking again alone taken out reads
+  0.59 to 0.72, too near to be told: that half is held by nothing.
+
 ### L172 A check that passes here because this machine has more than the runner
 - **Cause:** a session's machine finds the browser's library from any folder; the runner of the static checks has none. A check that
   loads it, even for a part that opens no page, passes here and fails there.
@@ -878,7 +889,88 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `web/quiet.js`, one guard for all of them, and `tools/idle_writes.js`, which counts over every play of the
   story what was written again unchanged (`quiet.hidden_again`, `quiet.change_lost`).
 
-### L180 A bone was turned by its name, and not by what hangs from it
+### L174 What a rule sets aside is still there
+- **Cause:** a car the driver decided to go round was taken out of its look ahead at once, not when it was past: nothing said how
+  near it was, and the body's guard stopped the bonnet in its tail with the way read as clear.
+- **Bit:** `pilot_knot` failed on two runners and passed 24 repeats, four sizes of car and four seeds here. The staged car was
+  looked at each time; what held yours was a third one. The first fix (issue 286) had looked at the staged car too.
+- **Enforced by:** `st.swing` in `web/game/cars.js`, and the `tail` case (`roads.swing_blind`, `roads.beside_queue`). And
+  practice: a check that fails only on a runner prints what it stood against, by name and place, before anybody guesses.
+
+### L175 The number stood in for the feeling
+- **Cause:** a chase felt empty, and the work went into how many ran in the picture. Nobody of them could catch him: a round
+  ended when he stood still or when its time was up, whatever the player did. More runners could not mend that.
+- **Bit:** the puppy's round, December 2026: the count, its rows and its looks back were measured for days before anybody asked
+  what a player's hands changed. The owner asked whether thirty mattered.
+- **Enforced by:** practice, before a play is tuned: script a player who does nothing clever, one who plays at random and one who
+  plays well. If the three end alike, there is no play yet, and that is the only thing to work on.
+
+### L176 Asked before the camera had come to rest
+- **Cause:** a harness put the player somewhere, gave the camera 0.3 s, and asked what it could see. The camera flies there from
+  the last place, so the answer came from wherever it had got to, which goes by the machine's pace.
+- **Bit:** `visitors_check` failed once on a runner: half way to SKY EDGE's stair the deck's edge hides both who speak there. Here
+  the same check passed, from another point of the same flight.
+- **Enforced by:** `settled()` in `tools/visitors_check.js`, for every place it stands. And a failure's line is long enough to
+  say where it asked from: the reason was in the log and cut off at 170 letters in the report.
+
+### L177 A question asked from the wrong place
+- **Cause:** whether there is room past somebody was asked from the footway the guide stands on. Where his way goes out over a
+  kerb, all of the crossing is "past the edge" from there. He waited for the player and the player for him.
+- **Bit:** guide4's f7, 240 s at the Scramble's kerb, where anybody waits for a green light: 85 of 815 places to stand along
+  three ways of the story, 1 after.
+- **Enforced by:** `roomAt` in `web/game/companion.js`, asked from his way abreast of the place; `tools/guide_unit.js` with a
+  kerb his way goes over and one it runs along (`guide.kerb_room`, `guide.kerb_open`).
+
+### L178 A check that passes by luck passes on the branch and fails on main
+- **Cause:** two checks passed on the branch and failed on main an hour later, on the same files. One measured whether anybody
+  moves in held time from the frame before the hold, when an arm still on its way out of the body is laid where it was going at
+  once: one moment in seven read as moving. The other waited on a picture nobody judges, of a page that drew the whole street in
+  software for a check that asks only the radio's state, and ended when the picture took 30 s.
+- **Bit:** the first merge of the batch of December 2026: main red, the site not published.
+- **Enforced by:** `tools/visitors_check.js` measures from the first held frame (`walk.visitors_held`); `eye()` in
+  `tools/draw_skip.js` for a still that is no verdict (`mem.still_verdict`), and `radio_check` draws one frame in six. A check
+  that failed by chance is asked from many moments at once, not run again: ninety took five minutes and gave the rule.
+  And a changed harness is played in the part that runs it (`check_cache.py parts`, `static.cover_parts`): mended, this one was
+  routed to walk1, which does not run it, and would have landed unplayed.
+
+### L179 One rule in the page and another in its check, and the tier that parts them played only on main
+- **Cause:** a story's line stays by the story's clock, and never past eight times its length by the wall's. The check knew the
+  first half only. On the medium tier a frame drawn whole took nine seconds on a runner, the second half let the line go, and
+  the check read a line that had stood half a minute as gone too soon.
+- **Bit:** budgetm2 on main, December 2026, the first play of that check at that tier: a branch did not play it.
+- **Enforced by:** `tools/story_blank.js` counts both clocks and names both; a line let go by the wall's is said in the log.
+  `tools/check.sh` plays `budgetm` on a branch that changes the story, its play or that watcher.
+
+### L180 A thing that must never happen is ruled out where it is done, not at each cause of it
+- **Cause:** the guide turned a whole turn on the spot, and each aim that wound him round (his look back, the crowd's push, a
+  corner gone by) had been given a rule of its own as it was found. The next aim was free to do it again. His turns go through
+  one function: it keeps what he has turned about one place, and takes the way round that keeps the whole of it under one turn.
+- **Bit:** issue 283 (December 2026), then guide1, guide3 and guide4 on the runners. The unit check found it in 7 of 4500
+  runs and played 400.
+- **Enforced by:** `turnWay` in `web/game/companion.js`; `guide_spin`, `guide_knot` (`static.guide_spin`, `static.guide_knot_wind`).
+  With the rule in, two of the older rules' counterexamples no longer spin him. `SEED` and `FPS` give the tool other runs.
+
+### L181 Ten seconds of the wall can be one frame
+- **Cause:** a check waited ten seconds for what the page does some frames later, and took the end of the wait for a no. A
+  runner that draws a frame whole in five to ten seconds had drawn one or two.
+- **Bit:** budgetm3 on main, December 2026: "the last card does not look at the first photograph again".
+- **Enforced by:** `frameWait` in `tools/world_wait.js`: unmet only after thirty frames of the page and the seconds.
+  `tools/world_clock_check.py` refuses a verdict on a shorter wait of the wall (`static.short_wait`).
+
+### L182 A limit in seconds is a guess at the machine
+- **Cause:** a wait that "should never take" ten seconds was given up on after ten, and what it waited for was thrown away while a slow
+  page was still making it. The number was raised to fifty; the page that draws a frame in eight seconds took eighty-seven.
+- **Bit:** the first photograph (`readLater` in `web/game/game.js`), twice, December 2026: a player's own picture lost.
+- **Enforced by:** `tools/wall_limits.py` at the commit: a limit of four seconds or more in `web/` is listed with why seconds of the
+  wall are meant (`static.wall_limits`). Else the wait ends on an event, or on a count of looks or frames.
+
+### L183 A counterexample is laid over the files a page may be playing from
+- **Cause:** `tools/check_mutants.py` breaks a file where it lies and puts it back. A page started a moment before read the broken one, and
+  its result, whichever it was, meant nothing.
+- **Bit:** a replay of the guide and the story's end thrown away, December 2026.
+- **Enforced by:** `tools/check_mutants.py` does not start while a harness plays from the same clone (`static.mutant_busy`).
+
+### L184 A bone was turned by its name, and not by what hangs from it
 - **Cause:** a bend was written as "turn the bones of the back". In the crowd's skeleton the thighs hang from the lowest of them, `Bip01_Spine`, so
   the legs went with it. A look, the same way, turned the bone called the head by all of the angle: no neck, no chest, no limit but a number.
 - **Bit:** five places in four scripts (the photograph, the start of whoever the dog runs by, her bow, the dancers, the busker, the singer): feet up
@@ -886,29 +978,29 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** one posture everybody goes through (`people.js` `posture`), static `backbone` (`tools/back_bone.py`: seven lines of the version
   before, in a second; `static.backbone`), and `tools/posture_play.js` on an empty stage, before the push and in `look` (`look.posture_*`).
 
-### L181 What is shared was given back by somebody who no longer had it
+### L185 What is shared was given back by somebody who no longer had it
 - **Cause:** the bodies near the lens go from one of the crowd to another. Whoever got a new one cleared the clip on their old one, which was by then
   somebody else's: they stood up in the middle of a crouch, and their own record said they were down.
 - **Bit:** people on their feet in the front of the photograph, in the version the owner had and in the one mended for something else (23 December 2026).
 - **Enforced by:** a body says whose it is (`wornBy`, dog.js `wear`), and only they clear it; `tools/dog_seen.js` fails on anybody standing who was told
   to be down. By hand, with the toy's.
 
-### L182 A nudge was counted as a step
+### L186 A nudge was counted as a step
 - **Cause:** something put a person a few centimetres aside by writing their place, and the gait reads the pace from how the place has moved. They
   walked on the spot, in a pose that has no walk.
-- **Bit:** the same stills as L181: two causes with one look, and the first one mended did not end it (23 December 2026).
+- **Bit:** the same stills as L185: two causes with one look, and the first one mended did not end it (23 December 2026).
 - **Enforced by:** whoever moves a person aside moves what the gait measures from with them (`p.gx`, dog.js `settle`); the same line of `tools/dog_seen.js`.
 
-### L183 A rule that fails quietly was taken for one that holds
+### L187 A rule that fails quietly was taken for one that holds
 - **Cause:** the bodies are measured behind the loader, and a failure there is caught and logged, so that the toy still opens. Without them nobody is kept
   apart, and the game's own "how deep are they" said 0.
 - **Bit:** four rounds of six with people in each other again, and nothing red but the skin's own measure (23 December 2026).
 - **Enforced by:** practice, and this: what says a thing is well is measured from outside it (`tools/bodies_room.js` reads the skin that is drawn, not the
   bars the rule uses), and a zero is asked where it came from.
 
-### L184 The measure was wrong, and the work was judged by it
+### L188 The measure was wrong, and the work was judged by it
 - **Cause:** a skin read before its own matrix was brought up to date (`updateWorldMatrix` leaves a skinned mesh where it was last drawn); an angle
   between two turns that were not of length one (0.0169 rad of nothing); a foot asked where its ankle is and not which way the sole faces.
-- **Bit:** each once, on the way to L180: misses that were not there, a head that "turned" with time held, toes in the air passed as planted (23 December 2026).
-- **Enforced by:** step 2 of docs/LEARNING.md 9. `tools/body_play.js` holds the bars against the skin both ways, and `tools/posture_play.js` asks the
+- **Bit:** each once, on the way to L184: misses that were not there, a head that "turned" with time held, toes in the air passed as planted (23 December 2026).
+- **Enforced by:** step 2 of docs/LEARNING.md 10. `tools/body_play.js` holds the bars against the skin both ways, and `tools/posture_play.js` asks the
   sole's turn and the knee's side; their counterexamples are `look.body_room_*` and `look.posture_*`.
