@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const [,, out = '/tmp/entry-cost', size = '390x844'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500, SECONDS = +(process.env.SECONDS || 20);
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, SECONDS = +(process.env.SECONDS || 20);
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';

@@ -81,6 +81,8 @@ def main(a):
                     f"mutants run {m['id']} on {m['head_branch']}, {m['created_at'][:10]}", 'tools/mutants/, python3 tools/check_mutants.py run ' + d)
     # 3. causes on main not yet passed again
     f = load('docs/failures.json') or {}
+    if f.get('unread'):   # (a ledger made of the logs GitHub let it read says so before it says anything else)
+        add(1, 'ledger blind', f"{f['unread']} of {f['failed_shards']} failed shards' logs were not read", f"GitHub answered: {'; '.join(f.get('refused') or []) or 'nothing'}; the causes below are of the others", 'tools/mine_failures.py')
     for c in [c for c in f.get('clusters', []) if c.get('on_main') and not c.get('fix')][:6]:
         add(3, 'open on main', f"{c['step']}: {c['signature']}", f"{c['n']} failures, {c['on_main']} on main, {c['flaky']} of them flakes, last {c['last'][:10]}; no later run of main passed {', '.join(c['shards'][:3])}",
             'docs/FAILURES.md')

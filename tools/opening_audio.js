@@ -93,14 +93,13 @@ const [,, size = '390x844'] = process.argv;
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
   await p.evaluate(() => { window.__snd.phase = 'title'; });
   if (WALK) { // (the title's second way in, then "set out", as tools/walk_play.js presses them)
-    const press = async sel => { // (only what is on top where it would be touched)
-      const r = await p.evaluate(q => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2, top = b.width > 0 && document.elementFromPoint(x, y); return top && (top === e || e.contains(top)) ? [x, y] : null; }, sel);
-      if (!r) return false; await p.touchscreen.tap(r[0], r[1]); return true; };
+    const P = require('./press');
+    const press = async sel => !!(await P.press(p, sel, { touch: true, timeout: 500 }).catch(() => null)); // (only what is on top where it would be touched: tools/press.js)
     const filming = () => p.evaluate(() => { const o = window.__game.overture(); return !!(o && o.active); });
     // (a first visit's way in, the office's call and all, as a player has it: walk-intro: played)
     for (let i = 0; i < 40 && !(await press('#gt-walk-go')); i++) { await press('#gt-press-go'); await p.waitForTimeout(1500); } // (the title's "press" first, then its list)
     await p.waitForTimeout(3000);
-    for (let i = 0; i < 60 && !(await filming()); i++) { const a = await press('#gt-walk-set'); let c = false; if (!a) { const card = await p.evaluate(() => { const e = [...document.querySelectorAll('#g-title button')].find(q => !q.id && q.getBoundingClientRect().width > 0); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); if (card) { await p.touchscreen.tap(card[0], card[1]); await p.waitForTimeout(800); } c = await press('#gt-who-go'); } if (process.env.TRACE) console.log(`  step ${i}: screen ${await p.evaluate(() => window.__game.screen && window.__game.screen())}, set out ${a}, who ${c}, stage ${await p.evaluate(() => document.getElementById('game-stage').className)}`); await p.waitForTimeout(2500); } // (who walks, then the hour and the sky as offered, then "set out")
+    for (let i = 0; i < 60 && !(await filming()); i++) { const a = await press('#gt-walk-set'); let c = false; if (!a) { if (await P.press(p, p.locator('#g-title button:not([id])').filter({ visible: true }).first(), { touch: true, timeout: 500 }).catch(() => null)) await p.waitForTimeout(800); c = await press('#gt-who-go'); } if (process.env.TRACE) console.log(`  step ${i}: screen ${await p.evaluate(() => window.__game.screen && window.__game.screen())}, set out ${a}, who ${c}, stage ${await p.evaluate(() => document.getElementById('game-stage').className)}`); await p.waitForTimeout(2500); } // (who walks, then the hour and the sky as offered, then "set out")
   } else await p.evaluate(() => document.getElementById('gt-play').click());
   await p.waitForFunction(() => { const o = window.__game.overture(); return o && o.active; }, null, { timeout: 240000, polling: 250 }).catch(() => fail('the opening does not start'));
   await p.evaluate(() => { window.__snd.phase = 'film'; });

@@ -245,10 +245,9 @@ the camera moves. A screen lights the crowd, the cars, the asphalt and the facad
 it, never what is behind it, and by day very little. The street's static pools of the screens'
 light (`night.js`) stay for the far city and the low tier.
 
-A square with no street lamp in it (the scramble) gets a light card after dark
-(`game.look.fill`): a large area light over its middle, standing for the shopfronts,
-floodlights and signs round it. A card may be aimed (`aim`) to light one thing from its
-side: a small warm one lights Hachiko's bronze, which lamps drawn as points leave black.
+A card (`game.look.fill`) is an area light that stands for light no modelled thing gives. It is aimed (`aim`) to
+light one thing from its side: a small warm one lights Hachiko's bronze, which lamps drawn as points leave black. A
+card over a whole square is no longer used: see "The ground at night" below.
 
 The scramble's card was set (k 1.2, a peach #ffe4c8) before the hero level baked the shopfronts' and signs' own light
 into the crossing (`hero.bake`) and took a share of the street lights and the screens' area lights; on top of them it lit
@@ -264,6 +263,64 @@ A card stood 3.6 m over the paving under the Ginza Line station's slab (508, -10
 linear lights onto that paving, and with the card still on the new paving went cream and 12 % of frame 5's view
 clipped at 17:39 (7 % at 20:00). Without it: 0.15 %, all of it lamps, and the paving's mean 0.50 at dusk and 0.45 at
 night in its own tones and joints (`tools/light_split.js` `CARDI=3 CARD=0,0.2`). It was taken out.
+
+### The ground at night (December 2026)
+
+At 21:00 the ground round the Scramble's planters and kerb was 0.82 to 0.94 as bright as at sunset+20, a pale grey with
+no pools in it, and the frame read as late dusk (docs/images/issues/night-under-lamps.md). Each light was held at zero
+in turn at 21:00 on the issue's views (`tools/views/night-parts.json`; the lower half's mean linear luminance). At the
+planter, which no lamp stands over: with everything on 0.172; without the hero level's baked light 0.062, without the
+card over the square 0.100, without the screens' area lights 0.126, without the lamps' map 0.127, without the fill
+round the player 0.137; the lamps' own pools alone, 0.0135. And within the lamps' map there (`night.js` `lightAt`, which
+now gives its parts): the screens' discs 0.46, the pools 0.02, the district's glow 0.03.
+
+So the night's ground was not lit by its lights but by estimates of them, each counted again:
+
+- the screens, by their area lights (`neon.js`) and again by the soft discs of their light in the lamps' map;
+- the shopfronts, signs and the station's canopy, by the hero level's bake and again by the card over the square that
+  stood for "the shopfronts, floodlights and signs round it" from before the level baked them;
+- whoever stands there, by the fill that goes with the player and by the spill the map lays round each of the story's
+  people where no lamp reaches them, on a level whose bake already lights them.
+
+Together they were an even wash. And they are on at dusk too: at sunset+20 the city's lights are 85 % on (`uNight`
+0.85), while the twilight sky's own light was 12 % of the dusk frame (0.021 of 0.178). Removing a wash darkens both
+hours alike, so the ratio could not fall while any wash stayed.
+
+Each light is now counted once, from the thing that gives it:
+
+- no card over a square (the Scramble's 60 by 56 m one and Miyamasu's 78 by 46 m one taken out; Hachiko's aimed card
+  stays);
+- a hero level reads no screens' discs from the lamps' map (`night.js` `OE_NO_GLOW`, set by `hero.js`): its screens light
+  it from where they stand, the area lights on a desktop and their pool on a phone;
+- the street-level levels take none of the fill (`hero.fill` 0 for the Scramble and Miyamasu: their bake lights the
+  people and the paving at your feet), and the map lays no spill round a person standing on a level that bakes.
+
+Measured with `tools/night_ground.py` (below), on the desktop: between the pools 21:00 over dusk went from 0.81 to 0.65
+at the planter and from 0.67 to 0.35 on the crossing; on a phone from 0.73 to 0.70 and from 0.65 to 0.47. Still: the
+four views at dusk and at 21:00, before and after, on a desktop and a phone, in docs/images/night-ground.jpg. The crossing at 21:00 is dark asphalt with its stripes
+lit and the shopfronts carrying the light, as the photographs show it. The station front's paving stays lighter: it is
+under the station's canopy and its lamps, which a photograph of Hachiko Square after dark shows lit too.
+
+The references, beside the stills in docs/images/night-ground.jpg: "Shibuya crossing night" by Hide1228 (17:17,
+24 February 2016, just before sunset) and "Shibuya Crossing at night during Coronavirus" by Macgills2 (9 March 2020),
+both on Wikimedia Commons under CC BY-SA 4.0, shown reduced and unchanged otherwise. At 21:00 the photograph's crossing
+is darker than its shopfronts and screens, its asphalt a dark grey (a median of 59 of 255, its stripes 130), with the
+lamps and signs as the brightest things in it; ours is now darker still (28 and 63), as its exposure is fixed and a
+phone's brightens a night.
+
+`tools/night_ground.py` (target `night`, `tools/night_ground.sh`): each view of `tools/views/night-ground.json` taken at
+overcast noon, at sunset+20 and at 21:00 from the same place, on a desktop and a phone. Pixel by pixel on the lower half,
+21:00 over noon is the light the ground has at night with the paving's colour cancelled, and 21:00 over dusk how much
+darker the night is. The quarter of the ground the night lights most is the pools, the half it lights least the ground
+between. It fails when between the pools the night is more than 0.72 of the dusk (0.55 on the crossing, which no lamp
+stands over), when in the pools it is more than 0.85 of the dusk, or when the pools are less than 1.1 times the ground
+between. Before: between 0.74 to 0.81 on a desktop and 0.65 to 0.76 on a phone, the crossing 0.67 and 0.65; after,
+0.64 to 0.66 and 0.68 to 0.70, the crossing 0.35 and 0.47. The phone's margin is the thinner: its frames see mostly the
+station front's paving, lit by the canopy's baked light. Its counterexample puts the card back over the Scramble (`night.card`).
+
+What is left is the twilight sky: at sunset+20 its light on the ground is still a small share of the city's, so a pool
+keeps 0.8 of its dusk at 21:00, as a lamp does. The sky's light at dusk is the story's approved look and is not changed
+here.
 
 ### A reflection has a cause
 
@@ -653,7 +710,8 @@ so; and only four of the cast were fetched ahead. A map now names its cast from 
 every fourth a visitor from abroad, Marunouchi's office workers and shoppers, central Sydney with about a third
 of Asian background (the shares are estimates). The pick is a mixed hash, the whole cast is fetched at the start,
 and a stand-in gives way as soon as the walker's own character has come. Hair is part of a character's head:
-another style is another head built in Blender (`blender/build_people.py` tags), not a change at run time.
+another style is another head built in Blender (`blender/build_people.py` tags), or another cast member's worn at run
+time ("One face a body, and heads in turn", below).
 
 **Heads and hair** (issue 505). Two walkers on one body should differ above the collar, so a cast also names the
 same body under another head or hair colour: `R_Female_Adult_08_f016`, `R_Female_Adult_15_f011_brown`,
@@ -661,6 +719,42 @@ same body under another head or hair colour: `R_Female_Adult_08_f016`, `R_Female
 `brown` and `grey` recolour it). A cast's names are built whether or not a story's NPC wears them
 (`pipeline/fetch_rocketbox.py` `npc_cast` reads `game.crowd.cast`). A cap or a hat is not built: the far copies
 could not show it, and it would be one more picture a head.
+
+**One face a body, and heads in turn** (issues 321 and 322, 22 December 2026). At the kerb four of a group of five wore
+one suit under one face. The cast is the same seventeen bodies (eight on a phone) in a smaller download, told apart by:
+- *a face each.* Four of the eight women wore `f011` and four of the nine men `m017`; each body now has a head of its own.
+- *a deal, not a draw.* A sex's cast is shuffled and gone through before anyone comes again (people.js `realOf`), so the
+  people who walk together, numbered one after another, are never one body.
+- *heads worn in turn* (people.js `rig.wear`). Every avatar of a sex has one skeleton, so a body can wear another cast
+  member's head, already on the GPU: no download, picture, draw or triangle more. Only where the far copy, which has the
+  body's own head, does not give it away: hair as long, deep and wide to a few centimetres and as wide at the neck, as
+  dark, and a face near in tone (`pipeline/crowd_cast.py` `hair_shape`, `tones`; people.js `headsOf`). The body's skin is
+  taken to the face it wears.
+- *a person over that*: a shade of skin and of hair, the skull a few hundredths longer or broader, a height and a build.
+
+Measured: a phone's cast 2.67 MB to 2.32 and 63,600 triangles to 62,400, a desktop's 5.69 to 5.42 MB and 136,200 to
+136,400; the far copies of the cast 12,300 triangles to 11,000 (phone) and 27,100 to 25,200, the coarse ones 2,700 to 2,550
+and 5,700 to 5,400. On a phone two women with a ponytail, two with a bob and three men with short hair make 18 people of
+eight; the man in the hood keeps the head it was built over.
+
+**An evening in October** (22 December 2026). About 20 degrees after sunset: the man in shorts and the woman in a T-shirt
+gave way to a waistcoat over a shirt (`R_Business_Male_04_m002_black`) and a belted jacket, jeans and boots
+(`R_Female_Adult_07_f016`). Short sleeves are left on a few.
+
+**What a crowd does** (22 December 2026). One in seven reads a phone, standing or walking (people.js `READS`): the arm an
+umbrella's hold raises, the head bowed, a lit screen, one draw near the lens; the far copy raises the same arm by the
+share it already has. In the rain the hand takes the umbrella. Half, not three in ten, wait in another clip than the first.
+What the lighter far copies saved goes to more people at the crossing: 690 for 640 on a phone, 1,700 for 1,600 at a
+desktop's peak, for the triangles there were. Still owed: prams, the old and the very young, someone running late.
+
+**Hands of the face** (22 December 2026). `match_skin` had never matched a swapped head's body (docs/LESSONS.md L80); it
+moves all the bare skin the mask finds by one gain, in linear light, and every person in use is built again with it.
+
+**What a crowd carries** (22 December 2026). In a photograph of the Scramble nearly everyone has a bag; of ours nobody
+had. Tags `daypack` and `shoulderbag` (`blender/build_people.py`) sew one on in the body's own material, cut from the
+flattest patch of the darker of the wearer's clothes: 190 to 290 triangles, no draw, no picture, dyed with the clothes, in
+the far copy too. Paid for by the far copies' hair cards (`CARDS`). Two of a phone's eight carry one, six of a
+desktop's seventeen; still far short of a photograph.
 
 **The shares, checked** (issue 505). Central Sydney: the 2021 Census counts 211,632 people in the City of Sydney
 (ABS QuickStats, LGA17200), by ancestry English 25.1%, Australian 16.8%, Chinese 16.8%, Irish 10.7%, Scottish
@@ -1051,10 +1145,23 @@ What was built:
 - `pipeline/far_city.py`: every roof face of Project PLATEAU's LOD2 models of the 23 wards (MLIT, CC BY 4.0; the
   vector-tile mirror the map's own heights come from, indigo-lab, MIT) within 14 km of the frame's middle and outside the
   frame, at least 45 m tall 2 km out and 5.5 m more a kilometre beyond, simplified to a few corners, stood on the far
-  land's ground: 4,300 faces, 123 kB (`farcity.bin`). The tiles are PLATEAU's 2020 models; the towers finished since
+  land's ground: 4,300 faces, 123 kB (`farcity.bin`; with the near band below, 22,800 and 630 kB). The tiles are PLATEAU's 2020 models; the towers finished since
   (Azabudai Hills' Mori JP Tower, Japan's tallest, between the Scramble and Tokyo Tower; Toranomon Hills' Station and
   Residential towers; Tokyu Kabukicho Tower; Tokiwabashi Tower; Takanawa Gateway's Linkpillar) are added from
   OpenStreetMap's footprints and heights (ODbL) wherever no PLATEAU face as tall stands.
+- The near band (December 2026, the walk's review): with only the towers past the frame, the walk's opening flight and
+  the helicopter saw the map's own city end on a line about three kilometres off, and past it a lit plain with lone
+  blocks on it. The land just past the frame is the same city of ten- to forty-metre blocks the map's streets run into,
+  so within 1.5 km of the frame every block at least 12 m tall stands (`NEAR_H`, `BAND_KM` in `far_city.py`), and over
+  the next 1.5 km the rule rises to the towers' own: 22,800 faces, 630 kB. A phone draws only the faces over 100 m, as
+  before. Their light is not a tower's: a low block's storeys are under a pixel there, and lit as a tower's are (the
+  building's whole share, spread over its pixels) the band was a flat grey-white sheet brighter than the lit city in
+  front of it, backwards for dusk. So a block under 45 to 90 m is a dark mass whose lit groups come as dots, a share
+  of them that falls from 45% at 2 km to 10% at 9 km, warmer and dimmer than a tower's (`farcity.js`, `fcLow`); taking
+  the window light off left the band dark, and darker walls or no haze changed it little, so the light was the cause.
+  And the plain under it (`farland.js`) glowed up to four times brighter toward the horizon, a lit orange floor the
+  eye ended on; it is held to half as much again, so it sits under the band and the view ends in haze. Before and after
+  from the opening's first point and the helicopter's, at blue hour and at night: `docs/images/far-band.jpg`.
 - `web/farcity.js` draws them in sixteen sectors round the frame's middle (what is behind the camera is not drawn),
   under the far land's own air (`OE_FAR`, world.js edgeHaze). A face is glass in most towers, stone or tile in some,
   each its own tone; its storeys a band of glass over a spandrel, settled to their mean once a storey is under a pixel.
@@ -1091,6 +1198,23 @@ two, so a group keeps its floors as the camera nears), each group lit at the bui
 floors, steady as the camera moves, rather than one even tone. Stills from 400 and 500 m at 18:30 and 21:00, before
 and after: `docs/images/far-lights-281-desktop.jpg`, and `docs/images/far-lights-281-phone.jpg` with a finer grouping
 (groups from 0.7 of a pixel) beside the one taken, for the owner to judge.
+Again on 14 December 2026, after the far band (its low blocks lit as dots) and from the same views at 21:00, desktop above and phone below: `docs/images/far-lights-281-now.jpg`. Every far tower carries its lit floors and the warning lights their tops; none stands as an unlit box. Past the frame the far land's air takes about half of a tower's light at 5 km from 400 m up (`FAR_BASE` 0.32 and the air's own, world.js), as a clear night's 25 km of visibility does (Koschmieder: 0.46 through 5 km). A photograph to set beside them, from the same deck: Kakidai, *SHIBUYA SKY 4 (Skyscrapers of Shinjuku)*, CC BY-SA 4.0, and Wei-Te Wong, *Shibuya Sky (49286393003)*, CC BY-SA 2.0, 21 December 2019 at 17:11 (Wikimedia Commons; not in the repository: Commons refuses this machine's downloads). Open: the phone's groups of floors read as a mosaic of squares a pixel or more across at 390 px, coarser than a phone's own screen draws them.
+
+**Bodies of mid-toned floors, not a checkerboard or a barcode (issue 281's review, December 2026).** Those squares were the cells: floors and runs along them grouped to a pixel and each cell lit or dark at random, so every far tower read as the same grey-blue mosaic, variation the eye cannot explain. Once a storey is under about two pixels (the cells come back from there in), a far face is now lit by floor and by nothing else: floors in groups of a pixel or more, each group at its own lit share drawn round the building's within 0.78 to 1.22 of it (neighbours within 1.6 to 1), one group in sixteen near empty, the same the whole way along the floor, in the building's own light (an office cool and emptying late, flats and hotels warm); and half the towers of 120 m and over have their top six metres lit a little brighter, a crown. A floor far off is a mix of lit and dark rooms, a mid-tone. Two tries before it: each band at the bare mean made every tower one dim slab; each group wholly lit or wholly dark made a black-and-white barcode, worst on a phone's nearest tower. The near band's low blocks take their rooms' share, falling with the distance. Before and after, the three views at 21:00 and 18:30, desktop and phone: `docs/images/far-bands-281.jpg`; the phone's nearest tower at twice its pixels, before, barcode and after: `docs/images/far-bands-281-near2x.png`. Held by `tools/far_bands.js` (target `look`): far towers on a bare page, inside each tower the light's change along a floor against its change from floor to floor (the checkerboard 0.94 to 1.06 of it, the floors 0.08; at most 0.35), and the share of floor-to-floor pairs over 2 to 1 (the barcode 19%, the floors 2 to 3%; at most 10%). Counterexamples `look.far_bands` and `look.far_stripes`. A phone draws what it drew: no records, no programs and no passes more.
+
+**The far city's night against the near city's (the owner's sheet, December 2026).** At 21:00 the far towers read as cool,
+mid-toned lit boxes a step lighter than the warm city in front of them. Taken apart from the helicopter and from SKY's
+deck (`docs/images/far-night-parts.jpg`: A as drawn; B with the windows' light off; C with the far haze off as well): the
+walls themselves are dark masses, as the near city's are; the tone is the windows' light, spread over a face whose floors
+are under a pixel, and the far haze adds little. Its level is the near city's own: a lit window far off sends 0.38 of its
+lamp, where buildings.js sends 0.44 and more for a run of rooms under a pixel. What was not the map's own was the colour:
+the far city had a palette of its own, paler and cooler (its "white" 1, 0.95, 0.86; its "warm" 1, 0.8, 0.56). It now
+takes the map's lamps and their shares (buildings.js lampC: coolC, whiteC, warmC; an office three in four cool, else white;
+a home, a hotel and the low city's blocks cool in coolHomes, Japan's 0.55, white in a fifth, else warm), as FC_* in
+farcity.js. tools/far_band.py (static `farband`) holds a lit face far off, an office's and a home's, to the near city's:
+its light 0.75 to 1.1 of it, its hue (red over blue) within 5 %. Counterexample `static.far_lamps`. Before and after
+beside the owner's sheet: `docs/images/far-night-grade.jpg`. What is left is the owner's: a skyline as dark as a
+photograph's, with its windows as points, would draw a far lit window darker than the near city's own rule does.
 
 ## Frame time by tier
 
@@ -1126,3 +1250,35 @@ day lit by its clouds, about an eighth darker in a street between towers (luma 5
 had moved on or a lost context made the sky again. `light` now has the sky's light made again, once, where the
 cover is no longer the one it was made under (`skyStale`). Found from the game check's lost-context step, which
 held or failed by the hour the run had reached: at night the two skies are alike.
+
+## Bodies on the ground
+
+Before 22 December 2026 nothing said that a person stood on the paving once the sun was down. The sun's shadow map ends with
+the sun; the ambient occlusion (`web/game/ao.js`) is gathered from half a screen's depth, on the desktop's and the middle tier
+only; the lamps cast no shadows. So at the hours the story is told, dusk into night, the crowd and the cars floated on evenly
+lit ground, and on a phone they did at any hour.
+
+`web/game/grounding.js` darkens the ground by what each body near the lens hides from it, worked out and not painted:
+
+- **The sky.** An upright body of radius r and height h, at a distance d, hides asin(r/d)/π of the way round and
+  h²/(h²+d²) of an even sky's light on level ground. That leaves about half at a person's feet, nine tenths half a metre off
+  and all of it before two metres. The guide is the same shape laid along his spine.
+- **A car.** Nearly all the sky under its floor, half at its sills, none a metre off.
+- **The lamps** (after dark). A shadow away from the lamp that lights the spot most, and on the high tier a second from the
+  next, as long as the lamp's height makes it, softer the further from the feet, and as strong as that lamp's share of the
+  light there. The lamps are `night.js` `standing()`: where they are drawn, the mapped ones moved to their posts.
+- In the sun its share falls by three fifths, since the shadow map draws the shadow there.
+- An afterimage in the story's Stop hides nothing. He is not there, and that is one way to see it.
+
+It is one draw of small quads that multiply what is under them: no texture, no pass, no colour of its own. The cap and the reach
+are the tier's (220 bodies within 70 m on high, 140 within 55 m on medium, 70 within 38 m on low); with more bodies than the cap
+the reach draws in, so that the nearest are the ones drawn. The quads lie on the ground's slope as the walk's floor has it, and
+their depth is taken 5 cm nearer, since that floor and the drawn paving are a few centimetres apart.
+
+The survey: screen-space occlusion needs the depth of the whole picture and cannot see under a car from a person's eyes; a shadow
+map a lamp is a pass a lamp; a baked blob is right at one hour. Occlusion worked out from simple shapes is a well-known method
+(Iñigo Quilez's articles on the occlusion of a sphere and a box give the closed forms). The cylinder's form and the lamps' part
+here are our own working, and no code was copied.
+
+Held by `tools/grounding_check.js`: two seconds on a page with no map, before the push when these files change, and in `mem`. It reads the
+light left on a floor, on both kinds of depth buffer, on a slope and with the walk's floor 3.5 cm off the drawn one.

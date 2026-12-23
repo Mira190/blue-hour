@@ -24,6 +24,14 @@ const TEXT = ['#g-story-goal small', '#g-story-goal span', '#g-story-goal em', '
   // (and the walk's: its corner, its keys, a name over the street; tools/walk_play.js writes them down too)
   '#g-walk-where small', '#g-walk-where .t', '#g-walk-where em', '#g-walk-where .tn', '#g-walk-where .g', '#g-walk-where .q', '#g-walk-keys', '#g-walk-told', '#g-walk-tonight'];
 const GROUNDS = [{ name: 'paving', css: '#cbc6d0', min: 4.5 }, { name: 'white', css: '#ffffff', min: 3 }];
+// (and a notice on every screen with the finder up that has none: the longest the story says, how to raise the camera at a
+// stop, said as the finder comes up, in the screen's own words for its hands. Which screens had one was the still's timing:
+// on a phone at frame 1's finder its four lines ran past the ends of its shade, 4.2:1 on the paving, in one of train-5's
+// runs, and in the others it was not up. Laid over the middle of the finder's window, as the lane puts a notice where it
+// covers no button (hud.js lane): over the world the finder shows, not the shade round it; at the foot of the screen,
+// where the stylesheet alone puts it, it lay on that shade, 6.9:1, and the same notice failed nothing)
+const EN = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'));
+const NOTICE = { touch: EN['dyn.story.job.touch'], desk: EN['dyn.story.job.key'].replace('{key}', 'R') };
 
 // in the page: every line of the listed words that is shown, with its colour
 function lines(sel) {
@@ -74,26 +82,52 @@ const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   fs.mkdirSync(out, { recursive: true });
   const html = (await (await fetch(`http://localhost:${PORT}/index.html`)).text()).replace(/<script\b[\s\S]*?<\/script>/g, '');
   const b = await chromium.launch();
-  const report = [], bad = [];
+  const report = [], bad = [], pages = new Map(), m = await b.newPage();
   for (const dir of dirs) {
     for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.json')).sort()) {
       const name = f.slice(0, -5); if (ONLY && !ONLY.test(name)) continue;
       const d = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), touch = d.ctx === 'touch';
-      const p = await b.newPage({ viewport: { width: d.vw, height: d.vh }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
-      await p.route('**/__legible.html', r => r.fulfill({ contentType: 'text/html', body: html }));
-      await p.goto(`http://localhost:${PORT}/__legible.html`, { waitUntil: 'load' });
-      await p.evaluate(() => document.fonts.ready);
-      const m = await b.newPage();
+      // (a page a size, kept for every screen of it: lay() puts the whole stage in anew, and a page of its own for each was
+      // half the time)
+      const size = `${d.vw}x${d.vh}${touch}`;
+      if (!pages.has(size)) {
+        const q = await b.newPage({ viewport: { width: d.vw, height: d.vh }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+        await q.route('**/__legible.html', r => r.fulfill({ contentType: 'text/html', body: html }));
+        await q.goto(`http://localhost:${PORT}/__legible.html`, { waitUntil: 'load' });
+        pages.set(size, q);
+      }
+      const p = pages.get(size);
       const pic = BARE.map(x => path.join(x, `${name}.png`)).find(x => fs.existsSync(x) && (() => { const s = fs.readFileSync(x); return s.readUInt32BE(16) === d.vw && s.readUInt32BE(20) === d.vh; })());
       const grounds = GROUNDS.concat(pic ? [{ name: 'picture', img: fs.readFileSync(pic).toString('base64'), min: 4.5 }] : []);
       for (const words of WORDS) for (const G of grounds) {
         await p.evaluate(lay, d);
+        await p.evaluate(t => { const s = document.getElementById('game-stage'), box = document.getElementById('g-toasts'); if (!s.classList.contains('story') || !box || box.querySelector('.g-toast') || !document.querySelector('#g-story-finder.on')) return; const e = document.createElement('div'); e.className = 'g-toast now'; e.textContent = t; box.appendChild(e); const r = document.getElementById('g-story-finder').getBoundingClientRect(), h = e.getBoundingClientRect().height; s.classList.add('toast-lane'); box.style.setProperty('--lane-top', `${Math.round(r.top + r.height / 2 - h / 2)}px`); }, NOTICE[touch ? 'touch' : 'desk']);
+        await p.evaluate(() => document.fonts.ready);
         await p.evaluate(([g, n]) => {
           const gl = document.getElementById('game-gl'), s = document.getElementById('game-stage');
           gl.style.cssText = `position:absolute;inset:0;width:100%;height:100%;background:${g.img ? `url(data:image/png;base64,${g.img}) 0 0/100% 100%` : g.css}`;
           s.classList.remove('words-1', 'words-2'); if (n) s.classList.add(`words-${n}`);
+          // (nor is the shutter's flash, 0.7 s of white over every word: a still taken on its first frame read 1.9:1)
+          const fl = document.getElementById('g-story-flash'); if (fl) fl.classList.remove('on');
           let st = document.getElementById('legible-off'); if (st) st.remove();
         }, [G, words]);
+        // (a fade in or out is not how the words rest: a still taken in the chip's 2.6 s laid it in at 0.85 of itself, 4.2:1
+        // on the paving where at rest it is over 4.5, and failed by the still's timing alone, train-3 at 023cd1a1. Each of
+        // the words' own fades (and their boxes') is set where it is fullest, as the words are read)
+        await p.evaluate(sels => {
+          for (const e of document.querySelectorAll(sels.join(','))) for (let x = e; x && x.id !== 'game-stage'; x = x.parentElement) for (const a of x.getAnimations()) {
+            try {
+              const k = a.effect.getKeyframes().filter(f => f.opacity != null), top = k.reduce((m, f) => Math.max(m, +f.opacity), -1);
+              if (!k.length || !(top > 0)) continue;
+              const f = k.find(q => +q.opacity === top), T = a.effect.getComputedTiming(), dur = +T.duration || 0;
+              // (a fade that has run its course rests where it ended: the chip's 2.6 s come and gone, at nought. Set back to
+              // its fullest, a chip gone before the print came up was measured over the print's pale card, 2.9:1, at frame
+              // 4's print on train-4 at 44d5b174: a picture no player sees)
+              if (T.endTime !== Infinity && a.currentTime != null && a.currentTime >= T.endTime - 1) continue;
+              a.currentTime = (+a.effect.getTiming().delay || 0) + (f.computedOffset ?? f.offset ?? 0) * dur; a.pause();
+            } catch (err) { /* not seekable */ }
+          }
+        }, TEXT);
         const L = await p.evaluate(lines, TEXT);
         const tag = `${touch ? 'touch' : 'desk'}-${name}${words ? `-w${words}` : ''}-${G.name}`;
         if (!L.length) continue;
@@ -111,7 +145,6 @@ const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
           if (c < G.min) bad.push(row); // (the lightest tenth is printed, not failed: between two thin strokes a shade that follows the letters is at its thinnest)
         });
       }
-      await p.close(); await m.close();
     }
   }
   await b.close();

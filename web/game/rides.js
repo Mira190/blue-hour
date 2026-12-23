@@ -653,7 +653,7 @@ window.OEGameRides = function (g) {
     // a ride running late for you goes round a car holding it up instead of queueing behind it
     const late = o.phase === 'coming' && g.clockT - o.t0 > (o.T0 || 20) + 3;
     for (const c of g.cars.live) if (c.line >= 0 && Math.abs(c.x - st.x) < 60 && Math.abs(c.y - st.y) < 60) out.push(c.why === 'parked' || (!OECars.queueing(c, o.phase !== 'coming') && (c.stuck > 4 || (late && c.v < 2))) ? // (one parked at the kerb, actors.js parkNow: there for good; read by its why, one of the fields game.js may read, actors.js VIEW) // (on the way to you: only a queue at a junction is waited in, as before; with you in it, any queue held by a rule of the road)
-       { x: c.x, y: c.y, half: c.half, hw: c.hw, still: true, stay: c.why === 'parked' || c.stuck > 10, line: c.line, v: c.v, of: c } : c);
+       { x: c.x, y: c.y, half: c.half, hw: c.hw, still: true, stay: OECars.forGood(c), line: c.line, v: c.v, of: c } : c);
     if (g.myCar && o !== g.pilot) { const parked = g.player.mode !== 'car' && g.myCar.D.st.speed < 0.3; out.push({ x: g.myCar.D.st.x, y: g.myCar.D.st.y, half: g.myCar.C.half, hw: g.myCar.C.hw, still: parked, stay: parked }); }
     // (the autopilot sees a ride as the ride sees your car: one pulled in for you is driven round)
     if (o === g.pilot && g.ride) { const rs = g.ride.drv.st, parked = (g.ride.phase === 'waiting' || g.ride.phase === 'arrived' || !!g.ride.hold) && rs.v < 0.3; out.push({ x: rs.x, y: rs.y, half: g.ride.C.half, hw: g.ride.C.hw, v: Math.max(0, rs.v), still: parked, stay: parked }); }
@@ -1091,7 +1091,12 @@ window.OEGameRides = function (g) {
     if ((o.phase === 'driving' || o.phase === 'coming') && !o.hold && g.cars && g.cars.unjam) {
       let q = st.block && st.block.of ? st.block.of : st.block, head = null;
       if (st.v < 0.3 && q && g.cars.C.includes(q)) { const seen = new Set(); head = q; while (head.front && g.cars.C.includes(head.front) && !seen.has(head.front) && seen.size < 8) { seen.add(head); head = head.front; } }
-      const lit = c => c.lineArm && !c.mv && /^[ra]$/.test(g.junctions.light(c.lineArm, c.lineEx) || '');
+      // (a red at its line, or at the line of the junction crossed together with it just after, too close to wait between: at
+      // 802, with no signals, the cars wait on the Scramble's arm 1 1.4 m on, and read no light of their own; the ride behind
+      // took that wait for a jam, asked the head to back out of the queue after 40 s, and the cars behind it backed out
+      // after it, on the Scramble's arms in the drives' traces, issue 328 item 8)
+      const red = (a, e) => /^[ra]$/.test(g.junctions.light(a, e) || '');
+      const lit = c => c.lineArm && !c.mv && (red(c.lineArm, c.lineEx) || !!(c.ex2 && c.ex2.e && c.ex2.a && c.ex2.a.j.sig && red(c.ex2.a, c.ex2.e)));
       o.jamT = head && head.v < 0.1 && !head.park && !lit(head) && !lit(q) && !(st.lineAt && !st.mv && g.junctions.light(st.lineAt, st.lineEx) === 'r') ? (o.jamT || 0) + dt : st.v > 1 ? 0 : Math.max(0, (o.jamT || 0) - dt); // (eased down, not reset: what holds it flickers between the car and the junction)
       if (o.jamT > 40) { o.jamT = 20; o.unjam = g.cars.unjam(head, o.unjamWas === head); o.unjamWas = head; o.unjammed = `${(o.unjammed || '')} ${o.unjam || 'not'}`; }
     }
@@ -1102,10 +1107,10 @@ window.OEGameRides = function (g) {
     // along its way, if the road behind it is clear, as a driver who pulled up too far does (#243: Shinjuku's
     // taxi stood 30 s so)
     if (!o.turn && !o.hold && st.v < 0.3 && !st.mv && !(st.backoff > 0)) {
-      const mutual = g.cars.live.some(c => c.line >= 0 && c.v < 0.3 && c.why === 'you' && (c.youBy || '').startsWith(o.blockId || 'ride') && (c.mv ? /^the line/.test(st.why || '') || st.block === c || (st.block && st.block.of === c) : st.block === c || (st.block && st.block.of === c)) && Math.hypot(c.x - st.x, c.y - st.y) < 25); // (st.block: the car itself, or its stand-in as one stopped for good)
+      const me = o.blockId || 'ride', mutual = g.cars.live.some(c => c.line >= 0 && c.v < 0.3 && c.why === 'you' && OERight.forYours(c, me) && (c.mv ? /^the line/.test(st.why || '') || st.block === c || (st.block && st.block.of === c) : st.block === c || (st.block && st.block.of === c)) && Math.hypot(c.x - st.x, c.y - st.y) < 25); // (st.block: the car itself, or its stand-in as one stopped for good)
       // (or one held by this car's body as it steps, a turn across it in a junction it has pulled into: the car at
       // Dogenzaka-shita's junction held so by the autopilot's car beside it, each waiting on the other 100 s, issue 167)
-      const heldByMe = g.cars.live.some(c => c.line >= 0 && c.v < 0.3 && c.why === 'held' && c.front && !g.cars.C.includes(c.front) && (c.still || 0) > 2 && Math.hypot(c.x - st.x, c.y - st.y) < c.half + o.C.half + 3);
+      const heldByMe = g.cars.live.some(c => c.line >= 0 && c.v < 0.3 && c.why === 'held' && OERight.forYours(c, me) && (c.still || 0) > 2 && Math.hypot(c.x - st.x, c.y - st.y) < c.half + o.C.half + 3);
       o.mutJ = mutual || heldByMe ? (o.mutJ || 0) + dt : 0;
       if (o.mutJ > 2) { o.mutJ = -3; st.backoff = 1.5; o.yielded = (o.yielded || 0) + 1; }
     } else if (!(st.backoff > 0)) o.mutJ = 0;

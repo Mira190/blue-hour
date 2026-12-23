@@ -22,6 +22,8 @@
    "for": "The story's engine: episodes, frames, the Stop, the dialogue and its log, the goals, the things of 1964, the walk's talk and the city's voice on it (its screens' channel, its news, the phone's feed).",
    "files": [
     "web/game/story.js",
+    "web/game/dogfirst.js",
+    "web/game/dogfirst_worker.js",
     "web/game/walkwire.js",
     "web/game/log.js",
     "web/game/goals.js",
@@ -56,6 +58,7 @@
     "guide"
    ],
    "offers": {
+    "OEDogFirst": [],
     "OEFares": [
      "fare"
     ],
@@ -569,7 +572,8 @@
      "walkable"
     ],
     "OEVisitors": [
-     "create"
+     "create",
+     "openAt"
     ]
    },
    "asks_of_game": {
@@ -607,6 +611,7 @@
     "web/game/cars.js",
     "web/game/vehicles.js",
     "web/game/autopilot.js",
+    "web/game/rightofway.js",
     "web/game/junctions.js",
     "web/game/trips.js",
     "web/game/trains.js",
@@ -650,7 +655,14 @@
     "OEJunctions": [
      "RANK",
      "create",
-     "lineOn"
+     "lineOn",
+     "stepOn"
+    ],
+    "OERight": [
+     "along",
+     "alongside",
+     "parts",
+     "wayClear"
     ],
     "OETrains": [
      "create"
@@ -672,6 +684,7 @@
      "KEEP",
      "PLAYER_LOOKS",
      "angDiff",
+     "arriving",
      "assist",
      "assistStep",
      "blendFrom",
@@ -920,6 +933,7 @@
    ],
    "offers": {
     "OEAudio": [
+     "airBrake",
      "announce",
      "car",
      "chime",
@@ -1013,7 +1027,9 @@
     "web/game/objective.js",
     "web/game/menus.js",
     "web/game/region.js",
-    "web/i18n.js"
+    "web/i18n.js",
+    "web/game/edges.js",
+    "web/quiet.js"
    ],
    "checks": [
     "story",
@@ -1025,6 +1041,11 @@
      "open",
      "show"
     ],
+    "OEEdges": [
+     "clampX",
+     "meets",
+     "span"
+    ],
     "OEFx": [],
     "OEGameHeights": [],
     "OEGameInteract": [],
@@ -1033,6 +1054,7 @@
     "OEGameRegion": [],
     "OEHud": [
      "baseMap",
+     "clock",
      "dialogue",
      "length",
      "log",
@@ -1359,6 +1381,7 @@
     "web/game/atmosphere.js",
     "web/game/weather.js",
     "web/game/ao.js",
+    "web/game/grounding.js",
     "web/game/clock.js",
     "web/game/benches.js"
    ],
@@ -1378,6 +1401,10 @@
     ],
     "OEGameBenches": [],
     "OEGameClock": [],
+    "OEGrounding": [
+     "create",
+     "over"
+    ],
     "OELights": [
      "create"
     ],
@@ -1578,12 +1605,14 @@
      "readShare",
      "settleUnderFloors",
      "shown",
+     "turn",
      "unread",
      "upload",
      "uploadBuffers",
      "uploadFrom",
      "uploadRest",
      "uploadSliced",
+     "uploadUrgent",
      "warmPasses"
     ]
    },
@@ -1649,6 +1678,8 @@
     "OEGLCare": [
      "fit",
      "fitWatch",
+     "letGo",
+     "remakeAll",
      "trace",
      "watch"
     ],

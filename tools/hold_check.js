@@ -1,4 +1,4 @@
-// Every avatar the street casts, through every clip it holds something in, measured: how deep the forearms, the hands and
+// Every avatar the street casts, through every clip it holds something in and every one it walks and waits with, measured: how deep the forearms, the hands and
 // what the right hand holds go inside the person's own torso (tools/hold_depth.js), five times a second through each clip, as
 // people.js poses them (rig.animate, with whatever it lays over the clip). One clip file per sex drives every avatar of
 // that sex, so a pose made on one body plays on broader ones: the owner saw a texting forearm inside a jacket. people.js
@@ -11,7 +11,8 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const H = require('./hold_depth');
 const WEB = path.join(__dirname, '..', 'web'), PORT = +(process.env.PORT || 8871);
-const CLIPS = (process.env.CLIPS || 'Phone,Reading,Documents,Drink,Photo,Talk,Idle').split(',');
+const CLIPS = (process.env.CLIPS || 'Phone,Reading,Documents,Drink,Photo,Talk,Idle,Idle_Neutral,LookAround,Listen,Walk,Run').split(',');
+const GAIT = { Walk: 1, Run: 4.5 }; // (the clips a pace plays, m/s: rig.animate picks them by speed. Walk's is its own ground speed, below)
 const EVERY = +(process.env.EVERY || 6); // frames between two depth readings (a fifth of a second)
 const KICK = 0.006, KICK0 = 0.004; // m per frame per frame: a wrist's pace changed by more than this, and by KICK0 more than the
 // clip alone changes it, is a jerk the correction added
@@ -43,13 +44,15 @@ function serve() {
   await p.goto(`http://localhost:${PORT}/game/lineup.html?chars=${chars.join(',')}&labels=0&shadows=0&t=0&gap=1.2`);
   await p.waitForFunction('window.__ready || (document.getElementById("err") && document.getElementById("err").textContent)', null, { timeout: 300000 });
   if (errs.length) console.log(errs.join('\n'));
-  const R = await p.evaluate(async ({ CLIPS, EVERY }) => {
+  await p.evaluate(async () => { window.OEPeopleInfo = await (await fetch('../assets/people/people.json')).json(); });
+  const R = await p.evaluate(async ({ CLIPS, EVERY, GAIT }) => {
     const L = window.__lineup, rows = [], O = OEPeople.opts, v = new THREE.Vector3();
     for (const clip of CLIPS) {
       for (const { rig } of L.rigs) {
         const look = rig.look, act = rig.mixer._actions.find(a => a.getClip().name === clip);
         if (!act) { rows.push({ character: look.character, clip, missing: true }); continue; }
-        rig.setLook({ clip });
+        rig.setLook({ clip: GAIT[clip] ? 'Idle' : clip });
+        const sex = (OEPeopleInfo.npcs.characters[look.character] || {}).sex, pace = clip === 'Walk' ? OEPeopleInfo.npcs.clips[sex].ground_speed.Walk * (look.scale || 1) : GAIT[clip] || 0;
         const dur = act.getClip().duration, mode = 'ground', dt = 1 / 30; // (Talk as what one waits doing: 'talk' would wave first)
         const worst = {}, alone = {}, wr = { on: [], off: [] };
         const wrists = () => { const o = []; rig.root.traverse(b => { if (b.isBone && /_[RL]_Hand$/.test(b.name)) o.push(b.getWorldPosition(v).clone()); }); return o; };
@@ -57,10 +60,10 @@ function serve() {
         // the clip alone, then as the page poses it: each from the clip's start, a second in to let the fade from the last
         // clip end, then the whole clip at 30 frames a second
         for (const on of [false, true]) {
-          O.clearArms = on; rig.animate(0, 0, mode, 100); act.time = 0; // (the clip playing first, then both passes from its start: play() begins it at a moment of the person's own)
-          for (let t = 0; t < 1; t += dt) rig.animate(dt, 0, mode, 100);
+          O.clearArms = on; rig.animate(0, pace, mode, 100); act.time = 0; // (the clip playing first, then both passes from its start: play() begins it at a moment of the person's own)
+          for (let t = 0; t < 1; t += dt) rig.animate(dt, pace, mode, 100);
           for (let k = 0, n = Math.ceil(dur / dt); k < n; k++) {
-            rig.animate(dt, 0, mode, 100);
+            rig.animate(dt, pace, mode, 100);
             (on ? wr.on : wr.off).push(wrists());
             if (k % EVERY === 0) keep(on ? worst : alone, window.__holdDepth.measure(rig.root), k * dt);
           }
@@ -75,7 +78,7 @@ function serve() {
     }
     O.clearArms = true;
     return rows;
-  }, { CLIPS, EVERY });
+  }, { CLIPS, EVERY, GAIT });
   await b.close(); if (srv) srv.close();
   let bad = 0;
   const f = (w, n) => (w[n] ? `${w[n][0].toFixed(3)}@${String(w[n][1]).padEnd(5)}` : '-'.padEnd(11));

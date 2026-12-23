@@ -16,7 +16,7 @@ const BODY = 0.3, GLASS = 0.6; // (half a body's width; the glass's distance fro
   const b = await chromium.launch(process.env.DISPLAY
     ? { headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] }
     : { args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await b.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: VW < 500, isMobile: VW < 500 });
+  const p = await b.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: Math.min(VW, VH) < 500, isMobile: Math.min(VW, VH) < 500 });
   await p.addInitScript(() => { try { localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); localStorage.setItem('bh-quality', 'high'); } catch (e) { /* storage blocked */ } });
   const logs = [];
   p.on('pageerror', e => logs.push(`pageerror: ${String(e).slice(0, 300)}`));

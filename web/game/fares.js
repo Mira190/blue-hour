@@ -149,7 +149,7 @@ window.OEFares = (function () {
       sayT -= dt;
       const a = typeof sayAt === 'function' ? sayAt() : sayAt, at = a ? ctx.project(a[0], a[1], a[2]) : null, on = sayT > 0 && !!at && !hide;
       if (at) {
-        const sw = ctx.stage ? ctx.stage.clientWidth : innerWidth, half = bw / 2, x = Math.max(half + 8, Math.min(sw - half - 8, at.x));
+        const sw = ctx.stage ? ctx.stage.clientWidth : innerWidth, half = bw / 2, x = window.OEEdges ? OEEdges.clampX(ctx.stage, at.x, half, at.y - el.offsetHeight, at.y) : Math.max(half + 8, Math.min(sw - half - 8, at.x)); // (clear of the keys at the screen's edge: edges.js)
         // (never under the walk's corner: on a phone the meter, the hour and what was asked fill its top half, and the words
         // over the roof lay across them. Where the two would meet, the bubble is put down under the corner's last line)
         let y = at.y;

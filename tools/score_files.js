@@ -18,12 +18,9 @@ function overtures() { // the overtures a story plays, as game.js makes them: th
   const g = JSON.parse(fs.readFileSync(path.join(ROOT, 'cities/shibuya/city.json'), 'utf8')).game, out = [];
   if (g.story && g.story.episodes && g.story.episodes[0] && g.story.episodes[0].overture) out.push(['story', Object.assign({}, g.overture, g.story.episodes[0].overture, { night: null })]);
   if (g.walk && g.walk.overture) { const w = g.walk.overture; out.push(['walk', w]); if (w.night) out.push(['walk at night', Object.assign({}, w, w.night)]); }
-  // (a flight the story plays between two places: its score under the story's own music, as game.js makeFilm gives it
-  // while that plays, and alone)
-  for (const [i, fr] of ((g.story && g.story.episodes && g.story.episodes[0] && g.story.episodes[0].frames) || []).entries()) if (fr.flight && fr.flight.score) {
-    out.push([`frame ${i + 1}'s flight`, Object.assign({}, fr.flight, { score: Object.assign({}, fr.flight.score, { under: true }) })]);
-    out.push([`frame ${i + 1}'s flight alone`, fr.flight]);
-  }
+  // (a flight the story plays between two places: the story's own score is out from the Stop before it to its landing,
+  // story.js frame(), so its score is always rendered with a bed of its own)
+  for (const [i, fr] of ((g.story && g.story.episodes && g.story.episodes[0] && g.story.episodes[0].frames) || []).entries()) if (fr.flight && fr.flight.score) out.push([`frame ${i + 1}'s flight`, fr.flight]);
   return out.filter(([, o]) => o.score && o.shots);
 }
 function plan(ov) { // overture.js scorePlan

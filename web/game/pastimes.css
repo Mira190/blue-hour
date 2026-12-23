@@ -188,6 +188,7 @@
 /* (a phone's narrow frame: the round's line under the walk's corner, clear of its clock and of the buttons down the right) */
 @media (max-width: 600px) {
   .g-air { left: max(16px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + 236px); transform: none; text-align: left; padding: 0; min-width: 0; max-width: calc(100vw - 110px); }
+  .g-air small { white-space: normal; line-height: 1.5; letter-spacing: 0.2em; } /* (its round's name on two lines if need be: LIGHT CHECK · STATION ROUND ran 12 px past the card and was cut short) */
   .g-air small::after { margin: 8px 0 8px; }
   .g-air.new { animation-name: g-air-in-left; }
   @keyframes g-air-in-left { 0% { opacity: 0; transform: translateY(-8px); } 100% { opacity: 1; transform: none; } }

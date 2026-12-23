@@ -29,7 +29,7 @@ const fs = require('fs');
 const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
   const PORT = process.env.PORT || 8800, URL0 = `http://localhost:${PORT}/${phone ? '?tier=low' : ''}`;
@@ -61,7 +61,7 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
   // the walk's way in on the title: Continue the walk is one press (walk.js goOn); a new walk opens the step, then Set out
   // (a first visit's way in, the office's call and all, as a player has it: walk-intro: played)
   const walkIn = async () => { await tap('#gt-walk-go'); await p.waitForTimeout(800); if (await p.evaluate(() => { const s = document.getElementById('gt-walk'); return !!s && !s.hidden && !document.getElementById('g-title').hidden; })) await tap('#gt-walk-set'); };
-  const tap = async sel => { const r = await p.locator(sel).first().boundingBox(); if (!r) return fail(`${sel}: not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
+  const tap = async sel => { await require('./press').press(p, sel, { touch: phone }).catch(e => fail(e.message)); }; // (once on top where it is pressed: tools/press.js)
   const titleUp = () => p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden && t.dataset.screen === 'menu' && getComputedStyle(t).visibility !== 'hidden'; }, null, { timeout: 900000, polling: 50 });
   const shot = n => p.screenshot({ path: `${out}/${phone ? 'phone' : 'desk'}-${n}.png`, timeout: 120000 }).catch(() => console.log(`(no still ${n})`));
   const snap = () => p.evaluate(() => { const g = window.__game, s = g.story.state, c = g.clock; return { fi: s.fi, phase: s.phase, beat: s.beat, prints: s.prints.length, at: [g.player.x, g.player.y, g.player.z], min: c.min, sky: g.weather ? g.weather.state.kind : '', mode: g.player.mode }; });

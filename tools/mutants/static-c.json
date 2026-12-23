@@ -6,8 +6,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/game.json",
-    "old": "\"scale\":0.1",
-    "new": "\"scale\":0.1003"
+    "data": "d['terrain']['scale'] = 0.1003"
    }
   ]
  },
@@ -18,13 +17,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/buildings.json",
-    "old": "[39216,147,60,2271,",
-    "new": "[39216,147,60,1200,"
-   },
-   {
-    "file": "web/data/shibuya/buildings.json",
-    "old": "[39216,149,60,2269,",
-    "new": "[39216,149,60,1200,"
+    "data": "rows = [s for s in d['s'] if s[0] == 39216 and s[3] > 2200]; assert rows\nfor s in rows: s[3] = 1200"
    }
   ]
  },
@@ -35,8 +28,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/landmarks.json",
-    "old": "\"uv\":[0.29492,0.55892,0.3418,0.55892,0.3418,0.66309,0.29492,0.66309]",
-    "new": "\"uv\":[0.3418,0.55892,0.29492,0.55892,0.29492,0.66309,0.3418,0.66309]"
+    "data": "m = one(d['meshes'], lambda m: m['name'] == 'p5_atlas'); u = m['uv']; m['uv'] = [u[2], u[1], u[0], u[3], u[0], u[5], u[2], u[7]]"
    }
   ]
  },
@@ -114,8 +106,8 @@
   "edits": [
    {
     "file": "cities/shibuya/city.json",
-    "old": "\"f\": [\"R_Female_Adult_01_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_11\"",
-    "new": "\"f\": [\"R_Female_Adult_01_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_02\""
+    "old": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_07_f016\", \"R_Female_Adult_13_f012\"",
+    "new": "\"f\": [\"R_Female_Adult_01_f013_khaki\", \"R_Female_Adult_07_f016\", \"R_Female_Adult_02\""
    }
   ]
  },
@@ -212,8 +204,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/first.json",
-    "old": "\"full-high\": [\n   \"assets/story/late/cue.mp3\",",
-    "new": "\"full-high\": [\n   \"assets/story/late/cue.ogg\","
+    "data": "s = d['sets']['full-high']; i = s.index('assets/story/late/cue.mp3'); s[i] = 'assets/story/late/cue.ogg'"
    }
   ]
  },
@@ -242,18 +233,115 @@
   ]
  },
  {
+  "name": "static.glsync_ledger",
+  "check": "static/glsync",
+  "why": "telemetry's ledger of waiting calls without getParameter and isEnabled: the shader gate's scissor read, 2.2 s in 15 on SKY's roof on a phone, never named on a player's device (docs/LESSONS.md L46)",
+  "edits": [
+   {
+    "file": "web/telemetry.js",
+    "old": "      'getParameter', 'isEnabled', 'getFramebufferAttachmentParameter', 'getRenderbufferParameter', 'getTexParameter'])",
+    "new": "      'getFramebufferAttachmentParameter', 'getRenderbufferParameter', 'getTexParameter'])"
+   }
+  ]
+ },
+ {
+  "name": "static.beatsync_pack",
+  "check": "static/beatsync",
+  "why": "the exception for a read behind its passed fence widened to every buffer read: a read of a vertex or index buffer, which waits for the GPU, would pass the beats unseen (L46; frame 7's read of the light, budget3, December 2026)",
+  "edits": [
+   {
+    "file": "tools/beat_count.js",
+    "old": "    if (k === 'getBufferSubData' && a[0] === 0x88EB) return;",
+    "new": "    if (k === 'getBufferSubData') return;"
+   }
+  ]
+ },
+ {
+  "name": "static.glsync",
+  "check": "static/glsync",
+  "why": "the shader gate's predraw reading the scissor box and its test back from GL for every part it draws beforehand: each read waits for the GPU process, 2.2 s in 15 on SKY's roof as the helicopter came in on a phone (December 2026)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "      const st = renderer.state;\n      st.setScissorTest(true); st.scissor(pv.set(0, 0, 1, 1));",
+    "new": "      const gl = renderer.getContext(), st = renderer.state, box = gl.getParameter(gl.SCISSOR_BOX), on = gl.isEnabled(gl.SCISSOR_TEST);\n      st.setScissorTest(true); st.scissor(pv.set(0, 0, 1, 1));"
+   }
+  ]
+ },
+ {
+  "name": "static.press_slow",
+  "check": "static/press",
+  "why": "press.js cut each look at 1000 ms and called it 'not in the page': on a phone's page answering in 1.3 s on a runner, walk2's Radio button, there all along, was never pressed (train-5, December 2026)",
+  "edits": [
+   {
+    "file": "tools/press.js",
+    "old": "last = await loc.evaluate(probe, offset, { timeout: left })",
+    "new": "last = await loc.evaluate(probe, offset, { timeout: 1000 })"
+   }
+  ]
+ },
+ {
+  "name": "static.press",
+  "check": "static/press",
+  "why": "a harness that presses at an element's box the moment it is laid out, under whatever the page put over it: the veil took ux_flow's tap on the pause (docs/LESSONS.md L40)",
+  "edits": [
+   {
+    "file": "tools/title_who.js",
+    "old": "  const press = async sel => { await require('./press').press(p, sel, { touch: phone }).catch(e => fail(e.message)); }; // (once on top where it is pressed: tools/press.js)",
+    "new": "  const press = async sel => { const r = await p.locator(sel).boundingBox(); if (!r) return fail(`${sel}: not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };"
+   }
+  ]
+ },
+ {
+  "name": "static.press_at_wall",
+  "check": "static/press",
+  "why": "pressAt gave up on the wall's clock alone, as onTop did before walk1's pause (issue 333): on a page a busy runner slows, a press at the scene given a few seconds pressed nothing after three looks",
+  "edits": [
+   {
+    "file": "tools/press.js",
+    "old": "    if (late(t0, timeout, answered)) throw new Error(`press at ${Math.round(x)}",
+    "new": "    if (Date.now() - t0 > timeout) throw new Error(`press at ${Math.round(x)}"
+   }
+  ]
+ },
+ {
+  "name": "static.press_short",
+  "check": "static/press",
+  "why": "a tap given a short time with its failure swallowed, as ux_flow's pause press was given 3 s (issue 333): on a slow page no press is made and the harness goes on as if it had",
+  "edits": [
+   {
+    "file": "tools/seek_play.js",
+    "old": "if (phone && k === 'R') await require('./press').press(p, '#g-story-cam', { touch: true, timeout: 1500 }).catch(e => console.log(`(R: ${e.message})`));",
+    "new": "if (phone && k === 'R') await p.tap('#g-story-cam', { timeout: 1500 }).catch(() => {});"
+   }
+  ]
+ },
+ {
+  "name": "static.wait_short",
+  "check": "static/press",
+  "why": "a wait given a short time with its failure ignored, as radio_check's card was given 5 s: on a slow runner it ran out and the page was judged as if it had come (audio, 844x390, run 49341909232)",
+  "edits": [
+   {
+    "file": "tools/credits_shot.js",
+    "old": ".opacity > 0.99, null, { timeout: 30000 }).catch(() => console.log('(the credits not faded in in 30 s)'));",
+    "new": ".opacity > 0.99, null, { timeout: 5000 }).catch(() => {});"
+   }
+  ]
+ },
+ {
   "name": "static.preflight",
   "check": "static/reach",
-  "why": "a script a target runs left out of its harness list, found only on the runners after a queue (hero_barred.js under ride2, ride_pass.js under ride1, 12 December 2026): the preflight before the push must refuse it",
+  "why": "a rule broken that only the runners used to say, after a queue (a probe left out of a target's harness, twice on 12 December 2026): the preflight before the push, which plays every static rule, must refuse it",
   "run": "tools/check.sh --preflight",
-  "expect": "FAIL preflight  python3 tools/reach_unit.py",
+  "expect": "FAIL preflight  reach",
   "edits": [
    {
     "file": "tools/check_cache.py",
-    "old": "'clip': ['tools/clip_check.js']",
-    "new": "'clip': []"
+    "old": "set(re.findall(r'node (?:\\S*/)?(tools/[A-Za-z_0-9]+\\.m?js)', body))",
+    "new": "set()"
    }
-  ]
+  ],
+  "timeout": 600
  },
  {
   "name": "static.seams",
@@ -459,8 +547,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/buildings.json",
-    "old": "\"33570\":[3261,-10752,3592,-10752]",
-    "new": "\"33570\":[3261,-10752,3426,-10847,3426,-10752,3592,-10752]"
+    "data": "d['piers']['33570'][2:2] = [3426, -10847, 3426, -10752]"
    }
   ]
  },
@@ -482,9 +569,9 @@
   "why": "a traced curve rounded into pieces paint() drops: the west exit's bus pool's north arc was left unpainted, and the pool traced twice read as crossing strands (December 2026)",
   "edits": [
    {
-    "file": "cities/shibuya/hero.py",
-    "old": "def curve(cls, co, chord=0.6):",
-    "new": "def curve(cls, co, chord=0.25):"
+    "file": "pipeline/traced.py",
+    "old": "def curve(co, chord=0.6):",
+    "new": "def curve(co, chord=0.25):"
    }
   ]
  },
@@ -521,6 +608,784 @@
     "file": "tools/furnish_play.js",
     "old": "localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1');",
     "new": "localStorage.setItem('bh-onboard', '1');"
+   }
+  ]
+ },
+ {
+  "name": "static.phone_side",
+  "check": "static/phone_side",
+  "why": "a harness telling a phone by its width: a phone held sideways, 844 px wide, played as a desktop's window and its screens written down as a desktop's (issue 270)",
+  "edits": [
+   {
+    "file": "tools/walk_play.js",
+    "old": "phone = Math.min(w, h) < 500;",
+    "new": "phone = w < 500;"
+   }
+  ]
+ },
+ {
+  "name": "static.far_band",
+  "check": "static/far_band",
+  "why": "the map's frame grown and the far city not built again: from the walk's opening flight the city ends on a line, a lit plain past it (December 2026)",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"extent_m\": [\n    -2700,",
+    "new": "\"extent_m\": [\n    -4700,"
+   }
+  ]
+ },
+ {
+  "name": "static.obc_compose",
+  "check": "static/obc_compose",
+  "why": "lens.js's wrapper of Material's onBeforeCompile laid without reading the one below: glcare.js's fitting is taken away, and a 16-unit GPU is sent programs of 21 samplers (gl on main, December 2026)",
+  "edits": [
+   {
+    "file": "web/lens.js",
+    "old": "below = Object.getOwnPropertyDescriptor(P, 'onBeforeCompile') || {};",
+    "new": "below = {};"
+   }
+  ]
+ },
+ {
+  "name": "static.world_clock",
+  "check": "static/world_clock",
+  "why": "a harness that steps the world until the stray is found, bounded by the wall alone: a runner three times slower gives up before the world gets there (December 2026)",
+  "edits": [
+   {
+    "file": "tools/stray_play.js",
+    "old": "for (let i = 0, w0 = Date.now(); i < 2400 && Date.now() - w0 < 900000; i++) { g.frame(0.05); S.update(0.05); if (g.finds)",
+    "new": "for (let i = 0, w0 = Date.now(); Date.now() - w0 < 120000; i++) { g.frame(0.05); S.update(0.05); if (g.finds)"
+   }
+  ]
+ },
+ {
+  "name": "static.world_clock_watch",
+  "check": "static/world_clock",
+  "why": "furnish_play waits 90 s of the wall for the walk's arrival to let go, watching the world without stepping it: on a slow runner the room's button was read under the arrival (flat on a phone, December 2026)",
+  "edits": [
+   {
+    "file": "tools/furnish_play.js",
+    "old": "await worldFor(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }",
+    "new": "await p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }"
+   }
+  ]
+ },
+ {
+  "name": "static.world_clock_page",
+  "check": "static/world_clock",
+  "why": "purse_play waited for the machine's can counted in 300 of the harness's steps and 150 ms sleeps: __game.frame does not play the machine, the page's own loop does, and on a slow runner's desktop the can was still falling when the count ran out (ride3, December 2026)",
+  "edits": [
+   {
+    "file": "tools/purse_play.js",
+    "old": "    await pageWait(p, () => window.__game.pastimes.vending.playing === 'wait', { seconds: 15, step: 0.05 });",
+    "new": "    for (let i = 0; i < 300 && (await G(() => window.__game.pastimes.vending.playing)) !== 'wait'; i++) { await frames(1); await p.waitForTimeout(150); }"
+   }
+  ]
+ },
+ {
+  "name": "static.world_clock_helper",
+  "check": "static/world_clock",
+  "why": "sitdown_play waited for the ramen's bowl through its helper R(), counted in 120 harness steps: the counter is played by the page's own loop, and two checks side by side starved it (the bowl did not come, ride1 and ride4 played here, December 2026)",
+  "edits": [
+   {
+    "file": "tools/sitdown_play.js",
+    "old": "for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 24 && Date.now() - w0 < 300000 && ((r = await R()) || {}).phase !== 'served'; i++)",
+    "new": "for (let i = 0; i < 120 && ((r = await R()) || {}).phase !== 'served'; i++)"
+   }
+  ]
+ },
+ {
+  "name": "static.offer_wait",
+  "check": "static/offer_wait",
+  "why": "the purse's machine waited for by any offer the walk answers: a snatch's \"Give chase\" pressed for the machine (train-4's ride3)",
+  "edits": [
+   {
+    "file": "tools/purse_play.js",
+    "old": "!((a = g.currentAction()) && !chase(a) && new RegExp(w, 'i').test(a.text)",
+    "new": "!((a = g.currentAction()) && new RegExp(w, 'i').test(a.text)"
+   }
+  ]
+ },
+ {
+  "name": "static.far_band_phone",
+  "check": "static/far_band",
+  "why": "a phone's district grown and its band not cut again: the band's boxes stand over the district's own streets, and on the side it grew toward a phone's city ends at its edge from the helicopter (issue 319)",
+  "expect": "FAIL a phone's band stands",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"phone_district\": {\"x\": [-350, 1250],",
+    "new": "\"phone_district\": {\"x\": [-350, 2250],"
+   }
+  ]
+ },
+ {
+  "name": "static.band_green",
+  "check": "static/pack",
+  "why": "a phone's band merged over a wood or a park like a city block: a box over two halls with the trees between them stood on the trees (Komaba's campus, Meiji Jingu; issue 319). The rule is in the district's fingerprint, so changing it without cutting again fails here, and cut again, far_band counts the boxes on green",
+  "expect": "phone's district",
+  "edits": [
+   {
+    "file": "pipeline/district.py",
+    "old": "if len(fs) > 1 and green(ax, ay, bx, by):",
+    "new": "if False and green(ax, ay, bx, by):"
+   }
+  ]
+ },
+ {
+  "name": "static.far_lamps",
+  "check": "static/far_band",
+  "why": "the far city's warm lamp back to its own paler one: at night its homes and the low city read cool and grey beside the warm city in front of them (issue 281's review of the owner's sheet, December 2026)",
+  "expect": "FAIL the far city's lamps are not the map's own",
+  "edits": [
+   {
+    "file": "web/farcity.js",
+    "old": "#define FC_WARM vec3(1.0, 0.62, 0.32)",
+    "new": "#define FC_WARM vec3(1.0, 0.8, 0.56)"
+   }
+  ]
+ },
+ {
+  "name": "static.hero_albedo",
+  "check": "static/hero_albedo",
+  "why": "the crossings' paint tinted back to 0.92: 0.75 of the light back, and at dusk the bars glow peach under the street lamps against a blue street (issue 320)",
+  "edits": [
+   {
+    "file": "cities/shibuya/hero.py",
+    "old": "\"ground_paint\": {\"tex\": \"paint\", \"tint\": (0.73, 0.73, 0.715)}",
+    "new": "\"ground_paint\": {\"tex\": \"paint\", \"tint\": (0.92, 0.92, 0.9)}"
+   }
+  ]
+ },
+ {
+  "name": "static.hero_fleck",
+  "check": "static/hero_albedo",
+  "why": "the planters' top by the Scramble brought back to the lawn's green picture tinted to a grey: 2.7 / 2.1 / 8.1, and its blades read as pink, green and blue flecks (issue 326)",
+  "expect": "FAIL the hero ground's albedo: cities/shibuya/hero.py ground_bed: Grass004 brought to",
+  "edits": [
+   {
+    "file": "cities/shibuya/hero.py",
+    "old": "(\"ground_bed\", \"gravel\", (146, 147, 142))",
+    "new": "(\"ground_bed\", \"grass\", (146, 147, 142))"
+   }
+  ]
+ },
+ {
+  "name": "static.hero_street_paint",
+  "check": "static/hero_albedo",
+  "why": "the streets' drawn paint outside the hero levels made white again: 0.70 of the light back on the road after the ground's knee, and at dusk the bars glow with the lamps' warmth (issue 320)",
+  "expect": "FAIL the hero ground's albedo: web/game/game.js ZEBRA_PAINT",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "#define ZEBRA_PAINT vec3(0.776, 0.753, 0.686)",
+    "new": "#define ZEBRA_PAINT vec3(1.0, 1.0, 1.0)"
+   }
+  ]
+ },
+ {
+  "name": "static.unrun",
+  "check": "static/unrun",
+  "why": "a harness that no target plays and nobody said why: ui_fit.js, face_check.js and talk_check.js held nothing for days (December 2026)",
+  "expect": "FAIL unrun tools/arena_probe.js: no target plays it",
+  "edits": [
+   {
+    "file": "tools/unrun.json",
+    "old": "\"arena_probe.js\": {",
+    "new": "\"arena_probe_gone.js\": {"
+   }
+  ]
+ },
+ {
+  "name": "static.lessons",
+  "check": "static/lessons",
+  "why": "three branches in flight each wrote an L48 (December 2026); merged, one name would mean two lessons",
+  "expect": "FAIL lessons L47 is two lessons",
+  "edits": [
+   {
+    "file": "docs/LESSONS.md",
+    "old": "### L50 A probe on a lighter model",
+    "new": "### L47 A probe on a lighter model"
+   }
+  ]
+ },
+ {
+  "name": "static.reach_sh",
+  "check": "static/reach",
+  "why": "the shell harnesses a target runs no longer read off its command: look's tools/saloon_window.sh and the measure it joins into the page, so a change to the measure kept look's pass and was never played (December 2026)",
+  "expect": "FAIL look runs tools/saloon_window.sh",
+  "edits": [
+   {
+    "file": "tools/check_cache.py",
+    "old": "tools/[A-Za-z_0-9]+\\.(?:sh|py))\\b",
+    "new": "tools/[A-Za-z_0-9]+\\.(?:py))\\b"
+   }
+  ]
+ },
+ {
+  "name": "static.defer",
+  "check": "static/defer",
+  "why": "a run that defers to any other run of its commit, a newer one too: two branches pushed at one commit each defer to the other and nothing is checked",
+  "expect": "FAIL defer defer, only a newer run",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "select(.id < $GITHUB_RUN_ID and .head_branch",
+    "new": "select(.id != $GITHUB_RUN_ID and .head_branch"
+   }
+  ]
+ },
+ {
+  "name": "static.passruns",
+  "check": "static/defer",
+  "why": "a shard that takes its pass from the branch's last run that passed whole only: a pass from a run later failed or cancelled thrown away, the target played again (7,700 runner-minutes of passes in cancelled runs over 9 to 13 December)",
+  "expect": "FAIL defer checks.yml's shard does not take its pass from the run plan's passruns",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "LASTRUN: ${{ fromJSON(needs.plan.outputs.passruns || '{}')[matrix.target] || needs.plan.outputs.lastrun }}",
+    "new": "LASTRUN: ${{ needs.plan.outputs.lastrun }}"
+   }
+  ]
+ },
+ {
+  "name": "static.asked_pass",
+  "check": "static/defer",
+  "why": "a run that played nothing (a plain push, or one that deferred) ends success, and the next asked run took it for the branch's last pass and played static alone (phone-side, runs 49221490793 and 49221690727, December 2026)",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "--jq '[.jobs[] | select(.name == \"result\" and .conclusion == \"success\")] | length'",
+    "new": "--jq '[.jobs[] | select(.conclusion == \"success\")] | length'"
+   }
+  ]
+ },
+ {
+  "name": "static.asked",
+  "check": "static/defer",
+  "why": "tools/check.sh pushing a branch for its checks without asking for them: the plan, which plays a branch's push only when asked, plays nothing, and the session waits on a result that never comes",
+  "expect": "FAIL defer tools/check.sh does not ask for the checks",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "    for d in 2 4 8 16 0; do git push -q origin \"HEAD:refs/heads/check-asks/$sha\" 2>\"$OUT/push.log\" && break",
+    "new": "    for d in 2 4 8 16 0; do true && break"
+   }
+  ]
+ },
+ {
+  "name": "static.steps",
+  "check": "static/steps",
+  "why": "a step's time not written against its limit: the margins ledger cannot see how near a step runs to its timeout (hero_barred's 900 s, reached on a slow runner, December 2026)",
+  "expect": "FAIL steps a step under a 5 s limit",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "    [ -n \"$name\" ] && echo \"MEASURE step.$name $(( $(date +%s) - t0 )) $lim max\" >>\"$OUT/steps-${k:-x}.log\"",
+    "new": "    [ -n \"$name\" ] && true"
+   }
+  ]
+ },
+ {
+  "name": "static.under_on",
+  "check": "static/under",
+  "why": "the corner measured only when marked .on: at a Stop the goal is .again and a notice falls on its words (budget2, frame 6's print)",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "    for (const c of TOP.map(q => st.querySelector(q)).filter(drawn)) {",
+    "new": "    for (const c of TOP.map(q => st.querySelector(`${q}.on`)).filter(Boolean)) {"
+   }
+  ]
+ },
+ {
+  "name": "static.clouds_bake",
+  "check": "static/clouds_bake",
+  "why": "the clouds' noise changed in clouds.js and not baked again: the page would draw the old noise from clouds.bin",
+  "edits": [
+   {
+    "file": "web/clouds.js",
+    "old": "lattice(P, 11 + i)",
+    "new": "lattice(P, 12 + i)"
+   }
+  ]
+ },
+ {
+  "name": "static.release",
+  "check": "static/release",
+  "why": "a picture let go once sent as it was before December 2026, on its own (the street tile's canvas shrunk in its onUpdate): a restored context sends it again as a blank",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    if (QC.lean) OEGLCare.letGo(tex, () => { cv.width = cv.height = 1; }, () => { const n = streetTexture(i); tex.image = n.image; n.dispose(); });",
+    "new": "    if (QC.lean) tex.onUpdate = () => { cv.width = cv.height = 1; };"
+   }
+  ]
+ },
+ {
+  "name": "static.people_kerb",
+  "check": "static/people_kerb",
+  "why": "Chloe and Sam's place put back where it was laid before the roads were widened to the surveyed carriageway: 3.6 m into the Scramble's southern arm (issue 325)",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "data": "one(d['npcs'], lambda n: n['id'] == 'chloe')['at'][0] = 362.0"
+   }
+  ]
+ },
+ {
+  "name": "static.people_kerb_body",
+  "check": "static/people_kerb",
+  "why": "a regular cast in a body the crowd never walks: the busker in an NPC's body (R_Male_Adult_20_m008) is never lent, and regulars_play found nobody of that body free in the crowd (December 2026)",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "data": "one(d['regulars']['people'], lambda p: p['id'] == 'busker')['wear']['cast'] = 'R_Male_Adult_20_m008'"
+   }
+  ]
+ },
+ {
+  "name": "static.crowd_bends",
+  "check": "static/crowd_bends",
+  "why": "each stretch's own heading for a walker's place off the crowd's line: the place jumps at every bend by its side times the bend (issue 328, item 4)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "out.hx = Math.cos(a); out.hy = Math.sin(a);",
+    "new": "void a;"
+   }
+  ]
+ },
+ {
+  "name": "static.crowd_hand",
+  "check": "static/crowd_bends",
+  "why": "a walker's heading and place not carried over at a line's end: the heading turns at once at a node and the ends' gap is crossed in a step (line 2276, issue 328)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (!h || !(went < HAND)) { o[0] = Math.cos(a);",
+    "new": "      if (true) { o[0] = Math.cos(a);"
+   }
+  ]
+ },
+ {
+  "name": "static.crowd_walkat",
+  "check": "static/crowd_bends",
+  "why": "the walk step reads its walkers' point and heading through a function of its own, not net.walkAt: the function crowd_bends measures is not the one the walkers use (lineAt's easing, issue 328)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (!net.walkAt(p.line, p.s, p.dir, p.handL === p.line ? p.hand : null, Math.abs(p.s - p.handS), tmp)) p.hand = null;",
+    "new": "      net.at(p.line, p.s, tmp); p.hand = null;"
+   }
+  ]
+ },
+ {
+  "name": "static.house",
+  "check": "static/house",
+  "why": "a coding tool named in a file of the repository (the owner's rule, held by prose until 21 December 2026)",
+  "edits": [
+   {
+    "file": "docs/STAGE.md",
+    "old": "# From the street to the stage",
+    "new_rot13": "# Sebz gur fgerrg gb gur fgntr Pynhqr"
+   }
+  ]
+ },
+ {
+  "name": "static.house_trailer",
+  "check": "static/house",
+  "why": "a commit whose message ends in a trailer that credits an author: the hook reads the message as git hands it over",
+  "run": "sh -c 'f=$(mktemp); printf \"Subject\\n\\nBody\\n\\nCo-%s-by: A <a@b.c>\\n\" authored >$f; python3 tools/house_check.py --message $f'",
+  "expect": "a trailer that credits an author",
+  "edits": []
+ },
+ {
+  "name": "static.edit_batch",
+  "check": "static/edit_batch",
+  "why": "a batch that writes the pairs that did land when one did not: half an edit in the tree (L02)",
+  "edits": [
+   {
+    "file": "tools/edit_batch.py",
+    "old": "    if not bad:\n        for f, t in text.items():",
+    "new": "    if text:\n        for f, t in text.items():"
+   }
+  ]
+ },
+ {
+  "name": "static.mine",
+  "check": "static/mine",
+  "why": "a log GitHub refused read as one that is gone: the digest of 21 December 2026, \"log gone\" for all 1,742 failed shards",
+  "edits": [
+   {
+    "file": "tools/mine_failures.py",
+    "old": "        if log is None:\n            return None\n",
+    "new": "        if log is None:\n            return {'gone': True, 'fail': [], 'flaky': []}\n"
+   }
+  ]
+ },
+ {
+  "name": "static.camsign",
+  "check": "static/camsign",
+  "why": "the rain's width from the projection without its absolute value, as it was until 21 December 2026: negative in a cube's camera (issue 203's class)",
+  "edits": [
+   {
+    "file": "web/game/weather.js",
+    "old": "float wpx = uWidth * (0.7 + 0.6 * rnd) * abs(projectionMatrix[1][1])",
+    "new": "float wpx = uWidth * (0.7 + 0.6 * rnd) * projectionMatrix[1][1]"
+   }
+  ]
+ },
+ {
+  "name": "static.poseover",
+  "check": "static/poseover",
+  "why": "the old woman's bent back laid over her clip and never taken off: with time held she wound round and round (L05)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "for (const b of bend) if (b.userData.bent && b.quaternion.equals(b.userData.bent)) b.quaternion.copy(b.userData.raw);",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "static.poseover_new",
+  "check": "static/poseover",
+  "why": "a new turn laid over a clip with nothing that takes it off: the guide dog's head (L05)",
+  "edits": [
+   {
+    "file": "web/game/ramen.js",
+    "old": "        if (head && c._headQ) head.quaternion.copy(c._headQ);",
+    "new": "        if (head) head.rotateX(0.02);"
+   }
+  ]
+ },
+ {
+  "name": "static.audio_resume",
+  "check": "static/audio_thread",
+  "why": "a part other than audio.js lets the context run: a phone's street held while a level loads sounds under the load (L53)",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "      s.buffer = b; s.connect(f); f.connect(bus);",
+    "new": "      if (c.state === 'suspended') c.resume(); s.buffer = b; s.connect(f); f.connect(bus);"
+   }
+  ]
+ },
+ {
+  "name": "static.audio_offline",
+  "check": "static/audio_thread",
+  "why": "a score rendered in the page by one more part: an iPhone's own offline render was the noise of 24 November 2026 (issue 166)",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "      s.buffer = b; s.connect(f); f.connect(bus);",
+    "new": "      void (() => new OfflineAudioContext(2, 1, 24000)); s.buffer = b; s.connect(f); f.connect(bus);"
+   }
+  ]
+ },
+ {
+  "name": "static.storage",
+  "check": "static/storage",
+  "why": "a storage key of the project this one was split from read in web/ (issue 116); heard from the launch check's runner until 21 December 2026",
+  "edits": [
+   {
+    "file": "web/i18n.js",
+    "old": "const KEY = 'bh-lang';",
+    "new": "const KEY = 'oe-lang';"
+   }
+  ]
+ },
+ {
+  "name": "static.lessons_held",
+  "check": "static/lessons",
+  "why": "a lesson that says a static check holds it, when tools/check.sh plays none of that name",
+  "expect": "held by static `poseovr`",
+  "edits": [
+   {
+    "file": "docs/LESSONS.md",
+    "old": "static `poseover` (`tools/pose_over_check.py`",
+    "new": "static `poseovr` (`tools/pose_over_check.py`"
+   }
+  ]
+ },
+ {
+  "name": "static.minify",
+  "check": "static/minify",
+  "why": "a deploy's tool that shortens names: two shader patches that read alike share one program, and a player's error loses the names it is read by",
+  "expect": "not the same words after",
+  "edits": [
+   {
+    "file": "tools/minify_site.js",
+    "old": "mangle: false, format: {",
+    "new": "mangle: true, format: {"
+   }
+  ]
+ },
+ {
+  "name": "static.mutants_later",
+  "check": "static/mutants",
+  "expect": "LATER in tools/check.sh names first_drive_gone",
+  "why": "a check renamed and its old name left in LATER: the renamed one is played at the commit or not by nobody's decision",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "LATER=\"passes firstdrive",
+    "new": "LATER=\"passes first_drive_gone firstdrive"
+   }
+  ]
+ },
+ {
+  "name": "static.mutants_bytes",
+  "check": "static/mutants",
+  "expect": "anchored on the bytes of web/data/shibuya/game.json",
+  "why": "a counterexample anchored on the bytes of a file a build writes: stale at the next build, on another branch (docs/LESSONS.md L72)",
+  "edits": [
+   {
+    "file": "tools/mutants/static-c.json",
+    "old": "\"data\": \"d['terrain']",
+    "new": "\"x\": \"d['terrain']"
+   }
+  ]
+ },
+ {
+  "name": "static.walk_story",
+  "check": "static/walk_story",
+  "why": "what a story asked is done and the corner goes on asking for it, not naming who has the next part: the player is left where they are (its unit was written and played by nothing, issue 325)",
+  "edits": [
+   {
+    "file": "web/game/walktalk.js",
+    "old": "if (k.met && who) return toward(me, who, { text: then.next ||",
+    "new": "if (false) return toward(me, who, { text: then.next ||"
+   }
+  ]
+ },
+ {
+  "name": "static.world_clock_breath",
+  "check": "static/world_clock",
+  "expect": "the prompt read in the same breath",
+  "why": "the room's button read in the task that steps the world: the page's own frame had not written it, and it was \"not offered\" on a slow runner alone (flat on a phone, issue 330)",
+  "edits": [
+   {
+    "file": "tools/furnish_play.js",
+    "old": "for (let i = 0; i < 4; i++) g.frame(0.05); });",
+    "new": "for (let i = 0; i < 4; i++) g.frame(0.05); return !document.querySelector('#gp-alt').hidden; });"
+   }
+  ]
+ },
+ {
+  "name": "static.plain_push_stops",
+  "check": "static/defer",
+  "expect": "FAIL defer checks.yml's concurrency group lets a push stop",
+  "why": "a push that only keeps the branch and plays nothing cancels the run that was asked for, half its shards passed (run 50925078436, 22 December 2026)",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "  group: checks-${{ github.ref == 'refs/heads/main' && github.ref || github.run_id }}\n  cancel-in-progress: false",
+    "new": "  group: checks-${{ github.ref }}\n  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}"
+   }
+  ]
+ },
+ {
+  "name": "static.asked_stops",
+  "check": "static/defer",
+  "expect": "FAIL defer stopping:",
+  "why": "a run asked for that stops newer runs of its branch as well, or itself: the newest commit's checks never end",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "select(.id < $GITHUB_RUN_ID and .status != \\\"completed\\\")] | .[].id",
+    "new": "select(.status != \\\"completed\\\")] | .[].id"
+   }
+  ]
+ },
+ {
+  "name": "static.score_cues",
+  "check": "static/score_cues",
+  "why": "every frame given the whole of the tune: the score has nothing left to earn, and no frame of the roll changes it",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "const n = line === HER ? clamp(2 + P.theme, 2, 5) : 5;",
+    "new": "const n = 5;"
+   }
+  ]
+ },
+ {
+  "name": "static.score_voice",
+  "check": "static/score_cues",
+  "why": "the tune begun while someone speaks: the line and the theme mask each other",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "if (!talk) for (const [d, line, voice, oct] of P.tune)",
+    "new": "for (const [d, line, voice, oct] of P.tune)"
+   }
+  ]
+ },
+ {
+  "name": "static.score_after_stop",
+  "check": "static/score_cues",
+  "why": "the cue after a Stop begun on what is left of a bar nobody heard, up to four seconds after its frame",
+  "edits": [
+   {
+    "file": "web/game/music.js",
+    "old": "if (was && !T.held) nextBar = now + 0.4;",
+    "new": "if (false) nextBar = now + 0.4;"
+   }
+  ]
+ },
+ {
+  "name": "static.rec_clock",
+  "check": "static/rec_clock",
+  "why": "what the story did laid on the recording by the page's clock alone: nine minutes in, a shutter's mirror stood 0.16 s before its shutter and was taken for a click",
+  "edits": [
+   {
+    "file": "tools/sound_rec.js",
+    "old": "return near.length ? t + near.map(d => d[1]).sort((a, b) => a - b)[near.length >> 1] : t;",
+    "new": "return t;"
+   }
+  ]
+ },
+ {
+  "name": "static.score_coda",
+  "check": "static/score_coda",
+  "why": "the look into the first photograph made shorter and the coda left as it was: the lens rests on her a second and a half before the phrase does",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": "animation: g-story-look 7s 1.6s",
+    "new": "animation: g-story-look 5.5s 1.6s"
+   }
+  ]
+ },
+ {
+  "name": "static.house_push",
+  "check": "static/house",
+  "why": "a push that puts main on a commit without main's own last one, as git tells its pre-push hook",
+  "run": "sh -c 'echo \"refs/heads/x $(git rev-parse HEAD~1) refs/heads/main $(git rev-parse HEAD)\" | python3 tools/house_check.py --push'",
+  "expect": "a push that rewrites main",
+  "edits": []
+ },
+ {
+  "name": "static.rules_grown",
+  "check": "static/lessons",
+  "why": "AGENTS.md grown again past what a session should have to read first",
+  "edits": [
+   {
+    "file": "AGENTS.md",
+    "old": "# The bar\n",
+    "new": "# The bar\n\nAn incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. An incident told in full. \n"
+   }
+  ]
+ },
+ {
+  "name": "static.rules_named",
+  "check": "static/lessons",
+  "why": "a passage of AGENTS.md renamed under the places that send their reader to it",
+  "edits": [
+   {
+    "file": "AGENTS.md",
+    "old": "The walking grid is not the picture",
+    "new": "The grid and the picture differ"
+   }
+  ]
+ },
+ {
+  "name": "static.cast_hands",
+  "check": "static/crowd_cast",
+  "why": "hands left in the tone of another face: salmon arms under a tan face on a phone's walkers (L80)",
+  "expect": "hands not in their face's tone",
+  "edits": [
+   {
+    "file": "pipeline/crowd_cast.py",
+    "old": "HANDS = 1.6 ",
+    "new": "HANDS = 1.02 "
+   }
+  ]
+ },
+ {
+  "name": "static.right_of_way",
+  "check": "static/right_of_way",
+  "why": "of two touching, the one in front read by the asker's own heading: nose to nose each read the other as ahead of it, both waited, and stood until a clock let one through the other (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/rightofway.js",
+    "old": "return dx * (Math.sin(c.h) + Math.sin(o.h)) + dy * (Math.cos(c.h) + Math.cos(o.h)); };",
+    "new": "return dx * Math.sin(c.h) + dy * Math.cos(c.h); };"
+   }
+  ]
+ },
+ {
+  "name": "static.stray_way",
+  "check": "static/right_of_way",
+  "why": "a way off the road called clear through a standing car: a walker given one stands against the car, each waiting on the other (the strays of December 2026)",
+  "edits": [
+   {
+    "file": "web/game/rightofway.js",
+    "old": "if (e > d0[i] + (d0[i] > 0 ? 0.08 : 1e-3) || (e > d0[i] + 1e-3 && e > m - 0.1)) return false;",
+    "new": "if (false) return false;"
+   }
+  ]
+ },
+ {
+  "name": "static.stray_lean",
+  "check": "static/right_of_way",
+  "why": "a step that leans into a car refused whole, not taken along its side: between a bus and a car 0.76 m apart a walker stood with its way clear (issue 336)",
+  "edits": [
+   {
+    "file": "web/game/rightofway.js",
+    "old": "if (k < 0) { q.vx -= k * n[0]; q.vy -= k * n[1]; }",
+    "new": "if (k < 0) { q.vx = q.vy = 0; }"
+   }
+  ]
+ },
+ {
+  "name": "static.still_one_seed",
+  "check": "static/still_seed",
+  "why": "a seed dealt to Math.random alone: the traffic and the crowd draw from a deal of their own, and twelve seeds of a sweep were one street (22 December 2026)",
+  "edits": [
+   {
+    "file": "tools/still_page.js",
+    "old": "if (SEED !== 1) a.reseed(SEED * 104729 + 1);",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "static.brief_none",
+  "check": "static/brief",
+  "why": "a thousand lines of what a player gets, built with nothing said of what it is after or what it is least sure of (the dog's first page)",
+  "run": "python3 tools/brief_check.py --lines 1000",
+  "expect": "no docs/briefs/<topic>.md",
+  "edits": []
+ },
+ {
+  "name": "static.brief_untried",
+  "check": "static/brief",
+  "why": "a brief whose riskiest belief was never tried",
+  "run": "python3 tools/brief_check.py --file docs/briefs/still-street.md",
+  "expect": "no \"Tried\"",
+  "edits": [
+   {
+    "file": "docs/briefs/still-street.md",
+    "old": "**Tried:** tools/still_check.js",
+    "new": "tools/still_check.js"
+   }
+  ]
+ },
+ {
+  "name": "static.st_browser",
+  "check": "static/rec_clock",
+  "why": "a static check that loads the browser's library, which the runner of the static checks does not have",
+  "run": "sh -c 'ST_ONLY=rec_clock tools/check.sh --quick'",
+  "expect": "Cannot find module",
+  "edits": [
+   {
+    "file": "tools/sound_rec.js",
+    "old": "const pw = process.argv.includes('--unit') ? null : require('playwright');",
+    "new": "const pw = require('playwright');"
    }
   ]
  }

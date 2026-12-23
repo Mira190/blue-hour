@@ -36,6 +36,18 @@
   ]
  },
  {
+  "name": "static.cjkfloor_kept",
+  "check": "static/cjkfloor",
+  "why": "a rule raised for Chinese and Japanese left more particular than the page's own at or over the floor: the failure screen's 15 px words at 14 under \".loader small\" (December 2026)",
+  "edits": [
+   {
+    "file": "tools/cjk_floor.py",
+    "old": "    for ctx, sel, px in kept:",
+    "new": "    for ctx, sel, px in []:"
+   }
+  ]
+ },
+ {
   "name": "static.i18ntext",
   "check": "static/i18ntext",
   "why": "a new kind of words added to the map's data under a key neither list places: the guide's motto never asked of a translator",
@@ -78,8 +90,7 @@
   "edits": [
    {
     "file": "web/data/shibuya/game.json",
-    "old": "This October the pilgrims are everywhere.",
-    "new": "This October the pilgrims are everywhere tonight."
+    "data": "n = one(d['npcs'], lambda n: 'This October the pilgrims are everywhere.' in ' '.join(n.get('idle') or [])); n['idle'] = [x.replace('are everywhere.', 'are everywhere tonight.') for x in n['idle']]"
    }
   ]
  },
@@ -102,8 +113,8 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "const BAKE_V = 5, bakeQ",
-    "new": "const BAKE_V = 6, bakeQ"
+    "old": "const BAKE_V = 6, bakeQ",
+    "new": "const BAKE_V = 7, bakeQ"
    }
   ]
  },
@@ -182,14 +193,66 @@
   ]
  },
  {
+  "name": "static.guide_heels",
+  "check": "static/guide",
+  "why": "held once at a standing player's heels he stood there for good, each waiting for the other: two leads never set off (guide4, December 2026)",
+  "expect": "FAIL free again, he stood at their heels",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "if (passWide(w)) s.held = 0; }",
+    "new": "}"
+   }
+  ]
+ },
+ {
   "name": "static.guide_spin",
   "check": "static/guide_spin",
   "why": "the guide turns the shorter way to go on after looking back, not back the way he turned: a whole turn on the spot (issue 283)",
   "edits": [
    {
     "file": "web/game/companion.js",
-    "old": "if (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2) {",
-    "new": "if (false && Math.abs(L) > 1.2 && Math.abs(dw) > 1.2) {"
+    "old": "if (s.unwind || (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2)) {",
+    "new": "if (false) {"
+   }
+  ]
+ },
+ {
+  "name": "static.guide_knot_side",
+  "check": "static/guide_knot",
+  "why": "pushed back along his way he went aside on the side the push leaned, which flipped with the frames in a knot: 380 degrees on the spot at f7's start (guide4, December 2026)",
+  "expect": "FAIL the guide turned a whole turn on the spot",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "const hs = Math.cos(s.h) * -fy + Math.sin(s.h) * fx, sd = Math.sign(hs) || Math.sign(across) || 1,",
+    "new": "const hs = 0, sd = Math.sign(across) || 1,"
+   }
+  ]
+ },
+ {
+  "name": "static.guide_knot_unwind",
+  "check": "static/guide_knot",
+  "why": "his unwinding stopped at 1.2 rad and the shorter way on was the way he had looked: round again (issue 283's case at a lead's start)",
+  "expect": "FAIL the guide turned a whole turn on the spot",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "if (s.unwind || (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2)) {",
+    "new": "if (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2) {"
+   }
+  ]
+ },
+ {
+  "name": "static.guide_knot_corner",
+  "check": "static/guide_knot",
+  "why": "a corner passed on its line out, the way planned again a step short of it, stayed his target and he turned back for it",
+  "expect": "FAIL the guide turned a whole turn on the spot",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "|| Math.abs(ex * qy - ey * qx) / ql < 1.2); };",
+    "new": "|| false); };"
    }
   ]
  },
@@ -353,6 +416,9 @@
   "name": "static.bake_code",
   "check": "static/bake",
   "why": "a function the set-up ran before its bake was done changed (a deck's plan) and setup.bin kept from before it: the page reads a set-up its own code no longer computes (walk-drawn-tiles' nav.js on main, December 2026)",
+  "env": {
+   "CI": ""
+  },
   "edits": [
    {
     "file": "web/game/decks.js",
@@ -361,6 +427,18 @@
    }
   ],
   "expect": "the set-up's code changed since its bake: web/game/decks.js"
+ },
+ {
+  "name": "static.bakeplan",
+  "check": "static/bakeplan",
+  "why": "static leaves a bake whose code changed to the target bake on a runner, and the plan does not give it one: nothing compares the two, and main carries a stale set-up (walk-drawn-tiles, December 2026)",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "bake_moved \"$@\" && add bake",
+    "new": "bake_moved \"$@\" && true"
+   }
+  ]
  },
  {
   "name": "static.quality_tier_name",
@@ -382,8 +460,20 @@
   "edits": [
    {
     "file": "tools/stage_play.js",
-    "old": "p.locator('#gp-main').boundingBox()",
-    "new": "p.locator('#g-prompt').boundingBox()"
+    "old": "pressAt(p, x, y, '#gp-main', { touch: true, timeout: 5000 })",
+    "new": "pressAt(p, x, y, '#g-prompt', { touch: true, timeout: 5000 })"
+   }
+  ]
+ },
+ {
+  "name": "static.guide_press",
+  "check": "static/guide",
+  "why": "the guide leads on from a player who stopped behind him by choice, not only from one held pressing on: still going at the end of guide3's drop-back",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "held = ps < 0.3 && (player.pressT ?? 99) < 0.5;",
+    "new": "held = ps < 0.3;"
    }
   ]
  }

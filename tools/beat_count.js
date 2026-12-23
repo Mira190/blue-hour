@@ -8,7 +8,7 @@
 //   const c = await require('./beat_count').sample(page);           // two frames of the game's, the heavier of them
 exports.hook = () => {
   const P = WebGL2RenderingContext.prototype, B = window.__beat = { on: false, cur: null, group: '' };
-  const fresh = () => ({ draws: 0, tris: 0, passes: 0, pass_px: 0, targets: new Map(), clears: 0, blits: 0, by: new Map(), groups: new Map(), sky: 0, sky_draws: 0, sky_tris: 0 });
+  const fresh = () => ({ draws: 0, tris: 0, passes: 0, pass_px: 0, targets: new Map(), clears: 0, blits: 0, by: new Map(), groups: new Map(), sky: 0, sky_draws: 0, sky_tris: 0, sync: 0, syncs: new Map(), load: false });
   B.begin = () => { B.cur = fresh(); B.on = true; };
   B.end = () => {
     B.on = false; const c = B.cur; B.cur = null; if (!c) return null;
@@ -16,6 +16,7 @@ exports.hook = () => {
     let scene_px = 0, scene_targets = 0; for (const t of c.targets.values()) if (t.scene) { scene_px += t.px; scene_targets++; }
     return { draws: c.draws, tris: Math.round(c.tris), passes: c.passes, pass_px: c.pass_px, scene_px, scene_targets, targets: c.targets.size, clears: c.clears, blits: c.blits,
       sky_refresh: c.sky, sky_draws: c.sky_draws, sky_tris: Math.round(c.sky_tris),
+      sync: c.load ? 0 : c.sync, sync_top: c.load ? '' : [...c.syncs.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([w, n]) => `${w} x${n}`).join(', '), load: c.load,
       groups: [...c.groups.entries()].map(([k, v]) => ({ group: k, draws: v.draws, tris: Math.round(v.tris) })).sort((a, b) => b.tris - a.tris).slice(0, B.top || 40), // (BUDGET_GROUPS=n in tools/story_play.js: the n heaviest)
       by: [...c.by.entries()].map(([k, v]) => ({ target: k, draws: v.draws, tris: Math.round(v.tris), passes: v.passes })).sort((a, b) => b.tris - a.tris || b.draws - a.draws) };
   };
@@ -61,6 +62,27 @@ exports.hook = () => {
       e.multiDrawElementsWEBGL = function (mode, cs, co, t, os, oo, dn) { if (B.on && !(window.__draw && !window.__draw.on)) { let n = 0; for (let i = 0; i < dn; i++) n += cs[co + i]; if (B.aside) aside(gl, 'drawElements', [mode, n]); else tri(gl, mode, n, 1, true); } return f.call(this, mode, cs, co, t, os, oo, dn); }; }
     return e; }; }
   wrap('clear', () => { B.cur.clears++; });
+  // A question put to GL that waits for its answer (a state read, an error, pixels read into the page, a finish): it waits
+  // for the GPU process to do everything sent before it, a frame's draws and the programs still compiling among them. The
+  // shader gate read the scissor box so for every part it drew beforehand, and as the helicopter came in on SKY's roof that
+  // was 2.2 s in 15 on a phone (world.js predraw, December 2026). Counted in a drawn frame, by the line that asked; a frame
+  // that links or compiles a program is a load, and what a load asks is not counted. The game's own error check, asked at a
+  // frame's start once a fence says the frame before is done (game.js glEarly, every few seconds), waits on nothing and is
+  // not counted either
+  const pack = new WeakMap();
+  { const f = P.bindBuffer; P.bindBuffer = function (t, b) { if (t === 0x88EB) pack.set(this, !!b); return f.call(this, t, b); }; } // (PIXEL_PACK_BUFFER: pixels read into a buffer, asked for later, wait for nothing)
+  const SYNC = { getParameter: 1, isEnabled: 1, getFramebufferAttachmentParameter: 1, getError: 1, readPixels: 1, finish: 1, checkFramebufferStatus: 1, getBufferSubData: 1, clientWaitSync: 1, getRenderbufferParameter: 1, getTexParameter: 1 };
+  for (const k of Object.keys(SYNC)) wrap(k, (gl, a) => {
+    if (k === 'readPixels' && pack.get(gl)) return;
+    if (k === 'clientWaitSync' && !a[2]) return; // (a timeout of 0 asks without waiting)
+    if (k === 'getBufferSubData' && a[0] === 0x88EB) return; // (a pixel-pack buffer is read only once its fence has passed: world.js pollReads, game.js; each held to that by static glsync. Counted, frame 7's read of the light failed budget3, December 2026)
+    const st = (new Error().stack || '').split('\n').slice(3), at = st.find(l => !/beat_count|telemetry|gl_mem|draw_skip|<anonymous>/.test(l)) || st[0] || '';
+    if (/glEarly|glCheck/.test(st.slice(0, 3).join(' '))) return;
+    const where = `${k} ${(at.match(/([\w.]+\.js):(\d+)/) || []).slice(1, 3).join(':') || at.trim().slice(0, 60)}`;
+    B.cur.sync++; B.cur.syncs.set(where, (B.cur.syncs.get(where) || 0) + 1);
+  });
+  wrap('linkProgram', () => { B.cur.load = true; });
+  wrap('compileShader', () => { B.cur.load = true; });
   wrap('blitFramebuffer', () => { B.cur.blits++; });
   // names(true): each draw put down to the thing drawn, by the names up its parents. three.js draws every thing through
   // its renderer's renderBufferDirect, the shadows' map and a pass with an override material included (the rain's cover
@@ -89,6 +111,7 @@ exports.hook = () => {
     got = got.filter(c => c && c.draws).sort((a, b) => b.tris - a.tris);
     const c = got[0] || { draws: 0, tris: 0, passes: 0, pass_px: 0, scene_px: 0, by: [], groups: [] }, g = window.__game, gl = document.querySelector('#game-gl'), M = window.__memReport ? window.__memReport(0) : null;
     for (const o of got.slice(1)) for (const k of ['draws', 'passes', 'pass_px', 'scene_px']) c[k] = Math.max(c[k], o[k]);
+    for (const o of got) if ((o.sync || 0) > (c.sync || 0)) { c.sync = o.sync; c.sync_top = o.sync_top; } // (a wait asked of GL in any counted frame outside a load: tools/beat_budget.py holds it at none)
     const mb = v => +(v / 1048576).toFixed(1);
     // (crowd_mb: the textures of the crowd's characters nobody draws now, which no other drawn thing wears: who the crowd
     // has loaded differs from play to play, and beat_budget.py reads a beat's memory with this share apart; issue 314)

@@ -1,0 +1,407 @@
+{
+ "arena_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "arrival_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "atlas_upload_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "autopilot_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "beats_page.js": {
+  "kind": "manual",
+  "why": "makes the page two beats of the score are judged from (docs/score/beats.html); it holds no rule"
+ },
+ "car_in_wall_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "car_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "car_tip_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "car_wall_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "cast_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "chase_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "chm_check.py": {
+  "kind": "manual",
+  "why": "reads the open canopy height models against a map's surveyed trees (sydney: archived); a pipeline's survey"
+ },
+ "climb_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "close_check.js": {
+  "kind": "manual",
+  "why": "a sweep: walks up to each thing the game names to see up close and takes a still of it, for a person to look at"
+ },
+ "cluster_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "cover_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "district_probe.py": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "dodge_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "draw_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "drive_stream_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "driver_fit.js": {
+  "kind": "manual",
+  "why": "every character at the wheel of every car against its roof (#392), for a change to the cast or the cars"
+ },
+ "escalator_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "face_check.js": {
+  "kind": "wiring",
+  "why": "the story's faces (face.js, issue 12): being wired by story-core on talk-craft, into a target or folded into story_play or walk_play and retired"
+ },
+ "feet_check.js": {
+  "kind": "manual",
+  "why": "the soles against the ground drawn under them, for a change to people or ground; the story's beats hold the player's feet"
+ },
+ "find_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "fit_probe.js": {
+  "kind": "probe",
+  "why": "looks at the fitting's colour on a phone frame by frame, the rig worn and its wardrobe (walk2's 'navy ... not on it', run 49332407587); walk_play's fitting step holds it"
+ },
+ "floor_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "floor_settle_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "fps_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "gl_mismatch_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "gl_restore_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "governor_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "ground_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "guide_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "hair_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "haze_check.js": {
+  "kind": "manual",
+  "why": "the haze's CPU sums against the sky's GPU pixels (issue 327), for a change to world.js hazeOf"
+ },
+ "heli_park_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "hero_gap.js": {
+  "kind": "unwired",
+  "why": "holds what is stood on in the Scramble's hero level against what it draws (floorAt against the drawn ground, desktop and phone-district, and nav's lift fallback): it fails today on 82 m² south of Hachiko, 2 to 9 cm, to be settled before it is wired"
+ },
+ "hero_ground_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "interior_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "jam_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "jaywalk_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "kerb_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "lane_you_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "leaf_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "light_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "load_check.js": {
+  "kind": "manual",
+  "why": "a film: the loading screen and its hand-over, frame by frame, for a person to look at"
+ },
+ "load_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "lockstep_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "night_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "npc_road_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "overlap_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "page_cost.js": {
+  "kind": "probe",
+  "why": "a probe: what the walk's page costs on a phone or a desktop (long tasks, frames, a harness's answer, a forced layout and a hit test) on the street, on SKY's roof and at the helicopter's stick, with COST_PROBE=1 what walk_play puts in the page beside it; run by hand on two commits to find what made a page dearer; it holds no rule"
+ },
+ "page_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "parked_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "passage_check.js": {
+  "kind": "manual",
+  "why": "walks the passages of a map's landmarks (amsterdam, paris: maps archived in archive/world-2026-11)"
+ },
+ "pause_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "paw_floor.js": {
+  "kind": "probe",
+  "why": "a probe: the guide's paws posed through his walk, trot and idle at frame 2's Stop and measured; on this machine it does not tell his old twelve-point grip from the new (1.4 cm against 1.0), so it holds no rule yet"
+ },
+ "peds_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "person_held_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "pick_check.js": {
+  "kind": "manual",
+  "why": "the survey lens's pick against the drawn walls, a sweep of rays (issue 406); a survey for a change to collision.js"
+ },
+ "pinch_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "planter_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "pole_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "promenade_check.js": {
+  "kind": "manual",
+  "why": "its step (tools/promenade_walk.js) runs in tools/game_check.js (game); this plays it alone, for a map with a sunken promenade (kyoto, archived)"
+ },
+ "rail_clip_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "reverse_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "ride_check.js": {
+  "kind": "manual",
+  "why": "a soak: rides over and over at kerbs up to 400 m out; ride1 to ride5 hold the rides' rules"
+ },
+ "ride_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "road_ground_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "score_page.js": {
+  "kind": "manual",
+  "why": "makes the page the score is judged from by ear (docs/score/); it holds no rule"
+ },
+ "score_sheet.js": {
+  "kind": "manual",
+  "why": "a render: every cue of the score measured, for the table in docs/SOUND.md and for tools/score_page.js; music_check holds the score's rules"
+ },
+ "scramble_check.js": {
+  "kind": "manual",
+  "why": "its step (tools/scramble_step.js) runs in tools/game_check.js (game); this plays it alone, quicker"
+ },
+ "scramble_cycle_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "scramble_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "screen_fit.py": {
+  "kind": "manual",
+  "why": "each screen against the wall it hangs on (docs/HERO.md), for a change to a map's ScreenSets"
+ },
+ "seat_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "seek_play.js": {
+  "kind": "unwired",
+  "why": "holds the first Stop's search as a first-time player meets it (docs/PLAYERS.md), and no target plays it: wire it into a target, or cut it"
+ },
+ "start_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "stopfx_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "stream_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "street_ground_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "street_listen.js": {
+  "kind": "manual",
+  "why": "a render: a kerb's red and green in the street's own time, for tools/street_page.js; it holds no rule"
+ },
+ "street_page.js": {
+  "kind": "manual",
+  "why": "makes the page a kerb's red and green are judged from by ear (docs/score/street.html); it holds no rule"
+ },
+ "street_probe.js": {
+  "kind": "probe",
+  "why": "a probe: what there is to hear at a kerb through a signal's cycle, run by hand; it holds no rule"
+ },
+ "talk_check.js": {
+  "kind": "wiring",
+  "why": "the story's conversations as a film covers them (talkcam.js, issue 15): being wired by story-core on talk-craft, into a target or folded into story_play or walk_play and retired"
+ },
+ "talk_end_probe.js": {
+  "kind": "unwired",
+  "why": "holds the end of a talk, where a tap lands (a probe that judges), and no target plays it: wire it into a target, or cut it"
+ },
+ "taxi_behind_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "taxi_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "tonight_play.js": {
+  "kind": "nightly",
+  "why": "tonight on the walk (tonight.js): each moment's line before and as it comes, the searchlights, the last Yamanote trains. Passes on main 023cd1a1 (434 s for the last alone, 11 min whole on a desktop here): too long for a page change; on the nightly list in docs/CHECKS.md, played by .github/workflows/nightly.yml",
+  "run": "xvfb-run -a node tools/tonight_play.js \"$OUT/tonight\" 1440x900"
+ },
+ "top_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "traffic_check.js": {
+  "kind": "manual",
+  "why": "a measure: the street traffic's flow at a few places, printed; roads holds the traffic's rules"
+ },
+ "trains_check.js": {
+  "kind": "manual",
+  "why": "its step (tools/trains_step.js) runs in tools/game_check.js (game); this plays it alone, quicker"
+ },
+ "trains_play.js": {
+  "kind": "manual",
+  "why": "its step (tools/trains_step.js 'watch') runs in tools/game_check.js (game, nightly); this plays it alone, quicker, and runs the counterexample game.trains_undrawn"
+ },
+ "tree_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "upload_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "walk_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "walkcalls_check.js": {
+  "kind": "manual",
+  "why": "its step (tools/walkcalls_step.js) runs in tools/game_check.js (game); this plays it alone, quicker"
+ },
+ "wall_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "whole_check.js": {
+  "kind": "manual",
+  "why": "a short run of tools/whole_watch.js, which walk1 to walk4 run in tools/walk_play.js"
+ },
+ "woods_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ }
+}

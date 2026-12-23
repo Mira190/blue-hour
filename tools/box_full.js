@@ -38,7 +38,8 @@ const MIN_JUDGED = +(process.env.MIN_JUDGED || 1); // (two was more than the roa
       }
       for (const { e, a2 } of cases) {
         // (the next line's red: whichever of its junction's phases shows that arm red, held there)
-        const j2 = a2.j, keep = { ph: j2.ph, st: j2.st, t: j2.t };
+        const j2 = a2.j, keep = { ph: j2.ph, st: j2.st, t: j2.t, early: j2.early };
+        j2.early = null; // (asked in a follower's early slot, its arm from the scramble shows green whatever the phase, and the case was passed over)
         let ph = null; for (const k of [0, 1, 2, 3]) { j2.ph = k; j2.st = 'g'; if (JN.light(a2) === 'r') { ph = k; break; } }
         Object.assign(j2, keep);
         if (ph == null) { out.push({ id, exit: e.m.i, skip: `no phase of ${j2.id} shows its arm ${a2.i} red` }); continue; }
@@ -78,7 +79,9 @@ const MIN_JUDGED = +(process.env.MIN_JUDGED || 1); // (two was more than the roa
         // (a car on the piece counts going out by it: one coming the other way stood at this junction's own red is not in its box)
         const inBox = c => (c.mv && c.mv.j === j && sameWay(c.mv.e, e) && c.line !== e.m.line && (c.line !== c.mv.a.line || (c.toLine != null && c.toLine < 0))) || // (let in and over its own line)
           (c.line === e.m.line && Math.sign(c.dir) === (e.m.end ? -1 : 1) && (e.m.end ? L[c.line].len - c.s : c.s) < (e.m.back || 0) - 0.5 + c.half);
-        for (let t = 0; t < SECS; t += 0.5) {
+        // (and held on past SECS, up to twice that, while nobody has come onto the piece yet: about one car a case comes onto 800's
+        // and 803's, and on train-4's runner neither saw one in 120 s, so no piece was judged and the floor failed)
+        for (let t = 0; t < SECS || (came === 0 && t < 2 * SECS); t += 0.5) {
           hold(); g.advance(0.5); hold();
           let q = 0;
           for (const c of g.cars.live) if (c.mv && c.mv.j === j) crossed.add(c);

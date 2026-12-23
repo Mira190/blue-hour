@@ -40,29 +40,60 @@ from urllib.parse import unquote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-# each target's harness: the scripts tools/check.sh runs for it (their requires follow), and what else it reads itself
+
+
+def ran_by(text=None):
+    """What each target's run_<name> in tools/check.sh starts: its node tools and its shell harnesses, by target. The list
+    below was the whole of it until 22 December 2026, kept by hand beside the command it repeats, and a probe added to one
+    and not to the other was the static check's most repeated failure (docs/LESSONS.md L55): what can be read is read."""
+    if text is None:
+        text = open(os.path.join(ROOT, 'tools', 'check.sh'), encoding='utf-8').read()
+    out = {}
+    for m in re.finditer(r'^run_([a-z0-9]+)\(\) \{(.*?)^\}', text, re.S | re.M):
+        body = '\n'.join(l for l in m.group(2).split('\n') if not l.lstrip().startswith('#'))
+        body = re.sub(r'\s#\s.*', '', body)
+        out[m.group(1)] = set(re.findall(r'node (?:\S*/)?(tools/[A-Za-z_0-9]+\.m?js)', body)) | (set(re.findall(r'(?<![\w/.$])(tools/[A-Za-z_0-9]+\.(?:sh|py))\b', body)) - {'tools/check.sh'})
+    return out
+
+
+def still():
+    """The harnesses tools/check.sh plays on tools/still_page.js, as its STILL_JS lists them."""
+    m = re.search(r'^STILL_JS=.*? in ([a-z_ ]+); do', open(os.path.join(ROOT, 'tools', 'check.sh'), encoding='utf-8').read(), re.M)
+    return {f'tools/{k}.js' for k in m.group(1).split()}
+
+
+# each target's harness: what tools/check.sh runs for it is read there (ran_by); here, what it reaches some other way
 HARNESS = {
-    'story': ['tools/story_play.js'], 'story1': ['tools/story_play.js'], 'story2': ['tools/story_play.js'],
-    'story3': ['tools/story_play.js'], 'budget': ['tools/story_play.js'], 'budget1': ['tools/story_play.js'], 'budgetm': ['tools/story_play.js'], 'budgetm1': ['tools/story_play.js'], 'budgetm2': ['tools/story_play.js'], 'budgetm3': ['tools/story_play.js'],
-    'budget2': ['tools/story_play.js'], 'budget3': ['tools/story_play.js'],
-    'storyp': ['tools/story_play.js'], 'storyl': ['tools/story_play.js'],
-    'guide': ['tools/guide_way.js', 'tools/guide_body.js'], 'guide1': ['tools/guide_way.js'], 'guide3': ['tools/guide_way.js'], 'guide4': ['tools/guide_way.js'], 'guide5': ['tools/guide_way.js'],
-    'guide2': ['tools/guide_body.js'],
-    'walk': ['tools/walk_play.js', 'tools/draw_skip.js', 'tools/ux_flow.js', 'tools/keep_arrays.js'], 'walk1': ['tools/walk_play.js', 'tools/ux_flow.js', 'tools/keep_arrays.js'], 'walk2': ['tools/walk_play.js', 'tools/ux_flow.js', 'tools/keep_arrays.js'], 'walk3': ['tools/walk_play.js', 'tools/keep_arrays.js'], 'walk4': ['tools/walk_play.js', 'tools/keep_arrays.js'],
-    'ride': ['tools/ride_people.js', 'tools/ride_pass.js', 'tools/ride_rails.js', 'tools/hero_barred.js', 'tools/car_rail.js', 'tools/deck_drive.js', 'tools/car_call.js', 'tools/koban_play.js', 'tools/fare_play.js', 'tools/cityvoice_play.js', 'tools/locals_spots.js', 'tools/locals_play.js', 'tools/pastime_play.js', 'tools/sitdown_play.js', 'tools/song_check.js', 'tools/purse_play.js', 'tools/bar_play.js', 'tools/shift_play.js', 'tools/stage_play.js'], 'ride3': ['tools/purse_play.js', 'tools/bar_play.js', 'tools/shift_play.js'], 'ride5': ['tools/stage_play.js'], 'ride1': ['tools/ride_people.js', 'tools/ride_pass.js', 'tools/sitdown_play.js'], 'finds': ['tools/finds_play.js', 'tools/commissions_play.js', 'tools/stray_play.js', 'tools/tier_ground.js', 'tools/keep_arrays.js'], 'pursuit': ['tools/pursuit_play.js'], 'secrets': ['tools/secrets_play.js'], 'ride2': ['tools/ride_rails.js', 'tools/hero_barred.js', 'tools/car_rail.js', 'tools/deck_drive.js', 'tools/car_call.js', 'tools/koban_play.js'], 'ride4': ['tools/fare_play.js', 'tools/cityvoice_play.js', 'tools/locals_spots.js', 'tools/locals_play.js', 'tools/pastime_play.js', 'tools/sitdown_play.js', 'tools/song_check.js'], 'roads': ['tools/street_watch.js', 'tools/road_traffic_watch.js', 'tools/road_drive.js', 'tools/junction_flow.js', 'tools/trips_probe.js', 'tools/box_way.js', 'tools/lanes_on.js', 'tools/stray_clear.js', 'tools/box_full.js'], 'mem': ['tools/mem_check.js', 'tools/plate_watch.js', 'tools/first_use.js', 'tools/late_model.js', 'tools/title_path.js', 'tools/frame_gl.js', 'tools/bake_setup.js', 'tools/crowd_cost.js', 'tools/load_tex.js', 'tools/lost_check.js', 'tools/glcare_phone.js', 'tools/phone_restore.js', 'tools/killed_check.js', 'tools/close_deadline_unit.js', 'tools/close_deadline.js', 'tools/train_warm.js', 'tools/peek_check.js'], 'ctx': ['tools/ctx_beats.js'], 'look': ['tools/look_check.js', 'tools/stop_near.js'],
-    'audio': ['tools/reverb_check.js', 'tools/audio_graph_check.js', 'tools/audio_shed_check.js', 'tools/sound_places.js', 'tools/phone_audio.js', 'tools/el_stall_check.js', 'tools/opening_audio.js', 'tools/snd_guard_check.js', 'tools/snd_probe_check.js', 'tools/tune_levels.js', 'tools/train_sound.js'],
-    'clip': ['tools/clip_check.js'], 'gl': ['tools/gl_error_probe.js', 'tools/sampler_probe.js'],
-    'touch': ['tools/touch_check.js'], 'astc': ['tools/astc_check.js'], 'hold': ['tools/hold_check.js', 'tools/hold_depth.js', 'tools/crowd_colour.js', 'tools/far_tone.js'], 'game': ['tools/game_check.js'],
-    'launch': ['tools/launch_check.js'],
-    'air': ['tools/air_play.js'],
-    'flat': ['tools/furnish_play.js'],
-    'i18n': ['tools/i18n_play.js', 'tools/talk_face.js'],
+    'story': ['tools/story_play.js'], 'story1': [], 'story2': ['tools/story_play.js'],
+    'story3': ['tools/story_play.js'], 'budget': [], 'budget1': ['tools/ui_fit.js', 'tools/ui_dump.js'], 'sidep': ['tools/story_play.js', 'tools/ui_fit.js', 'tools/ui_dump.js', 'tools/press.js'], 'budgetm': ['tools/story_play.js'], 'budgetm1': ['tools/story_play.js'], 'budgetm2': ['tools/story_play.js'], 'budgetm3': ['tools/story_play.js'],
+    'budget2': ['tools/ui_fit.js', 'tools/ui_dump.js'], 'budget3': ['tools/story_play.js', 'tools/ui_fit.js', 'tools/ui_dump.js'],
+    'storyp': [], 'storyl': [],
+    'guide': ['tools/guide_body.js', 'tools/route_check.js'], 'guide1': ['tools/guide_way.js'], 'guide3': ['tools/guide_way.js'], 'guide4': ['tools/guide_way.js'], 'guide5': ['tools/guide_way.js'],
+    'guide2': [],
+    'walk': ['tools/walk_play.js', 'tools/photo_hud_check.js', 'tools/plant_floor.js', 'tools/visitors_check.js', 'tools/draw_skip.js', 'tools/ux_flow.js', 'tools/keep_arrays.js', 'tools/ui_dump.js'], 'walk1': ['tools/walk_play.js', 'tools/photo_hud_check.js', 'tools/plant_floor.js', 'tools/ux_flow.js', 'tools/keep_arrays.js'], 'walk2': ['tools/walk_play.js', 'tools/photo_hud_check.js', 'tools/plant_floor.js', 'tools/visitors_check.js', 'tools/ux_flow.js', 'tools/keep_arrays.js', 'tools/ui_fit.js', 'tools/ui_dump.js', 'tools/lane_unit.js'], 'walk3': ['tools/walk_play.js', 'tools/photo_hud_check.js', 'tools/plant_floor.js', 'tools/keep_arrays.js'], 'walk4': ['tools/walk_play.js', 'tools/photo_hud_check.js', 'tools/plant_floor.js', 'tools/keep_arrays.js'],
+    'ride': ['tools/ride_people.js', 'tools/ride_pass.js', 'tools/pass_queue.js', 'tools/ride_rails.js', 'tools/hero_barred.js', 'tools/car_rail.js', 'tools/deck_drive.js', 'tools/car_call.js', 'tools/koban_play.js', 'tools/fare_play.js', 'tools/cityvoice_play.js', 'tools/locals_spots.js', 'tools/locals_play.js', 'tools/regulars_play.js', 'tools/pastime_play.js', 'tools/sitdown_play.js', 'tools/song_check.js', 'tools/stage_play.js', 'tools/bike_play.js', 'tools/loose_play.js', 'tools/replay_check.js'], 'ride6': [], 'ride3': ['tools/purse_play.js', 'tools/bar_play.js', 'tools/shift_play.js'], 'ride5': [], 'ride1': [], 'finds': ['tools/commissions_play.js', 'tools/stray_play.js', 'tools/keep_arrays.js'], 'pursuit': [], 'secrets': [], 'ride2': [], 'ride4': [], 'roads': [], 'mem': ['tools/close_deadline.js'], 'ctx': [], 'look': [],
+    'audio': [],
+    'clip': [], 'gl': [],
+    'touch': [], 'astc': [], 'gates': [], 'hold': ['tools/hold_depth.js'], 'game': ['tools/chase_jolt.js'],
+    'launch': [],
+    'air': [],
+    'night': ['tools/night_ground.py', 'tools/game_shot.js', 'tools/start_play.js', 'tools/views/night-ground.json'],
+    'flat': [],
+    'i18n': ['tools/talk_face.js'],
 }
-EXTRA = {k: ['cities/shibuya/city.json'] for k in ('story', 'story1', 'story2', 'story3', 'budget', 'budget1', 'budget2', 'budget3', 'budgetm', 'budgetm1', 'budgetm2', 'budgetm3', 'storyp', 'storyl')}  # (story_play.js reads it)
+for _k, _v in ran_by().items():
+    if _k in HARNESS:
+        HARNESS[_k] = sorted(set(HARNESS[_k]) | _v)
+for _k, _v in HARNESS.items():   # (played on a page without its pictures: tools/check.sh STILL_JS)
+    if set(_v) & still():
+        _v.append('tools/still_page.js')
+EXTRA = {k: ['cities/shibuya/city.json'] for k in ('sidep', 'story', 'story1', 'story2', 'story3', 'budget', 'budget1', 'budget2', 'budget3', 'budgetm', 'budgetm1', 'budgetm2', 'budgetm3', 'storyp', 'storyl')}  # (story_play.js reads it)
+for k in ('story', 'story1', 'story2', 'story3', 'budget', 'budget1', 'budget2', 'budget3'):   # (their screens measured for legibility: tools/legible.js, and the screens it is held to, tools/legible_fixture)
+    EXTRA[k] = EXTRA[k] + ['tools/legible.js', 'tools/legible_fixture/desk/fixture-4-print.json', 'tools/legible_fixture/desk/fixture-1-after.json']
 EXTRA['launch'] = ['vercel.json', 'web/index.html', 'web/fonts.css', 'web/game/story.css', 'web/game/story.js', 'web/data/shibuya/game.json']  # (read, and stamped, by the tool itself)
 # the settings a run takes from the environment that change what it plays or measures (CHECK_FN: a hash of the
 # functions tools/check.sh runs the target with)
-ENV = ['CHECK_FN', 'GAME_TIME', 'DRAW', 'GPU', 'AT', 'PIN', 'TIER', 'QUERY', 'LIMIT', 'MEM_GPU', 'MEM_HEAP', 'MEM_DESK', 'LOOK_BASE',
+ENV = ['CHECK_FN', 'STILL', 'STILL_SEED', 'GAME_TIME', 'DRAW', 'GPU', 'AT', 'PIN', 'TIER', 'QUERY', 'LIMIT', 'MEM_GPU', 'MEM_HEAP', 'MEM_DESK', 'LOOK_BASE',
        'TOUCH', 'SLIP', 'SPEND', 'CHOOSE', 'ACCUSE', 'BACKTO', 'PLAYER',
        'STILLS', 'Q', 'WALK', 'START', 'MODE', 'VIEWS']
 LOG = re.compile(r'"(?:GET|HEAD) (\S+) HTTP/[\d.]+" (\d{3})')
@@ -114,6 +145,9 @@ def closure(scripts):
         for m in re.finditer(r"require\(\s*['\"](\.{1,2}/[^'\"]+)['\"]\s*\)", src):
             p = os.path.normpath(os.path.join(os.path.dirname(f), m.group(1)))
             todo.append(p if p.endswith('.js') or p.endswith('.json') else p + '.js')
+        if f.endswith('.sh'):  # (a shell harness: the tools it runs or reads, named by their paths: tools/saloon_window.sh)
+            for m in re.finditer(r'(?<![\w/])(tools/[A-Za-z_0-9/.-]+\.(?:js|json|py|sh))\b', src):
+                todo.append(os.path.normpath(m.group(1)))
     return sorted(seen)
 
 
@@ -411,6 +445,7 @@ SOURCE = {'web/data/shibuya/game.bin': ('web/data/shibuya/game.json', ('story',)
           'cities/shibuya/city.json': ('cities/shibuya/city.json', ('game', 'story'))}
 FRAMES = {'story1': {0, 1, 2, 3}, 'story2': {4, 5}, 'story3': {0, 6},   # (the last card offers the first frame again)
           'budget1': {0, 1, 2, 3}, 'budget2': {4, 5}, 'budget3': {0, 6},
+          'sidep': {0},
           'story': set(range(7)), 'budget': set(range(7)), 'storyp': set(range(7)), 'storyl': set(range(7)), 'ride': {5}, 'ride1': {5}, 'ride2': {5}, 'ride3': {5}, 'ride4': {5}, 'ride5': {5}}
 
 

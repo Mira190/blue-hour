@@ -48,6 +48,7 @@ jobs:
           version="$base.${{ github.run_number }}"
           # (tools/stamp.js, issue 116: version.json, and every address the page asks for given the hash of its
           # file, so that one page load is of one commit whatever a browser kept from the one before)
+          node tools/minify_site.js   # (before the stamp, which hashes what goes out)
           node tools/stamp.js --commit "$SHA" --version "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           cat web/version.json

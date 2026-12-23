@@ -145,7 +145,7 @@ window.OEHappen = (function () {
       },
       way: {
         when: (me, min) => me.mode === 'foot' && inHours(min, '16:00', '22:30') && dist([me.x, me.y], HACHIKO) > 45 && dist([me.x, me.y], HACHIKO) < 220 && !(done.way >= 1),
-        begin(me) { const a = unseenAt(me.x, me.y, 12); if (!a) return false; cur.from = a; cur.c = 'R_Female_Adult_01_khaki'; cur.pitch = 240; cur.ph = 'make'; return true; },
+        begin(me) { const a = unseenAt(me.x, me.y, 12); if (!a) return false; cur.from = a; cur.c = 'R_Female_Adult_01_f013_khaki'; cur.pitch = 240; cur.ph = 'make'; return true; },
         tick(dt, me) {
           if (cur.ph === 'make') { cur.f = person(cur.c, cur.from, { clip: 'Phone' }); if (cur.f) { cur.ph = 'come'; } else if ((cur.t += dt) > 60) finish(false); return; }
           const f = cur.f; step(f, dt);
@@ -270,7 +270,7 @@ window.OEHappen = (function () {
         if (can.length && Math.random() < 0.06) { const k = can.includes('share') ? 'share' : can.includes('wake') ? 'wake' : pick(can); start(k); }
       }
       // the bubble over whoever said it
-      if (bt > 0) { bt -= dt; const p = bAt && !hide ? ctx.see(bAt[0], bAt[1], bAt[2], { pad: 40, key: 'happen' }) : null; const o = !p || p.why || bt <= 0 ? '0' : bt < 0.6 ? (bt / 0.6).toFixed(2) : '1'; if (o !== bo) { bo = o; bubble.style.opacity = o; } if (p && !p.why) bubble.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`; }
+      if (bt > 0) { bt -= dt; const p = bAt && !hide ? ctx.see(bAt[0], bAt[1], bAt[2], { pad: 40, key: 'happen' }) : null; const o = !p || p.why || bt <= 0 ? '0' : bt < 0.6 ? (bt / 0.6).toFixed(2) : '1'; if (o !== bo) { bo = o; bubble.style.opacity = o; } if (p && !p.why) { const x = window.OEEdges ? OEEdges.clampX(ctx.stage, p.x, bubble.offsetWidth / 2, p.y - bubble.offsetHeight, p.y) : p.x; bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`; } }
       else if (bo !== '0') { bo = '0'; bubble.style.opacity = '0'; }
     }
     let whyNot = '', want = null;

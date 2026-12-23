@@ -66,6 +66,8 @@ def survey():
                 continue
             body = ''.join(src[d] for d in defs[g])
             for n in set(local):
+                if n + '.' not in s:   # (nothing to find: the pattern tried for every global in every script took 29 s)
+                    continue
                 for m in re.finditer(r'(?<![\w$.])(?:window\.|self\.)?' + re.escape(n) + r'\.([A-Za-z_$][\w$]*)', s):
                     # (a local name is only a guess: A is the sound in one function and something else in another, so
                     # through one a name counts only when the part says it at all)

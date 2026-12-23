@@ -61,6 +61,9 @@ def beats(path):
             if k in s and s.get('crowd_mb'):
                 s[k] = round(s[k] - s['crowd_mb'], 1)
         b = out.setdefault(beat_of(s), {})
+        # (a wait asked of GL in a drawn frame outside a load: none is allowed, whatever the budget; tools/beat_count.js sync)
+        if s.get('sync') and ('sync' not in b or s['sync'] > b['sync'][0]):
+            b['sync'] = (s['sync'], s['still'], s.get('sync_top', ''))
         for k in SHOWN:
             v = s.get(k)
             if v is None:
@@ -157,6 +160,10 @@ def main(a):
                 continue
             got[n][k] = vs[(len(vs) - 1) // 2] if len(vs) % 2 else ((vs[len(vs) // 2 - 1][0] + vs[len(vs) // 2][0]) / 2.0, vs[len(vs) // 2][1])
             spread[n][k] = vs[-1][0] - vs[0][0]
+        # (a wait asked of GL: in any of the plays, not their median; none is allowed)
+        sy = [g[n]['sync'] for g, _ in plays if n in g and 'sync' in g[n]]
+        if sy:
+            got[n]['sync'] = max(sy, key=lambda x: x[0])
     if cmd == 'show':
         for n in order(got):
             print(n.ljust(8), '  '.join('%s %s' % (k, fmt(k, got[n][k][0])) for k in SHOWN if k in got[n]))
@@ -206,6 +213,11 @@ def main(a):
             for k in GATED:
                 if k in got[n] and k in b and got[n][k][0] > b[k]:
                     over.append('%s %s over %s at %s' % (NAMES[k], fmt(k, got[n][k][0]), fmt(k, b[k]), got[n][k][1]))
+            # (a question put to GL that waits for its answer, in a drawn frame outside a load: none, on any tier. Each waits for
+            # the GPU process to do all that was sent before it; the shader gate's scissor read was 2.2 s in 15 on SKY's roof)
+            if 'sync' in got[n]:
+                v, still, top = got[n]['sync']
+                over.append('%d synchronous GL question%s in a drawn frame at %s, outside a load: %s (asked from the GL state three.js keeps, or read into a buffer and asked later)' % (v, '' if v == 1 else 's', still, top))
             if over:
                 bad += 1; print('FAIL %s: %s' % (n, '; '.join(over)))
                 if b.get('why'): print('     %s: %s' % (n, b['why'])) # (what the number stands for, beside it: a desktop's title counted unpacked)

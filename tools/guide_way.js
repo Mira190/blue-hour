@@ -32,6 +32,9 @@ const picked = n => (!process.env.LEADS || process.env.LEADS.split(',').some(k =
 const LEADS = [
   { name: 'f2-kerb-to-shun', from: [362.3, -988.6], to: [342.1, -978.4] },
   { name: 'f3-centergai-to-hachiko', from: [342.1, -978.4], to: [374.79, -1046.45] },
+  // (the same way begun inside a knot of the crowd waiting at the kerb for the walk, as the runners met it: he stood at
+  // Center-gai's mouth for 240 s turning on the spot, guide4 on train-5, December 2026. muster: game.js musterScramble)
+  { name: 'f3-centergai-knot', from: [342.1, -978.4], to: [374.79, -1046.45], muster: true },
   { name: 'f6-lift-to-tanaka', from: [521.87, -1074.06], to: [378.79, -1030.7] },
   { name: 'f7-hachiko-to-kerb', from: [377.0, -1013.2], to: [359.4, -983.0] },
   // (last: it ends at Yuna, and the story starts her talk and calls him to heel)
@@ -42,10 +45,10 @@ const LEADS = [
   const args = process.env.GPU === 'metal' ? ['--ignore-gpu-blocklist', '--use-angle=metal', '--enable-gpu']
     : ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--disable-gpu-watchdog'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args, logger: browserLog() });
-  const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: w < 500, isMobile: w < 500 });
+  const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: Math.min(w, h) < 500, isMobile: Math.min(w, h) < 500 });
   watchPage(p);
   const errors = [];
-  p.on('pageerror', e => { errors.push(String(e)); console.log('pageerror:', String(e).slice(0, 300)); });
+  p.on('pageerror', e => { errors.push(String(e)); console.log('pageerror:', String(e).slice(0, 300), (e.stack || '').split('\n').slice(1, 12).join(' | ').slice(0, 1600)); }); // (and where: a phone's lead threw from the page with no place named)
   fs.mkdirSync(out, { recursive: true });
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   const lost = await require('./gl_lost').watch(p); // (a lost WebGL context said in the failure after it)
@@ -88,7 +91,9 @@ const LEADS = [
   // GAPS=m: every half-metre sample of his feet more than m off what is drawn, printed with the floor he stood on
   // (NEAR=x,y,r: and every sample within r m of (x, y), whatever its gap)
   if (process.env.GAPS) { await p.addInitScript(([m, near]) => { window.__gaps = m; window.__near = near; }, [+process.env.GAPS, process.env.NEAR ? process.env.NEAR.split(',').map(Number) : null]); p.on('console', m => { if (/^gap /.test(m.text())) console.log(m.text()); }); }
-  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0${process.env.QUERY || ""}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  // (on a phone's page the geometry the GPU has is let go of on the CPU's side, and the feet's rays at the drawn ground met
+  // a mesh with no arrays: keepgeo keeps them, the picture as a phone draws it)
+  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0${Math.min(w, h) < 500 ? '&keepgeo=1' : ''}${process.env.QUERY || ""}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
   await p.evaluate(() => document.getElementById('gt-play').click());
   const t0 = Date.now();
@@ -107,6 +112,32 @@ const LEADS = [
   await p.waitForTimeout(3000);
   await shoot(`${out}/f4-start-as-given.png`);
   let fails = 0;
+  // A walked line never climbs onto a raised top (route.js segOK RISE), and may step down off one: judged on the raised tops
+  // the walking surface has round Hachiko Square as it is now. The planters' tops by the f4 way were the case that showed the
+  // rule (a way along them, 0.13 m from their edges), and stopped being ground a walker can stand on; with no lead going near a
+  // raised top, the rule's counterexample passed every lead (December 2026). So the rule is asked directly, of the tops there are
+  {
+    const rise = await p.evaluate(() => {
+      const g = window.__game, n = g.nav, seg = g.ways && g.ways.debug && g.ways.debug.segOK, pz = g.player.z, tops = [];
+      if (!seg) return { none: 'no route network to ask' };
+      for (let x = 320; x <= 440 && tops.length < 40; x += 0.5) for (let y = -1100; y <= -960 && tops.length < 40; y += 0.5) {
+        const lo = n.walk(x, y, pz + 0.2), hi = n.walk(x, y, pz + 1.1);
+        if (!(lo.ok && hi.ok) || hi.z - lo.z < 0.45 || hi.z - lo.z > 1.2) continue;
+        // (ground beside it, a metre and a half off in one of four directions, at the low floor's height)
+        for (const [dx, dy] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) {
+          const b = n.walk(x + dx, y + dy, lo.z + 0.3);
+          if (b.ok && Math.abs(b.z - lo.z) < 0.15 && n.walk(x + dx, y + dy, hi.z + 0.3).z < hi.z - 0.4) { tops.push({ top: [x, y, hi.z], foot: [x + dx, y + dy, b.z] }); break; }
+        }
+      }
+      if (!tops.length) return { none: 'no raised top a walker stands on within the square' };
+      const up = tops.filter(t => seg(t.foot[0], t.foot[1], t.foot[2], t.top[0], t.top[1], t.top[2], 0.25));
+      const down = tops.filter(t => !seg(t.top[0], t.top[1], t.top[2], t.foot[0], t.foot[1], t.foot[2], 0.25));
+      return { n: tops.length, up: up.length, down: down.length, eg: (up[0] || tops[0]) };
+    });
+    const ok = !rise.none && !rise.up;
+    if (!ok) fails++;
+    console.log(ok ? 'ok  ' : 'FAIL', rise.none ? `a walked line's rise: ${rise.none}` : `a walked line climbs onto none of the ${rise.n} raised tops round Hachiko Square (${rise.up} climbed; ${rise.n - rise.down} of them stepped down off)`, JSON.stringify(rise.eg || {}));
+  }
   // Frame 4 first with a player who does not follow him: they run their own way to the lift (the way on foot from where
   // they stand) from the west side of Hachiko Square's north planter, where the owner's iPhone found him walking on the
   // spot against its rail (issue 207). He never stands at an obstacle with a step asked for and not gone, never waits
@@ -164,6 +195,7 @@ const LEADS = [
         st.kind = 'go'; document.getElementById('g-story-mark').dataset.kind = 'go';
         const free = dog.free(pl.x + 1.5 * Math.sin(pl.h || 0), pl.y + 1.5 * Math.cos(pl.h || 0), 2) || [pl.x, pl.y];
         dog.place(free[0], free[1], 0); dog.met();
+        if (L.muster && g.musterScramble) L.mustered = g.musterScramble(); // (the kerb's crowd packed round him before he sets off)
       }
       const to = st.target, HOLD = L.hold || null; let heldAt = null;
       // the way as the dog plans it from where he is, measured every metre (each stretch's own level)
@@ -273,7 +305,7 @@ const LEADS = [
       };
       const arrows = await signs();
       dog.lead([to[0], to[1]], 2.2);
-      const bad = [], side = []; let surfMs = 0, surfN = 0, frames = 0, wall0 = performance.now(), t = 0, run = 0, lastX = dog.x, lastY = dog.y, trail = [[dog.x, dog.y]], maxGap = 0, minGap = 0, was = performance.now();
+      const bad = [], side = [], still = []; let stuck = null, surfMs = 0, surfN = 0, frames = 0, wall0 = performance.now(), t = 0, run = 0, lastX = dog.x, lastY = dog.y, trail = [[dog.x, dog.y]], maxGap = 0, minGap = 0, was = performance.now();
       // a game frame at a time (the page's own: on a software renderer a frame is slow, and the dog moves a frame's step)
       const step = now => {
         const dt = Math.min(0.05, Math.max(0, (now - was) / 1000)); was = now; t += dt;
@@ -281,6 +313,7 @@ const LEADS = [
         if (Math.hypot(dog.x - trail[trail.length - 1][0], dog.y - trail[trail.length - 1][1]) > 0.4) trail.push([dog.x, dog.y]);
         let left = 0, k = trail.length - 1; for (; k > 0; k--) { left += Math.hypot(trail[k][0] - trail[k - 1][0], trail[k][1] - trail[k - 1][1]); if (left > 2.5) break; }
         const aim = trail[Math.max(0, k)], dx = aim[0] - pl.x, dy = aim[1] - pl.y, d = Math.hypot(dx, dy);
+        pl.pressT = 0; // (a follower presses on after him all the way: held 2.5 m behind a guide who waits, it is held, as at a kerb)
         if (d > 0.3 && pl.mode === 'foot') { const s = Math.min(2.4 * dt, d) / d, m = nav.slide(pl.x, pl.y, pl.z, dx * s, dy * s), wk = nav.walk(m.x, m.y, pl.z + 0.3, true); if (wk.ok) { pl.x = m.x; pl.y = m.y; pl.z = wk.z; } pl.h = Math.atan2(dx, dy); pl.speed = 2.4; if (g.cam) g.cam.yaw = pl.h; } else pl.speed = 0;
         // every half metre he goes: his feet against what is drawn, and his room either side
         const mv = Math.hypot(dog.x - lastX, dog.y - lastY);
@@ -305,7 +338,11 @@ const LEADS = [
         if (heldAt && heldAt.went < 4) { const d0 = Math.hypot(dog.x - heldAt.lx, dog.y - heldAt.ly); heldAt.went += d0; heldAt.lx = dog.x; heldAt.ly = dog.y; const off = Math.abs(((dog.h - heldAt.h0) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * 180 / Math.PI; if (off > heldAt.off) heldAt.off = +off.toFixed(0);  if (heldAt.went >= 4 && heldAt.gain == null) heldAt.gain = +(heldAt.d0 - Math.hypot(to[0] - dog.x, to[1] - dog.y)).toFixed(1); }
         if (L.live && HOLD && !heldAt && Math.hypot(dog.x - HOLD[0], dog.y - HOLD[1]) < 5 && dog.heldUp) { heldAt = [+dog.x.toFixed(2), +dog.y.toFixed(2), +(dog.h * 180 / Math.PI).toFixed(0)]; Object.assign(heldAt, { h0: dog.h, lx: dog.x, ly: dog.y, went: 0, off: 0, gain: null }); heldAt.d0 = Math.hypot(to[0] - dog.x, to[1] - dog.y); dog.heldUp(); const W = dog.way || []; heldAt.push(W.slice(0, 6).map(q => q.map(v => +v.toFixed(1))), +W.reduce((L, q, i) => L + (i ? Math.hypot(q[0] - W[i - 1][0], q[1] - W[i - 1][1]) : Math.hypot(q[0] - dog.x, q[1] - dog.y)), 0).toFixed(1)); }
         frames++;
-        if (dog.state === 'sit' || t > 240) return done({ heldAt, heldOff: heldAt ? heldAt.off : null, heldGain: heldAt ? heldAt.gain : null, surf_ms: Math.round(surfMs), surfN, frames, wall_s: Math.round((performance.now() - wall0) / 1000), t: +t.toFixed(1), state: dog.state, at: [+dog.x.toFixed(2), +dog.y.toFixed(2), +dog.z.toFixed(2)], left: +Math.hypot(dog.x - to[0], dog.y - to[1]).toFixed(2), wayLen: way ? +way.len.toFixed(1) : null, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), float: bad.slice(0, 8), nfloat: bad.length, edge: side, wayEdge: wayBad, arrows });
+        // (where the two stand and why he waits, said every five seconds he has gone nowhere: a lead that ends at 240 s says where, not why)
+        if (!stuck || Math.hypot(dog.x - stuck.x, dog.y - stuck.y) > 1) stuck = { x: dog.x, y: dog.y, t };
+        else if (t - stuck.t > 5) { stuck.t = t; if (still.length < 6) still.push({ t: +t.toFixed(1), dog: [+dog.x.toFixed(2), +dog.y.toFixed(2)], player: [+pl.x.toFixed(2), +pl.y.toFixed(2)], state: dog.state, behind: dog.behind, jammed: dog.jammed, waits: dog.waits, near: ((g.crowd && g.crowd.P) || []).filter(q => (q.line >= 0 || q.pz) && Math.hypot(q.x - dog.x, q.y - dog.y) < 1.5).length }); }
+        if (dog.state === 'sit' || t > 240) return done({ mustered: L.mustered, heldAt, heldOff: heldAt ? heldAt.off : null, heldGain: heldAt ? heldAt.gain : null, surf_ms: Math.round(surfMs), surfN, frames, wall_s: Math.round((performance.now() - wall0) / 1000), t: +t.toFixed(1), state: dog.state, at: [+dog.x.toFixed(2), +dog.y.toFixed(2), +dog.z.toFixed(2)], player: [+pl.x.toFixed(2), +pl.y.toFixed(2), +pl.z.toFixed(2)], gapToPlayer: +Math.hypot(dog.x - pl.x, dog.y - pl.y).toFixed(2), speed: +(dog.speed || 0).toFixed(2), hasWay: !!dog.way, wayAt: dog.wayAt, // (where the player stood: a guide that leads waits, turned to them, for a player held back; the runner's f3 stood 240 s at its start, unrecorded, train-5)
+           left: +Math.hypot(dog.x - to[0], dog.y - to[1]).toFixed(2), wayLen: way ? +way.len.toFixed(1) : null, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), float: bad.slice(0, 8), nfloat: bad.length, edge: side, wayEdge: wayBad, arrows, still });
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);

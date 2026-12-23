@@ -157,7 +157,9 @@ window.OERadio = (function () {
       el.classList.toggle('turned', dialTurned);
       if (btn) { btn.style.setProperty('--radio', st ? st.colour : ''); btn.setAttribute('aria-pressed', String(!!st)); }
       place();
-      el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+      // (the fade in only as it comes up: a card already up has its words and its time renewed. Taken down and put up again,
+      // a song announced while it was up blinked it out and faded it in afresh, and the car radio's check read it at 0, issue 270's train)
+      if (!el.classList.contains('on')) { void el.offsetWidth; el.classList.add('on'); }
       cardT = dialTurned ? 3.2 : 4.2; S.shown++;
     }
     OEI18n.on(() => { if (el.classList.contains('on')) card(el.classList.contains('turned')); });
@@ -234,7 +236,14 @@ window.OERadio = (function () {
       tick, next, card,
       // (for the harnesses: the station a car would have, without keeping it; the song now playing taken to its end)
       stationFor: car => (list ? stationOf(Object.assign({}, car, { radio: null })) : null),
-      toEnd() { if (EL) { const e = P.t && P.t.el; if (e && e.duration > 1) e.currentTime = e.duration - 0.4; } else if (P.src) { try { P.src.stop(); } catch (e) { /* not begun */ } } },
+      // (returns the song it took to its end, read in the same moment, or null where it could not: no element yet, its
+      // length not yet known, no buffer begun. Read apart from the cut, the song on a slow page had moved on by itself)
+      toEnd() {
+        if (EL) { const e = P.t && P.t.el; if (!e || !(e.duration > 1) || P.t.dead) return null; e.currentTime = e.duration - 0.4; return P.j; }
+        if (!P.src) return null;
+        try { P.src.stop(); } catch (e) { return null; }
+        return P.j;
+      },
       // the dial on foot: the earphones in at your station, then round the stations to Off, which takes them out
       foot(dir = 1) { if (!list) { load().then(() => list && this.foot(dir)); return; } if (!S.ears) { S.ears = true; S.car = null; return; } next(dir); },
       get ears() { return S.ears; },

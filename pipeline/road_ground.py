@@ -21,6 +21,7 @@ class's), outside the cover (a private way, a street past the ward's edge).
     python pipeline/road_ground.py --city shibuya --check    # it is what the survey gives now; every level's plan agrees with it
 """
 import json
+import math
 import os
 import sys
 
@@ -239,6 +240,32 @@ def scramble_lines(city, S):
     return out
 
 
+def scramble_widths(city, lines):
+    """Each of the scramble's crosswalks (scramble_lines) as wide as its paint, and how far before it the stop line is
+    painted: cities/<city>/scramble.py CROSSWALKS (measured on GSI's aerial photograph) and STOP_BACK, read as literals
+    (the module itself builds the hero level). A line matched to the measured crosswalk whose ends lie within 6 m of
+    its own, either way round; None where none does. The page stops its traffic there (web/game/junctions.js)."""
+    import ast
+    p = os.path.join(ROOT, "cities", city, "scramble.py")
+    if not os.path.exists(p):
+        return [None] * len(lines), None
+    cws, back = [], None
+    for node in ast.parse(open(p, encoding="utf8").read()).body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "CROSSWALKS":
+            cws = ast.literal_eval(node.value)
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Tuple) and "STOP_BACK" in [t.id for t in node.targets[0].elts]:
+            back = float(ast.literal_eval(node.value)[[t.id for t in node.targets[0].elts].index("STOP_BACK")])
+    out = []
+    for p0, p1 in lines:
+        best, bd = None, 12.0
+        for c in cws:
+            d = min(math.dist(p0, c["a"]) + math.dist(p1, c["b"]), math.dist(p0, c["b"]) + math.dist(p1, c["a"]))
+            if d < bd:
+                best, bd = c["width"], d
+        out.append(best)
+    return out, back
+
+
 def page_surface(city, game, ground=None):
     """game.json `road_ground`: the planned area's ground as the page paints it (web/game/game.js `streetTexture`):
     "area" the ring inside which the survey is the ground (the planned area and MARGIN_M round it), "a" the
@@ -257,6 +284,7 @@ def page_surface(city, game, ground=None):
     x = scramble_lines(city, S)
     if x:
         out["x"] = x
+        out["xw"], out["xb"] = scramble_widths(city, x)
     return out
 
 
@@ -272,7 +300,7 @@ def main():
         print(f"{a.city}: no road_surface.json (pipeline/road_survey.py); the ground is painted as bands")
         return
     s = page_surface(a.city, game)
-    n = {k: len(v) for k, v in s.items() if k != "area"}
+    n = {k: len(v) for k, v in s.items() if k != "area" and isinstance(v, list)}
     if a.check:
         if game.get("road_ground") != s:
             raise SystemExit(f"FAIL road ground: game.json `road_ground` is not what the survey gives now (python pipeline/road_ground.py --city {a.city}, then pipeline/pack.py)")

@@ -128,7 +128,7 @@ if (require.main === module) (async () => {
     ['f7-kerb', 17 * 60 + 53, [377.0, -1013.2], [359.4, -983.0]],
     ['walk-21', 21 * 60, [357.6, -985.6], [345.6, -980.4]],
   ].filter(c => !process.env.ONLY || process.env.ONLY.split(',').includes(c[0]));
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const b = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');

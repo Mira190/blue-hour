@@ -177,7 +177,7 @@ window.OEGameRouteLine = function (g) {
     guide.ferry = r && r.ferry ? r.ferry.id : null;
     guide.fail = !r;
     guide.pts = r ? r.pts : null;
-    g.gold.set(guide.pts, r || {});
+    g.gold.set(guide.pts, Object.assign({}, r, { walk: m === 'foot' }));
     if (r) g.gold.follow(me.x, me.y, m === 'heli' ? me.z : null);
   }
   return { guide, updateRoute, wayOnFoot };

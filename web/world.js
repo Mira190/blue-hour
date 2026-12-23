@@ -1072,28 +1072,33 @@ vec3 steepRock(vec3 c, float k) {
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       for (const c of regions) for (const [x, y] of c.ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       const res = 0.5, w = Math.ceil((x1 - x0) / res) + 2, h = Math.ceil((y1 - y0) / res) + 2;
-      const cv = document.createElement('canvas');
-      cv.width = w; cv.height = h;
-      const g = cv.getContext('2d');
-      g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff';
-      for (const c of regions) {
-        g.beginPath();
-        for (const r of [c.ring].concat(c.holes || [])) r.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo']((x - x0) / res + 1, (y1 - y) / res + 1));
-        g.fill('evenodd');
-      }
-      // (kept as one channel, a byte a texel, rows bottom up as the canvas texture's were, and as a bit a texel for near():
-      // the canvas's four bytes a texel, on the page and on the GPU, were 45 MB each in Tokyo, issue 406)
-      const rgba = g.getImageData(0, 0, w, h).data, one = new Uint8Array(w * h), bits = new Uint8Array((w * h + 7) >> 3);
-      for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
-        const v = rgba[4 * (r * w + c)];
-        one[(h - 1 - r) * w + c] = v;
-        if (v > 127) bits[(r * w + c) >> 3] |= 1 << ((r * w + c) & 7);
-      }
-      cv.width = cv.height = 1;
+      // (drawn by mask(), and drawn again by it where a phone let the bytes go once sent and a lost context is back: glcare.js letGo)
+      const mask = () => {
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const g = cv.getContext('2d');
+        g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff';
+        for (const c of regions) {
+          g.beginPath();
+          for (const r of [c.ring].concat(c.holes || [])) r.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo']((x - x0) / res + 1, (y1 - y) / res + 1));
+          g.fill('evenodd');
+        }
+        // (kept as one channel, a byte a texel, rows bottom up as the canvas texture's were, and as a bit a texel for near():
+        // the canvas's four bytes a texel, on the page and on the GPU, were 45 MB each in Tokyo, issue 406)
+        const rgba = g.getImageData(0, 0, w, h).data, one = new Uint8Array(w * h), bits = new Uint8Array((w * h + 7) >> 3);
+        for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+          const v = rgba[4 * (r * w + c)];
+          one[(h - 1 - r) * w + c] = v;
+          if (v > 127) bits[(r * w + c) >> 3] |= 1 << ((r * w + c) & 7);
+        }
+        cv.width = cv.height = 1;
+        return { one, bits };
+      };
+      const { one, bits } = mask();
       const tex = new THREE.DataTexture(one, w, h, THREE.RedFormat, THREE.UnsignedByteType);
       tex.unpackAlignment = 1; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.colorSpace = THREE.NoColorSpace;
       tex.needsUpdate = true;
-      if (LEAN && game) tex.onUpdate = () => { tex.onUpdate = null; tex.image.data = null; }; // (a phone: the mask is the GPU's alone once sent, 11 MB in Tokyo; near() reads the bits)
+      if (LEAN && game) OEGLCare.letGo(tex, t => { t.image.data = null; }, t => { t.image.data = mask().one; }); // (a phone: the mask is the GPU's alone once sent, 11 MB in Tokyo; near() reads the bits)
       // within a clip region, or a metre and a half from one (a landmark's own seawall runs along its edge)
       const near = (x, y) => {
         const c = Math.round((x - x0) / res + 1), r = Math.round((y1 - y) / res + 1);
@@ -1112,7 +1117,7 @@ vec3 steepRock(vec3 c, float k) {
     // and the land past it (farland.js, far.*), but for ?far=off, to compare
     const farLoad = farOn ? OEFarLand.load(D.DATA) : Promise.resolve(null);
     // and what stands on it: the towers past the frame, Tokyo Tower and the Skytree (farcity.js), but for ?farcity=off
-    const farCityLoad = farOn && window.OEFarCity && new URLSearchParams(location.search).get('farcity') !== 'off' ? OEFarCity.load(D.DATA, 'assets/') : Promise.resolve(null);
+    const farCityLoad = farOn && window.OEFarCity && new URLSearchParams(location.search).get('farcity') !== 'off' ? OEFarCity.load(D.DATA, 'assets/', small, D.district ? D.PACKS + 'band.bin' : null) : Promise.resolve(null);
     // inland water at its own level (inland.js, scene.json "inland"): the terrain levelled to the channels' banks
     // and lowered under the ponds, in place, before anything stands on it
     let IN = null;
@@ -1160,7 +1165,7 @@ vec3 steepRock(vec3 c, float k) {
     const QUAY = Q && { mask: { value: Q.maskTexture() }, dist: { value: shoreTex }, box: { value: new THREE.Vector4(...Q.box) },
       bed: { value: lin(((scene.water || {}).seawall || {}).bed || '#3a3b33') } }; // (the bottom's colour, as quayBed's)
     const HOLE = IN && IN.holeMask();
-    if (HOLE && LEAN) HOLE.tex.onUpdate = () => { HOLE.tex.onUpdate = null; HOLE.tex.image.data = null; }; // (a phone: the mask is the GPU's alone once sent, 2.9 MB in Shibuya)
+    if (HOLE && LEAN) OEGLCare.letGo(HOLE.tex, t => { t.image.data = null; }, t => { t.image.data = HOLE.bytes(); }); // (a phone: the mask is the GPU's alone once sent, 2.9 MB in Shibuya)
     if (HOLE) sendTex(renderer, HOLE.tex, { cls: 0 }); // (sent ahead, with the hero level: not by the draw that first shows a channel, issue 118)
     const clipGround = sh => {
       if (HOLE) { // over a walled channel the ground is cut away: its walls and bed are drawn instead (inland.js)
@@ -1577,8 +1582,10 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     // (and what made it is kept, remake(): after a lost context the arrays are made again from what the page still holds,
     // sent, and let go of again, so that a phone's context is restored in place rather than the page loaded again)
     const regen = [];
+    // (?keepgeo=1: a check that casts its rays at what a phone draws keeps the arrays, the picture the same: tools/guide_way.js)
+    const KEEPGEO = /[?&]keepgeo=1/.test(location.search);
     const shed = (g, remake = null) => {
-      if (!(LEAN && game) || !g || !g.attributes.position || !g.attributes.position.count) return g;
+      if (!(LEAN && game) || KEEPGEO || !g || !g.attributes.position || !g.attributes.position.count) return g;
       if (!g.userData.bounds) { g.computeBoundingSphere(); g.computeBoundingBox(); } // (a chunk keeps its own: chunkGeo)
       const go = function () { this.array = null; };
       for (const a of Object.values(g.attributes)) a.onUpload(go);
@@ -1834,6 +1841,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     // the land past the frame, under its haze (farland.js); the sea over it is not drawn
     let far = null;
     const farData = await onWay(farLoad, 0.48);
+    try { performance.mark('oe:farland'); } catch (e) { /* no User Timing */ } // (the build's own pictures in: the boot's preload of the title's files starts here, index.html)
     if (farData) try {
       far = OEFarLand.create(farData, { frame: scene.worldFrame, ground: D.ground, small, PG, PHOTO_GRADE, holes: outHoles });
       world.add(far.mesh);
@@ -2075,7 +2083,7 @@ float inH(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453
       if (!added) { if (window.OEVis) OEVis.ungate(m); return; }
       still(m);
       if (window.OEVis) OEVis.gate(m, true);
-      if (!LEAN) return;
+      if (!LEAN || /[?&]keepgeo=1/.test(location.search)) return; // (?keepgeo=1, a check's rays: shed above)
       for (const a of Object.values(m.geometry.attributes)) a.onUpload(letGo);
       m.geometry.index.onUpload(letGo);
     };
@@ -2348,7 +2356,8 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k));
       cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
       tex.image = cv; tex.needsUpdate = true;
-      tex.onUpdate = () => { cv.width = cv.height = 1; };
+      const W = cv.width, H = cv.height; // (the canvas let go once sent, and drawn again from the picture where a lost context is back: glcare.js letGo)
+      OEGLCare.letGo(tex, () => { cv.width = cv.height = 1; }, () => { cv.width = W; cv.height = H; cv.getContext('2d').drawImage(im, 0, 0, W, H); });
       return tex;
     };
     // an image the city's landmark_assets hook draws (signs, plaques, votive tablets), on texture coordinates 0..1
@@ -2507,7 +2516,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     let farCity = null;
     const farCityData = far ? await farCityLoad : null;
     if (farCityData) try {
-      farCity = OEFarCity.create(farCityData, { U, small, ASSETS: 'assets/' });
+      farCity = OEFarCity.create(farCityData, { U, small, ASSETS: 'assets/', seen: D.district && D.district.x ? { x: D.district.x, y: D.district.y } : null });
       world.add(farCity.group);
       D.farTops = farCity.tops;
     } catch (e) { console.warn('far city: none drawn', e); farCity = null; }
@@ -2742,31 +2751,35 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       const cv = document.createElement('canvas');
       cv.width = W; cv.height = H;
       const g = cv.getContext('2d');
-      g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-      g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round';
-      let any = false;
-      const X = x => (x - x0) / res, Y = y => (y1 - y) / res;
-      for (const ring of (LM && LM.water_cover) || []) { // a deck the photograph shows wider than it is drawn (landmarks.json)
-        g.beginPath(); ring.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.closePath(); g.fill(); any = true;
-      }
-      for (let i = 0; i < coverBase.length; i += 7) {
-        const q = coverBase;
-        g.lineWidth = 2 * q[i + 6] / res;
-        g.beginPath(); g.moveTo(X(q[i]), Y(q[i + 1])); g.lineTo(X(q[i + 2]), Y(q[i + 3])); g.lineTo(X(q[i + 4]), Y(q[i + 5])); g.closePath();
-        g.fill(); g.stroke(); any = true;
-      }
-      for (const r of runs) {
-        const hi = Math.max(...r.pts.map(q => q[2]));
-        g.lineWidth = (r.w + 2 * Math.max(2.5, 0.25 * hi)) / res;
-        g.beginPath();
-        r.pts.forEach((q, k) => g[k ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1])));
-        g.stroke(); any = true;
-      }
-      if (!any) return;
-      g.filter = 'blur(2px)'; g.drawImage(cv, 0, 0); // a soft edge, not a cut line in the water
+      // (drawn by paint(), and drawn again by it where a phone has let the canvas go and a lost context is back: glcare.js letGo)
+      const paint = () => {
+        g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+        g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round';
+        let any = false;
+        const X = x => (x - x0) / res, Y = y => (y1 - y) / res;
+        for (const ring of (LM && LM.water_cover) || []) { // a deck the photograph shows wider than it is drawn (landmarks.json)
+          g.beginPath(); ring.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.closePath(); g.fill(); any = true;
+        }
+        for (let i = 0; i < coverBase.length; i += 7) {
+          const q = coverBase;
+          g.lineWidth = 2 * q[i + 6] / res;
+          g.beginPath(); g.moveTo(X(q[i]), Y(q[i + 1])); g.lineTo(X(q[i + 2]), Y(q[i + 3])); g.lineTo(X(q[i + 4]), Y(q[i + 5])); g.closePath();
+          g.fill(); g.stroke(); any = true;
+        }
+        for (const r of runs) {
+          const hi = Math.max(...r.pts.map(q => q[2]));
+          g.lineWidth = (r.w + 2 * Math.max(2.5, 0.25 * hi)) / res;
+          g.beginPath();
+          r.pts.forEach((q, k) => g[k ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1])));
+          g.stroke(); any = true;
+        }
+        if (any) { g.filter = 'blur(2px)'; g.drawImage(cv, 0, 0); g.filter = 'none'; } // a soft edge, not a cut line in the water
+        return any;
+      };
+      if (!paint()) return;
       const tex = new THREE.CanvasTexture(cv);
       tex.flipY = false; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.colorSpace = THREE.NoColorSpace;
-      if (LEAN) tex.onUpdate = () => { tex.onUpdate = null; cv.width = cv.height = 0; }; // (a phone: the canvas goes once the GPU has the mask)
+      if (LEAN) OEGLCare.letGo(tex, () => { cv.width = cv.height = 0; }, () => { cv.width = W; cv.height = H; paint(); }); // (a phone: the canvas goes once the GPU has the mask)
       tex.format = THREE.RedFormat; // a mask the water reads one channel of: a byte a texel, not four
       if (sea.uniforms && sea.uniforms.uCover.value) sea.uniforms.uCover.value.dispose();
       sea.setCover(tex, x0, y1, x1 - x0, y1 - y0);
@@ -3010,6 +3023,8 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         envKey = ''; envAt = -1e9; envWait = null; hazeOk = false; hazeKey = null;
         if (api.lastSun) api.setSun(api.lastSun.sp, api.lastSun.minutes);
         renderer.shadowMap.needsUpdate = true;
+        // (every picture let go of once sent, made again before the next frame: glcare.js letGo; a promise while any comes)
+        return window.OEGLCare && OEGLCare.remakeAll ? OEGLCare.remakeAll() : null;
       },
       dispose() { if (farSun.dispose) farSun.dispose(); if (envRT) envRT.dispose(); if (hazeRT) hazeRT.dispose(); pmrem.dispose(); if (sea) sea.dispose(); if (night) night.dispose(); if (far) far.dispose(); },
     };
@@ -3379,9 +3394,13 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       if (!mp.programs || !mp.programs.size || !fresh(mp) || linking(mp)) return false;
       const k = twoSided(material) ? 2 : 1;
       if (fc.n + fc.x + k > Math.max(fc.cap, 1)) return false;
-      const gl = renderer.getContext(), st = renderer.state, box = gl.getParameter(gl.SCISSOR_BOX), on = gl.isEnabled(gl.SCISSOR_TEST);
+      // (the scissor put back from three's own record of it, the target it draws into now, a cube's face and a mip level
+      // with it, never read back from GL: getParameter(SCISSOR_BOX) and isEnabled(SCISSOR_TEST) each waited for the GPU to
+      // finish everything sent before them, the programs still compiling among it. On SKY's roof as the helicopter came in on
+      // a phone that was 2.2 s in 15, a long task of 490 to 750 ms (tools/page_cost.js COST_PROFILE=roof, December 2026))
+      const st = renderer.state;
       st.setScissorTest(true); st.scissor(pv.set(0, 0, 1, 1));
-      try { draw.call(this, camera, sc, geometry, material, object, group); } catch (e) { return false; } finally { st.scissor(pv.set(box[0], box[1], box[2], box[3])); st.setScissorTest(on); }
+      try { draw.call(this, camera, sc, geometry, material, object, group); } catch (e) { return false; } finally { renderer.setRenderTarget(renderer.getRenderTarget(), renderer.getActiveCubeFace(), renderer.getActiveMipmapLevel()); }
       fc.n += k; mark(material); n.pre = (n.pre || 0) + 1;
       if (window.__gateDbg) fc.log.push('p:' + (material.name || material.type));
       return true;
@@ -3604,7 +3623,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // background's hundreds of pictures, queued once the late models were in, stood ahead of a body asked for a moment after,
   // a frame each. ?wq=fifo keeps the old order, to measure against.
   const sent = new WeakSet(), queue = [], WQ_FIFO = /[?&]wq=fifo\b/.test(location.search);
-  let pumping = false, seq = 0, from = null, upN = 0, upSlots = 0;
+  let pumping = false, seq = 0, from = null, upN = 0, upSlots = 0, lastSlot = 0;
   const wqStats = { "-1": [], 0: [], 0.5: [], 1: [], 2: [] }; // (-1: what the player is about to touch, upload now; 0.5: a character the crowd's pick waits on, people.js lib.urge)
   const later = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 16));
   // How much one frame's slot sends (issue 261): pictures until their texels pass a budget, or UP_MS of the page's own
@@ -3629,11 +3648,15 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     let me = null; try { me = from ? from() : null; } catch (e) { me = null; }
     let k = 0, bc = Infinity, bd = Infinity, bs = Infinity;
     for (let i = 0; i < queue.length; i++) {
-      const j = queue[i], d = dist2(j, me);
+      // (among the urged (0.5), the one asked for last first: a character someone waits on now, ahead of one urged long ago
+      // for someone no longer near: people.js lib.urge, issue 327)
+      const j = queue[i], d = j.cls === 0.5 ? -j.asked : dist2(j, me);
       if (j.cls < bc || (j.cls === bc && (d < bd || (d === bd && j.seq < bs)))) { k = i; bc = j.cls; bd = d; bs = j.seq; }
     }
     return k;
   }
+  // the urged job to send next (class 0.5, the one asked for last first), or -1
+  function takeUrged() { let k = -1, ba = -Infinity, bs = Infinity; for (let i = 0; i < queue.length; i++) { const j = queue[i]; if (j.cls !== 0.5) continue; if (j.asked > ba || (j.asked === ba && j.seq < bs)) { k = i; ba = j.asked; bs = j.seq; } } return k; }
   function pump() {
     if (!queue.length) { pumping = false; return; }
     pumping = true;
@@ -3643,24 +3666,35 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       const finish = j => { const w = wqStats[j.cls]; if (w && w.length < 4000) w.push(performance.now() - j.t0); j.done(); };
       for (let i = queue.length - 1; i >= 0 && queue.length > 1; i--) if (up(queue[i])) finish(queue.splice(i, 1)[0]);
       const t0 = performance.now();
+      // (a slot's budget grows with the time since the last slot, up to eight times: a page that makes a frame a second
+      // gets a slot a second, and held to a 60 Hz frame's share it sent a picture a second however many waited, SHIBUYA
+      // SKY's roof on a machine four times slower, issue 327; it now sends a second's worth, as a fast page does, and no
+      // larger a share of its frame)
+      const k = Math.max(1, Math.min(8, (t0 - (lastSlot || t0)) / 50)); lastSlot = t0;
       let px = 0;
-      do { // (a slot sends one at least, and more while the texels and UP_MS last)
-        const job = queue.splice(take(), 1)[0];
-        try { job.renderer.initTexture(job.tex); } catch (e) { /* uploaded on its first draw instead */ }
-        px += texels(job.tex); upN++;
-        finish(job);
-      } while (queue.length && queue[take()].cls === 0.5 && px + texels(queue[take()].tex) <= upTexels() && performance.now() - t0 < UP_MS);
+      const send = job => { try { job.renderer.initTexture(job.tex); } catch (e) { /* uploaded on its first draw instead */ } px += texels(job.tex); upN++; finish(job); };
+      send(queue.splice(take(), 1)[0]); // (a slot sends one at least, the first in the queue's order)
+      // (and then the urged (class 0.5), by the texels and UP_MS, whatever class stands first: a character someone in the view
+      // waits on goes up beside the hero levels' pictures, not after all of them. Behind SHIBUYA SKY's roof's 135, a picture
+      // a slot, its nine visitors stood undrawn for minutes on a machine four times slower, issue 327. The hero levels' own go
+      // a picture a slot as before: sent by the budget too, a level was ready whole at once and the story's Play drew nine
+      // programs new to the screen in one frame on a runner, over its cap of six)
+      for (let u = takeUrged(); u >= 0 && px + texels(queue[u].tex) <= upTexels() * k && performance.now() - t0 < UP_MS * k; u = takeUrged()) send(queue.splice(u, 1)[0]);
       upSlots++;
       requestAnimationFrame(pump); // (the next ones in another frame)
     });
   }
-  const jobOf = (renderer, tex, cls, at) => { const job = { renderer, tex, cls, at, seq: seq++, t0: performance.now() }; job.p = new Promise(r => { job.done = r; }); return job; };
+  const jobOf = (renderer, tex, cls, at) => { const job = { renderer, tex, cls, at, seq: seq++, t0: performance.now(), asked: performance.now() }; job.p = new Promise(r => { job.done = r; }); return job; };
   // where the queue measures from: () => {x, y, z} in the scene's frame (the player), or null
   function uploadFrom(fn) { from = fn || null; }
   // each class's jobs sent so far: how many, and how long they waited (ms: p50, p90, max)
+  // (whether a picture asked for now waits in the queue: your car's, a taken car's, a level's first. The guide's routes are built
+  // in a gentle share of the main thread while one does, route.js, so that its slots are not held up behind the build's)
+  const uploadUrgent = () => queue.some(j => j.cls < 0);
   function uploadStats() {
     const q = (v, f) => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return Math.round(s[Math.min(s.length - 1, Math.floor(f * s.length))]); };
-    const out = { waiting: queue.length, fifo: WQ_FIFO, sent: upN, slots: upSlots };
+    const out = { waiting: queue.length, fifo: WQ_FIFO, sent: upN, slots: upSlots, waitingBy: {} };
+    for (const j of queue) out.waitingBy[j.cls] = (out.waitingBy[j.cls] || 0) + 1; // (what waits, by class: for the checks)
     for (const c of [-1, 0, 0.5, 1, 2]) { const v = wqStats[c]; out[c] = { n: v.length, p50: q(v, 0.5), p90: q(v, 0.9), max: q(v, 1) }; }
     return out;
   }
@@ -3714,7 +3748,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     for (const tex of textures(obj)) {
       if (sent.has(tex) && (queue.some(q => q.tex === tex) || onGPU(renderer, tex))) { // (up, or on its way: raised to this class if it is a higher one, and to the head, if first; one let go since, tex.dispose(), is sent again)
         const k = queue.findIndex(q => q.tex === tex);
-        if (k >= 0) { waits.push(queue[k].p); if (cls < queue[k].cls) { queue[k].cls = cls; queue[k].seq = seq++; } if (first && WQ_FIFO) head.push(queue.splice(k, 1)[0]); } // (raised: in its new class in the order raised, so the crowd's pick, which raises the characters it waits on biggest first, is sent in that order, people.js lib.urge)
+        if (k >= 0) { waits.push(queue[k].p); if (cls < queue[k].cls) { queue[k].cls = cls; queue[k].seq = seq++; } if (cls === queue[k].cls) queue[k].asked = performance.now(); if (first && WQ_FIFO) head.push(queue.splice(k, 1)[0]); } // (raised: in its new class in the order raised, so the crowd's pick, which raises the characters it waits on biggest first, is sent in that order, people.js lib.urge)
         continue;
       }
       sent.add(tex);
@@ -3939,6 +3973,60 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // the scene is drawn into (the programs' variant: call it once compile() is done, so nothing compiles).
   // Objects hidden now are left for their first draw.
   const LAYER = 31, bufSent = new WeakSet(), noop = () => {};
+  // (a slice's programs made, linked and first read before it is rendered, off the frame: the slice is rendered with the gate
+  // open (it must send every mesh's buffers), so a mesh whose material had no program, or one still linking or not yet read,
+  // was compiled, waited for and read inside that one render. uploadBuffers takes every visible mesh not yet sent, not only
+  // the late model's: the purse's machines and the cars made since the loader were among a hero level's 368, and a slice of
+  // 4 MB took 6 to 9 s on the runners where a slice whose programs were ready took 10 ms (ride3's "walk never came to rest",
+  // December 2026). So each material of the slice is compiled for the slice's target and lights (as the gate's make() does)
+  // and the slice waits on the poll until every program is linked and read: SETTLE_MS at most, as the gate holds a draw)
+  const SETTLE_MS = 10000, bufStats = { slices: 0, made: 0, unread: 0, waited: 0 };
+  // (compiled in one call for the slice: three.js's compile gathers the scene's lights on every call, so the slice's objects,
+  // one for each material, are handed to it as the children of a stand-in it walks but does not own; with the slice's
+  // layer, lights and target, so that the variant made is the one its render draws)
+  async function settle(renderer, slice, scene, camera, target, lights) {
+    const props = renderer.properties, t0 = performance.now(), one = new Map();
+    for (const o of slice) for (const m of [].concat(o.material)) if (m && !one.has(m)) one.set(m, o);
+    const rt = renderer.getRenderTarget(), mask = camera.layers.mask, by = new THREE.Object3D();
+    by.children = [...new Set(one.values())];
+    try {
+      for (const l of lights) l.layers.enable(LAYER);
+      camera.layers.set(LAYER);
+      renderer.setRenderTarget(target);
+      renderer.compile(by, camera, scene);
+    } catch (e) { /* made in its slice instead */ }
+    finally { by.children = []; renderer.setRenderTarget(rt); camera.layers.mask = mask; for (const l of lights) l.layers.disable(LAYER); }
+    for (;;) {
+      let wait = false;
+      for (const m of one.keys()) {
+        const mp = props.get(m);
+        for (const p of mp.programs ? mp.programs.values() : []) if (p && p.program && !firstDone.has(p)) { wait = true; if (ready(p)) readSoon(p); }
+      }
+      if (!wait || performance.now() - t0 > SETTLE_MS) break;
+      await sleep(POLL_MS);
+    }
+    bufStats.waited += performance.now() - t0;
+  }
+  // (what a slice still made or read inside its render, for the log and tools/late_buffers.js)
+  // (what a slice still read for the first time inside its render, for the log and tools/late_buffers.js: each of its
+  // materials' programs not yet read is watched through the render, and counted when three.js asks for its uniforms there,
+  // which is its first use. Not every program a material has not read yet: a material can hold a variant the slice does not
+  // draw with, the frame's own target's, made by the gate between the settle and the slice; counted as read in the slice, it
+  // failed mem on no read at all, "made 0 and first-read 1", mutants-t4's run 49174929421)
+  const watchReads = (renderer, slice) => {
+    const hit = new Set(), back = [], seen = new Set();
+    for (const o of slice) for (const m of [].concat(o.material)) {
+      const mp = m && renderer.properties.get(m);
+      for (const p of mp && mp.programs ? mp.programs.values() : []) {
+        if (!p || !p.program || seen.has(p) || firstDone.has(p) || typeof p.getUniforms !== 'function') continue;
+        seen.add(p);
+        const f = p.getUniforms;
+        p.getUniforms = function () { hit.add(p); return f.apply(this, arguments); };
+        back.push(() => { p.getUniforms = f; });
+      }
+    }
+    return () => { for (const b of back) b(); for (const p of hit) firstDone.add(p); return hit.size; };
+  };
   const DRAWS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'];
   // late: a model come after the loader's own set (a hero level, game.js sendBuffers): its line in the log says so,
   // and the loader's line stays what the loader sent, whenever a late model happens to arrive (issue 159).
@@ -3967,7 +4055,9 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       const slice = [];
       let sb = 0;
       while (i < objs.length && (sb < budget || !slice.length)) { const o = objs[i++], n = bytes(o), k = nameOf(o); sb += n; by.set(k, (by.get(k) || 0) + n); slice.push(o); }
+      await settle(renderer, slice, scene, camera, target, lights);
       await caughtUp(renderer); // (sent behind queued compiles, the uploads wait for them: uploadSliced)
+      const pn = renderer.info.programs ? renderer.info.programs.length : 0, reads = watchReads(renderer, slice);
       const s0 = performance.now(), sm = renderer.shadowMap, keep = { render: sm.render, own: Object.prototype.hasOwnProperty.call(sm, 'render'), clear: renderer.autoClear, bg: scene.isScene ? scene.background : null, rt: renderer.getRenderTarget(), mask: camera.layers.mask };
       const was = slice.map(o => o.frustumCulled), gl = renderer.getContext(), draws = DRAWS.filter(k => gl[k]);
       try {
@@ -3993,7 +4083,8 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         for (const k of draws) delete gl[k];
         slice.forEach((o, k) => { o.layers.disable(LAYER); o.frustumCulled = was[k]; });
       }
-      const dt = performance.now() - s0;
+      const dt = performance.now() - s0, made = (renderer.info.programs ? renderer.info.programs.length : 0) - pn, un = reads();
+      bufStats.slices++; bufStats.made += Math.max(0, made); bufStats.unread += un; if (made > 0 || un > 0) log.push(`(made ${Math.max(0, made)}, read ${un})`);
       slices++; longest = Math.max(longest, dt); total += sb; log.push(`${(sb / 1048576).toFixed(1)}/${Math.round(dt)}`);
       if (progress) try { progress(Math.min(1, i / Math.max(1, objs.length))); } catch (e) { /* the caller's */ } // (the loader's bar: game.js warmTo)
       // (the next slice's size from this one's rate: about SLICE_MS of uploads a slice)
@@ -4295,5 +4386,21 @@ if (dot(vRailT, vRailT) > 0.25) { vec3 oeT = normalize(vRailT), oeV = normalize(
   // opening will show (the city's light show, which its evening reaches in the opening's first seconds) says so with
   // userData.warmFirst, and is in the first set too
   const shown = o => { for (let x = o; x; x = x.parent) if (!x.visible && !x.userData.warmFirst) return false; return true; };
-  return { load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
+  // A turn of the main thread of its own, a frame each: what a model that has just come in makes of it (the cars' near models
+  // laid over the far ones, your parked car, the trains' stock) waited on one promise, and ran in one task when it came, a
+  // second of one frame on a phone's profile in the minute after Play (tools/play_minute.js). turn() resolves after a frame
+  // has been drawn and no other turn has been given in it; the work goes after it (ownTurn().then(() => build())), one a frame
+  // in the order asked
+  const turns = [];
+  let turning = false;
+  function ownTurn() {
+    return new Promise(res => {
+      turns.push(res);
+      if (turning) return;
+      turning = true;
+      const next = () => requestAnimationFrame(() => setTimeout(() => { const r = turns.shift(); if (r) r(); if (turns.length) next(); else turning = false; }, 0));
+      next();
+    });
+  }
+  return { turn: ownTurn, load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadUrgent, uploadSliced, uploadBuffers, bufStats, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
 })();

@@ -12,6 +12,7 @@
 // out_dir: a still at each start and end. PHONE=1: as a phone (390x844, touch, the low tier).
 'use strict';
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const fs = require('fs');
 const { startPlay } = require('./start_play');
 const [,, out = '', size = process.env.PHONE ? '390x844' : '960x600'] = process.argv;
@@ -31,7 +32,7 @@ const GATE = { at: [437.2, -1021.5], leg: [WAY[2], WAY[3]], half: 2.8, flaps: 1.
   await startPlay(p);
   await p.waitForFunction(() => { const g = window.__game; return g && g.player && g.player.rig && g.frame; }, null, { timeout: 600000, polling: 500 });
   await p.evaluate(() => { const g = window.__game; if (g.cine && g.cine.active && g.cine.skip) g.cine.skip(); });
-  await p.waitForFunction(() => { const g = window.__game; return !(g.cine && g.cine.active); }, null, { timeout: 120000, polling: 500 }).catch(() => console.log('(the arrival shot still on)'));
+  await worldFor(p, () => { const g = window.__game; return !(g.cine && g.cine.active); }, null, { timeout: 120000, polling: 500 }).catch(() => console.log('(the arrival shot still on)'));
   const shot = async name => { if (out) await p.screenshot({ path: `${out}/${phone ? 'phone' : 'desk'}-${name}.png` }); };
   const put = (x, y, tx, ty) => p.evaluate(([x, y, tx, ty]) => {
     const g = window.__game; g.spawn([x, y]); const pl = g.player, yaw = Math.atan2(tx - x, ty - y);

@@ -13,7 +13,11 @@ the things that do so outside the one place each is allowed, and says why it is 
     (film-score.js, music.js's offline path), where there is no audio thread to keep up;
   - an AudioContext made: only audio.js's, and the fallbacks of overture.js and music.js for a page without it;
   - a media element's or stream's sound brought into the context (createMediaElementSource, createMediaStreamSource):
-    none. A stream taken out of it (createMediaStreamDestination): only a replay's film on a desktop (replay.js canSound:
+    none;
+  - sound rendered in the page (an OfflineAudioContext): a desktop's only. An iPhone's own render was the noise the owner
+    heard on 24 November (issue 166);
+  - the context resumed or suspended: audio.js only, which holds a phone's while a level loads.
+    A stream taken out of it (createMediaStreamDestination): only a replay's film on a desktop (replay.js canSound:
     never on a phone, whose film is silent). A media element by itself (new Audio): only audio.js's tune(), a phone's music, which the system's own player
     decodes and plays in another process and which waits on nothing of the page's (docs/SOUND.md, "A phone's music").
 
@@ -42,6 +46,16 @@ RULES = [
     ('a media element\'s or stream\'s sound brought into the context', re.compile(r'createMediaElementSource|createMediaStreamSource'), {}),
     ('a stream taken out of the context', re.compile(r'createMediaStreamDestination'),
      {'web/game/replay.js': (1, "a replay's film with the street's sound on a desktop only; a phone's film is silent (replay.js canSound)")}),
+    # (24 November 2026, issue 166: the owner's iPhone played noise it had rendered itself, in WebKit's offline context; a
+    # phone has played files rendered on our side since, tools/score_files.js. A new use is a new chance of the same)
+    ('sound rendered in the page', re.compile(r'new\s+OfflineAudioContext\s*\(|new\s+OC\s*\('),
+     {'web/film-score.js': (1, 'a desktop\'s opening; a phone plays score-<key>.mp3 or nothing (overture.js prepareScore)'),
+      'web/game/music.js': (2, 'renders for tools/ and a desktop: never on a phone\'s way')}),
+    # (a phone's street is suspended while a level loads and given up on a break: audio.js hold and the guard. A resume from
+    # another part lets it sound under the load, which is the crackle, docs/LESSONS.md L53)
+    ('the context let run or stopped', re.compile(r'\b(?!gov\b)\w+\.(?:resume|suspend)\(\)'),
+     {'web/game/audio.js': (9, 'the one part that knows whether it is held, given up, muted or away'),
+      'web/game/music.js': (2, 'a context music made for itself (own), and the offline render\'s')}),
     ('a media element made', re.compile(r'new\s+Audio\s*\('),
      {'web/game/audio.js': (1, 'tune(): a phone\'s music played by the system\'s own player, outside the context and its thread')}),
 ]

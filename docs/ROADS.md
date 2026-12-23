@@ -289,6 +289,31 @@ unchanged (801, the Scramble, and its neighbours are met before the split pieces
 pieces are what the terminals' ways make now; a piece of its with the same ends is kept as `road_fit.py` and
 `bus_lines.py` left it).
 
+The west exit's pool (December 2026). North of Mark City, inside Jingu-dori's loop in front of Hachiko, the buses lay
+over in a pool laid out in paint (`cities/shibuya/terminal_paint.json`, docs/RAIL.md): the photograph has buses standing
+in its bays, and in the game they stood on the street west of it, the pool empty. Its berths are the spaces the
+painted bay lines part (`pipeline/traced.py` `berths`: between the two lines and one beyond each, each cut to the
+outline's inside 1.4 m from it and kept where it is longer than a bus; the west one is 9 m inside the traced outline and
+is left out, so two). The hero level paints the lines from the same module, so the buses stand between the lines it
+draws. `bus_ways.py` lays each as a piece of its own (`by`: 1, one way down the buses' axis, `bs`: where along it a bus's
+nose stands): driven into off the street round the pool's head on a circle, the widest of 8 to 5.5 m that leaves 8 m of
+the berth straight after it and turns 60 to 140 degrees (on each straight of the street, the point a circle of that
+radius runs tangent onto the berth's line from is a linear equation's root, so a second run finds the cut the first
+made; off the arc at its nearest point a bus turned a right angle in 4 m, and from the junction below the arc it was a
+hairpin of 4 m), and left onto the terminal's own way out across the pool's mouth, cut there before it is laid. A
+berth belongs to the terminal whose way it leaves by. Shibuya: two berths, swings of 6.2 and 6.0 m off the pool's head.
+In the game (`junctions.js` choose, `actors.js`): a bus at its line's first few pieces or its last, at a junction with a
+free berth, takes it three times in four; a bus made where the traffic makes its buses out of sight takes a free berth
+in range first; in a berth it draws up with its nose at `bs` and stands 2.5 to 8 minutes, then takes up a line where the
+berth comes out. Few buses come round to the pool (only the lines out of Mark City pass its head): with a minute or
+three of layover and only arrivals, the berths were full a twelfth of the time. `tools/berth_play.js` (the `roads`
+check) plays it as a player meets it: three minutes 150 m off facing away, then six watching from Hachiko; it fails
+where no bus stands in a berth, the berths are under half full as the player comes, a corner stands over half a metre
+past the painted line, two buses share a berth, a bus stands on a minute after its layover, or a berth's hold is kept
+by a bus that no longer goes to it. Its average over the watch is reported, not held: no bus drives in while the pool is
+watched from 28 m (none in 36 samples; an arrival made 125 m out waits in the junctions south of Mark City, issue 324),
+so the average is the luck of how long the two made there stand, 39 to 68 %, and a bar of 40 % on it failed train-4.
+
 ### The drives (`pipeline/road_routes.py`, `pipeline/bounds.py`)
 
 The plan's check held that every place a drive is asked to can be reached from every other, anywhere on the map.
@@ -1043,6 +1068,22 @@ apart): main 4.4% of car-steps over 0.5 m off, the farthest 1.8 m (1995's 3>1, 1
 It is in the `roads` check (2% and 1.2 m at most). The widening of `driven()` at one-way mouths (branch `pole-hold`) is
 not needed for this. `tools/mv_trace.js` follows one movement's cars step by step across their box.
 
+Then box_way failed once on a runner (train-3, December 2026), and never in 12 plays here of main and of the train: a car
+out of the Scramble by arm 2 (3>2) 1.6 m off its way, with 20 m counted across (`c.boxD`) where it had crossed some 40, its
+place across still the way's start (lo 0). Its reason was "walk", caught in the box as the walk came on, so
+`tools/walk_crawl.js` stages that: a car part way across the Scramble's box on each movement, and the walk put on there
+and then. Every movement crawls out on its way, 0.3 m off at most. The crawl was not the fault; the count was. `c.boxD`
+was summed from the car's speed. It ran on while the car stood, 1.3 m in 27 s held in the box, and lost part way (null
+for a step) it began again at 0. On the arm's own piece the count is read again from where the car stands, so a loss
+there heals; on the exit's piece, still in the box, the car is put back at its way's start and eased across the
+rest of the way that much behind. Staged once on the exit's piece, with the walk on, main's car was 1.77 m off at the
+same place as the runner's. The count is now read from where the car is: the way's pieces before the one it is on and
+how far along that one (`acrossAt`, as `wayLen` counts the way). The staged loss is 0.17 m off. Read off the way's own
+points instead (the first try), a turn's inner side was read short and the car put 0.6 to 0.74 m off it at junction 1997
+in two plays of three, where main had none. What lost the count on the runner was not seen; read from where the car is, any loss is made good at the
+next step. walk_crawl is in the roads check, each movement once with the count kept and once lost; its counterexample
+`roads.walk_crawl` sums the count again.
+
 **The line and the stop line by 109 (251).** The street from the north to 109's fork (game.json piece 1664; the issue's
 1650 before the pieces were numbered again) had two faults, both from the survey's ground against the map's line:
 - the line ran 1.0 m from the surveyed east kerb with a building 1.7 m to its west. `pipeline/road_fit.py` moves a line
@@ -1143,6 +1184,82 @@ what comes up to them, not their discharge, now sets what they pass. What is lef
 it between the two junctions' lines, into junction 811, which has no signals), the long waits at a green for a walker still in
 the box and for room on an exit, and the demand round the Scramble (#204's ring).
 
+
+### The lane a car lands in (issue 306, the rest)
+
+With the zip, 49 lanes of 552 two-lane arms still had no way on, and 24 of those were on a stretch under 60 m.
+Most of them are deliberate: a second lane in another arm's way ends before its junction (`prepare`), and its cars
+are expected to move across in time. But 13 ways in from the junction before landed their cars in that lane, with 24
+to 55 m to move across in a queue. There were two causes.
+- **Order.** `oneLaneOn`, which lets a way onto such a stretch go from the one lane the next junction's ways on leave
+  from, read the next junction's exits before that junction had ended its second lane. So 1470 let its cars in from
+  both lanes onto the 24 m to 1471. The next junction is now prepared first. A junction still being worked out further
+  up the stack (two prepared each from the other, 1779 and 1776) answers "not yet". Such a way is answered, and its way
+  across redrawn, once that junction is done (`landLater`).
+- **The lane given back.** The arm's other lane, left with no way on, is given this way back by "every lane has a way
+  on", and kept the lane index it came by. So every car of such a way now lands in the stretch's one lane, whichever
+  it came from (`e.land`): its way across ends there (`wayOff`), it takes that lane coming out of the box (`actors.js`),
+  and the two lanes zip into it in the box (`zips`), as into a road narrowed to one lane.
+
+`tools/lane_strand.js`, in roads, reads the graph with every junction prepared, and fails on any way in that lands its
+cars in a lane with no way on at the next line of a stretch under 60 m: 0 of 24 now, 12 without `land`
+(`roads.lane_strand`). 803's arm 2, the issue's first case, was already flowing on train-5 with the zip: fork_flow,
+8 minutes at 17:57, put 22 cars onto 1649 from it on the base and 18 with this change, against 5 when the issue was
+opened. That difference is one play's spread. box_full, box_lanes, junction_flow and the four timed drives pass.
+
+
+### A follower's side road into its scramble: the early slot (December 2026)
+
+A junction run from a scramble beside it (`follow`: 800 from 803, which is on 801's cycle) gave its side roads their turn
+only in the scramble's walk, when the scramble's arm on the road they share is red. Measured at 17:57, 800's side road
+turning onto the 7.6 m to 803, and 803's arm on it, were green together 0 % of the time. A car a cycle got onto the 7.6 m
+and waited there for 803's green; the next waited a whole cycle more. The walk's drive from 477,-726 stood 47 to 118 s
+at 800 and ran over its limit in a third of its plays.
+
+For every follower:
+- **Held in the walk.** A side road's turn onto the shared road, toward its scramble, is held in the scramble's walk
+  (`light`): it cannot clear there. Its lantern is red, and its turns away go on a green arrow lit for their own
+  direction (`arrow`, and an arrow lantern built for such an arm).
+- **The early slot.** Its green is an early slot in the shared road's turn while the scramble's arm on that road is green
+  and past its minimum: once a cycle, 6 to 12 s while the side road has a queue (the traffic's count, or your car at the
+  line, `want`), with its own amber and all-red either side. At 20 s, twice a cycle, the shared road gave the side road
+  43 s of each cycle at 17:57; with the cap it gave 11.3 s.
+- **The leaders untouched.** The scrambles' plans are not touched: `follow` writes only the follower.
+
+`tools/follow_slot.js` (roads) puts two cars on each such side road, bound onto the shared road and through the
+scramble. Each must be through within two of the scramble's cycles: 25 and 30 s at 800. It records every scramble's
+phase times without the slot and with it (`setEarly`), and asserts each walk to the second. It is held at 27 s at 801
+and 803, 15 at 767 and 799, 16 at 760. Its counterexample `roads.follow_no_slot` (follow without the slot): no staged
+car through in 360 s.
+
+**The arm from the scramble keeps its green in the slot.** First the slot stopped all of the shared road's turn at the
+follower, its arm coming from the scramble too (800's arm 2, the 7.6 m from 803 draining west). Held so, the 7.6 m
+filled, 803's ways onto it waited for room, its arm was counted full (`coordinate` leaves a full arm's queue out) and
+its turn could be passed over. The train's roads (train-5 ad78386a) stood 804's queue 150 s behind 803's arm 1, read
+red from 21.5 s to 151 s. That arm's cars cross nothing of the side road's turn into the scramble, so it keeps its green
+through the slot (`light`), and nobody walks across its road then (`walk`); the side road's turn crosses that crossing.
+follow_slot fails where the arm is held in a slot (`roads.follow_slot_drain`: held 50 s). The 150 s stand itself was
+not seen again in 8 plays of the street watch, 5 before the change and 3 after; it is rare, and this is the cause the
+logs and the rules point to, not one seen twice.
+
+**An arm with a queue has its green within its cycle.** That is the invariant the 804 stand broke, whatever began it, and
+the street watch now holds it over its minutes. `tools/road_traffic_watch.js` reads each signalled arm within 250 m every
+half second: how long it has stood red with a queue at its line (`a.redQ`, junctions.js `update`). It fails where that
+outlasts the junction's cycle and 10 s (OWED_MARGIN; a follower's cycle is its scramble's). In clean watches the closest
+arm came within 3 to 17 s of its cycle (799 arm 3, 59.7 s of 63; 800 arm 0, 96.7 of 113). 803's arm 1, 130 s on 113,
+would have failed it. Its counterexample `roads.owed_green` takes the early slot away: 800's side road is red with a
+queue 209 s on a 113 s cycle. In `coordinate`, a full arm (its head waiting for room) is counted again once its red with a
+queue outlasts the greater scramble's cycle (`owed`). That one is a guard with no counterexample of its own: taken out, the
+watch does not fail in a play, since `missed` already gives a passed-over turn its run in the next cycle.
+
+**799's reds.** 799's reds came out longer in the run with the slot: 0r 2.7 to 7 s and 1r 4 to 17.3 s at the mean. Those
+are its all-red holding for cars still in its box, not its plan. The tool plays "without" first and "with" after it, in
+a fuller street, so the two runs differ by the clock as well as by the slot; this is recorded, not attributed.
+
+**Measured at 800.** Over 10 plays of the drive's start 2 with the slot, before the route changed under it: the stand at
+800 fell from 49.8 s (12 plays without) to 27 s at the mean. What remained over the limit stood in the Scramble's arm 3
+queue and in a reversing car's knot on 1649, the stray work's.
+
 ## Footways inside a carriageway (December 2026)
 
 The Scramble's cycle ran over 130 s on the runners, its arm 0's head held 55 s at its green by walkers in the road
@@ -1217,6 +1334,45 @@ The flow check's limit is now on the case's bound, not on chance: no walker of t
 road for more than `STRAY_RUN` seconds at a stretch. The total is still printed. `stray_clear` runs in the
 roads target. Its counterexample `roads.stray_shuffle` puts the shuffle back.
 
+Then the northern arm failed on the runners in three plays of five and never in eight plays here (34 s off the road, a
+car standing for it 18 s). The runners' trace placed the car: the walker had been set down against its back. Four
+faults in the way off, all about a car standing beside the walker:
+- A way was looked at every eighth of its length, so a car's corner within the first metre was missed. The way from
+  behind the car to the kerb grazed the corner, and the step's own gate (never a step deeper into a car's box) held it
+  there, walking on the spot.
+- A way counted as through a car wherever it lay within the room kept from one. Standing within that room already, as
+  anyone beside a car does, the walker had no way at all, and the second pass took any way, through the car itself.
+  The runners' T367.2,-975.1 and T375.5,-1015.9 were two such ways.
+- The fallback to a crossing's kerb judged the way to the kerb's middle and then sent the walker to a place to wait
+  behind it (`toGate`), whose way can run another line, past the car.
+- With none of these free, it took the nearest kerb anyway, through the car.
+
+The two held each other because the walker's way ran into the car: it pressed against the car's box, and the car stood
+for the person before it. Now a way is looked at every 0.4 m, and only a way deeper into a car's room than where the
+walker stands is a way through it. The last pass still refuses a way through a car's box as the step keeps it. With no
+straight way, the walker first takes a step of 1.5 or 3 m clear of the cars toward a place from which a pavement is
+reached, and looks again from there. The fallback judges the way it gives. With nothing free, the walker stands and
+looks again in half a second, as the traffic moves.
+
+So the walker gives way, by going round the car. Neither waits on the other any more: the car's own rule (after 3 s it
+asks the walker to give, `give`, and after 5 s it edges on) now meets a walker whose way leads away from it.
+
+`stray_clear` now also sets a walker down round the first car standing at each in-arm's line, at each eighth of a
+turn, 0.6 m off its box. The arm's light is held red, so the car stands for its own reason, and the walk is kept off.
+It fails a case whose way off runs through a standing car's box, as well as one not off the road in time. Before the
+fix the northern arm failed 5 of 8 of these in a run, one of them the runners' fault itself (40 s on the spot behind the car). The western arm (1) is not
+judged: no car came to stand at its line in two minutes of red. Its counterexample `roads.stray_car` gives the last
+pass any way again.
+
+Then train-4 on a runner left one standing in arm 4's lane 40 s, between the two cars first at its line, one in each
+lane, the kerb's rail beside them. With no straight way off (the rail one side, a car on each other), the step round
+the cars looked only every 22.5 degrees, each up to 11 degrees off the cars' heading, and every step of 1.5 or 3 m ran
+into one of them, so none was taken and the walker stood. The step round now also goes along each standing car near,
+ahead and back. `stray_clear` sets one down between the two cars standing first at each two-lane in-arm's line (the
+red held until both have come, up to four minutes; not judged if they don't). Before the fix it stood 40 s in each of
+two plays where the cars came, as on the runner; since, off in 6.25 to 7.25 s. Its counterexample `roads.stray_pair`
+takes the cars' own ways out of the step round.
+
 ## A box only for a car its way out holds (December 2026)
 
 Roads failed on main at random with vehicles standing 150 s (a bus at 803, and on branches that touch no traffic), and
@@ -1243,7 +1399,9 @@ the check (`MIN_JUDGED`, 1), so a list of pieces it could not judge never reads 
 The case is made, not waited for. Left to their own trips the cars seldom chose these pieces: on main 800's and 803's saw
 a car or nobody in 150 s, and the counterexample passed for want of one. So while a case runs, every car but a bus that
 comes to the junction by an arm with that way out takes it, and the junctions three deep before those arms send theirs
-toward them (`JN.choose`, from before the piece empties; the junction's own arms only once the red is held). A car going
+toward them (`JN.choose`, from before the piece empties; the junction's own arms only once the red is held). A case with
+nobody come onto its piece by `SECS` is held on, up to twice that: about one car a case comes onto 800's and 803's,
+and on train-4's runner neither saw one in 120 s, so no piece was judged and the floor failed. A car going
 out is matched by its piece and direction, not by the exit object, which each arm has its own of: matched by the object,
 the cars from 803's arm 2 were neither waited for nor followed. With the cases made, the counterexample fails every run,
 and on main 803's piece to 800 had a second car standing in the box one run in two to five (the fourth fault below).
@@ -1271,6 +1429,167 @@ and on main 803's piece to 800 had a second car standing in the box one run in t
 Every case passes in three runs on the roads check's list. Main's drive to 109 from start 4, which stood 101 s behind a
 car held at 803 by one stood in its box, arrives in 218 to 243 s on this branch. Its time is 803's own (next part).
 
+
+
+### Its lanes counted apart where nobody changes lane (December 2026)
+
+A way out too short for four cars (`room` in `web/game/actors.js`: two cars' room twice over) was counted lane-blind: a
+car let in for the empty lane could cross on it to the other for its next turn and stand with its tail in the box (1974
+to the Scramble's arm 3). Blind for everyone, it also held the cars that never change lane there. So a short way out is
+counted lane by lane where nobody changes lane on it: the car's next turn, at the line the way out ends at, is chosen as
+it is let in (`c.exN`, which it then takes there, as a driver picks the lane for the turn after next), and must go from
+the lane it comes in by; a car already in the other lane counts against it only where its own next turn takes it across
+into this lane, or is not yet known. A car whose next turn needs the other lane is still counted blind, which keeps
+box_full's case.
+
+`tools/box_lanes.js` stages it on the four short two-lane ways out nearest the Scramble that have such a turn: the next
+line held red, the first lane filled to its back, a car coming in the second lane with its next turn from that lane. It
+must be let in, waiting no more than 3 s for room. Counted blind (`roads.box_lanes_blind`), it waited 5 to 25 s on all
+four, or was never let in.
+
+**A red at 867, and why box_lanes replays each case exactly.** On train-5-next cf4cd595 one play in about 22 failed at
+867: the lane-1 car was held for room behind a car in lane 0. The page could not replay it. `room` counts a lane-0 car
+against a lane-1 one only if it is in that lane, if its own next turn leaves from lane 1 only (it will cross into it), or
+if its next turn is not known. A car's turn is chosen on its first step on a piece (`actors.js`, `c.nx === undefined`),
+so "not known" lasts a frame at most. The car it waited on was a car of the traffic come onto the staged piece with
+lane 1 for its next turn: a lawful hold, the one `room` keeps for box_full's case, let into the case by the old staging.
+Each case is now staged apart (`tools/seed_page.js`): reseeded from its seed and junction, the page's own frames stopped,
+every car within 150 m of the junction put far off, and the junction's signal begun red with the staged arm's turn next.
+The window is 25 s of the staged movement's green: a fixed 25 s failed a car waiting lawfully at 867's red (SEED 7).
+The same seed twice gives each staged car's end the same to 1 mm. A loop that plays a check over seeds reads its closing
+`ok` line, not the absence of a `FAIL` one: a check that throws prints neither, and 30 seeds were read as passes so.
+
+## A car across the way, and a queue that is not parked (issue 286, December 2026)
+
+Two faults of the autopilot's drive to 109, each from a rule that judged a car by less than the car.
+
+- **A car stood across the way was read by its width.** The driver's look ahead (`web/game/cars.js` `gapAhead`) asked
+  whether a car was in its line by the car's centre and half its width, and the line out round a stood car kept a
+  hand's width clear of that width. A car standing across the way (on its way out of a junction's box, at an angle at
+  the kerb) reaches across by half its length. At junction 938's way out the autopilot swung out round two stood cars on
+  a line that ran into the nose of a third, saw nothing ahead ("12 m/s ahead"), and the body's guard (`solid`: never a
+  step further into a car) held it there 40 to 114 s, the car it was against itself held in a queue: in 5 of 40 plays,
+  one handed back as blocked. Now a car's reach along the way and across it is its box turned as it stands (`reach`), in
+  the lane check, the queue's back, the line out round it and the check for a car coming. And a car being gone round
+  stays one until the driver's back is past its reach, not only its centre: dropped as the centres passed, the line came
+  back in while the car stood alongside, with the same stand.
+- **A car stood 10 s was taken for parked.** A ride's guard (`web/game/rides.js` `inTheWay`) marked a car of the traffic
+  that had stood over 10 s as there for good (`stay`), and a driver near the end of its way pulls in behind such a car.
+  Near 109 that was a car behind a queue's head waiting for room or for someone in its way, and the drive ended 30 to 38
+  m short in 5 of 48 plays. Now a car is there for good only when it is parked, or the queue it stands in has a parked
+  car at its head (`OECars.forGood`).
+- **And a driver held 4 s near its end stopped there.** Within 30 m of the end, a driver held 4 s in a queue stops where
+  it is (#264): one picking you up does, and you walk the last metres. With the car no longer taken for parked, the
+  drive ended 30 m short by this rule instead. Your car on the autopilot has nobody waiting at its end (`chauffeur`
+  `fare: false`, `web/game/pilot.js`): a queue near its end that is not there for good it waits out up to 25 s, as one at
+  a signal, and behind a car there for good it stops at once. The rides keep #264.
+
+`tools/pilot_knot.js` (the `roads` check) stages both: a car stood across the way 16 m ahead, its centre 2.9 m off the
+line and its nose 0.5 m into the lane, on each side, which the autopilot goes by or waits on, never into it nor standing
+against it with its way read as clear (read by its width, `roads.reach_width`, or dropped by its centre,
+`roads.round_centre`, it stood against it on both sides); the same car with another stood waiting on it 1.5 and 5 m from
+your bonnet, which it gets out from behind before it is there (`st.swing`: no faster than it can be out of its line, a metre
+or more back first where the road behind is clear; `roads.swing_blind`) and goes on round though that car now waits on it
+(`roads.beside_queue`); and two cars queued 15 and 22 m short of where it drives to, on
+the drive to 109's stretch furthest from any junction's line (a queue at 109's fork is a queue for its light, waited in
+already), the front one held by a car in its way and the one behind stood in the queue, both held in the traffic's own
+step (out of your sight a car stood a few seconds turns round), the parked cars round the place taken away; the
+autopilot waits, and pulls in within 12 m of the place (stood time read as parked, `roads.queue_for_good`, or the
+4 s stop of a driver picking someone up, `roads.pilot_fare`: 30 to 34 m short). `CRAWL=1 tools/drive_six.sh` now also prints, at a stand's 40th and 80th
+second, the last answers of the body's guard (`cars.footprint`): the pose asked, the depth, and the car.
+
+## Who goes first: one rule for vehicles and people (December 2026)
+
+The roads checks kept failing in one family: two bodies, each standing for the other, let go by a clock. By the ledger of
+failures (docs/FAILURES.md) the drive to 109, the strays in the Scramble's road, the queues stood for good and the
+autopilot's queue make most of them. Each had been fixed where it was found. Traced together, the places that decide who
+waits for whom are these.
+
+### What decided it, and by which measure
+
+Room is given as (along, across) in metres, added to the bodies' own boxes.
+
+| Who asks | What it asks | The rule | The room | Where |
+|---|---|---|---|---|
+| A car, about a car whose way meets its own | who goes first | was a copy of `first` that had fallen behind it: no "can no longer stop", no turn giving way to the oncoming | 0.6, 0.25 | `actors.js`, its way ahead |
+| A car, about your car or a ride on the move | who goes first | `first` | 0.6, 0.25; 0.1, 0.05 once it has waited 4 s | the same |
+| A ride's driver, your autopilot, about a car | who goes first | `first`, through `junctions.js` | 0.6, 0.25 | `cars.js` crossGap |
+| Two cars stood, each the other's front | which backs off, which goes on | its own order | their boxes | `actors.js` goesFirst |
+| Two up a narrow street | which waits short of it | the one in it, then the nearer its far end | 0.6, 0.25 | `actors.js` headOn |
+| A car, as it steps | may it be there | none: no step deeper into anyone | 0.15, 0.05; 0.5, 0.2 onto the next piece | `actors.js` overlaps |
+| The autopilot, as it steps | the same | none | 0.02 deep | `cars.js` solid |
+| A car moving across to a lane | is anyone beside it | whoever is beside it; asked only on its way out of a box | 0.2, 0.15; 0.5, 0.25 to turn back | `actors.js` |
+| A movement at a junction | may it go into the box | the box's movements, the longest waiting, the greater road, the light | 2.8 m between ways; 4.4 round a bus in a scramble | `junctions.js` may |
+| A car, about a person | stop, pass slowly, go | in the road, or on its way | 0.15; stops 0.55 short | `actors.js` passPerson |
+| A walker, as it steps | may it be there | no step deeper into a car | 0.3 (0.27 pressed) | `actors.js` plazaStep |
+| A walker, steering | keep off a car | pushed off it | 0.7 | the same |
+| A stray, looking for its way off the road | is this way clear of cars | not deeper into any one car | 0.7, then 0.3 | the same, carsOn |
+| The knots, each half second | who waits on whom | the graph of waits | | `actors.js` knots |
+
+### Where two of them disagreed, and what that explains
+
+1. **`first` promised that of two exactly one goes, and did not keep it.** Of two touching it let go the one in front, by
+   the asker's own heading: nose to nose each reads the other as in front, and both waited. Of two million random pairs
+   asked both ways round, 22,153 both waited and 22,305 both went. Explains cars stood nose to nose until a clock lets one
+   through the other.
+2. **The step along the road and the step across it were one, refused whole.** A car on its way over to its lane, with
+   somebody beside it, was refused the metres straight ahead too. Explains the drive to 109's start 2: 374 and 396 s, of
+   them 165 s in one stand at junction 1971 beside your car (run 50765392377). A walker's step was the same: one that
+   leaned into a car was refused, not slid along its side.
+3. **A wait by the body was not a wait to the graph.** The knots and the junctions looked for cars that brake for you
+   (`why` 'you'), not for one held by your car's body as it steps (`why` 'held'). So the same stand was seen by nobody.
+4. **A stray's way was found with one room and walked with another** (issue 336). Between a bus and a car 0.76 m apart the
+   way was found at 0.3 m and walked with a push at 0.7 m; and found car by car where the step counts all the cars
+   together. It stood there 40 s.
+
+One more came of the lights, not of the bodies. A side road of a junction run from a scramble has its green in a slot the
+scramble's turn leaves it, and got it only once that turn had run its whole share. A turn that ended early, its own arms
+empty, left none: 800's arm 0 stood red 141 s in a cycle of 113 (run 50949313601, 22 December 2026; staged with turns of
+7 s, no green in 300 s). An arm that has stood red with a car for half its cycle is owed the slot now (`junctions.js`
+`follow`, `owed`): 109 s at most in the same case. `tools/follow_slot.js` stages it, counterexample `roads.follow_owed`.
+
+What these do not explain, and is still open: a queue's third car that backs out toward your car and pulls in across its
+bonnet (`pilot_knot`, traced apart); a light's turn too short for its queue (issue 224); lanes with no way on (issues 306
+and 331); the place fields that cost most bound cars nothing (issue 254).
+
+### The model
+
+`web/game/rightofway.js` holds it, and has no state:
+
+- **One order.** `first` for two whose ways meet, `parts` for two already stood against each other. Asked from either side
+  exactly one of the two goes. No other file says who goes first.
+- **Along and across are asked apart.** Across gives way to whoever is beside (`BESIDE`), and along never waits for it: not
+  in the step, not by the turn its way across gives its body (its tail swung into the one beside), and not in what it
+  looks for ahead. One stood `alongside` is beside a car, not ahead of it, though its nose is a little in front. A
+  walker leaning into a car keeps what of its step runs along the car's side (`faceOf`).
+- **One room for a way and for the walking of it.** `EASY_ROOM` (0.7 m) where there is room, `STEP_ROOM` (0.3 m) where
+  there is not; a way is walked with the one it was found with, and every way called clear (`wayClear`) is one the step
+  walks.
+- **Every stand is a wait on somebody.** `forYours` says so of a car held by your car's body as of one that brakes for it.
+
+Still outside it, to be moved over in later steps: the narrow street's order, the junctions' reservations, and the clocks
+that part a knot (`faceT`, `bonnetT`, `xWaitT`, `waitOn`, `mutT`, `mutJ`), each to go only when its cases pass without it.
+
+### What was looked at
+
+| Work | Licence | Adopted |
+|---|---|---|
+| Eclipse SUMO, its documentation on intersections and right of way (no code) | EPL-2.0 | precedence belongs to the pair of movements, not to either driver; two movements both told to pass are an unregulated conflict |
+| ORCA, van den Berg and others; the RVO2 library (read, not used) | Apache-2.0 | the two of a pair must reckon from one shared rule. Not its half each: a car keeps to its lane, so one goes and one waits |
+
+### The checks
+
+- Static `right_of_way` (`tools/right_of_way_unit.js`): a million pairs asked both ways round, a second, no browser.
+  And 6,000 ways off the road called clear among cars laid at random, each walked by the walker's own step.
+  Counterexamples `static.right_of_way`, `static.stray_way`, `static.stray_lean`. This took the place of a play in
+  `roads` of one spot behind a bumper (`roads.stray_tail`): its counterexample passed on the train as it stood too, so
+  it held nothing. The way-finder's own gate at the step's room, put in for that spot, is gone with it: the step along
+  the car's side makes it good.
+- `roads`: `tools/side_step.js`, a car part way across with your car, then the narrowest and the widest of the traffic,
+  stood 0.12 and 0.06 m beside it. Before: 2.7 m in 12 s beside the traffic's. Now it goes on in 2.8 to 5.4 s, never into
+  them. Counterexample `roads.side_step`.
+- `roads`: `tools/stray_clear.js` lays a bus beside a car at each two-lane arm. Before: 40 s, 28 s and 40 s at arm 0. Now
+  about 7 s. Counterexample `roads.stray_bus`.
 
 ## Not done, and why
 

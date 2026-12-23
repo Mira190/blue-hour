@@ -1,0 +1,103 @@
+# The nightly list (docs/CHECKS.md, "The nightly list"): harnesses that hold a rule and pass, but whose run is too long to
+# add to every page change's tools/check.sh. Each is an entry of kind "nightly" in tools/unrun.json with the command that
+# plays it ("run"), played here one after the other against main, once a night, by hand, and on a push to a branch
+# nightly/<anything> (a session's way to try it on a branch). Its verdicts are the job summary and the artifact
+# nightly-logs; nothing is written to the repository. A red night is worked as a red main is (AGENTS.md, "Main green
+# comes first").
+name: Nightly
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 2 * * *'
+  push:
+    branches: ['nightly/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PLAYWRIGHT: 1.63.0
+
+jobs:
+  nightly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Chromium as last time
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ env.PLAYWRIGHT }}
+      - name: Chromium, Xvfb and Mesa's software renderer
+        run: |
+          { sudo grep -ls 'packages.microsoft.com' /etc/apt/sources.list.d/* || true; } | xargs -r sudo rm -f
+          again() { for n in 1 2 3; do timeout -k 10 600 "$@" && return 0; echo "::warning::$* failed (try $n), again"; sleep 5; done; return 1; }
+          again npm install -g "playwright@$PLAYWRIGHT"
+          again npx playwright install --with-deps chromium
+          again sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri fonts-noto-cjk
+          pip install numpy pillow
+      - name: The nightly list
+        run: |
+          export NODE_PATH=$(npm root -g) OUT="$RUNNER_TEMP/nightly" PORT=8800
+          mkdir -p "$OUT"
+          python3 -m http.server 8800 --directory web >"$OUT/serve.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:8800/ && break; sleep 1; done
+          echo "| harness | verdict | minutes | its failing lines |" >>"$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|" >>"$GITHUB_STEP_SUMMARY"
+          bad=0
+          while IFS=$'\t' read -r name cmd; do
+            t0=$(date +%s)
+            if timeout 3600 bash -c "$cmd" >"$OUT/$name.log" 2>&1; then v=ok; else v=FAIL; bad=1; fi
+            why=$(grep '^FAIL\|pageerror' "$OUT/$name.log" | head -3 | cut -c1-160 | tr '|' '/' | paste -sd ';' -)
+            echo "$v $name ($(( ($(date +%s) - t0) / 60 )) min) $why"
+            echo "| $name | $v | $(( ($(date +%s) - t0) / 60 )) | $why |" >>"$GITHUB_STEP_SUMMARY"
+          done < <(python3 -c 'import json
+          for b, e in json.load(open("tools/unrun.json")).items():
+              if e.get("kind") == "nightly": print(b + "\t" + e["run"])')
+          exit $bad
+      # (the free game's long scenario, tools/check.sh's game target: no page change's run plays it and tools/check.sh all
+      # skips it, so it ran on no runner for over a hundred runs while its NPCs' step failed on main, December 2026)
+      - name: The free game (tools/check.sh game)
+        if: always()
+        run: |
+          export NODE_PATH=$(npm root -g) OUT="$RUNNER_TEMP/nightly" PORT=8800
+          curl -sf -o /dev/null http://localhost:8800/ || { python3 -m http.server 8800 --directory web >"$OUT/serve-game.log" 2>&1 & sleep 3; }
+          t0=$(date +%s)
+          if timeout 3000 xvfb-run -a node tools/game_check.js shibuya "$OUT/game" >"$OUT/game.log" 2>&1; then v=ok; else v=FAIL; fi
+          why=$(grep '^FAIL\|pageerror' "$OUT/game.log" | head -3 | cut -c1-160 | tr '|' '/' | paste -sd ';' -)
+          echo "$v game ($(( ($(date +%s) - t0) / 60 )) min) $why"
+          echo "| game_check.js (the game target) | $v | $(( ($(date +%s) - t0) / 60 )) | $why |" >>"$GITHUB_STEP_SUMMARY"
+          # (the steps it failed on its first night, each with its owner: issue 328)
+          [ "$v" = ok ] || echo "The free game's failing steps and their owners: https://github.com/${GITHUB_REPOSITORY}/issues/328 (its full log: game.log in nightly-logs)" >>"$GITHUB_STEP_SUMMARY"
+          [ "$v" = ok ]
+      # (the Scramble's strays by the cars at its lines in the world's own traffic, each case three times: the roads target
+      # plays them staged, the same cars at every play; this is the tail's rate, reported, and a red night past 2 %)
+      - name: The strays in the world's own traffic (stray_clear, SEED=random)
+        if: always()
+        run: |
+          export NODE_PATH=$(npm root -g) OUT="$RUNNER_TEMP/nightly" PORT=8800
+          curl -sf -o /dev/null http://localhost:8800/ || { python3 -m http.server 8800 --directory web >"$OUT/serve-stray.log" 2>&1 & sleep 3; }
+          t0=$(date +%s)
+          SEED=random REPEAT=3 TRACE=1 timeout 3000 xvfb-run -a node tools/stray_clear.js >"$OUT/stray-random.log" 2>&1 || true
+          n=$(grep -c '^ok   arm\|^FAIL arm' "$OUT/stray-random.log"); f=$(grep -c '^FAIL arm' "$OUT/stray-random.log")
+          why=$(grep '^FAIL arm' "$OUT/stray-random.log" | head -3 | cut -c1-160 | tr '|' '/' | paste -sd ';' -)
+          v=ok; [ "$n" -gt 0 ] && [ $(( f * 100 )) -le $(( n * 2 )) ] || v=FAIL
+          echo "$v strays in the world's traffic: $f of $n failed ($(( ($(date +%s) - t0) / 60 )) min) $why"
+          echo "| stray_clear.js SEED=random REPEAT=3 | $v | $(( ($(date +%s) - t0) / 60 )) | $f of $n failed; $why |" >>"$GITHUB_STEP_SUMMARY"
+          [ "$v" = ok ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nightly-logs
+          path: ${{ runner.temp }}/nightly
+          if-no-files-found: ignore
+          retention-days: 7

@@ -3,6 +3,7 @@
 // end. For a before and after, serve the two pages on two ports.
 //   PORT=8800 xvfb-run -a node tools/passage_stills.js out/prefix        (PHONE=1: a phone, 390x844; else 1440x900)
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const { startPlay } = require('./start_play');
 // (the page's own frames left running, as tools/cam_jumps.js open() does not: a still is of what was last drawn)
 async function open({ width = 390, height = 844 } = {}) {
@@ -12,7 +13,7 @@ async function open({ width = 390, height = 844 } = {}) {
   await p.waitForFunction('window.__game', null, { timeout: 600000 });
   await p.evaluate(() => window.__game.lateReady && window.__game.lateReady());
   await startPlay(p);
-  await p.waitForFunction(() => !window.__game.arriving() && !window.__game.cine.active, null, { timeout: 120000, polling: 500 }).catch(() => {});
+  await worldFor(p, () => !window.__game.arriving() && !window.__game.cine.active, null, { timeout: 120000, polling: 500 }).catch(() => {});
   await p.evaluate(() => { const O = window.OEOnboard, t = O && O.current && O.current(); if (t) t.skip(); });
   return { b, p };
 }

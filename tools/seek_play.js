@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const [,, out = '/tmp/seek-play', size = '1440x900'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
@@ -43,12 +43,12 @@ const [,, out = '/tmp/seek-play', size = '1440x900'] = process.argv;
       cam: !!s.cam, finder: !!g.story.finder, ready: !!s.jobReady, goal: document.getElementById('g-story-goal').classList.contains('on') ? (document.querySelector('#g-story-goal span') || {}).textContent || '' : '', btn: document.getElementById('g-story-cam').classList.contains('on'),
       at: [+pl.x.toFixed(2), +pl.y.toFixed(2)], dog: !!s.dog }; });
   const until = async (f, s, what) => { const t0 = Date.now(); for (;;) { const q = await S(); if (f(q)) return q; if (Date.now() - t0 > s * 1000) { fail(`waited ${s} s for ${what}: ${JSON.stringify(q).slice(0, 300)}`); return q; } await p.waitForTimeout(250); } };
-  const press = async k => { if (phone && k === 'R') await p.tap('#g-story-cam', { timeout: 1500 }).catch(() => {}); else await p.keyboard.press(`Key${k}`); }; // (a phone: the button, where it is offered)
+  const press = async k => { if (phone && k === 'R') await require('./press').press(p, '#g-story-cam', { touch: true, timeout: 1500 }).catch(e => console.log(`(R: ${e.message})`)); else await p.keyboard.press(`Key${k}`); }; // (a phone: the button, where it is offered)
   const t0 = Date.now(), wall = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`;
   // the order in the hand, put away
   await until(q => q.beat === 'order', 120, 'the order');
   await p.waitForTimeout(2500); await snap('1-order');
-  if (phone) await p.touchscreen.tap(w / 2, h * 0.83); else await p.keyboard.press('KeyE');
+  if (phone) await require('./press').press(p, '#gp-main', { touch: true }); else await p.keyboard.press('KeyE'); // (the prompt's action, once on top: tools/press.js)
   // the office rings: the call is hands-free, and the street the player's
   let q = await until(q => q.dlg, 240, 'the office on the phone');
   console.log(`${wall()} the call: free ${q.free}, phase ${q.phase}/${q.beat}, goal "${q.goal}" · "${q.text.slice(0, 60)}"`);
@@ -85,6 +85,7 @@ const [,, out = '/tmp/seek-play', size = '1440x900'] = process.argv;
   await snap('4-raised-away');
   // turned onto it, held: the world stops in the finder
   await p.evaluate(() => { const g = window.__game, pl = g.player, J = g.story.state.fr.job, z = g.story.state.fr.job.at; const yaw = Math.atan2(z[0] - pl.x, z[1] - pl.y); g.cam.yaw = yaw; });
+  await p.waitForFunction(() => { const g = window.__game, st = g.story.state; if (st.phase === 'go' && st.jobT > 0) g.story.shoot(); return st.phase === 'stop'; }, null, { timeout: 120000, polling: 200 }).catch(() => {}); // (framed: the picture taken, and the world stops on the release)
   q = await until(q => q.phase === 'stop', 120, 'the world to stop with her corner in the frame lines');
   console.log(`${wall()} the Stop: finder ${q.finder}, call ${q.cut ? 'cut off' : q.dlg ? 'still on' : 'over'} "${q.text.slice(-30)}"`);
   if (!q.finder) fail('the world stopped, and the view is not the lens\'s as it does');

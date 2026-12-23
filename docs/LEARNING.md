@@ -154,6 +154,11 @@ ledger id, with the failure mode kept (what broke and who heard it). Most of AGE
 sub-bullet (a comment mid-line). It is the owner's rule file, so the diff goes to the coordinating session before it
 lands.
 
+On 22 December 2026 the owner asked for it to be read against current practice, and the cut was not small: 34,746 bytes to
+about 9,000. What went: every incident's story (this ledger has it), the measured times (docs/CHECKS.md, "A run is a job"), the
+order of the builds (docs/PIPELINE.md), and what the tools print themselves. What stayed is what neither the code nor a check
+says: what the owner wants, how work lands, how to judge a picture. Static `lessons` keeps it under 12,000 (L59).
+
 ## 5. Players as the outer signal
 
 The checks say whether the page does what we meant; players say whether we meant the right thing. The page reports to
@@ -203,3 +208,75 @@ failure ledger it was made from; nothing else is written anywhere, and main is n
 players' part is as `tools/players.py` last wrote it: a runner holds no PostHog key, so a session refreshes it (the
 proxy reads PostHog for it) and lands docs/PLAYERS.md like any other change. The digest in docs/ on main is the one
 made when this was built; the week's is on `check-digest`.
+
+## 7. Shift left
+
+A fault costs by where it is caught. The same wrong line is a second at the commit, a minute or two before the push, up to an
+hour on the runners behind other branches, a red main for everybody after that, and at the end the owner's phone. So a
+lesson is finished when it is held at the **earliest place that can see it**, not when it is held somewhere:
+
+| Where | What it can see | Command |
+|---|---|---|
+| the commit | what the source or the message says by itself: every static rule but the slow ones (`LATER`), 80 in six seconds | `tools/hooks/`; `tools/check.sh --quick` |
+| before the push | every static rule; a phone's sound without the map, when what sounds changed | `tools/check.sh --preflight`, and first in `tools/check.sh` |
+| the runners | what only the page shows: the beats, the drives, the memory, the opening's sound | `tools/check.sh` |
+| main | two branches together, the full tier | `checks.yml` |
+| the owner | an iPhone's own output, a real GPU, taste | a playable page, a recording |
+
+The hooks are the clone's: `tools/check.sh` points `core.hooksPath` at `tools/hooks` on a session's machine when nothing else is
+set there (`git config core.hooksPath tools/hooks` by hand). `CHECK_QUICK=0` goes past the static ones for one commit.
+
+**When a lesson is written**, ask in this order: can the thing be made impossible (a module everyone goes through, as
+`tools/press.js`)? Can the source be read for it (a static check: at the commit by itself, unless it is slow and named in `LATER`)? Can it be tried
+on a blank page (as the sound's are)? Only then is it a step in a play. A step of a play that reads only files is moved out
+of it: the storage keys were read off the source in the launch check, twelve failed shards, and are static `storage` now.
+Static `lessons` fails on a lesson that does not say what holds it, or that names a static check nothing plays, and prints the
+ones held by practice alone.
+
+**When the same thing is asked for again and again** (a list to bring up to date, a file to build again, a number to copy), the fault
+is that a person is asked at all: whatever works out the right answer to compare with it writes it instead (L55). **When a
+part is hard to try**, the fault is its seams: it is given its own blank page first (L56).
+
+**When the ledger is brought up to date** (docs/FAILURES.md), a cause under `static` that a branch met on the runners means the
+preflight was gone past; a cause under a browser check is asked the three questions above.
+
+What was moved on 21 December 2026, and what stays where it was:
+
+- to the commit: L02, L03, L05, L07's sign, L51, L52, L53, the storage keys, and 24 static rules that were there already;
+- to before the push: every other static rule, and the seven checks of a phone's sound. Three of the static rules were made
+  faster for it with the same output (`herosolid` 50 s to 1, `seams` 29 to 4, `titles` 13 to 6);
+- not moved: L06 (a body on what is drawn) needs the built scene, L04's last word is an iPhone's, L35 is a habit at the
+  prompt, and the most frequent causes of all (the drive to 109, the car's rails, the Scramble's turns, a phone's GPU
+  memory) are the world running and were said to be seen only in it. The cars and the crowd are arithmetic,
+  and nothing of it needs a picture: on 22 December the traffic's checks were moved to a page that draws nothing and is the same
+  street every time (docs/CHECKS.md, "The street on its own"); seven of them play before the push where the traffic changed.
+
+## 8. Right the first time
+
+Shift left finds a fault sooner. It does not say why the thing was built wrong, and the owner asked that on 22 December 2026: why is so
+much done twice? The redone work of that week, each traced to its first wrong step:
+
+| Done again | What was believed and not tried | When it was found | The trial that would have shown it |
+|---|---|---|---|
+| the dog's first page: too slow, the dog hidden | that the walk's lens and the whole city's crowd would do for a dog | by the owner, playing | one minute filmed at his height, his share of the picture counted |
+| the dog's looks | that the breed's measurements make a dog somebody loves | by the owner, on the film | one sheet of stills before any clip was made |
+| the traffic's checks without pictures | that frames drawn between two steps change nothing | after 36 minutes of checks | two pages side by side for eight seconds |
+| `side_step` red on a runner | that its own line, rounded for reading, was the measure | after 46 minutes on a runner | its case at 12.04 m |
+| a notebook's page "lost by the game" | that what is asked after a step is as drawn | after the game was changed for it | one frame waited for |
+| the set-up baked again, 45 commits of 569 in a month | that code moved means the answer moved (L70) | 73 of 83 bakes came out the same | the comparison, made before the bake |
+
+They have one cause. Work is a guess about what is wanted or how a thing behaves, and it is paid for in full before the
+guess is tested: the test comes last because it is thought of as a check of the work, not as a part of choosing it.
+The cost of a wrong guess is what was built on it. So the order of work is by that cost:
+
+1. **Say what done is**, in what a player sees and in a number, before the first line. "Better" cannot be missed, so it is
+   missed at the end, by the owner.
+2. **Name the belief that would throw most of the work away**, and try it first, as small as it goes: a still, a minute of
+   film, two pages side by side, one case by hand. A question of taste is tried on the owner with a picture, not with a finished thing.
+3. **Then build**, and look at the first tenth of it against the number, not at the last.
+4. **When a thing is redone**, its row goes in the table above, with the trial that was missing. The same trial missing twice is a tool to make.
+
+A brief holds the first two: `docs/briefs/<topic>.md`, four lines (`tools/brief_check.py` says which). Static `brief` asks for it at the commit
+once a branch has added 250 lines to what a player gets, so the work stops there and not at a finished thing. The machine
+can see that a trial is named and where it is shown; whether it was the right one is for whoever reads the brief, and
+whoever starts a session's work writes the first three lines into its task.

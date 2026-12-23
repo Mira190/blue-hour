@@ -20,10 +20,9 @@
 //   xvfb-run -a node tools/replay_check.js out_dir [WxH] [hour] [sky]     (390x844: a phone, by touch)
 const { chromium } = require('playwright');
 const fs = require('fs');
-const { execFileSync } = require('child_process');
 const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'rain'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500, tag = phone ? 'phone' : 'desk';
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, tag = phone ? 'phone' : 'desk';
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--disable-gpu-watchdog', '--autoplay-policy=no-user-gesture-required'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
@@ -63,8 +62,8 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
       if (g.dlg.open) g.dlg.quit();
       if (i === 200) { // a moment to come back to: who stood where, then
         const s = R.span(), cw = g.crowd, C = g.cars;
-        const near = cw.P.map((q, k) => ({ k, x: q.x, y: q.y, d: Math.hypot(q.x - P.x, q.y - P.y), on: (q.line >= 0 || q.pz) && !q.off })).filter(q => q.on && q.d < 30).sort((a, b) => a.d - b.d).slice(0, 6);
-        const cars = C.C.map((c, k) => ({ k, x: c.x, y: c.y, d: Math.hypot(c.x - P.x, c.y - P.y), on: c.line >= 0 })).filter(c => c.on && c.d < 90).sort((a, b) => a.d - b.d).slice(0, 4);
+        const near = cw.P.map((q, k) => ({ k, x: q.x, y: q.y, d: Math.hypot(q.x - P.x, q.y - P.y), on: (q.line >= 0 || q.pz) && !q.off })).filter(q => q.on && q.d < Math.min(30, R.stats().radP)).sort((a, b) => a.d - b.d).slice(0, 6);
+        const cars = C.C.map((c, k) => ({ k, x: c.x, y: c.y, d: Math.hypot(c.x - P.x, c.y - P.y), on: c.line >= 0 })).filter(c => c.on && c.d < R.stats().radC).sort((a, b) => a.d - b.d).slice(0, 4); // (the cars the record keeps: on a lane within its reach, 160 m on a desktop. Within 90 m, a desktop's walk on the runners had none at its mark and compared nothing, December 2026)
         const root = P.rig.root.getWorldPosition(new THREE.Vector3());
         mark = { t: s[1], near, cars, me: [root.x, root.y, root.z] };
       }
@@ -102,7 +101,9 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
   const back = await p.evaluate(mark => new Promise(res => {
     const g = window.__game, R = g.replay; const fr = n => new Promise(r => { const f0 = window.__game.replay.stats().playFrames, k = () => (window.__game.replay.stats().playFrames >= f0 + n ? r() : requestAnimationFrame(k)); k(); });
     R.play = false; R.t = mark.t; R.pickCam('game');
+    const z0 = g.player.z; g.player.z = mark.me[1] + 0.2; // (you have gone up a step since: the floor you stand on now is not the one you stood on)
     fr(2).then(() => {
+      g.player.z = z0;
       const P = g.crowd.P, C = g.cars.C, root = g.player.rig.root.position;
       const dp = mark.near.map(q => Math.hypot(P[q.k].x - q.x, P[q.k].y - q.y));
       const dc = mark.cars.map(q => { const m = C[q.k].m4; return m ? Math.hypot(m.elements[12] - q.x, -m.elements[14] - q.y) : 99; });
@@ -184,12 +185,34 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
     const b64 = await p.evaluate(async () => { const r = await fetch(window.__game.replay.stats().last && document.querySelector('.rp-sheet a[download]').href); const a = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); return btoa(s); });
     const file = `${out}/${tag}-${last.name}`;
     fs.writeFileSync(file, Buffer.from(b64, 'base64'));
-    let probe = null;
-    try { probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height:format=duration', '-of', 'json', file]).toString()); } catch (e) { console.log(`     (ffprobe: ${String(e).slice(0, 120)})`); }
-    const vs = probe && probe.streams.find(s => s.codec_type === 'video'), as = probe && probe.streams.find(s => s.codec_type === 'audio');
-    const dur = probe ? +probe.format.duration : NaN;
-    console.log(`     (the file: ${last.name}, ${(last.size / 1024).toFixed(0)} KB, ${JSON.stringify(probe)})`);
-    if (!vs) fail('the film has no video');
+    // (read back in the page that made it, by a video element: its picture's size, its length, its sound and two of its
+    // frames. Read by ffprobe and ffmpeg, the check failed on GitHub's runners, which have neither: "the film has no video",
+    // spawnSync ffmpeg ENOENT, the first time a target played it, December 2026)
+    const probe = await p.evaluate(async () => {
+      const href = document.querySelector('.rp-sheet a[download]').href, v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = href;
+      const once = (n, ms = 20000) => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error(`no ${n} in ${ms} ms`)), ms); v.addEventListener(n, () => { clearTimeout(t); res(); }, { once: true }); });
+      try { await once('loadedmetadata'); } catch (e) { return { error: String(e) }; }
+      let dur = v.duration;
+      if (!isFinite(dur)) { v.currentTime = 1e6; await once('seeked').catch(() => {}); dur = v.duration; v.currentTime = 0; await once('seeked').catch(() => {}); } // (a recorder's film may give its length only when sought to its end)
+      const out = { width: v.videoWidth, height: v.videoHeight, duration: dur, audio: false, frames: {} };
+      // (its sound: played a moment, the audio it decoded counted)
+      try { await v.play(); await new Promise(r => setTimeout(r, 800)); v.pause(); } catch (e) { /* (play refused: the sound unread) */ }
+      out.audio = (v.webkitAudioDecodedByteCount || 0) > 0 || !!(v.audioTracks && v.audioTracks.length) || (v.captureStream ? v.captureStream().getAudioTracks().length > 0 : false);
+      const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext('2d', { willReadFrequently: true });
+      for (const [n, k] of [['card', 0.4], ['cut', 0.92]]) {
+        v.currentTime = Math.max(0, dur * k); await once('seeked').catch(() => {});
+        x.drawImage(v, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; let lo = 255, hi = 0;
+        for (let i = 0; i < d.length; i += 4 * 97) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3; if (l < lo) lo = l; if (l > hi) hi = l; }
+        out.frames[n] = { png: c.toDataURL('image/png'), range: hi - lo };
+      }
+      v.removeAttribute('src'); v.load();
+      return out;
+    });
+    const vs = probe && probe.width > 0 ? probe : null, as = probe && probe.audio;
+    const dur = probe && isFinite(probe.duration) ? probe.duration : NaN;
+    console.log(`     (the file: ${last.name}, ${(last.size / 1024).toFixed(0)} KB, ${probe ? `${probe.error || `${probe.width}x${probe.height}, ${isNaN(dur) ? '?' : dur.toFixed(2)} s, ${as ? 'with sound' : 'silent'}`}` : 'unread'})`);
+    if (!vs) fail(`the film has no video${probe && probe.error ? ` (${probe.error})` : ''}`);
     else {
       const aspect = vs.width / vs.height, want = phone ? 9 / 16 : 16 / 9;
       if (Math.abs(aspect - want) > 0.02) fail(`the film is ${vs.width}x${vs.height}, not ${phone ? '9:16' : '16:9'}`); else ok(`a film of ${vs.width}x${vs.height}, ${isNaN(dur) ? 'its length unread' : `${dur.toFixed(1)} s`}, ${(last.size / 1024).toFixed(0)} KB`);
@@ -198,12 +221,15 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
     if (phone && as) fail('a phone\'s film carries sound');
     if (!phone && film.sound && !as) fail('the street\'s sound was running and the desktop\'s film has none');
     if (!phone && !film.sound) console.log('     (the street\'s sound was not running in this browser: the film is silent, as it should be then)');
-    // its frames: the title card, then the cut
-    try {
-      // (at its share of the film: a software renderer's film runs longer than the three seconds it shows, frame by frame)
-      for (const [n, k] of [['card', 0.4], ['cut', 0.92]]) execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String((dur * k).toFixed(2)), '-i', file, '-frames:v', '1', `${out}/${tag}-film-${n}.png`]);
-      ok('the film\'s frames taken (the title card at two fifths of it, the long lens after the cut at its end)');
-    } catch (e) { console.log(`     (no frames from the film: ${String(e).slice(0, 120)})`); }
+    // its frames: the title card, then the cut (at its share of the film: a software renderer's film runs longer than the
+    // three seconds it shows, frame by frame), each a picture and not one flat colour
+    if (vs) {
+      const fr = probe.frames || {}, flat = Object.entries(fr).filter(([, f]) => !(f.range > 8)).map(([n]) => n);
+      for (const [n, f] of Object.entries(fr)) fs.writeFileSync(`${out}/${tag}-film-${n}.png`, Buffer.from(f.png.split(',')[1], 'base64'));
+      if (Object.keys(fr).length < 2) fail('the film\'s frames could not be read');
+      else if (flat.length) fail(`the film's ${flat.join(' and ')} frame${flat.length > 1 ? 's are' : ' is'} one flat colour`);
+      else ok('the film\'s frames taken (the title card at two fifths of it, the long lens after the cut at its end)');
+    }
   }
   // ---------------------------------------------------------------- closed: the world given back
   const given = await p.evaluate(() => new Promise(res => {

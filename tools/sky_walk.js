@@ -15,6 +15,7 @@
 // out_dir: a still at each start and at each end. PHONE=1: as a phone (390x844, touch, the low tier). ONLY=hall|roof.
 'use strict';
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const fs = require('fs');
 const path = require('path');
 const { startPlay } = require('./start_play');
@@ -33,7 +34,7 @@ const G = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'web', 'data', '
   await p.waitForFunction(() => { const g = window.__game; return g && g.player && g.player.rig && g.lifts && g.frame; }, null, { timeout: 600000, polling: 500 });
   // (the arrival's shot over: while it plays the prompt is not drawn, and the first walks read none)
   await p.evaluate(() => { const g = window.__game; if (g.cine && g.cine.active && g.cine.skip) g.cine.skip(); });
-  await p.waitForFunction(() => { const g = window.__game; return !(g.cine && g.cine.active); }, null, { timeout: 120000, polling: 500 }).catch(() => console.log('(the arrival shot still on)'));
+  await worldFor(p, () => { const g = window.__game; return !(g.cine && g.cine.active); }, null, { timeout: 120000, polling: 500 }).catch(() => console.log('(the arrival shot still on)'));
   const shot = async name => { if (out) await p.screenshot({ path: `${out}/${phone ? 'phone' : 'desk'}-${name}.png` }); };
   const S = () => p.evaluate(() => { const g = window.__game, pl = g.player, pr = document.getElementById('g-prompt');
     return { x: pl.x, y: pl.y, z: pl.z, prompt: pr && !pr.hidden ? (document.getElementById('gp-text') || pr).textContent : '' }; });

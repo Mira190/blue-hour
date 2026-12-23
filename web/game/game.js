@@ -253,9 +253,9 @@ window.OpenEarthGame = async function game(cityId) {
   // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
   // BAKE_V (bumped when what the set-up means by them changes); tools/check.sh fails on a bake stale against the packs, and
   // compares one with the page computing. ?bake=1: computed, and put on window.__bake (the tool's), ?bake=off: computed
-  const BAKE_V = 5, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
+  const BAKE_V = 6, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
   const bakeP = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
-    : fetch(D.PACKS + 'setup.bin').then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
+    : fetch(D.PACKS + 'setup.bin', { priority: 'low' }).then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
   let bakeMs = 0;
   const plainOf = x => JSON.parse(JSON.stringify(x, (k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : v)));
   const bakeIn = (k, fn) => { const t = performance.now(); if (BK && BK[k]) { const v = BK[k]; bakeMs += performance.now() - t; return v; } const v = fn(); bakeMs += performance.now() - t; if (bakeOut) bakeOut.v[k] = plainOf(v); return v; };
@@ -291,7 +291,7 @@ window.OpenEarthGame = async function game(cityId) {
   // shaders compiled, before it is shown (issue 201; world.js upload)
   const uploadFor = (obj, o) => (OEWorld.upload ? OEWorld.upload(renderer, obj, o) : Promise.resolve());
   if (OEWorld.uploadFrom) OEWorld.uploadFrom(() => camera.position); // (the queue's order: what is nearest what you see from first, world.js)
-  const warmFor = (obj, o) => uploadFor(obj, o).then(() => compileFor(obj));
+  const warmFor = (obj, o) => uploadFor(obj, o).then(() => { if (obj && obj.userData) obj.userData.upAt = Math.round(performance.now()); return compileFor(obj); }); // (upAt: its pictures up, for the checks: tools/sky_busy.js)
   // what is made after Play and kept as a spare behind the title (the Stop's air, the things of 1964, the regulars' kits):
   // its programs asked for at once, its pictures sent beside. After the pictures, as warmFor does, its compile waited in the
   // queue behind the title's hundreds (the hero levels'), sent a share of each frame, and on a slow machine was not asked
@@ -332,8 +332,8 @@ window.OpenEarthGame = async function game(cityId) {
     // map again took the memory of the one in front; it waits to be seen. window.__oeFailRebuild: a harness's, the page
     // loaded again as when the rebuild fails, tools/glcare_phone.js)
     const seen = () => (document.hidden ? new Promise(r => { const f = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', f); r(); }; document.addEventListener('visibilitychange', f); }) : Promise.resolve());
-    if (Wd.gpuOnly) return seen().then(() => (Wd.rebuildGPU && !window.__oeFailRebuild ? Wd.rebuildGPU() : Promise.reject(new Error('held on the GPU only')))).then(() => { Wd.restoreGPU(); resize(); });
-    Wd.restoreGPU(); resize();
+    if (Wd.gpuOnly) return seen().then(() => (Wd.rebuildGPU && !window.__oeFailRebuild ? Wd.rebuildGPU() : Promise.reject(new Error('held on the GPU only')))).then(() => { const r = Wd.restoreGPU(); resize(); return r; });
+    const r = Wd.restoreGPU(); resize(); return r; // (a promise while a picture let go of is made again: the frames held, glcare.js letGo)
   }, onGiveUp: () => noteResume() });
   U.uTime = { value: 0 };
   // Close up, 1 m aerial imagery is a blur, lit twice (the photo's own sun and shadows, then the
@@ -852,7 +852,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    if (QC.lean) tex.onUpdate = () => { cv.width = cv.height = 1; }; // (a phone: the canvas let go once it is on the GPU)
+    // (a phone: the canvas let go once it is on the GPU, and the tile drawn again where a lost context is back: glcare.js letGo)
+    if (QC.lean) OEGLCare.letGo(tex, () => { cv.width = cv.height = 1; }, () => { const n = streetTexture(i); tex.image = n.image; n.dispose(); });
     return tex;
   }
   // A fine tile is a kilometre of ground (96,000 triangles at 5 m), and drawn as one mesh it was never out of view: the
@@ -905,11 +906,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   const FRAME = { cell: 2, x0: scene.frame.x[0], x1: scene.frame.x[1], y0: scene.frame.y[0], y1: scene.frame.y[1] };
   // (made in the worker that built the walls, from the same ground and solids, where there is one: buildings.js start)
+  if (D.dsmJob) { D.dsm = await D.dsmJob; D.dsmJob = null; } // (made in the worker after the walls: buildings.js start)
   const DSM = D.dsm && D.dsm.nx === Math.round((FRAME.x1 - FRAME.x0) / FRAME.cell) ? D.dsm : S.buildDSM(T, B.s, Object.assign({ ids: true }, FRAME));
   D.dsm = null;
   if (Wd.farSun) Wd.farSun.init(DSM); // the sun's shadow past the shadow map, from this surface model (world.js, issue 358)
   if (D.navJob) { D.navCells = await D.navJob; D.navJob = null; } // (the landmarks on its grid, from the worker: world.js)
   const tNav = performance.now(), nav = OENav.create(D, DSM);
+  // (the walking model as the set-up made it, before anything is walked: tools/bake_setup.js --compare holds a page from the bake
+  // to a page computing, here, as well as the baked values: ?bake=1 the page computing, ?bake=sig the page reading its bake)
+  if (bakeOut || bakeQ === 'sig') window.__navSig = nav.sig();
   zebraDraw();
   console.info(`nav: ${Math.round(performance.now() - tNav)} ms (the collision world ${nav.col.count} solids; the landmarks' fine cells sorted ${Math.round(nav.startMs)} ms)`);
   if (window.OESurface) OESurface.load(renderer); // the street's scanned surfaces, which the shaders take when they come (surface.js)
@@ -1193,6 +1198,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const FI = vlib && vlib.ferryInfo, fstyle = G.ferry_style || {};
   const boatTop = (FI ? FI.upper_deck_m * (fstyle.length_m ? fstyle.length_m / FI.length_m : 1) : 4.2) + 2.2;
   BK = await bakeP;
+  // (decks.js plan lays every footway and road on what it crosses: each line's heights, its ends cut back, points put in
+  // over a surface, and its off-the-ground flags o.d are written into G.paths. The bake carries those lines as plan left
+  // them, or a page read from the bake walked and drove on the lines as mapped: docs/LESSONS.md L45)
+  const lineKinds = ['foot', 'road'], linesIn = bakeOut && !(BK && BK.decks) ? lineKinds.map(kd => G.paths[kd].map(o => Array.from(o.p))) : null;
+  if (BK && BK.decks && BK.decks.lines) lineKinds.forEach((kd, j) => BK.decks.lines[j].forEach((e, i) => {
+    if (!e) return; const o = G.paths[kd][i], [lp, ones] = e;
+    if (lp) o.p = Array.isArray(o.p) ? lp : Int32Array.from(lp);
+    if (ones) { o.d = new Uint8Array(Math.max(0, o.p.length / 3 - 1)); for (const k of ones) o.d[k] = 1; }
+  }));
   const tDeck = performance.now(), deckPlan = BK && BK.decks ? BK.decks : OEDecks.plan(G.paths, nav, FRAME, { boats: (G.ferries || []).flatMap(f => (f.legs || []).map(l => l.path)), clear: boatTop, tracks: ((G.trains && G.trains.tracks) || []).map(t => t.p) });
   // (each piece with the parapets the mesh draws on it, left and right: what your car meets, nav.pushDeck)
   // (matched by their ends: the baked pieces carry no line of their own)
@@ -1219,7 +1233,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (Math.hypot(c.x - ax - bx * u, c.y - ay - by * u) < r) return true; } return false; };
     for (const r of deckPlan.runs) if (r.cols) r.cols = r.cols.filter(c => !G.trains.tracks.some(t => near(c, t)));
   }
-  bakeMs += performance.now() - tDeck; if (bakeOut) bakeOut.v.decks = plainOf({ runs: deckPlan.runs, segs: deckPlan.segs });
+  bakeMs += performance.now() - tDeck; if (bakeOut) bakeOut.v.decks = plainOf({ runs: deckPlan.runs, segs: deckPlan.segs, lines: linesIn ? lineKinds.map((kd, j) => G.paths[kd].map((o, i) => {
+    const was = linesIn[j][i], same = was.length === o.p.length && was.every((v, k) => v === o.p[k]), ones = o.d ? [...o.d.keys()].filter(k => o.d[k]) : null;
+    return same && !o.d ? 0 : [same ? null : Array.from(o.p), ones]; })) : BK.decks.lines });
   world.add(OEDecks.mesh(deckPlan.runs, OEWorld.lin));
   // under the decks drawn over the water, the photograph of the same bridge or expressway lies on the bottom
   // and showed through the water as a road on the riverbed (Tokyo's Nihonbashi under the Shuto, issue 65):
@@ -1662,7 +1678,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (and the crossings between junctions: signals or zebra stripes); the scrambles, every way at once in
     // a phase of their own: Shibuya's with its mapped crosswalks (scene landmarks), the others a city names
     // (the Scramble's crosswalks from kerb to kerb as surveyed where the map has them, road_ground.x: the crowd waits at their ends)
-    scrambles: [(scene.landmarks || {}).scramble && RG && RG.x ? Object.assign({}, scene.landmarks.scramble, { lines: RG.x }) : (scene.landmarks || {}).scramble, ...(G.scrambles || [])].filter(Boolean), foot: crowdNet });
+    scrambles: [(scene.landmarks || {}).scramble && RG && RG.x ? Object.assign({}, scene.landmarks.scramble, { lines: RG.x, widths: RG.xw, stopBack: RG.xb }) : (scene.landmarks || {}).scramble, ...(G.scrambles || [])].filter(Boolean), foot: crowdNet });
   // a main road whose second lane runs into a solid somewhere between its junctions (a tower beside an
   // expressway's deck, Sydney's Cahill Expressway past one at 33 m, issue 119; the data's lanes are where
   // the line is, not where the second lane is) has one lane there, so no car waits at the facade for room
@@ -1722,7 +1738,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   bakeMs += performance.now() - tSweep;
   if (bakeOut) { bakeOut.v.one = oneIdx; bakeOut.v.fit = Array.from(roadNet.fit); } // (done once the people's places are baked too, below)
   console.info(`set-up's fixed work: ${Math.round(bakeMs)} ms, ${BK ? 'from the bake' : 'computed'}`);
-  junctions.build(world, { style: Object.assign({ country: CITY.country }, G.signals || {}), ground: lineGround, eye: camera, clear: (x, y, z, r) => roadsNow.kerbside(x, y, z, r, 6, true) });
+  // (the signal poles and walk posts clear of the lanes the traffic drives, at the heights it drives them: the road net,
+  // laid on the ground where the survey's height is off it. Kept clear of roadsNow's, at the data's own heights, two walk
+  // posts by line 2070 stood 2.3 and 5.5 m into its lanes, the data having the road 6 m above the street there, so on
+  // another level from them: the free game's check, issue 328)
+  const laneRoads = OEStreets.carriageways(roadNet.L.map(l => ({ c: l.c, cw: l.cw, p: Array.from(l.pts) })));
+  junctions.build(world, { style: Object.assign({ country: CITY.country }, G.signals || {}), ground: lineGround, eye: camera, clear: (x, y, z, r) => laneRoads.kerbside(x, y, z, r, 6, true) });
   nav.placing(false); // (the set-up laid: from here what is stood on is what is drawn, nav.js placing, which starts on)
   // the signal poles, the walk-signal posts and the columns under the decks are solid too
   { const H = junctions.heads;
@@ -1736,6 +1757,14 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   if (junctions.heads && junctions.heads.walkPosts) for (const q of junctions.heads.walkPosts) posts.add(q.x, q.y, q.z, 0.09, 'lamp'); // (a scramble's walk signals stand beside its crosswalks: walked round)
   // (is (x, y) in a carriageway, as the game draws the roads? nobody waits there)
   const onRoadQ = {}, onRoad = (x, y) => { const q = roadNet.nearD(x, y, 8, onRoadQ); return !!q && q.d < rwOf(roadNet.L[q.line]) / 2 + 0.3; }; // (nearD: nearest()'s answer without its lists, asked several times a person a frame)
+  // (a scramble's own crowd's road: that, and in a hero level wherever its drawn carriageway is, as the traffic reads it
+  // (actors.js onRoadB), so that no place to wait or stand is given in it. From the nearest piece's line alone the
+  // Scramble's wide box had a hole 4 m from its kerb at 376,-996, a place to wait for the walk was given there, a car
+  // crossing 4>3 stood for the one waiting, and the walk waited for the box to clear: an all-red of 22.5 s and a cycle of
+  // 134 s, roads' flow on a runner, tools/junction_flow.js. Not in onRoad itself: there every reader of the crowd's road
+  // took the drawn carriageway too, and the footways' walkers by the western arm were counted in the road, 0.6 at a time
+  // against 0.5)
+  const standRoad = (x, y) => onRoad(x, y) || !!(nav.carriageway && nav.carriageway(x, y));
   // the crowd waits at the kerb for the walk signal where its footways cross a junction's roads
   // (and where a footway steps onto a road with no crossing marked, the crowd looks for a gap in the traffic:
   // road says what is carriageway, zebra where a zebra's stripes are, the cars giving way there instead)
@@ -1754,7 +1783,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // every way at once (actors.js plazas), and more of it on the footways round them
   { const S = junctions.J.filter(j => j.scramble && j.spans && j.spans.length);
     if (S.length) {
-      crowd.plazas = S.map(j => { const a = j.arms.find(q => q.in) || j.arms[0]; return (j.plaza = { j, x: j.x, y: j.y, spans: j.spans, weight: j.mapped3 ? 8 : 1, road: onRoad, walk: () => junctions.walk(a), left: () => junctions.walkLeft(a) }); });
+      crowd.plazas = S.map(j => { const a = j.arms.find(q => q.in) || j.arms[0]; return (j.plaza = { j, x: j.x, y: j.y, spans: j.spans, weight: j.mapped3 ? 8 : 1, road: standRoad, walk: () => junctions.walk(a), left: () => junctions.walkLeft(a) }); });
       // (the share by each one's weight, as the plazas' is: the landmark's crossing, Shibuya's, gathers a fifth of the
       // crowd round it, five or six times the density of the map's footways on average, as the station's half a million a
       // day make it; split evenly, it had the same 3% as a side street's small scramble, and Hachiko's square stood empty)
@@ -1802,7 +1831,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   // the walk's outfit fetched while its hour and sky are being chosen (walk.js preview), so that you set out in it: only
   // the walk's way in asks for it, so a player of the story never loads it
-  function wardrobeAhead() { if (wardrobeMake()) { if (lib.hurry) lib.hurry(wardrobe.hero(playerChar)); } if (wardrobe) Promise.resolve(lib.require(wardrobe.hero(playerChar))).catch(() => {}); }
+  function wardrobeAhead() { const c = wantChar || playerChar; if (wardrobeMake()) { if (lib.hurry) lib.hurry(wardrobe.hero(c)); } if (wardrobe) Promise.resolve(lib.require(wardrobe.hero(c))).catch(() => {}); } // (the one chosen, not the one still played while its model comes)
   // your car as you have it on the walk, as it came in the story (cars.js restyle)
   function carStyle() {
     if (!myCar || !myCar.C.restyle) return;
@@ -1832,6 +1861,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     wantChar = name;
     try { localStorage.setItem(PLAYER_KEY, name); } catch (e) { /* storage blocked */ }
     const pl = PLAYER_LOOKS[name];
+    // (the one chosen at the head of the warm-up's queue, as dressPlayer asks for the one you play, and on the walk the
+    // outfit it wears there: waiting its turn behind the crowd's and the levels' pictures, the man chosen on a phone came
+    // a minute and more later, the woman played till then, and he was swapped in under the fitting's card, walk2's
+    // "navy chosen for the outer layer is not on it", run 49332407587)
+    if (lib.hurry) for (const c of [pl.hero, pl.character, walk && wardrobeMake() ? wardrobe.hero(name) : null]) if (c && !lib.tpl[c]) lib.hurry(c);
     if (pl.hero && pl.character !== pl.hero) await lib.require(pl.hero).then(() => Object.assign(pl, { character: pl.hero, scale: 1 })).catch(e => console.warn(`${pl.hero} unavailable:`, e));
     await lib.require(pl.character).catch(() => {});
     if (wantChar !== name) return;
@@ -1878,6 +1912,19 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // there, 0.7 s of a phone's build, tools/warm_profile.js. In order, each clear of those placed before it; the posts the
   // ones before put up are inside the 1.2 m that clear keeps from them already, so the spots alone are the same)
   const homes = bakeIn('npcs', () => { const put = []; return G.npcs.map(n => { const p = (n.sit || n.stand) && n.at[2] != null ? { x: n.at[0], y: n.at[1], z: n.at[2] } : npcSpot(n, n.at, null, put); put.push({ x: p.x, y: p.y }); return [p.x, p.y, p.z]; }); });
+  // the set-up as a page made it, whatever it was read from: every line walked and driven, the nets laid on them, the fitted
+  // roads and the people's places (tools/bake_setup.js --compare: a page read from the bake must come to the same; a bake
+  // replaces a step's value, and this is where a step's other writes show, docs/LESSONS.md L45)
+  if (bakeOut || bakeQ === 'sig') {
+    const hashOf = (x, h = 2166136261) => { const num = v => { h = Math.imul(h ^ (Math.round(v * 1000) | 0), 16777619) >>> 0; };
+      const walk = v => { if (v == null) num(-7); else if (typeof v === 'number' || typeof v === 'boolean') num(+v); else if (typeof v === 'string') { for (let i = 0; i < v.length; i++) num(v.charCodeAt(i)); }
+        else if (ArrayBuffer.isView(v) || Array.isArray(v)) { num(v.length); for (let i = 0; i < v.length; i++) walk(v[i]); }
+        else if (typeof v === 'object') for (const k of Object.keys(v).sort()) { walk(k); walk(v[k]); } };
+      walk(x); return h; };
+    const lines = net => ({ n: net.L.length, h: hashOf(net.L.map(l => [l.pts, l.deck, l.lanes || 0])) });
+    window.__setupSig = { foot: hashOf(G.paths.foot.map(o => [o.p, o.d || null])), road: hashOf(G.paths.road.map(o => [o.p, o.d || null])),
+      footNet: lines(footNet), roadNet: lines(roadNet), crowdNet: lines(crowdNet), fit: roadNet.fit ? hashOf(roadNet.fit) : 0, homes: hashOf(homes) };
+  }
   if (bakeOut) { bakeOut.ms = bakeMs; bakeOut.done = true; }
   for (const [ni, n] of G.npcs.entries()) {
     const rig = awaited(n.look) ? pendingRig() : makeRig(npcLook(n));
@@ -2177,7 +2224,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       visitCast = visitCast || realCast() || [];
       const named = new Set(G.npcs.filter(n => n.look && Math.hypot(n.at[0] - at[0], n.at[1] - at[1], n.at.length > 2 && at.length > 2 ? n.at[2] - at[2] : 0) < 120).map(n => n.look.character));
       const l = visitCast.filter(c => lib.npcs[c] && lib.npcs[c].sex === sex && !named.has(c)); return l.length ? l[k % l.length] : null; },
-    need: c => !!lib.tpl[c] || (lib.require(c), false), // (loaded: the near crowd's own, mostly; else asked for, and taken a frame after it has come)
+    hours: G.hours, minute: () => clock.min, // (a place's people only while it is open: game.hours, issue 327)
+    need: c => !!lib.tpl[c] || (lib.require(c), lib.urge && lib.urge(c), false), // (urged too: someone in the view waits on it, as the crowd's pick urges its own; asked plainly, a roof's visitors waited behind every picture the page had to send, issue 327; loaded: the near crowd's own, mostly; else asked for, and taken a frame after it has come)
     floorAt: (x, y, z) => { const f = nav.floorAt(x, y, z); return f ? f.z : null; } }) : null;
   let waitRun = null;
   let liftLeft = null, liftAt = '', liftTurn = false;
@@ -2193,7 +2241,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let carCome = null;
   let carCall = null;
   let bumpCar = -9, carFov = 0, heliFov = 0;
-  const { CARS_OK, SCR_AT, SCR_BOX, backInLeft, boxesMeet, bringCar, carAim, carBoxes, carCfg, carComing, carMark, carOffer, carStep, carToTake, doorAt, driveTo, enterCar, exitCar, farePlaces, fareRoute, headlamp, inScramble, keepSign, kerbNear, offCar, parkLater, parkMyCar, pickupNear, placeOf, postsNear, prepFor, resetCar, rideSeat, roads, rq, sprayCars, stOf, stepOut, takeCar, takenTick, ways } = OEGameCarDrive({ get A() { return A; }, get CR() { return CR; }, get DSM() { return DSM; }, get G() { return G; }, get H() { return H; }, get KEEP() { return KEEP; }, get PLAYER_LOOKS() { return PLAYER_LOOKS; }, get angDiff() { return angDiff; }, get assist() { return assist; }, get assistStep() { return assistStep; }, get blendFrom() { return blendFrom; }, get bounds() { return bounds; }, get bumpCar() { return bumpCar; }, set bumpCar(v) { bumpCar = v; }, get cam() { return cam; }, get camera() { return camera; }, get carCall() { return carCall; }, set carCall(v) { carCall = v; }, get carCome() { return carCome; }, set carCome(v) { carCome = v; }, get carStyle() { return carStyle; }, get cars() { return cars; }, get carsHeld() { return carsHeld; }, set carsHeld(v) { carsHeld = v; }, get cine() { return cine; }, get clock() { return clock; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get crowd() { return crowd; }, get dlg() { return dlg; }, get driverWhy() { return driverWhy; }, set driverWhy(v) { driverWhy = v; }, get earlyLamps() { return earlyLamps; }, get fares() { return fares; }, set fares(v) { fares = v; }, get footNet() { return footNet; }, get groundZ() { return groundZ; }, get handGhost() { return handGhost; }, set handGhost(v) { handGhost = v; }, get handGhostT() { return handGhostT; }, set handGhostT(v) { handGhostT = v; }, get heli() { return heli; }, get heliOnRoad() { return heliOnRoad; }, get hero() { return hero; }, get jacked() { return jacked; }, set jacked(v) { jacked = v; }, get junctions() { return junctions; }, get k() { return k; }, get koban() { return koban; }, set koban(v) { koban = v; }, get lateBusy() { return lateBusy; }, set lateBusy(v) { lateBusy = v; }, get leftCars() { return leftCars; }, set leftCars(v) { leftCars = v; }, get levelHold() { return levelHold; }, set levelHold(v) { levelHold = v; }, get lib() { return lib; }, set lib(v) { lib = v; }, get lineGround() { return lineGround; }, get makeRig() { return makeRig; }, get marks() { return marks; }, get msteer() { return msteer; }, get myCar() { return myCar; }, set myCar(v) { myCar = v; }, get nav() { return nav; }, get npcs() { return npcs; }, get overture() { return overture; }, set overture(v) { overture = v; }, get ownCar() { return ownCar; }, set ownCar(v) { ownCar = v; }, get parkWait() { return parkWait; }, set parkWait(v) { parkWait = v; }, get photo() { return photo; }, get pilot() { return pilot; }, set pilot(v) { pilot = v; }, get pilotOff() { return pilotOff; }, get pilotStep() { return pilotStep; }, get placeNear() { return placeNear; }, get player() { return player; }, get playing() { return playing; }, set playing(v) { playing = v; }, get posts() { return posts; }, get prepLook() { return prepLook; }, set prepLook(v) { prepLook = v; }, get preps() { return preps; }, set preps(v) { preps = v; }, get pursuit() { return pursuit; }, set pursuit(v) { pursuit = v; }, get rail() { return rail; }, get realCast() { return realCast; }, get ride() { return ride; }, set ride(v) { ride = v; }, get roadNet() { return roadNet; }, get rwOf() { return rwOf; }, get save() { return save; }, get scene() { return scene; }, get stage() { return stage; }, get stageH() { return stageH; }, set stageH(v) { stageH = v; }, get stageW() { return stageW; }, set stageW(v) { stageW = v; }, get taken() { return taken; }, set taken(v) { taken = v; }, get taking() { return taking; }, set taking(v) { taking = v; }, get touch() { return touch; }, get viewBlend() { return viewBlend; }, get vlib() { return vlib; }, set vlib(v) { vlib = v; }, get voice() { return voice; }, set voice(v) { voice = v; }, get walk() { return walk; }, set walk(v) { walk = v; }, get warmFor() { return warmFor; }, get world() { return world; } });
+  const { CARS_OK, SCR_AT, SCR_BOX, backInLeft, boxesMeet, bringCar, carAim, carBoxes, carCfg, carComing, carMark, carOffer, carStep, carToTake, doorAt, driveTo, enterCar, exitCar, farePlaces, fareRoute, headlamp, inScramble, keepSign, kerbNear, offCar, parkLater, parkMyCar, pickupNear, placeOf, postsNear, prepFor, resetCar, rideSeat, roads, rq, sprayCars, stOf, stepOut, takeCar, takenTick, ways } = OEGameCarDrive({ get A() { return A; }, get CR() { return CR; }, get DSM() { return DSM; }, get G() { return G; }, get H() { return H; }, get KEEP() { return KEEP; }, get PLAYER_LOOKS() { return PLAYER_LOOKS; }, get angDiff() { return angDiff; }, get assist() { return assist; }, get assistStep() { return assistStep; }, get blendFrom() { return blendFrom; }, get bounds() { return bounds; }, get bumpCar() { return bumpCar; }, set bumpCar(v) { bumpCar = v; }, get cam() { return cam; }, get camera() { return camera; }, get carCall() { return carCall; }, set carCall(v) { carCall = v; }, get carCome() { return carCome; }, set carCome(v) { carCome = v; }, get carStyle() { return carStyle; }, get cars() { return cars; }, get carsHeld() { return carsHeld; }, set carsHeld(v) { carsHeld = v; }, get arriving() { return arriving; }, get cine() { return cine; }, get clock() { return clock; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get crowd() { return crowd; }, get dlg() { return dlg; }, get driverWhy() { return driverWhy; }, set driverWhy(v) { driverWhy = v; }, get earlyLamps() { return earlyLamps; }, get fares() { return fares; }, set fares(v) { fares = v; }, get footNet() { return footNet; }, get groundZ() { return groundZ; }, get handGhost() { return handGhost; }, set handGhost(v) { handGhost = v; }, get handGhostT() { return handGhostT; }, set handGhostT(v) { handGhostT = v; }, get heli() { return heli; }, get heliOnRoad() { return heliOnRoad; }, get hero() { return hero; }, get jacked() { return jacked; }, set jacked(v) { jacked = v; }, get junctions() { return junctions; }, get k() { return k; }, get koban() { return koban; }, set koban(v) { koban = v; }, get lateBusy() { return lateBusy; }, set lateBusy(v) { lateBusy = v; }, get leftCars() { return leftCars; }, set leftCars(v) { leftCars = v; }, get levelHold() { return levelHold; }, set levelHold(v) { levelHold = v; }, get lib() { return lib; }, set lib(v) { lib = v; }, get lineGround() { return lineGround; }, get makeRig() { return makeRig; }, get marks() { return marks; }, get msteer() { return msteer; }, get myCar() { return myCar; }, set myCar(v) { myCar = v; }, get nav() { return nav; }, get npcs() { return npcs; }, get overture() { return overture; }, set overture(v) { overture = v; }, get ownCar() { return ownCar; }, set ownCar(v) { ownCar = v; }, get parkWait() { return parkWait; }, set parkWait(v) { parkWait = v; }, get photo() { return photo; }, get pilot() { return pilot; }, set pilot(v) { pilot = v; }, get pilotOff() { return pilotOff; }, get pilotStep() { return pilotStep; }, get placeNear() { return placeNear; }, get player() { return player; }, get playing() { return playing; }, set playing(v) { playing = v; }, get posts() { return posts; }, get prepLook() { return prepLook; }, set prepLook(v) { prepLook = v; }, get preps() { return preps; }, set preps(v) { preps = v; }, get pursuit() { return pursuit; }, set pursuit(v) { pursuit = v; }, get rail() { return rail; }, get realCast() { return realCast; }, get ride() { return ride; }, set ride(v) { ride = v; }, get roadNet() { return roadNet; }, get rwOf() { return rwOf; }, get save() { return save; }, get scene() { return scene; }, get stage() { return stage; }, get stageH() { return stageH; }, set stageH(v) { stageH = v; }, get stageW() { return stageW; }, set stageW(v) { stageW = v; }, get taken() { return taken; }, set taken(v) { taken = v; }, get taking() { return taking; }, set taking(v) { taking = v; }, get touch() { return touch; }, get viewBlend() { return viewBlend; }, get vlib() { return vlib; }, set vlib(v) { vlib = v; }, get voice() { return voice; }, set voice(v) { voice = v; }, get walk() { return walk; }, set walk(v) { walk = v; }, get warmFor() { return warmFor; }, get world() { return world; } });
   carHome(); // (game.start.car: where it waits, when not by the start: Shibuya's start is at the scramble)
   // ------------------------------------------------------------ the autopilot of your own car (J) and the driver assists (I, K): pilot.js
   // (cut out by tools/cut.js, issue 131: the object handed over is what the part asks of the game, the names taken back what it gives)
@@ -2315,7 +2363,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const poll = () => {
         if (gl.isContextLost()) { res(null); return; }
         const s = gl.clientWaitSync(sync, 0, 0);
-        if (s === gl.TIMEOUT_EXPIRED && performance.now() - t0 < 10000) { setTimeout(poll, 16); return; }
+        // (a limit only on a fence that never comes: at 10 s a slow machine's two draws of the first photograph were still being
+        // drawn, and the picture was thrown away. A picture late is kept; a context lost ends the wait above)
+        if (s === gl.TIMEOUT_EXPIRED && performance.now() - t0 < 50000) { setTimeout(poll, 16); return; }
         gl.deleteSync(sync);
         if (s === gl.TIMEOUT_EXPIRED || s === gl.WAIT_FAILED) { gl.deleteBuffer(buf); res(null); return; }
         const px = new Uint8Array(w * h * 4);
@@ -2539,6 +2589,24 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (withNpcs) for (const q of npcs) if (!(q.rig && q.rig.root && !q.rig.root.visible)) who.push([`npc ${q.name || q.id}`, q.x, q.y, q.x, q.y, q.z, 0]);
     return who;
   };
+  // what each body near the lens hides of the ground's light, as it stands this frame (grounding.js): everyone drawn, the
+  // guide along his spine, the cars. An afterimage of the story hides none: that is how you see that he is not there
+  const grounding = window.OEGrounding ? OEGrounding.create({ scene: world, cap: { high: 220, medium: 140 }[QC.name] || 70, reach: { high: 70, medium: 55 }[QC.name] || 38, shadows: QC.name === 'high' ? 2 : 1,
+    lamps: Wd.night && Wd.night.standing ? Wd.night.standing() : [], floor: (x, y, z) => { const f = nav.floorAt(x, y, z + 0.5); return f ? f.z : null; } }) : null;
+  const groundLight = { night: 0, sun: 0 };
+  const groundGather = add => {
+    if (player.mode === 'foot' && player.rig && player.rig.root.visible) add.body(player.x, player.y, player.z);
+    for (const f of storyFigs) if (!f.ghost && f.rig && f.rig.root && f.rig.root.visible) add.body(f.x, f.y, f.z);
+    for (const q of npcs) if (q.rig && q.rig.root && q.rig.root.visible) add.body(q.x, q.y, q.z);
+    const gd = guideSeg(); if (gd) add.body(gd[0], gd[1], gd[5], 0.12, 0.6, gd[2], gd[3]);
+    if (crowd && crowd.P) for (let i = 0, m = Math.min(crowd.active, crowd.P.length); i < m; i++) {
+      const q = crowd.P[i];
+      if ((q.line >= 0 || q.pz) && !(crowdDraw && !crowdDraw.shows(i))) add.body(q.rx ?? q.x, q.ry ?? q.y, q.rz ?? q.z ?? 0);
+    }
+    const c = camera.position;
+    for (const b of carBoxes(c.x, -c.z, 70)) if (b.hl) add.car(b);
+  };
+  const groundBodies = () => { if (!grounding) return; groundLight.night = Wd.night && Wd.night.on ? Wd.night.on() : 0; groundLight.sun = Wd.sunDir.y; grounding.frame(camera, groundLight, groundGather); };
   // The last guard, each frame before it is drawn: one of the crowd drawn inside the player, one of the story's people or
   // the guide (within 0.45 m), whatever brought it there (the world held in a Stop, where nobody can step aside; someone
   // set down by the story beside a held waiter; the crowd not stepped at all), is moved out of them and not drawn this
@@ -2874,7 +2942,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   };
   const storyFigure = (a, at, exact = false) => {
     // (someone old, a.age: a head shorter than the model was made, and bent a little at the back and the neck)
-    const old = a.alive && a.age >= 70, bend = [], look = [];
+    const old = a.alive && a.age >= 70, bend = [], look = [], STOOP = 0.1 + Math.max(0, Math.min(0.06, ((a.age || 70) - 76) * 0.0075)); // (76: a little; 84: seen from across the road)
     let rig = makeRig(Object.assign({ character: a.character, scale: old ? 0.93 : 1 }, a.look || {})), gone = false; // (a.look: what they do with their hands while they wait, a clip and its thing held: the street's regulars, locals.js)
     // (an afterimage: a person in an old exposure laid over tonight's street, people.js exposure; and the one thing
     // that tells them from the held crowd is that they move: the head turns to the player, the body follows only
@@ -2882,8 +2950,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const dress = r => {
       bend.length = 0; look.length = 0;
       r.faceLater = true; // (its eyes after the head's turn: faceAfter at the end of animate)
-      // (the back only: the same turn at the neck threw her head back)
-      if (old) r.root.traverse(o => { if (o.isBone && /Spine1$|Spine2$/.test(o.name)) bend.push(o); });
+      // (forward at the back, and most of it given back at the neck, so that the eyes stay on the street: the bend was minus on
+      // these bones for a month, which leant them back, the head 5 to 7 cm behind the hips. A bone's sign is measured, never
+      // taken by eye: tools/story_posture.js, L104)
+      if (old) r.root.traverse(o => { if (o.isBone && /Spine1$|Spine2$|Neck$/.test(o.name)) { o.userData.bow = /Neck$/.test(o.name) ? -1.1 * STOOP : STOOP; bend.push(o); } });
       if (!a.alive) {
         if (OEPeople.exposure) OEPeople.exposure(r.root);
         r.root.traverse(o => { if (o.isBone && /Neck$/.test(o.name)) look[0] = o; else if (o.isBone && /Head$/.test(o.name)) look[1] = o; });
@@ -2965,7 +3035,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // (one living, talked with: talks while their line is said, listens for your answer; no wave, the scene is under way)
       rig.noWave = true;
       rig.animate(dt, v, f.talking && a.alive && dlg.open ? (dlg.hasChoices ? 'listen' : 'talk') : 'ground', t);
-      for (const b of bend) { b.userData.raw = (b.userData.raw || new THREE.Quaternion()).copy(b.quaternion); b.rotation.z -= 0.09; b.userData.bent = (b.userData.bent || new THREE.Quaternion()).copy(b.quaternion); }
+      for (const b of bend) { b.userData.raw = (b.userData.raw || new THREE.Quaternion()).copy(b.quaternion); b.rotation.z += b.userData.bow; b.userData.bent = (b.userData.bent || new THREE.Quaternion()).copy(b.quaternion); }
       // the head to the player: laid over the clip's pose after the mixer, as the bend is, and taken off before it.
       // The neck takes two fifths of the turn and the head the rest, up to 70 degrees each way; past that the body
       // comes round, at a walker's pace. Eased, so that it is seen to turn (in a Stop the clip runs, dt is real)
@@ -3081,7 +3151,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const warmHere = () => { if (!storyBeacon) { beaconMake(); storyBeacon.visible = false; const E = storyBeacon.userData.edge; E.geometry.dispose(); E.geometry = storyDrape(player.x, player.y, Math.max(0, nav.terrain(player.x, player.y)), 2, 0.96); E.userData.key = ''; compileFor(storyBeacon).catch(() => null); } if (storyHere) return null; hereMake(); storyHere.visible = false; const U = storyHere.userData; U.disc.geometry.dispose(); U.disc.geometry = storyDrape(player.x, player.y, Math.max(0, nav.terrain(player.x, player.y)), 1); U.key = ''; return compileFor(storyHere).catch(() => null); }; // (laid as the real one is: a drape's normals are a variant of their own)
   // (the story's ctx kept: the menus' Title screen lets the case go and makes it again on the same page, putAway)
   const storyCtx = window.OEStory && G.story && !new URLSearchParams(location.search).has('walk') ? {
-    story: G.story, stage, player, touch, reduced, log: storyLog, toast: t => { if (storyLog) storyLog.aside(t); H.toast(t); },
+    story: G.story, stage, player, touch, reduced, log: storyLog, toast: (t, kind) => { if (storyLog) storyLog.aside(t); H.toast(t, kind); },
     // the heads in view near the camera, as circles in CSS pixels (x, y from the stage's top left, r), for words laid over
     // the street to keep off faces (story.js title, the drop): the crowd within 30 m, the people with names and the
     // story's own, the player, and anyone else the story names (more: [{ x, y, z, h }], a guide's head at its height)
@@ -3103,9 +3173,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     menu: () => toggleMenu(), // (the story's own menu button: a phone has no Esc, issue 48)
     // the goal's light: a pale column standing where the next thing to do is, and a ring at its foot
     // (kind 'stand', where a picture is taken from: the camera's amber, so that it is not taken for someone to go to)
-    beacon: (at, kind, r) => {
+    // (low by itself, a light at the foot of the place, under a person's waist: a column 26 m tall was the strongest thing in
+    // a photoreal street; `tall`, for a player who is lost or has asked: over the heads of a crowd, and no higher)
+    beacon: (at, kind, r, tall = false) => {
       if (!storyBeacon) beaconMake();
       storyBeacon.visible = !!at;
+      { const c = storyBeacon.userData.col, h = tall ? 6 : 0.9, y0 = tall ? 2.6 : 0.05; c.scale.set(1, h / 26, 1); c.position.y = y0 + h / 2; }
       const E = storyBeacon.userData.edge, z0 = at ? (at[3] != null ? at[3] : Math.max(0, nav.terrain(at[0], at[1]))) : 0, eKey = at ? `${at[0].toFixed(1)},${at[1].toFixed(1)},${r}` : '';
       E.visible = !!(at && kind === 'stand' && r > 1.2);
       if (E.visible && E.userData.key !== eKey) { E.userData.key = eKey; E.geometry.dispose(); E.geometry = storyDrape(at[0], at[1], z0, r, 1 - 0.08 / r); } // (the same fine line, 8 cm)
@@ -3138,7 +3211,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (ghosts: the afterimages come up in the print as the thing of 1964 does, not in tonight's first image: the last
     // frame is of them, and the print develops the crossing first and then the two of them in the middle of it)
     // (plain: a frame spent from the wrong place, only tonight in it, whatever was in the finder's lines)
-    snap: ({ ghosts = false, plain = false, done = null } = {}) => {
+    // (near: [x0, y0, x1, y1], a part of the print, taken again through the lens closed on it: an enlargement with the grain of
+    // the picture's own size, for one that will be looked into. Then tonight only, and no first image: two draws, as a print's)
+    snap: ({ ghosts = false, plain = false, near = null, done = null } = {}) => {
       // (what the camera in your hands sees: not yourself, and not the goal's light, nor the light you stand in)
       const me = player.rig.root.visible, bc = storyBeacon && storyBeacon.visible, gl = gold.mesh.visible, hc = storyHere && storyHere.visible;
       player.rig.root.visible = false; if (storyBeacon) storyBeacon.visible = false; gold.mesh.visible = false; if (storyHere) storyHere.visible = false; // (nor the way's band on the ground)
@@ -3156,14 +3231,17 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // (tonight alone first, smaller: the print comes up as tonight, and the other year comes up in it, story.js showPrint)
       let base = null;
       const later = ghosts ? [...storyFigs].filter(f => f.ghost && f.rig && f.rig.root.visible) : [];
-      if (past || later.length) { if (past) past.none(); for (const f of later) f.rig.root.visible = false; try { base = take(0.7); } catch (e) { base = null; } for (const f of later) f.rig.root.visible = true; }
-      if (past && !plain) past.whole(true); // (the photograph is the finder's picture, edge to edge; a frame spent from the wrong place has only tonight in it)
+      if (near) { if (past) past.none(); for (const f of storyFigs) if (f.ghost && f.rig && f.rig.root.visible) { f.rig.root.visible = false; later.push(f); } }
+      else if (past || later.length) { if (past) past.none(); for (const f of later) f.rig.root.visible = false; try { base = take(0.7); } catch (e) { base = null; } for (const f of later) f.rig.root.visible = true; }
+      if (past && !plain && !near) past.whole(true); // (the photograph is the finder's picture, edge to edge; a frame spent from the wrong place has only tonight in it)
       const src = take(0.86);
+      let close = null;
+      if (near) { const k = near[2] - near[0], W0 = canvas.width, H0 = canvas.height; try { camera.setViewOffset(W0, H0, sx + near[0] * sw - sx * k, sy + near[1] * sh - sy * k, W0 * k, H0 * k); close = take(0.86); } finally { camera.clearViewOffset(); for (const f of later) f.rig.root.visible = true; } }
       if (past) past.whole(false);
       player.rig.root.visible = me; if (storyBeacon) storyBeacon.visible = bc; gold.mesh.visible = gl; if (storyHere) storyHere.visible = hc;
-      if (!lag) { storySnapBase = base; return src; }
+      if (!lag) { storySnapBase = base; if (near) { done && done(src, null, close); return null; } return src; }
       storySnapBase = null;
-      Promise.all([base, src]).then(([b, r]) => { let bs = null, ss = null; try { bs = develop(b, 0.7); ss = develop(r, 0.86); } catch (e) { /* the context went: no print */ } storySnapBase = bs; done(ss, bs); }, () => done(null, null));
+      Promise.all([base, src, close]).then(([b, r, c]) => { let bs = null, ss = null, cs = null; try { bs = develop(b, 0.7); ss = develop(r, 0.86); cs = develop(c, 0.86); } catch (e) { /* the context went: no print */ } storySnapBase = bs; done(ss, bs, cs); }, () => done(null, null));
       return null;
     },
     snapBase: () => storySnapBase,
@@ -3173,11 +3251,23 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // Only where that cannot be, from a fresh page at the hour it ended in and under its sky. It was the map's old free
     // game, under another game's name and with its quests
     free: () => { if (walkOnFromStory()) return; try { sessionStorage.setItem('bh-walk-auto', JSON.stringify({ t: sun && sun.altitude < -10 ? 'night' : 'blue', w: weather && /rain|drizzle|storm/.test(weather.state.kind) ? 'rain' : 'clear' })); } catch (e) { /* storage blocked */ } const u = new URL(location.href); u.searchParams.delete('walk'); u.searchParams.delete('overture'); location.href = u.toString(); },
+    lasts: lines => (dlg.lasts ? dlg.lasts(lines.map(l => fill(l))) : 0), // (how long a call's lines take, said hands-free: story.js's title drop)
     say: (who, lines, done, opts) => ((opts && opts.free) || talkLine(who), dlg.show(Object.assign({ color: who.alive ? '#ffcf8a' : '#9fc4ff', log: true }, who), lines.map(l => fill(l)), null, opts && opts.free ? done : talking(who, done), opts)), // (opts.free: a call said hands-free, hud.js)
     cut: () => dlg.cut(), // (a call cut off by the Stop) // (log: kept in the evening's log)
     hush: on => { if (A.hush) A.hush(on); if (on && window.speechSynthesis) window.speechSynthesis.cancel(); }, // (a platform's spoken announcement is the browser's own voice, past the tape: cut at a Stop)
     // the score under the story (music.js), set to the scene: {slot: 'evening' | 'night', hour, rain, mode: 'foot' | 'ride' | 'heli'}
-    score: state => { if (!window.OEMusic || !A.ctx) return; if (!storyMusic) { cueOut(); storyMusic = OEMusic.create(); storyMusic.start(A.ctx, A.musicBus()); } storyMusic.set(Object.assign({ palette: G.story.palette || 'tokyo' }, state)); },
+    score: state => { if (!window.OEMusic || !A.ctx) return; if (!storyMusic) { cueOut(); storyMusic = OEMusic.create({ speech: () => (dlg.open ? (dlg.hasChoices ? 2 : 1) : 0) }); storyMusic.start(A.ctx, A.musicBus()); } storyMusic.set(Object.assign({ palette: G.story.palette || 'tokyo' }, state)); },
+    // the piece the evening ends on (tools/coda_render.js; docs/SOUND.md "The coda"), once, over the last card: a file, so
+    // that on a phone it is a media element's and nothing of it is the audio thread's
+    // (ready: fetched, and with a mouse decoded, as the last frame resolves, so that it begins the moment it is asked for: the
+    // last card's look into the first photograph is laid to it)
+    coda: ready => {
+      if (!coda && A.tunes) { if (ready) { fetch(CODA).then(r => r.arrayBuffer()).catch(() => {}); return true; } coda = A.tune(CODA); }
+      else if (!coda && window.OEMusic && A.ctx) coda = OEMusic.loop(A.ctx, A.musicBus(), CODA, 0, 0, 3, true);
+      if (coda && coda.go && !ready) coda.go();
+      return !!coda;
+    },
+    codaAt: () => (!coda ? null : coda.at ? coda.at() : coda.el && !coda.el.paused ? coda.el.currentTime : null), // (seconds into it, once it sounds)
     sting: kind => { if (storyMusic) storyMusic.sting(kind); }, // (a phrase of the score at a beat of the story: music.js's stings)
     // the story's own sound (audio.js): a cue by name, and the still chord of time held
     sfx: name => { if (name === 'wrong' || (name === 'right' && talkPrint)) talkPrint = true; else if (name === 'right') talkPrint = false; if (A.sfx) A.sfx(name); if (gamepad && (name === 'stop' || name === 'shutter')) gamepad.rumble(name); }, // (an answer judged: the line after it is a closer single; and the pad's rumble, where it has one)
@@ -3305,7 +3395,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // {model, at: [x, y, z?], h: degrees, over, scale}), and the finder's rectangle it is seen in ([x0, y0, x1, y1] as
     // fractions of the picture from its top left, or null with the camera down)
     relic: r => { if (!past) return null; if (r.from) for (const q of [r, ...(r.with || [])]) clearSight(r.from, q.at); /* (and to what stands with it: someone stood between the pillar box and the board behind it) */ const one = q => past.relic(q.model, W(q.at[0], q.at[1], (q.at[2] ?? Math.max(0, nav.terrain(q.at[0], q.at[1]))) + 0.04), (q.h || 0) * Math.PI / 180, q), all = [r].concat(r.with || []).map(one);
-      return { remove: () => all.forEach(q => q.remove()), get k() { return Math.max(0, ...all.map(q => q.k || 0)); }, get missing() { return all.every(q => q.missing); },
+      return { remove: () => all.forEach(q => q.remove()), get k() { return Math.max(0, ...all.map(q => q.k || 0)); }, get missing() { return all.every(q => q.missing); }, get trace() { return Math.max(0, ...all.map(q => q.trace || 0)); },
         // (where it stands in the picture: the box round all of it, as fractions from the picture's top left, and whether all of
         // it is in front of the lens; null while its model is loading)
         frame: () => {
@@ -3330,7 +3420,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }, // (r.with: other things that stand with it; k: how far it has formed in the finder, 0..1; missing: its model is not to be had)
     clear: (a, b, half) => clearSight(a, b, half), // (the held crowd out of the way from a to b: the last frame's two sightlines, from the corner its hints lead to; half: a lane for someone to walk)
     clearRound: (x, y, r) => clearRound(x, y, r), // (and out of a ring round someone the frame is of)
-    finder: (q, open = true) => { if (past) { past.rect(q ? [q[0] * 2 - 1, 1 - q[3] * 2, q[2] * 2 - 1, 1 - q[1] * 2] : null); past.open(open); } }, // (open: the lens stands where the other year was seen from; off it the finder has tonight only)
+    finder: (q, open = true, trace = null) => { if (past) { past.trace(q && trace ? trace.by : null, trace ? trace.q : 0); past.rect(q ? [q[0] * 2 - 1, 1 - q[3] * 2, q[2] * 2 - 1, 1 - q[1] * 2] : null); past.open(open); } }, // (open: the lens stands where the other year was seen from; off it the finder has tonight only)
     lens: (fov, wide = false) => { cam.distTo = 0; lensWide = !!wide && fov != null; if (fov == null) { if (lensWas != null) cam.dist = lensWas; lensWas = null; return; } if (lensWas == null) lensWas = cam.dist; cam.dist = 2.5 + (Math.max(12, Math.min(60, fov)) - 22) / 5.5; }, // (the lens's ring set for a frame, and back as it was after: the wheel's, rig() below; wide: kept the film frame's width on a narrow screen, however long)
     // where to make for on the way to a place that is up a tower (or down from one): the nearer stop of the lift that
     // goes there, so that the mark is on a door that can be walked to and not on a roof 230 m overhead
@@ -3397,6 +3487,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     key: k => (gamepad ? gamepad.label(k) : k), padOn: () => !!(gamepad && gamepad.on), // (the prompts name the pad's buttons while it is in the hand: pad.js)
   } : null;
   let story = storyCtx ? OEStory.create(storyCtx) : null;
+  H.clock = () => (story && story.on ? story.state.clk ?? null : null); // (a story's lines stay by its own clock: hud.js put)
   // the walk (walk.js): the story's map with no story in it, the title's first way in. walk: the hour and the sky set
   // out in ({ t, w }), null on the title and in the story; walkUi: its title step and its corner of the screen
   let walk = null, walkUi = null, tonight = null, regulars = null, locals = null, happen = null; // (regulars: the street's own people, regulars.js; locals: those of them who talk, locals.js)
@@ -3511,17 +3602,27 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // (a person's name from where they can be told apart, not across the square: within 12 m, as a talk's reach is)
   for (const n of npcs) { const l = addLabel(`${n.name}<span class="role">${n.role}</span>`, () => W(n.x, n.y, n.z + (n.marker.visible ? 3.0 : 2.15)), 12, 'npc'); l.who = n; }
   const tmpV = new THREE.Vector3();
+  // (every frame: the stage's size as resize() keeps it, not read from the page, which made it lay the HUD out again after
+  // the frame's other writes; and a label's style written only when it changes. 10 s of the minute after Play on a phone's
+  // profile, a sixth of the main thread, was this function's own: tools/play_minute.js)
+  const hideLabel = l => { if (!l.el.hidden) l.el.hidden = true; };
+  // (and nothing placed while the names are not shown at all: the story hides them, and the minimap, story.css, and both were
+  // made every frame of it. Whether a box is shown is told by a ResizeObserver as it changes, 0 by 0 when it is not, never
+  // asked of the page in a frame)
+  const shownBox = el => { const s = { on: true }; if (el && window.ResizeObserver) new ResizeObserver(es => { for (const e of es) s.on = e.contentRect.width > 0 && e.contentRect.height > 0; }).observe(el); return s; };
+  const labelsShown = shownBox(labelsEl), miniShown = shownBox($('#g-minimap'));
   function updateLabels() {
-    const w = stage.clientWidth, h = stage.clientHeight, placed = [];
+    if (!labelsShown.on) return;
+    const w = stageW, h = stageH, placed = [];
     const far = player.mode === 'heli' ? 2.2 : 1;
     if (sightLabels.length) sightLabel();
     for (const l of labels) {
-      if (surveyLabels.length && !l.survey) { l.el.hidden = true; continue; } // during a survey, only what is in sight
-      if (l.at === -1) { l.el.hidden = true; continue; } // (a landmark out of sight: sightLabel)
+      if (surveyLabels.length && !l.survey) { hideLabel(l); continue; } // during a survey, only what is in sight
+      if (l.at === -1) { hideLabel(l); continue; } // (a landmark out of sight: sightLabel)
       const p = l.get();
       tmpV.copy(p).project(camera);
       const d = camera.position.distanceTo(p);
-      let vis = tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.05 && d < l.maxD * far && !(l.el.classList.contains('npc') && dlg.open);
+      let vis = tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.05 && d < l.maxD * far && !(l.who && dlg.open);
       // (and as every mark is, marks.js: not on the player's body, nor on anyone nearer the eye; a person's name not through a wall)
       if (vis) { const v = marks.see(p.x, -p.z, p.y, { pad: 10, self: l.who, people: !!l.who, solid: !!l.who, key: l.who ? `lbl:${l.who.id}` : null }); vis = !v.why; }
       const x = (tmpV.x * 0.5 + 0.5) * w, y = (-tmpV.y * 0.5 + 0.5) * h;
@@ -3531,8 +3632,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         vis = !placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
         if (vis) placed.push(r);
       }
-      l.el.hidden = !vis;
-      if (vis) { l.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`; l.el.style.opacity = String(Math.min(1, (l.maxD * far - d) / (l.maxD * far * 0.3))); }
+      if (l.el.hidden !== !vis) l.el.hidden = !vis;
+      if (vis) {
+        const tf = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`, op = Math.min(1, (l.maxD * far - d) / (l.maxD * far * 0.3)).toFixed(2);
+        if (l.tf !== tf) { l.tf = tf; l.el.style.transform = tf; }
+        if (l.op !== op) { l.op = op; l.el.style.opacity = op; }
+      }
     }
   }
 
@@ -3611,16 +3716,26 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // at the Scramble's red the nearest moving car is 40 to 90 m off), each kept on its own voice
   // while it stays among them (audio.js traffic), panned to its side, quieter and duller with its distance through the
   // air. A sound with a source: the street at a red signal is its traffic (docs/SOUND.md "No bed without a source")
-  const tSlot = [null, null, null], tPick = [], tL = [];
+  // One that stands is heard too, while its engine runs: at a light. Not a taxi nor every second car (a hybrid's engine is
+  // off at a stand), and nothing after a minute and a half: what stands that long is parked, and Tokyo has a parked engine off.
+  const tSlot = [null, null, null], tPick = [], tL = [], tCar = new WeakMap();
+  let tAt = 0;
   function trafficSound() {
     if (!A.traffic || !A.on) return; // (nothing to hear before the sound is made: a phone's opening has no context)
     const cx = camera.position.x, cy = -camera.position.z, cz = camera.position.y, e = camera.matrixWorld.elements, rl = Math.hypot(e[0], e[2]) || 1, rx = e[0] / rl, ry = -e[2] / rl;
+    const dt = Math.min(0.5, Math.max(0.001, clockT - tAt)); tAt = clockT;
     tPick.length = 0;
     for (const c of cars.live) {
-      if (c.line < 0 || !(c.v > 1)) continue;
+      if (c.line < 0) continue;
       const dx = c.x - cx, dy = c.y - cy; if (Math.abs(dx) > 90 || Math.abs(dy) > 90) continue;
       const d = Math.hypot(dx, dy, (c.z || 0) + 0.6 - cz); if (d > 90) continue;
-      tPick.push([d, c]);
+      let k = tCar.get(c); if (!k) tCar.set(c, k = { v: c.v, a: 0, still: c.v > 1 ? 0 : 1e9, runs: !c.taxi && (c.bus || Math.random() < 0.5), n: 0.86 + Math.random() * 0.34 });
+      k.a += ((c.v - k.v) / dt - k.a) * Math.min(1, dt * 3); k.v = c.v; // (how hard it pulls away)
+      k.still = c.v > 1 ? 0 : k.still + dt; k.top = Math.max(k.top || 0, c.v);
+      const stops = k.still && k.top > 3; if (k.still) k.top = 0; // (come to rest from driving, not a creep in the queue)
+      if (c.bus && stops && A.airBrake) A.airBrake(Math.min(1, 10 / Math.max(5, d)) * Math.min(1, (90 - d) / 20), (dx * rx + dy * ry) / Math.max(1, d), 9000 * Math.exp(-0.02 * d) + 500);
+      if (k.still && (!k.runs || k.still > 90)) continue;
+      tPick.push([k.still ? d + 1000 : d, c, d]); // (what moves before what stands)
     }
     tPick.sort((a, b) => a[0] - b[0]); if (tPick.length > 3) tPick.length = 3;
     for (let i = 0; i < 3; i++) if (tSlot[i] && !tPick.some(p => p[1] === tSlot[i])) tSlot[i] = null;
@@ -3628,8 +3743,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     for (let i = 0; i < 3; i++) {
       const c = tSlot[i], p = c && tPick.find(q => q[1] === c);
       if (!p) { tL[i] = null; continue; }
-      const d = p[0];
-      tL[i] = { g: Math.min(1, 8 / Math.max(4, d)) * Math.min(1, (90 - d) / 20), v: c.v, pan: ((c.x - cx) * rx + (c.y - cy) * ry) / Math.max(1, d), fc: 9000 * Math.exp(-0.02 * d) + 500, bus: c.half > 4 };
+      const d = p[2];
+      tL[i] = { a: tCar.get(c).a, n: tCar.get(c).n, g: Math.min(1, 8 / Math.max(4, d)) * Math.min(1, (90 - d) / 20), v: c.v, pan: ((c.x - cx) * rx + (c.y - cy) * ry) / Math.max(1, d), fc: 9000 * Math.exp(-0.02 * d) + 500, bus: c.half > 4 };
     }
     A.traffic(tL);
   }
@@ -3723,6 +3838,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (p) [player.x, player.y, player.z] = p;
   }
   let heliWait = null; // (and before it: on its pad, seen, { then: E beside it gets you in, idle: its rotor turning over } (story ctx board)
+  let coda = null; const CODA = 'assets/story/late/coda.mp3';
   let storyMusic = null; // (the score under the story: music.js, started with the first scene)
   let joy = { x: 0, y: 0 }, touchLift = 0, uiOpen = () => (window.OEMetro && OEMetro.isOpen()) || !$('#g-menu').hidden || !$('#g-bigmap').hidden || !$('#g-pass').hidden || !$('#g-title').hidden || !!(life && life.open) || !!(fish && fish.api && fish.api.logOpen()) || !!(finds && finds.isOpen);
   const k = c => keys.has(c);
@@ -4142,7 +4258,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // lets the loading cue go as it sets out; opts.walk, opts.fill: the walk's film, and what its type's {tokens} say)
   // (a phone's music plays on media elements, one at a time, audio.js tune: the loading cue is let go as the film's score
   // begins, so that score has its own bed; issue 166)
-  makeFilm = (ov, guideAt = null, opts = {}) => OEOverture.create({ G: Object.assign({}, G, { overture: ov && ov.score && !opts.own && ((cue && !A.tunes) || storyMusic) ? Object.assign({}, ov, { score: Object.assign({}, ov.score, { under: true }) }) : ov }), guideAt, scene, CITY, W, world, camera, stage, cine, get live() { return live; }, handOver: (k, f) => handOver(k, f),
+  makeFilm = (ov, guideAt = null, opts = {}) => OEOverture.create({ G: Object.assign({}, G, { overture: ov && ov.score && !opts.own && ((cue && !A.tunes) || (storyMusic && !storyMusic.state.held)) ? Object.assign({}, ov, { score: Object.assign({}, ov.score, { under: true }) }) : ov }), guideAt, scene, CITY, W, world, camera, stage, cine, get live() { return live; }, handOver: (k, f) => handOver(k, f),
     walk: !!opts.walk, fill: opts.fill || null, levelReady: () => levelReady(), get levelWait() { return LEVEL_WAIT_S; }, // (both read when played: they are declared further on)
     junctions, crowd, faceShare, footNet, crowdNet, nav, clock, setClock: (y, m, d, min) => setClock(y, m, d, min, !clock.own), player, spawn, tier: QC.name, reduced, sun: () => sun, U, DSM, Wd, weather, show, get atmos() { return atmos; },
     walkIn: (j, inS) => { junctions.walkIn(j, inS); if (inS > 0) { cars.clearBox(j.x, j.y, 45); musterScramble(); } }, holdForLevel: done => holdForLevel(done) });
@@ -4330,6 +4446,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (stopFx) stopFx.dispose(); // (the held world and the scene's air: a fresh title has neither)
     if (atmos && atmos.composer && 'keepPings' in atmos.composer) atmos.composer.keepPings = false; // (the camera effect's target a Stop keeps, let go eight seconds on: atmosphere.js; under the title nothing sets it again)
     if (storyMusic) { const m = storyMusic; storyMusic = null; m.stop(); }
+    if (coda) { coda.stop(1); coda = null; }
     if (lensWas != null) cam.dist = lensWas;
     lensWas = null; lensWide = false; storySnapBase = null; storyFlown = -1; talkShot = null; talkPrint = false;
     for (const o of [storyBeacon, storyHere]) if (o) { world.remove(o); o.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material) q.material.dispose(); }); }
@@ -4526,7 +4643,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const m = storyMusic, bus = A.musicBus(), c = A.ctx;
       storyMusic = null;
       try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(0, c.currentTime, 2); } catch (e) { /* the context closed */ }
-      setTimeout(() => { m.stop(); try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(1, c.currentTime + 0.8, 0.05); } catch (e) { /* the context closed */ } }, 8500);
+      const c1 = !A.tunes && coda; // (a phone's plays to its end over the first of the walk: an iPhone's element cannot be faded, only cut)
+      setTimeout(() => { m.stop(); if (c1) c1.stop(0); try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(1, c.currentTime + 0.8, 0.05); } catch (e) { /* the context closed */ } }, 8500);
     }
     try { performance.mark('oe:walk', { detail: { view: 'game', city: cityId, hour: 'here', sky: walk.w, from: 'story' } }); } catch (e) { /* no User Timing */ }
     { const gs = $('#gm-story'), again = () => { if (gs && gs.firstChild) gs.firstChild.textContent = OEI18n.t('game.menu.play_again'); }; again(); OEI18n.on(again); } // (the case is closed: the menu's way back into it is the story again)
@@ -4607,14 +4725,14 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // waits for this, people.js ready, and is shown once its programs are made; issue 31)
   // (after the first frame, issue 27: given with the loader's last programs, the umbrellas and the palette's eight programs were
   // queued ahead of the first frame's own, and on a device that compiles one at a time the first frame waited for them)
-  { const give = () => { if (lib && !lib.warm) { lib.setWarm(warmFor); if (lib.warmPalette) lib.warmPalette(); } }; warm.then(() => firstFramed).then(give, give); }
+  { const give = () => { if (lib && !lib.warm) { lib.setWarm(warmFor); lib.reup = (obj, o) => { uploadFor(obj, o).catch(() => {}); }; if (lib.warmPalette) lib.warmPalette(); } }; warm.then(() => firstFramed).then(give, give); }
   if (OEWorld.readShare) OEWorld.readShare(() => !playing); // (the first reads' share behind the title only: world.js firstUse)
   if (weather) weather.stage = o => compileFor0(o, world, { behind: true }); // (what the weather's walk finds on the screen: its patched program compiled before the material takes it, weather.js stageWrap)
   if (lib && weather) lib.dressNew = o => weather.dress(o); // (a crowd walker's change of clothes, people.js rig.dress: the weather's patch on it before its first draw)
   if (Wd.trees && weather) Wd.trees.dressNew = o => weather.dress(o); // (and the near trees, trees.js addNear)
   Promise.all([OEPlate.finish($('#g-loader')), warm.then(() => drawn).then(() => { warmRest().then(warmRain); })]).then(([flew]) => {
     if (flew) fromFlyover();
-    if (lib && !lib.warm) { lib.setWarm(warmFor); if (lib.warmPalette) lib.warmPalette(); } // (as the loader's compile is done, below: the characters that come from now on are warmed before they are shown, people.js)
+    if (lib && !lib.warm) { lib.setWarm(warmFor); lib.reup = (obj, o) => { uploadFor(obj, o).catch(() => {}); }; if (lib.warmPalette) lib.warmPalette(); } // (as the loader's compile is done, below: the characters that come from now on are warmed before they are shown, people.js)
     setTimeout(afterPlayable, reduced ? 0 : 700); // (once the loader has faded)
     preTitle = false; titledNow();
     if (story) story.dress(); // (the title stands over the evening its first episode is set in)
@@ -4663,7 +4781,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // step's; the far models stand in a few seconds longer.
   let lateOn = null;
   // the cars' near models, fetched and laid over the far ones once (afterPlayable, or sooner where the story sends a car)
-  function carsNow() { return carsNow.p || (carsNow.p = vlib.loadCars().then(g => { if (g && vlib.carsFull && cars.upgrade) cars.upgrade(g); })); }
+  function carsNow() { return carsNow.p || (carsNow.p = vlib.loadCars().then(g => (g && vlib.carsFull && cars.upgrade ? OEWorld.turn().then(() => cars.upgrade(g)) : null))); } // (in a frame's turn of its own: world.js turn)
   function afterPlayable() {
     if (lateOn) return lateOn;
     if (levelFirst()) return (lateOn = afterLevel().then(() => { lateOn = null; return afterPlayable(); })); // (the level first, above)
@@ -4846,6 +4964,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   function frame(now) {
     if (!running) return;
     if (care.lost) { last = now; requestAnimationFrame(frame); return; } // the game holds still until the picture is back
+    glEarly(); // (the context's error asked before this frame's draws, once the last frame's are done: glCheck)
     gov.raf(now);
     if (awayHold(now)) { requestAnimationFrame(frame); return; } // (nobody looking: a frame now and then, above)
     if (!awayCapped && !gov.due(now)) { requestAnimationFrame(frame); return; } // (the frame-rate cap on a faster display: this frame is not drawn)
@@ -4867,10 +4986,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const px = player.mode === 'heli' ? heli.st.x : player.mode === 'ferry' ? player.vehicle.x : player.x, py = player.mode === 'heli' ? heli.st.y : player.mode === 'ferry' ? player.vehicle.y : player.y;
       const pz = player.mode === 'heli' ? heli.st.z + 1 : player.mode === 'ferry' ? 3 : player.z + 1.6;
       sunState = sun.altitude <= 0 ? 'night' : S.sunlit(DSM, px, py, pz, sun) ? 'sun' : 'shade';
-      $('#g-sun').dataset.s = sunState;
+      let sunShown = sunState;
       const wx = weather ? weather.state : null;
-      if (wx && (wx.rain > 0.06 || wx.snow > 0.06)) { sunState = 'rain'; $('#g-sun').dataset.s = 'rain'; }
-      else if (wx && wx.kind === 'fog') { sunState = 'fog'; $('#g-sun').dataset.s = 'shade'; }
+      if (wx && (wx.rain > 0.06 || wx.snow > 0.06)) { sunState = 'rain'; sunShown = 'rain'; }
+      else if (wx && wx.kind === 'fog') { sunState = 'fog'; sunShown = 'shade'; }
+      $('#g-sun').setAttribute('data-s', sunShown); // (once, and only when it changes: quiet.js sees an attribute set, not a dataset's)
       $('#g-sun span').textContent = sunState === 'rain' ? (wx.covered ? OEI18n.t('game.sun.wet_covered', { what: (wx.kind === 'storm' ? OEI18n.t('game.sun.storm') : wx.kind === 'snow' ? OEI18n.t('game.sun.snow') : wx.kind === 'rain' ? OEI18n.t('game.sun.rain') : OEI18n.t('game.sun.drizzle')) }) : OEI18n.t('game.sun.wet_open', { what: (wx.kind === 'storm' ? OEI18n.t('game.sun.storm') : wx.kind === 'snow' ? OEI18n.t('game.sun.snow') : wx.kind === 'rain' ? OEI18n.t('game.sun.rain') : OEI18n.t('game.sun.drizzle')) }))
         : sunState === 'fog' ? OEI18n.t('game.sun.fog', { t: Math.round(wx.temp) })
         : sunState === 'night' ? OEI18n.t('game.sun.down') : sunState === 'sun' ? OEI18n.t('game.sun.in_sun', { a: sun.altitude.toFixed(0) }) : OEI18n.t('game.sun.in_shade', { a: sun.altitude.toFixed(0) });
@@ -4919,7 +5039,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (sndCueOut && street) { sndCueOut = false; cueOut(); }
         if (sndBed && street) { sndBed.stop(3); sndBed = null; }
         else if (sndBed && stopNow) { sndBed.stop(0); sndBed = null; } // (time held: the music is time's, and a bed of it is the walk's tune, out of the graph and so never braked; it stops under the Stop's cue)
-        else if (!sndBed && !cue && !stopNow && !(radio && radio.on) && !(pastimes && pastimes.music) && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
+        else if (!sndBed && !cue && !(coda && (coda.playing || !walk)) && !stopNow && !(radio && radio.on) && !(pastimes && pastimes.music) && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
       }
     } else if (sndQuiet) { // (a phone's context is made once the opening's film is over, or two seconds into a start that has none: audio.js quiet)
       const film = !!(overture && overture.active); if (film) sndQuiet = 2;
@@ -4974,7 +5094,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (one light standing in the street at a time: while the story is on, its own light is the only one. The free game's
     // objective went on under it, and its column stood over the Center Gai arch, then over SHIBUYA SKY's door, beside the
     // story's light, and in the finder over the picture being taken)
-    beam.visible = !(story && (story.on || walk)) && !!target && !titleOn && Math.hypot(target[0] - (player.mode === 'heli' ? heli.st.x : player.x), target[1] - (player.mode === 'heli' ? heli.st.y : player.y)) > 45;
+    beam.visible = !(story && (story.on || walk)) && player.mode !== 'foot' && !!target && !titleOn && Math.hypot(target[0] - (player.mode === 'heli' ? heli.st.x : player.x), target[1] - (player.mode === 'heli' ? heli.st.y : player.y)) > 45;
     if (target) { const f = nav.floorAt(target[0], target[1], Math.max(300, nav.terrain(target[0], target[1]) + 1)); beam.position.copy(W(target[0], target[1], f ? f.z : 0)); beam.scale.set(1, player.mode === 'heli' ? 4 : 1, 1); }
     const me = player.mode === 'heli' ? heli.st : player.mode === 'ferry' ? player.vehicle : player;
     put('#gq-title', ob ? ob.title : (Q.length && goals.allDone() ? OEI18n.t('game.quest.free_roam') : ''));
@@ -5010,7 +5130,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       for (const o of sideObjectives()) icons.push({ kind: 'quest2', x: o.at[0], y: o.at[1] });
       if (ob && ob.at) icons.push({ kind: 'quest', x: ob.at[0], y: ob.at[1], pin: true });
       if (waypoint) icons.push({ kind: 'waypoint', x: waypoint[0], y: waypoint[1], pin: true });
-      drawMini({ x: me.x, y: me.y, yaw: player.mode !== 'heli' ? cam.yaw : cam.mode === 'bird' ? heli.st.h : cam.mode === 'cockpit' ? heli.st.h - cam.lookYaw : cam.yaw, heading: player.mode === 'heli' ? heli.st.h : player.mode === 'ferry' ? player.vehicle.h : player.h,
+      if (miniShown.on) drawMini({ x: me.x, y: me.y, yaw: player.mode !== 'heli' ? cam.yaw : cam.mode === 'bird' ? heli.st.h : cam.mode === 'cockpit' ? heli.st.h - cam.lookYaw : cam.yaw, heading: player.mode === 'heli' ? heli.st.h : player.mode === 'ferry' ? player.vehicle.h : player.h,
         radius: mini.r += (radius - mini.r) * Math.min(1, dt * 2.5), route: guide.pts ? [[me.x, me.y]].concat(gold.ahead()) : null, icons, ride: rideRoute });
       if (!hud('#g-bigmap').hidden && Math.floor(clockT * 2) !== Math.floor((clockT - dt) * 2)) drawBig();
       const bikeAlt = (bike && bike.alt()) || (chute && chute.alt()) || (air && air.alt()), homeAlt = walk && home && !furnishing() && home.alt(), a = currentAction(), alt = bikeAlt || homeAlt || altAction();
@@ -5039,10 +5159,19 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (window.__bodies) bodiesCheck();
     if (window.__trunks) trunksCheck();
     // (tools/clip_probe.js, issue 126: what stands inside what, measured every frame of a play from the bones as they are drawn)
+    // (what is drawn stands on its floor: the world's step plants you (simulate), and a frame drawn without that step (a
+    // harness's hold, a slow runner's frames at frame 1's Stop, where a toe stood 3.4 cm in the paving for two frames, budget1
+    // on train-5's run 49264411432) is planted here, before it is measured and drawn. Only ever lifted: a second plant in a
+    // frame finds the soles on the floor and does nothing. Not on a stair's slope, whose treads the step sets the feet on)
+    // (nor over a replay: its record has you as you stood then, planted, and player.z is the floor you stand on now, which
+    // lifted you up to 10 cm off the street wherever the two differ)
+    if (!replay.on && player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);
+    if (guideMade && guideMade.plant) guideMade.plant(); // (and the guide's paws, as they are drawn: companion.js plant, his frame's own planting on frames drawn without his step)
     if (window.__probe) window.__probe.frame({ THREE, player, storyFigs, npcs, crowd, crowdDraw, guide: guideMade, guideSeg, nav, posts, carBoxes, heli, car: myCar, story, at: bodiesAt(), talk: !!talkShot, camera });
     mirrorTick();
     if (window.OEVis) { const sy = Wd.sunDir.y; OEVis.cot = sy > 0.03 ? Math.sqrt(1 - sy * sy) / sy : 0; } // (how far a shadow reaches, for the crowd's and the cars' culling)
     if (window.OEVis) OEVis.at(camera); // what cannot be seen from here is left out (visibility.js)
+    groundBodies();
     // (a phone: the roofs' kit, the stair huts, tanks and plant on them, only from a camera above the street. From the
     // street it is behind the parapets, and its instanced meshes, each over a cell of the map, were never out of view:
     // 72,000 triangles of every frame on foot. On a roof, in a lift's glass and from the helicopter the camera is up)
@@ -5173,7 +5302,70 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // let go, it comes back in a tenth; the other key brings it through the middle first. The car's own steering then turns
   // the wheels at its rate, to less lock the faster it goes, and back to the middle when let go (cars.js drive). A
   // controller's stick and the touch stick are already as far as the thumb pushes them, and pass by this.
+  const PULL_ACC = 360; // (m/s²: the chase camera's pull-in on the street gains at most 0.4 m/frame each frame at 30 a second, under tools/game_check.js's 0.6 m jolt)
+  // Your soles on the floor. A clip poses the feet as its maker left them over the root, and a Rocketbox walk or idle
+  // takes a sole 2 to 5 cm under it (the toe rolled through, a heel set down): standing on its own floor, the body showed
+  // a foot in the ground at frame 1's Stop and frame 3's approach (the clip probe, which measures the soles' skin). After
+  // the clip has posed you, the lowest of each foot's skin (as the GPU skins it) is held against the floor under it, and
+  // the body is lifted by what it is under, never lowered: a sole on the floor, the other foot as the clip has it.
+  const soleV = new THREE.Vector3(), soleQ = new THREE.Vector3();
+  const SOLE_M = 0.06; // (m: how far over the foot's lowest point as bound its sole is taken to reach)
+  const PLANT_UP = 0.15; // (m: the floor a sole is held to, at most this far over or under the body's height)
+  function plant(rig, z) {
+    if (rig.soleAt === undefined) {
+      rig.soleAt = [];
+      rig.root.traverse(o => {
+        if (!o.isSkinnedMesh || !o.skeleton) return;
+        const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (!si || !sw) return;
+        for (const side of ['L', 'R']) {
+          const re = new RegExp(`${side}_?(Foot|Toe0)$`), pts = [];
+          for (let i = 0; i < pos.count; i++) {
+            let bi = -1, bw = -1; const on = [];
+            for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k), j = si.getComponent(i, k); if (w > 0 && o.skeleton.bones[j]) on.push([j, w]); if (w > bw) { bw = w; bi = j; } }
+            const b = o.skeleton.bones[bi]; if (!b || !re.test(b.name)) continue;
+            const q = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix);
+            pts.push({ o, q, on, y: q.y, side });
+          }
+          // (the whole sole, the toes' with the heel's: every point within SOLE_M of the foot's lowest as bound. Its eight
+          // lowest as bound were all under the heel and the ball, and in a pose the toe or the sole's edge went lower unseen:
+          // on a desktop's model 2 to 3.5 cm into the floor at the Stop, Hachiko Square and the sky lobby, tools/plant_floor.js)
+          pts.sort((p1, p2) => p1.y - p2.y);
+          if (pts.length) { const y0 = pts[0].y; rig.soleAt.push(...pts.filter(q => q.y < y0 + SOLE_M)); }
+        }
+      });
+    }
+    if (!rig.soleAt.length) return;
+    // (only the bones the soles hang from, and their ancestors, brought up to date: the whole rig's matrices every frame
+    // took a phone's frames under the audio guard's 18 a second at frame 6's print, budget2)
+    if (!rig.soleBones) { const s = new Set(); for (const p of rig.soleAt) for (const [j] of p.on) s.add(p.o.skeleton.bones[j]); rig.soleBones = [...s]; }
+    rig.root.updateMatrix();
+    for (const b of rig.soleBones) b.updateWorldMatrix(true, false);
+    // (every point of the sole against the floor under it. At a lip the deepest under its floor is not the lowest: a toe a
+    // little higher over a floor higher still. The three lowest of each foot were asked (story2 at frame 6's approach, 3.4 cm,
+    // had them asked rather than the one lowest), and at Hachiko's setts a toe 3.9 cm in its floor was the fourteenth lowest,
+    // over a strip a few centimetres wide that stands 4 cm over the setts: plant lifted nothing (story1 on train-5's runner at
+    // frame 3's approach). The lowest of each 4 cm of the sole missed the strip too, and a floor kept from frame to frame went
+    // stale as a level was shown. Some 200 floors a frame, under a millisecond on a slow machine's software page;
+    // tools/plant_floor.js holds it there)
+    let lift = 0;
+    for (const p of rig.soleAt) {
+      const sk = p.o.skeleton; soleV.set(0, 0, 0);
+      for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);
+      if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)
+      // (asked from as high as it is trusted: a body under its floor, set at the ground's height or still easing up a rise,
+      // asked from 5 cm over itself saw no floor 8 cm above and left the soles in the ground, budget1 on train-5's runner at
+      // frame 3's approach, 4.4 cm; tools/plant_floor.js)
+      const f = nav.floorAt(soleV.x, -soleV.z, z + PLANT_UP), h = f && Math.abs(f.z - z) < PLANT_UP ? f.z : z;
+      lift = Math.max(lift, h - soleV.y);
+    }
+    if (lift > 0.003) rig.root.position.y += Math.min(lift, 0.1);
+    // (its trail, for the clip probe to say beside a foot it finds in the floor whether plant ran since its last frame, what
+    // it lifted and from what floor: budget1 on train-5's runner found your foot 3.1 cm under at frame 3's approach with the
+    // body itself 3 cm under its floor, a path that no play here took)
+    rig.plantN = (rig.plantN || 0) + 1; rig.plantLift = lift; rig.plantZ = z;
+  }
   let keyTurn = 0;
+  const toeAt = new THREE.Vector3(); // (walkStep: where a toe of yours is)
   function keyWheel(dt, want, v) {
     const rin = dt / (0.1 + 0.014 * Math.abs(v)), rout = dt * 10;
     if (want && keyTurn * want >= 0) keyTurn += Math.max(-rin, Math.min(rin, want - keyTurn));
@@ -5314,6 +5506,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         const k = stp.moving_ms ? [0, 0.1, 0.2, 0.3].map(d => kAt(u + d)).reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0) : kAt(u);
         if (Math.abs(k) > 0.25) player.rig.root.position.y += stp.moving_ms ? Math.abs(k) * T * 0.8 : Math.abs(k) * (k > 0 ? Math.ceil(u / T) * T - u : u - Math.floor(u / T) * T);
       }
+      else if (player.mode === 'foot' && player.ground) plant(player.rig, player.z);
     }
     // The map's named people. Alone they wait as who they are waits (people.js idleClip: never a gesture to nobody; now
     // and then a look round, rig.waits), and the one thing they do for you is look: their head comes round to you from
@@ -5507,6 +5700,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       return;
     }
     const m = Math.min(1, Math.hypot(fwd, side));
+    // (how long since you last asked to go, s: a player pressing on who goes nowhere is held, by the crowd at a kerb, and the guide
+    // leads on slowly from them; one who let go stopped by choice, and he waits for them. companion.js reads it)
+    player.pressT = m > 0.05 ? 0 : (player.pressT ?? 99) + dt;
     const run = k('ShiftLeft') || k('ShiftRight');
     // (and with a stick, how far it is pushed is how fast you go: to three quarters of the way a walk, its pace with the push,
     // and past that on to a run at the edge, so a phone needs no Run button. Pushed all the way, as a key is, a run)
@@ -5588,6 +5784,18 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         moved = Math.hypot(player.x - x0, player.y - y0);
       }
     }
+    // (pressed straight at a standing car half a second, going nowhere: round it, by the nearer corner, and by the other where
+    // that way is shut, as anybody does. A driver who has stopped for you waits as long as you stand there, and the two stood
+    // nose to knee for good: tools/foot_round.js)
+    { const dir = cam.yaw + Math.atan2(side, fwd), on = m > 0.05 && player.ground && boxes.length ? OECars.pushOut(player.x + Math.sin(dir) * 0.35, player.y + Math.cos(dir) * 0.35, player.z, 0.35, boxes).hit : null;
+      if (!on || (on.ref && (on.ref.v || 0) > 0.3)) player.round = null;
+      else {
+        const R = player.round || (player.round = { t: 0, sd: 0, x: player.x, y: player.y, ct: 0 });
+        if (!R.sd) { R.t = (player.x - x0) * Math.sin(dir) + (player.y - y0) * Math.cos(dir) < 0.3 * target * dt ? R.t + dt : 0;
+          if (R.t > 0.5) { R.sd = (player.x - on.x) * Math.cos(dir) - (player.y - on.y) * Math.sin(dir) >= 0 ? 1 : -1; R.x = player.x; R.y = player.y; } }
+        else if ((R.ct += dt) > 0.8) { if (Math.hypot(player.x - R.x, player.y - R.y) < 0.3) R.sd = -R.sd; R.ct = 0; R.x = player.x; R.y = player.y; }
+        if (R.sd) player.along = { h: dir + R.sd * Math.PI / 2, dir, until: clockT + 0.25 };
+      } }
     // and so are people: a step into someone stops at their shoulder (a step away from someone you already stand
     // against is let go). In the Stop above all, where nobody can make way
     for (let k = 0; k < 3; k++) {
@@ -5603,6 +5811,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // and where a wall holds him and he cannot, a step into his flank stops at it, in this same frame
     { const gd = guideMade; if (gd && gd.makeWay && gd.root && gd.root.visible) gd.makeWay();
       if (gd && gd.jammed && gd.spineNear && gd.root && gd.root.visible) {
+      // (at his head, a paw, whatever of him reaches past his flank: held by the wall he looked round at you, and the step that
+      // stopped at his flank stood you 2 to 6 cm in his head, tools/guide_body.js;
+      // his flank after, which has the last word)
+      const B = gd.boneIn && gd.boneIn(player.x, player.y);
+      if (B) { const nx = player.x - B[1] * B[0], ny = player.y - B[2] * B[0]; if (nav.walk(nx, ny, player.z, true).ok) { player.x = nx; player.y = ny; moved = Math.hypot(player.x - x0, player.y - y0); } }
       const [cx, cy] = gd.spineNear(player.x, player.y), dx = player.x - cx, dy = player.y - cy, d = Math.hypot(dx, dy) || 1e-3, need = gd.clearance;
       if (d < need) { const nx = cx + dx / d * need, ny = cy + dy / d * need; if (nav.walk(nx, ny, player.z, true).ok) { player.x = nx; player.y = ny; } else { player.x = x0; player.y = y0; } moved = Math.hypot(player.x - x0, player.y - y0); }
     } }
@@ -5649,15 +5862,32 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (and out of an escalator's glass when not moving too: put there, or stood still as the steps carry you)
     if (player.ground) { const q = nav.paneOut(player.x, player.y, player.x, player.y, player.z); if (q && nav.walk(q[0], q[1], player.z, true).ok) { player.x = q[0]; player.y = q[1]; } }
     const f = nav.floorAt(player.x, player.y, player.z);
-    const floorZ = f ? f.z : player.z;
+    let floorZ = f ? f.z : player.z;
     if (f) player.floor = f.kind;
+    // (and the floor under your feet, not only under your middle: a lip or a fall of a few centimetres a stride away (frame
+    // 3's approach by the Scramble, where the floor rises 4 cm within a foot's reach) took a toe into the ground while the
+    // body stood on its own floor. Where the last frame put each foot, the higher floor within a step of yours is stood on,
+    // as the clip probe measures it (tools/clip_probe.js))
+    if (f && player.ground) {
+      const r = player.rig;
+      if (r.toes === undefined) { r.toes = []; r.root.traverse(o => { if (o.isBone && /(L|R)_?Toe0$/.test(o.name)) r.toes.push(o); }); }
+      for (const b of r.toes) {
+        b.getWorldPosition(toeAt);
+        const g = nav.floorAt(toeAt.x, -toeAt.z, floorZ + 0.05);
+        if (g && g.z > floorZ && g.z - floorZ < 0.12) floorZ = g.z;
+      }
+    }
     if ((k('Space')) && player.ground) { player.vz = 5.2; player.ground = false; }
     if (!player.ground) {
       player.vz -= 14 * dt;
       player.z += player.vz * dt;
       if (player.z <= floorZ) { player.z = floorZ; player.vz = 0; player.ground = true; }
     } else {
-      player.z += (floorZ - player.z) * Math.min(1, dt * 18); // steps and slopes
+      // steps and slopes: eased down onto a lower floor, never under the floor you stand on. Eased up a rise too, the feet
+      // trailed 3 to 4 cm into the ground for a frame or two as you walked up it (frame 2's shoot); held to 2 cm under, the
+      // walk's own roll of the toe (a centimetre or two under the root) still took the soles 4 cm into the ground at frame 3's
+      // approach and 3 at frame 4's Stop (the clip probe, which measures the soles' skin). The camera eases what this snaps
+      player.z = Math.max(player.z + (floorZ - player.z) * Math.min(1, dt * 18), floorZ);
       if (floorZ < player.z - 0.6) player.ground = false;
     }
     player.rig.animate(dt, player.ground ? player.speed : 0, player.ground ? 'ground' : 'air', clockT);
@@ -6516,7 +6746,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const folk = close && player.mode === 'foot' && !fpOn ? folkNear(camTarget, dist) : null;
     let want = null, open = null;
     for (const lift of CAM_LIFTS) {
-      const f = clear(camTarget, orbit(lift, camProbe));
+      // (each lift weighed as the pull-in and its snaps weigh the line: the walls, and on foot every solid. Weighed by
+      // clear() alone, the lens climbed under the canopies south-west of the Scramble into one the snap then pulled it in
+      // from, 0.7 m in a frame, issue 328)
+      orbit(lift, camProbe);
+      const f = air ? clear(camTarget, camProbe) : Math.min(clear(camTarget, camProbe), wallCut(camTarget, camProbe), close ? solidCut(camTarget, camProbe) : 1);
       if ((!want || f > want.f + 0.05) && (!close || !lift || cam.pitch + lift <= pitchRoom(f * dist))) want = { f, lift };
       if (f >= 0.97) {
         if (!open) open = { f, lift }; else if (lift > CROWD_LIFT) break; // (not over a wall for them: the lowest clear of it)
@@ -6567,7 +6801,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     else if ((cam.liftHold -= dt) <= 0) cam.lift = Math.max(want.lift, cam.lift - Math.min((cam.lift - want.lift) * dt * 2, dt * 0.5));
     // (in the air the helicopter's body as well as the point over it the lens looks at: beside a tower's roof one was in
     // sight and the other not, and the helicopter was hidden behind the roof's edge for seconds)
-    const f = Math.min(clear(camTarget, orbit(cam.lift, camPos)), postAtLens(camTarget, camPos), air ? clear(heliMid.set(heli.st.x, heli.st.z + 0.8, -heli.st.y), camPos) : 1), pull = f < 1 ? Math.max(close ? 0.06 / dist : 0.15, f - 0.04) : 1;
+    // (on the street what the snaps below ask too, the walls and on foot every solid on the line: with clear() alone the
+    // lens eased out into what the snap then pulled it in from, a jolt of 0.7 m walking past a wall, issue 328)
+    const f = Math.min(clear(camTarget, orbit(cam.lift, camPos)), postAtLens(camTarget, camPos), air ? clear(heliMid.set(heli.st.x, heli.st.z + 0.8, -heli.st.y), camPos) : Math.min(wallCut(camTarget, camPos), close ? solidCut(camTarget, camPos) : 1)), pull = f < 1 ? Math.max(close ? 0.06 / dist : 0.15, f - 0.04) : 1;
     if (jumped) cam.pull = pull;
     // (behind a level's wall the lens comes in front of it at once, as in the air: eased in, a swing round put it behind the
     // wall for a few frames, the wall's back filling the picture. And behind any wall: where the lens eased in so far would
@@ -6587,7 +6823,49 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const fa = Math.min(clear(aheadT, aheadP), clear(aheadM, aheadP));
       if (fa < 1) pullAhead = Math.min(pull, Math.max(0.15, fa - 0.04));
     }
+    // On the street, as in the air, it looks ahead: where the lens will stand over the next 0.4 s at the rate the view
+    // is turning (a drag, the story's turn, the car's heading), so that it is already coming in, eased, when the wall comes
+    // between. Meeting the wall only when it was there, the lens came in front of it at once (issue 217) and jumped 2 to
+    // 5 m in one frame as a swing put a wall behind it, on foot and at the wheel (tools/chase_jolt.js, issue 328)
+    const turn = cam.lastYaw == null || jumped || !(dt > 0) ? 0 : Math.atan2(Math.sin(cam.yaw - cam.lastYaw), Math.cos(cam.yaw - cam.lastYaw)) / dt;
+    cam.lastYaw = cam.yaw;
+    // (and as the lift climbs or sinks: the lens rising over a wall passes lifts whose line a canopy's edge cuts, though
+    // the lift it climbs to is clear, under the canopies south-west of the Scramble, 0.7 m in a frame, issue 328)
+    const rise = cam.lastLift == null || jumped || !(dt > 0) ? 0 : (cam.lift - cam.lastLift) / dt;
+    cam.lastLift = cam.lift;
+    // (and as you go: the look and the lens carried on with you over the same 0.4 s. With you held still in it, a wall that a
+    // run brought between your head and the lens was met only when it was there, and the snap below pulled the lens in 6.2 m
+    // in a frame, the lift sinking and the view hardly turning: the free game's swing round walls on foot, issue 328 items 1-2)
+    const moved = cam.lastLook != null && !jumped && dt > 0;
+    const lvx = moved ? (camTarget.x - cam.lastLook[0]) / dt : 0, lvy = moved ? (camTarget.y - cam.lastLook[1]) / dt : 0, lvz = moved ? (camTarget.z - cam.lastLook[2]) / dt : 0;
+    cam.lastLook = [camTarget.x, camTarget.y, camTarget.z];
+    const going = Math.hypot(lvx, lvz) > 0.5 && Math.hypot(lvx, lvy, lvz) < 40; // (not a teleport, which jumped already sees)
+    if (!air && !jumped && (Math.abs(turn) > 0.15 || Math.abs(rise) > 0.05 || going)) {
+      // (at four points of the way ahead, not one: a corner stands in the line for a moment of a swing, and the lens a
+      // third of a second on may be past it already, clear again)
+      const y0 = cam.yaw;
+      let fa = 1;
+      for (const k of [0.1, 0.2, 0.3, 0.4]) {
+        cam.yaw = y0 + Math.max(-0.6, Math.min(0.6, turn * k)); orbit(Math.max(0, cam.lift + rise * k), aheadP);
+        const mk = going ? k : 0; aheadT.set(camTarget.x + lvx * mk, camTarget.y + lvy * mk, camTarget.z + lvz * mk); aheadP.x += lvx * mk; aheadP.y += lvy * mk; aheadP.z += lvz * mk;
+        // (what the snaps below ask too: the walls, and on foot every solid on the line, wallCut and solidCut)
+        fa = Math.min(fa, clear(aheadT, aheadP), wallCut(aheadT, aheadP), close ? solidCut(aheadT, aheadP) : 1);
+      }
+      cam.yaw = y0;
+      if (fa < 1) pullAhead = Math.min(pullAhead, Math.max(close ? 0.06 / dist : 0.15, fa - 0.04));
+    }
+    // On the street the pull-in moves as a body does, with a speed that grows by at most PULL_ACC a second each second and
+    // slows to arrive (an arm 7.5 m long comes in 3.6 m in three frames from rest): so a wall a swing puts behind the lens
+    // a few frames after the swing begins, where no look ahead sees it before (the swing begun beside it), is still met in
+    // front of it, eased, and the snap below is left for what even that cannot reach. At its floor rate of a fixed share a
+    // frame it fell behind, and the snap moved the lens 2 to 5 m in a frame (issue 328)
+    if (!air && !jumped && pullAhead < cam.pull) {
+      const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = Math.sqrt(2 * a * need);
+      cam.pullV = Math.min(vMax, (cam.pullV || 0) + a * dt);
+      cam.pull = Math.max(pullAhead, cam.pull - cam.pullV * dt / dist);
+    } else if (!air) cam.pullV = 0;
     if (jumped) { /* (set above) */ } else if ((air || wallIn) && pull < cam.pull) cam.pull = pull;
+    else if (!air && pullAhead < cam.pull) { /* (moved above) */ }
     else cam.pull += pullAhead < cam.pull ? -Math.min(cam.pull - pullAhead, Math.max(dt * (air ? 3 : 2), (cam.pull - pullAhead) * dt * 4)) : Math.min(pullAhead - cam.pull, dt * 0.8);
     if (cam.pull < 1) camPos.lerpVectors(camTarget, camPos, cam.pull);
     // pulled in that close by a wall, it may be over a car: then it looks down over the roof
@@ -7295,8 +7573,29 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }
     if (now - glAsked < 3000 && framesDrawn !== 0) return;
     if (framesDrawn !== 0 && OEWorld.compiling && OEWorld.compiling()) return; // (not while shaders compile behind the title: getError waits for them all; asked once they are done)
+    // (after the first frame, not asked here behind this frame's draws: getError waits until the GPU has done everything
+    // sent before it, a frame's whole draw, every three seconds; 15 s of the minute after Play on a phone's profile,
+    // tools/play_minute.js. A fence is set after this frame, and the error is asked at the start of a frame once the fence
+    // says the frame before is done (glEarly), when nothing is left to wait for. A fence still unsignalled at the next
+    // frame's end is set again after that one; asked as before if none has come back in a minute: a GPU a frame or more behind, as a software renderer is)
+    if (framesDrawn !== 0 && gl.fenceSync && now - glAsked < 60000) {
+      if (glFence) gl.deleteSync(glFence);
+      glFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      return;
+    }
     glAsked = now;
-    const e = gl.getError();
+    glError(gl, gl.getError());
+  }
+  let glFence = null;
+  function glEarly() {
+    if (!glFence) return;
+    const gl = renderer.getContext();
+    if (gl.getSyncParameter(glFence, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+    gl.deleteSync(glFence); glFence = null;
+    glAsked = performance.now();
+    glError(gl, gl.getError());
+  }
+  function glError(gl, e) {
     if (!e || e === gl.CONTEXT_LOST_WEBGL) return;
     if (Wd.shadowRedraw) Wd.shadowRedraw();
     if (glTold) return;
@@ -7350,15 +7649,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the recorder's handles (tools/flyover.js): the title pose, a scripted title camera, and the orbit restarted from the video's last frame
   const flyover = { titlePose, marks: { MARK, mark }, camera: o => { flyCam = o ? { pos: W(...o.cam), look: W(...o.look), shadow: o.shadow || 600 } : null; }, restart: () => fromFlyover() };
   // the street's own people (regulars.js, issue 168): a few of the crowd with a routine the clock carries, on the walk
-  if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; } }); // (the street's ground there, whatever floor you are on)
-  window.__game = { peekState: () => ({ on: peek.on, why: peek.why, k: +peek.k.toFixed(3), near: +peek.near.toFixed(2), sx: peek.sx, sy: peek.sy, target: camTarget.toArray().map(v => +v.toFixed(2)) }), lateWarm: () => lateWarm, lateState: () => lateState, lateCompile: o => compileFor(o), lateSamples: () => ({ stopfx: stopFx && stopFx.sample, past: past && past.sample, locals: locals && locals.sample }), worldRebuilt: () => (Wd && Wd.rebuilt) || null, pursuit: () => pursuit, pastimes, finds, commissions, stray, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
+  if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; }, foot: (x, y) => !crowd.crossings.road(x, y) && !(nav.carriageway && nav.carriageway(x, y)) && nav.walk(x, y, nav.terrain(x, y) + 0.6, true).ok }); // (the street's ground there, whatever floor you are on)
+  window.__game = { groundLod: (x, y) => groundLod(x, y), peekState: () => ({ on: peek.on, why: peek.why, k: +peek.k.toFixed(3), near: +peek.near.toFixed(2), sx: peek.sx, sy: peek.sy, target: camTarget.toArray().map(v => +v.toFixed(2)) }), lateWarm: () => lateWarm, lateState: () => lateState, lateCompile: o => compileFor(o), lateSamples: () => ({ stopfx: stopFx && stopFx.sample, past: past && past.sample, locals: locals && locals.sample }), worldRebuilt: () => (Wd && Wd.rebuilt) || null, pursuit: () => pursuit, pastimes, finds, commissions, stray, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, chosen: () => wantChar || playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },
      get story() { return story; }, storyLog, gamepad, makeGuide, guideMade: () => guideMade, GUIDE_BODY, npcLoad: n => npcLoad(n), held: () => simHold, turnRide: () => { if (!ride) return 'no ride'; if (ride.turn) return 'turning'; ride.turnNo = ''; turnRound(ride, 0, true); return ride.turn ? 'turning' : ride.turnNo || 'not turned'; }, governor: gov, glFound, pxScale: () => gov.scale, walkTalk: () => walkTalk, carComing: () => !!carCome, walkCalls, npcsReady, lateReady, late, neon, mirror, busy, cityNoise: () => CITY_NOISE, soundPlace: () => sndPlace, sound: () => (SND ? { junction: sndJ ? sndJ.id : null, walk: !!(sndJ && sndJ.arms.some(a => junctions.walk(a))), near: sndCount } : null), crowdAuto: v => { crowdAuto = v !== false; if (!crowdAuto) crowd.want = null; applyDensity(); }, t: () => clockT, overture: () => overture, frame: dt => { simulate(dt); updateCamera(dt, false); }, deckPlan, roadsNow, arriving: () => !!arriving, settleArrival, musterScramble, opening: () => OPENING, openingHere, startTour, welcome, onboard: OEOnboard, route: { get mode() { return routeMode; }, set: setRouteMode, peek: peekRoute, PEEK: ROUTE_PEEK }, vlib, peopleLib: lib, posts, junctions, rideEta: () => (ride ? eta(ride) : 0), flyover, Wd, colonies, flocks, dayLimits, footNet, crowdNet, travelTo, travelGroups, standFor, seenNow, bodyOf, B, landmarks, GAIT, toggleMap, scene, mapPins: () => bigPins, mapChips: () => bigChips.map(c => ({ x0: c[0], y0: c[1], x1: c[2], y1: c[3], id: c[4].id })), region, mapView: () => ({ z: mapZ.z, cx: mapZ.cx, cy: mapZ.cy, names: bigNames.slice(), picked: !mapPop.hidden }), benches, sunWant, benchTalk, advance, nextView, viewBlend, COCKPIT, cockpitGlass, atmos, nightFill, dlg, cine, photo, photoMode, snapPhoto, hopTo, craneIn, live, VP, viewshed, survey, renderPassport, guess, guessStart, guessCheck, completeQuest, LINES, ls, tracked, cycleTrack, openLines, lastDock: () => lastDock, waypoint: w => { waypoint = w; }, player, myCar: () => myCar, ride: () => ride, rideSeat, kerbAction, hail, orderRide, cancelRide, boardRide, leaveRide, skipRide, enterCar, exitCar, bringCar, resetCar, destinations, roads, carBoxes, phoneShow, KEEP, heli, heliBlock, heliHome: () => heliHome, heliFree: () => heliFree, heliHomeWhy: () => heliHomeWhy, heliHomeLast: () => heliHomeLast, helipads: G.helipads, fer, rail, trains, npcs, crowd, cars, nav, clock, setClock, qs: () => qs, quest, step, completeStep, talkTo, board, alight, boardRail, alightRail, railStation, interact, enterHeli, exitHeli, heliCoach: () => coachHeli, spawn, objective, lens, camera, cam, DSM, G, ways, gold, guide: () => guide, roadNet, currentAction, keys, lifts, rideLift, liftRide: () => liftRide, doors, room: () => room, liftCar, home: () => home, deckOf, deckStand, places, lookAt, framePhoto, trackNear, care, weather, crowdDraw: () => crowdDraw, life };
   // (for the walk's line and its checks, tools/walk_line.js and tools/walk_play.js: on a line of their own)
   window.__game.replay = replay; // (tools/replay_check.js)
-  Object.assign(window.__game, { pickupNear: (...q) => pickupNear(...q), npcById: id => npcById(id), npcMove: (...q) => npcMove(...q), walkLine: () => (walkTalk && walkTalk.line ? walkTalk.line() : null),
+  Object.assign(window.__game, { pickupNear: (...q) => pickupNear(...q), plantOnce: rig => plant(rig, player.z), npcById: id => npcById(id), npcMove: (...q) => npcMove(...q), walkLine: () => (walkTalk && walkTalk.line ? walkTalk.line() : null),
     // (for tools/talk_shot.js: one of the map's people says lines to you as the walk's talks are said, in the box and the
     // conversation's camera, whatever the walk's stories stand at)
     talkAs: (id, lines) => { const n = npcById(id); if (!n) return false; n.talking = true; A.start(); talkLine({ name: n.name }); dlg.show(n, lines, null, () => { n.talking = false; }); return true; } });

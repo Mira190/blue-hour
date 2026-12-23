@@ -16,9 +16,9 @@ const path = require('path');
 const fs = require('fs');
 const net = require('net');
 const { spawn } = require('child_process');
-const pw = require('playwright');
+const pw = process.argv.includes('--unit') ? null : require('playwright'); // (its unit is a static check, played where there is no browser)
 const [,, out = '/tmp/sound-rec', size = '1440x900'] = process.argv;
-fs.mkdirSync(out, { recursive: true });
+if (!process.argv.includes('--unit')) fs.mkdirSync(out, { recursive: true });
 const tapSrc = fs.readFileSync(path.join(__dirname, 'sound_tap.js'), 'utf8');
 const ctxs = new Map(); // id -> { rate, fd, chunks: [{ f0, perf, n, pk }], env: [] }
 const events = [];
@@ -44,6 +44,25 @@ function sinkFn(kind, meta, data) {
     c.chunks.push({ f0: m.f0, perf: m.perf, n: buf.length / 4, pk: m.pk });
     if (m.env && m.env.length) c.env.push({ perf: m.perf, v: m.env });
   }
+}
+
+// Where on the recording a moment of the page's clock falls. The recording runs by the sound card's clock, sample for
+// sample, and what the story did is told by the page's: the two drift, 0.07 s in four minutes and 0.16 in nine, and the
+// second of those put a shutter's own mirror 0.16 s before its shutter, a click with no cause (L92). So a moment is
+// placed by the blocks played round it: the median of how far each block within three seconds stands from its timestamp
+function placer(chunks, t0) {
+  const D = chunks.map(k => [(k.perf - t0) / 1000, k.at - (k.perf - t0) / 1000]);
+  return ms => {
+    const t = (ms - t0) / 1000; let near = D.filter(d => Math.abs(d[0] - t) < 3);
+    if (!near.length && D.length) near = [D.reduce((a, d) => (Math.abs(d[0] - t) < Math.abs(a[0] - t) ? d : a))];
+    return near.length ? t + near.map(d => d[1]).sort((a, b) => a - b)[near.length >> 1] : t;
+  };
+}
+if (process.argv.includes('--unit')) { // (a card's clock that loses 0.3 ms a second, a block's timestamp now and then 0.1 s out)
+  const chunks = Array.from({ length: 6000 }, (_, i) => ({ at: i / 10, perf: 5000 + i * 100 * 1.0003 + (i % 17 ? 0 : 100) })), at = placer(chunks, 5000), off = [10, 260, 537].map(s => Math.abs(at(5000 + s * 1000 * 1.0003) - s));
+  const ok = off.every(d => d < 0.02);
+  console.log(`${ok ? 'ok  ' : 'FAIL'} what the story did stands on the recording within ${(Math.max(off[0], off[1], off[2]) * 1000).toFixed(0)} ms where it sounded, on a clock that drifts by 160`);
+  process.exit(ok ? 0 : 1);
 }
 
 // Lay every context's chunks on one clock (performance.now() in ms) and sum them. A chunk follows the one before it
@@ -86,6 +105,7 @@ function assemble() {
   const pcm = Buffer.alloc(frames * 4);
   for (let i = 0; i < frames * 2; i++) pcm.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(mix[i] * 32767))), i * 2);
   fs.writeFileSync(path.join(out, 'mix.wav'), Buffer.concat([wavHeader(frames, RATE), pcm]));
+  const place = placer(all.reduce((a, c) => (c.chunks.length > a.chunks.length ? c : a)).chunks, t0);
   // the buses' levels, every 512 frames, on the same clock (the game's context only: the one that has them)
   const env = [];
   for (const c of all) { if (!c.env.some(e => e.v.some(v => v > 0))) continue; // (the opening's context has no buses of its own)
@@ -93,7 +113,7 @@ function assemble() {
     for (const e of c.env) { const k = byPerf.get(e.perf); const at = k ? k.at : (e.perf - t0) / 1000; const W = 5; for (let i = 0; i < e.v.length / W; i++) env.push([+(at + i * dt).toFixed(4)].concat(Array.from(e.v.slice(W * i, W * i + W), v => +v.toPrecision(3)))); } }
   env.sort((a, b) => a[0] - b[0]);
   fs.writeFileSync(path.join(out, 'env.json'), JSON.stringify({ cols: ['t', 'music', 'street+music', 'story', 'street+music 1-4 kHz', 'story 1-4 kHz'], rows: env }));
-  fs.writeFileSync(path.join(out, 'events.json'), JSON.stringify(events.map(e => Object.assign({}, e, { t: +((e.t - t0) / 1000).toFixed(3) })), null, 0));
+  fs.writeFileSync(path.join(out, 'events.json'), JSON.stringify(events.map(e => Object.assign({}, e, { t: +place(e.t).toFixed(3) })), null, 0));
   const peaks = all.map(c => ({ rate: c.rate, seconds: +(c.end - c.chunks[0].at).toFixed(1), peak: Array.from(c.chunks.map(k => k.pk)).reduce((m, v) => Math.max(m, v), -Infinity) }));
   return { seconds: dur, contexts: peaks };
 }

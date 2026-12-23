@@ -16,7 +16,7 @@ const PORT = process.env.PORT || 8800, SETS = (process.env.SET || 'open').split(
 const SECS = +(process.env.SECS || 14), EVERY = +(process.env.EVERY || 2);
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500, tag = phone ? 'phone' : 'desk';
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, tag = phone ? 'phone' : 'desk';
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
@@ -43,7 +43,7 @@ const SECS = +(process.env.SECS || 14), EVERY = +(process.env.EVERY || 2);
   const shot = async name => { await whole(p, () => p.screenshot({ path: `${out}/${tag}-${name}.png`, timeout: 120000 }).catch(() => console.log(`(no still ${name})`))); console.log(`${el()} ${name}: ${await say()}`); };
   const stand = (at, yaw, pitch = -0.05, dist = 5) => p.evaluate(([at, yaw, pitch, dist]) => { const g = window.__game; g.spawn(at); g.player.h = yaw; g.cam.yaw = yaw; g.cam.pitch = pitch; g.cam.dist = dist; }, [at, yaw, pitch, dist]);
   const yawTo = (a, c) => Math.atan2(c[0] - a[0], c[1] - a[1]);
-  const act = async () => { if (phone) { const r = await p.locator('#gp-main').first().boundingBox().catch(() => null); if (r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } else await p.keyboard.press('e'); };
+  const act = async () => { if (phone) { await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null); } else await p.keyboard.press('e'); };
   const next = async () => { if (phone) await p.touchscreen.tap(w / 2, h * 0.86); else await p.keyboard.press('Enter'); };
 
   console.log(`${el()} ${await say()}`);
@@ -76,7 +76,7 @@ const SECS = +(process.env.SECS || 14), EVERY = +(process.env.EVERY || 2);
     }
     await L(() => { const e = document.querySelector('#g-walk-where .q'); return e && !e.hidden && /Photograph/.test(e.textContent); }, null, 60000); await shot('8-asked');
     // the photograph: the camera up, her in it, the crossing behind
-    await p.evaluate(() => { const g = window.__game, n = g.npcById('nagi'); g.photoMode(true); const me = document.getElementById('ph-me'); if (me && me.getAttribute('aria-pressed') === 'true') me.click(); g.photo.anchor.set(n.x, n.z + 1.25, -n.y); g.photo.focus.copy(g.photo.anchor); Object.assign(g.photo, { dist: innerWidth < 500 ? 3.6 : 3.0, pitch: 0.06 }); });
+    await p.evaluate(() => { const g = window.__game, n = g.npcById('nagi'); g.photoMode(true); const me = document.getElementById('ph-me'); if (me && me.getAttribute('aria-pressed') === 'true') me.click(); g.photo.anchor.set(n.x, n.z + 1.25, -n.y); g.photo.focus.copy(g.photo.anchor); Object.assign(g.photo, { dist: Math.min(innerWidth, innerHeight) < 500 ? 3.6 : 3.0, pitch: 0.06 }); });
     await p.waitForTimeout(2500); await shot('9-finder');
     const took = await p.evaluate(() => { const g = window.__game; g.snapPhoto(); g.photoMode(false); const e = g.walkTalk().errand(); return e ? e.text : ''; });
     console.log(`the photograph taken: the corner says "${took}"`);

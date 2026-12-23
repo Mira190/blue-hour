@@ -1,6 +1,6 @@
 {
  "note": "A phone's district of this map (pipeline/district.py): the packs here are cut from the whole map's and are never edited by hand.",
- "v": 1,
+ "v": 2,
  "x": [
   -350,
   1250
@@ -18,6 +18,8 @@
   "meshes": 185,
   "skyline_meshes": 0,
   "materials": 151,
+  "band_sources": 56061,
+  "band_boxes": 4353,
   "quests": [
    "hachi",
    "gai",
@@ -62,8 +64,9 @@
   ]
  },
  "files": {
-  "buildings.bin": 888542,
-  "game.bin": 286062,
+  "band.bin": 95770,
+  "buildings.bin": 888554,
+  "game.bin": 286644,
   "landmarks.bin": 503760,
   "places.bin": 83701,
   "scene.bin": 33176,
@@ -71,7 +74,7 @@
   "vis.bin": 233729,
   "woods.webp": 191728
  },
- "bytes": 2225633,
- "whole_bytes": 4990207,
- "sha256": "d2c09c9717e25ed45d5bd0dbdb688ed17ea94410f17f56556265e1275b521cd9"
+ "bytes": 2321997,
+ "whole_bytes": 4990630,
+ "sha256": "a597f9827afc486deb65752bb9a954c5e24a8ece1d91993702807cc193ad5735"
 }

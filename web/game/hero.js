@@ -143,8 +143,8 @@ window.OEHero = (function () {
         if (Wd.streetLit && !/^(glow|tube|chase|paper|lamp|refl)/.test(name)) {
           Wd.streetLit(sh);
           sh.uniforms.uHeroStreet = uStreet;
-          sh.fragmentShader = sh.fragmentShader.replace('uniform float uHeroBake, uHeroNight;', 'uniform float uHeroBake, uHeroNight, uHeroStreet;')
-            .replace('* streetLight(', '* uHeroStreet * streetLight(');
+          sh.fragmentShader = '#define OE_NO_GLOW\n' + sh.fragmentShader.replace('uniform float uHeroBake, uHeroNight;', 'uniform float uHeroBake, uHeroNight, uHeroStreet;')
+            .replace('* streetLight(', '* uHeroStreet * streetLight('); // (not the screens' discs in the map: its screens light it themselves, night.js OE_NO_GLOW)
         }
       };
       // a face that gives light (a shop's light box, a lit sign, a lit window) is held under the picture's ceiling for a
@@ -367,7 +367,8 @@ window.OEHero = (function () {
         const cv = document.createElement('canvas');
         cv.width = w; cv.height = h;
         cv.getContext('2d').drawImage(img, 0, 0, w, h);
-        tex.onUpdate = () => { cv.width = cv.height = 1; tex.onUpdate = null; };
+        // (kept: the picture it was drawn from is closed below, so nothing could draw it again once a lost context is back; a
+        // browser with no createImageBitmap only, glcare.js letGo)
         out = cv;
       } catch (e) { console.warn('hero texture:', e); }
       fin(out);

@@ -19,7 +19,7 @@ window.OEGamePilot = function (g) {
   let pilotScenic = false, scenicW = null;
   const scenicWeights = () => scenicW || (scenicW = OEAutopilot.scenic(g.roadNet, { water: (x, y) => g.nav.isWater(x, y),
     marks: Object.values(g.scene.labels || {}).concat((g.G.travel || []).map(t => t.at), g.G.wharves.map(w => w.terminal)).filter(Boolean) }));
-  const pilotOpts = () => Object.assign(g.rideGuard(g.myCar.C), { keep: g.keepSign, lights: g.junctions, now: g.rideClock, strict: true, id: 'pilot', wedge: Infinity }); // (never on through a car, as a ride out of your sight may go: wedged half a minute, it hands the car back)
+  const pilotOpts = () => Object.assign(g.rideGuard(g.myCar.C), { keep: g.keepSign, lights: g.junctions, now: g.rideClock, strict: true, id: 'pilot', wedge: Infinity, fare: false }); // (never on through a car, as a ride out of your sight may go: wedged half a minute, it hands the car back)
   function pilotTo(dest, { scenic = pilotScenic, quiet = false } = {}) {
     if (!g.myCar || g.player.mode !== 'car') return false;
     if (g.pilot) pilotOff();

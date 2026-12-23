@@ -1,6 +1,7 @@
 {
- "count": 4326,
- "over_150m": 1116,
+ "count": 22777,
+ "over_150m": 1120,
+ "phone_bytes": 77640,
  "tiles": 173,
  "radius_m": 14000,
  "rule": "height >= 45.0 + 5.5 m a km past 2 km from the frame's middle",
@@ -46,6 +47,14 @@
    "height": 225.0
   },
   {
+   "name": "TOFROM YAESU TOWER",
+   "height": 249.7
+  },
+  {
+   "name": "Tokyo Midtown Yaesu",
+   "height": 240.0
+  },
+  {
    "name": "TODA BUILDING",
    "height": 165.0
   },
@@ -54,12 +63,12 @@
    "height": 212.0
   },
   {
-   "name": "\u4e16\u754c\u8cbf\u6613\u30bb\u30f3\u30bf\u30fc\u30d3\u30eb\u30c7\u30a3\u30f3\u30b0\u5357\u9928",
+   "name": "World Trade Center Building South Tower",
    "height": 197.317
   },
   {
-   "name": "\u30ef\u30fc\u30eb\u30c9\u30bf\u30ef\u30fc\u30ec\u30b8\u30c7\u30f3\u30b9",
-   "height": 185.0
+   "name": "World Tower Residence",
+   "height": 185.49
   },
   {
    "name": "THE LINKPILLAR 1 NORTH",
@@ -68,6 +77,14 @@
   {
    "name": "THE LINKPILLAR 1 SOUTH",
    "height": 158.68
+  },
+  {
+   "name": "THE LINKPILLAR 1",
+   "height": 161.43
+  },
+  {
+   "name": "THE LINKPILLAR 2",
+   "height": 166.86
   },
   {
    "name": "way 312917824",

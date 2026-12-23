@@ -1,7 +1,8 @@
 # Sound
 
 Everything the game sounds is made in the browser with Web Audio (`web/game/audio.js`; the score is
-`web/game/music.js`). No audio file is fetched. Issue 6 asked for sound "designed and recorded, with the
+`web/game/music.js`), but for the music a phone plays from files, the radio and the coda, which this repository's own
+scripts render. Issue 6 asked for sound "designed and recorded, with the
 Stop as the signature"; this page says how it is built, what it learned from, and how its levels are
 checked.
 
@@ -70,8 +71,8 @@ the graph, so never braked); and the player's own steps were braked with the str
 silent. What games do (time stutters and bullet time in action games; film's "subjective silence") is take the world's
 sound away and leave the protagonist's. So now:
 
-- the score is out within half a second (`music.js`: every layer to nothing, no note written while held) and comes
-  back on the bar line after;
+- the score is out within half a second (`music.js`: every layer to nothing, no note written while held) and stays out
+  as time runs on: the street comes back alone, and the next frame brings its own cue;
 - the shimmer dies away (above); the choir is the one bed left, 6 dB under what it was;
 - the player's steps go to the story's bus while time is held, past the tape, in the long room on a desktop, dry on a
   phone;
@@ -394,8 +395,8 @@ phone had rendered itself in WebKit's OfflineAudioContext (film-score.js) and wr
 here, in Chromium, is clean: in every half second its spectral flatness is 0.000 and nothing is above 3 kHz. A session
 cannot run WebKit's render, so where in it the noise came from is not known; Safari's fingerprinting protection adds
 about 0.1 % of each sample to audio a page reads back, too little alone. So a phone renders nothing:
-`tools/score_files.js` renders each score here (the story's opening, the walk's, frame 5's flight under the story's
-music and alone) by the same code from the same plan, and ships it as `web/assets/story/late/score-<key>.mp3`, the key a
+`tools/score_files.js` renders each score here (the story's opening, the walk's, frame 5's flight) by the same
+code from the same plan, and ships it as `web/assets/story/late/score-<key>.mp3`, the key a
 hash of the score's spec and its shots (`scores.json`, with a hash of film-score.js). `overture.js` `prepareScore` plays
 that file on a phone, and where no file matches plays the film without its score, never a render of its own (`tools/score_files.js --check`, in the static
 checks, fails then). `tools/tune_levels.js` decodes every file a phone plays and fails on broadband noise (the energy of
@@ -750,6 +751,23 @@ a bus lower and rougher; given up at level 2. Softened as the rain was: 0.63 acu
 moving car is 40 to 90 m off in the simulation, so the red is still mostly quiet: the traffic there is sparser than
 the place's own, which is the traffic's to fix, not the sound's.
 
+**What a red light sounds like** (22 December 2026; `tools/street_probe.js`, the world stepped through a signal's cycle at
+Hachiko's kerb). The red was quiet because only what moved had a voice: 15 to 30 m from the ear stood two to four cars
+in the queue, seen and silent. So a car at a light has its engine's idle, one pulling away has it under load, and a bus come to
+rest from driving lets the air out of its brakes (`airBrake`, a one-shot under the voices' cap). All of it is on the
+three voices the traffic had, with no node added that stays, and one taken away (an engine's two saws are one
+wave now): the traffic's share of a block on a phone's page went from 6.2 to 5.7 %, a session's machine; what moves takes a voice before what stands. What does not sound,
+and why: a taxi and every second car at a stand (a hybrid's engine is off), and whatever has stood a minute and a half (parked,
+its engine off, as Tokyo asks); a case on wheels (nobody in the crowd has one); other people's steps (drawn up and
+dropped in November, at the owner's word: no new system); a bed of any kind. The walk signal's birds stop with the green, as they
+do there, and the stop is heard for what it is.
+
+Measured on one list of what the game asked for, played with and without what stands (`tools/street_listen.js`: the
+world stepped by its own clock, since a software-drawn page runs it at a fifth of its pace and a recording of that is a street
+slowed down): the middle of the red, 8 s at -79 to -97 dBFS RMS, is now an idle at -63 to -66; the queue leaving goes from
+-48 to -43; the green's gaps between the birds from -68 to -85 to about -67. The first try had three engines at one pitch and 13 dB
+more, and was a hum: a bed by another name. Each engine has its own pitch since. The page to judge it from is `docs/score/street.html`.
+
 ## Trains
 
 A train going by is told from a jet by its wheels. What the ear takes for a train, from the way railway noise is made
@@ -822,41 +840,83 @@ curve) and `place-*` (footsteps and a call in each room, with its tail).
 
 ## The score
 
-The story's score is the `bluehour` palette of `web/game/music.js` (`game.story.palette` in
-`cities/shibuya/city.json`; `story.js` drives it through `ctx.score` and `ctx.sting`).
+The story's score is `web/game/music.js`: seven cues, one a frame (`CUES`), written out bar by bar and all made of one
+tune. `story.js` drives it through `ctx.score` and `ctx.sting`. The page to judge it from, each frame as it was beside
+as it is, is `docs/score/index.html`.
 
-**What was wrong.** Until November 2026 the story played the map's `tokyo` palette: soft electric keys, a
-kalimba, a shaker and a heartbeat, a melody improvised from a seed. That is music to walk about to. It said
-"rest" under a story that says "seven frames, and they are running out"; it had no tune a player could know
-again; it played on unchanged through a Stop; and nothing in it knew when the case turned.
+**The tune.** Hers: G♯ E D♯ C♯ E in C♯ minor (the overture's motif, and 遅かったね), in the rhythm the words are said
+in, two short, one long, a short, a long: two crotchets before the bar line, the third note held on it. With two notes
+of it known the tune stops at the bar line, which is where the first frame leaves it. His is hers upside down, and ends
+on the same note. The second half of the tune (`ANSWER`, down the scale from the top to that note) is kept for frame 7.
 
-**What the frontier does, and what was taken.**
+**What was wrong** (December 2026; before that, until November, the story played another city's map music). The score
+was read as a composer and a mixer would, and measured (`REF=eb5b695 node tools/score_sheet.js`):
+
+| Asked | Found |
+|---|---|
+| Is there a tune to hum? | Five notes of one length, 2.2 s each: a row, not a tune |
+| Does it come back changed? | Only longer, a note a frame. Frames 1 to 3 played one pair of progressions and frames 4 to 7 another, all with one piano, at 54 and 50 bpm |
+| Does silence do any work? | Only in a Stop. Outside it the score never rested: 0 s of silence in every 96 s render |
+| Do cues begin and end on the story's beats? | No. A new frame changed nothing until the loop came round; after a Stop the score came back on what was left of a bar, up to 4.4 s late, faded in over two seconds more |
+| Does the mix leave room for voices? | The duck does (8 dB). But nothing in the score knew that anyone was speaking: the tune was begun under a line wherever it fell, and the piano went on under a question |
+| Does it end? | No. The last card had two notes of the tune, over the rain's loop, which went on for as long as the card was up |
+
+The cause was the engine. `music.js` was the score of a map of many cities: six palettes, four times of day, a tune
+walked at random from a seed. The story was one palette of it, so all it could change was what a palette could. The other
+cities went in November; their music stayed, in the download before the title. It is gone (`music.js` is 15 kB gzipped,
+from 19), and what is left is written for the story.
+
+**What the frontier does, and what was taken.** Nothing was copied from any of these: the notes, the voices and the code are ours.
 
 | Practice | Where it comes from | Taken here |
 |---|---|---|
-| A theme that is assembled by the player's progress | An exploration game's score (A. Prahlow): each traveller found adds an instrument to one tune | The theme is five notes. The score knows two of them before the first frame and one more for each frame taken; a print's sting (`note`) is the note just earned |
-| Leitmotif, and a second theme derived from the first | Film practice since Wagner; J. Williams; a story-driven action game's score (G. Santaolalla): very few notes, one instrument | Hers: G♯ E D♯ C♯ E in C♯ minor (the overture's motif, and the five syllables of 遅かったね). His is hers upside down. Played together they move in contrary motion and end on one note: two people who mirrored each other for sixty years |
-| Spotting: silence and stillness are scored | W. Murch on film sound; a deduction game's score (L. Pope): music only at the memory, cut dead after | No percussion anywhere. In a Stop the whole score goes inside half a second: pulse, chord and theme are time's. The story's own sound (the choir, the glass, the player's steps) is what is left |
-| Vertical layers switched by game state, changes on the bar line | iMUSE (LucasArts, 1991); Wwise and FMOD interactive music | Already how `music.js` works (a bus a layer, changes on the bar line); the Stop alone does not wait for the bar |
-| Stingers at story beats, in key and made of the theme | Courtroom and detective games (the turn of a cross-examination) | `turn` (a print settles a question; the world runs on after a reversal), `doubt` (frame 3's false solution: her first three notes with two of them a semitone flat), `meet`, `found` |
-| One major chord, kept for the end | T. Newman, J. Hisaishi: a minor score that earns one resolution | `meet` ends on E major, the chord on the note the two lines meet on. Nothing else in the score is major |
+| A theme assembled by the player's progress | An exploration game's score (A. Prahlow): each traveller found adds an instrument to one tune | The score knows two notes before the first frame and one more for each frame taken; a print's sting (`note`) is the note just earned |
+| Leitmotif, and a second theme derived from the first | Film practice since Wagner; J. Williams; a story-driven action game's score (G. Santaolalla): very few notes, one instrument | Hers and his, in contrary motion to one note: two people who mirrored each other for sixty years |
+| The same tune over other chords | Film scoring's reharmonised return | Each frame's third note lands on a chord of its own: on E in frame 2, on A over a bass that will not move in frame 3, on E major at last in the coda |
+| Spotting: where music stops is scored | W. Murch on film sound; a deduction game's score (L. Pope): music only at the memory, cut dead after | A cue is said once and rests. Nothing in a Stop, nothing as time runs on until the next frame. No percussion anywhere |
+| Stingers at story beats, in key and made of the theme | Courtroom and detective games (the turn of a cross-examination) | `turn`, `doubt` (her first three notes with two of them a semitone flat), `meet`, `title`, `note` |
+| One major key, kept for the end | T. Newman, J. Hisaishi: a minor score that earns one resolution | `meet` ends on E major, the chord on the note the two lines meet on, and the coda is what it opens |
 
-Nothing was copied from any of these: the notes, the voices and the code are ours.
+**By frame.** Levels are what a player hears (integrated, EBU R128); before, every cue stood between -34.9 and -32.9.
+The key is C♯ minor throughout.
 
-**By frame.**
+| Frame | Pace | Said, then rests | Level, true peak | What it does |
+|---|---|---|---|---|
+| 1, the job | 54 | 71 s, 18 s | -35.3 LUFS, -22.0 dBTP | Rolled chords and two notes, before a bar line on which only the next chord comes. Its first eight bars are the loading screen's |
+| 2, the boy's pitch | 60 | 64 s, 16 s | -34.2, -20.6 | The piano walks in crotchets and misses a step every second bar |
+| 3, the police box | 52 | 74 s, 28 s | -34.3, -20.8 | A clock on one note over a bass that will not move from under the chords |
+| 4, the roof | 46 | 83 s, 21 s | -34.3, -21.3 | No piano, no bass; the whole tune for the first time |
+| 5, her brother | 48 | 80 s, 20 s | -34.5, -20.5 | A bass that goes down a step at a time under low octaves; the tune sung low, then high |
+| 6, his kerb | 54 | 71 s, 18 s | -34.8, -21.0 | Frame 1's chords, rocking, and his line over them; hers answers |
+| 7, the rain | 52, 49 in rain | 79 s, 10 s | -32.9, -17.0 | The two lines together, then the tune's second half, over a chord that wants E major and is not given it |
 
-| When | What plays |
+| Beat | What plays |
 |---|---|
-| Walking to a frame | Felt piano, rolled chords two bars each, a low pad, a long bass. Once in eight bars the theme on a soft bell, as far as the roll has got |
-| A Stop | Nothing: the score is out within half a second and back on the bar line after (The Stop, "What is heard in a Stop") |
+| A frame begins | Its cue from the first bar: 0.4 s after the goal comes when time has run on, on the next bar line out of another cue |
+| Someone speaks | The tune is not begun. The rain's broken chord stops under a voice, and while a question waits for its answer the piano waits too: the pad and the bass hold the chord |
+| The first picture taken, which stops the world (frame 1's job) | `release`: the bar line the frame's two notes stop before, struck at last and by the player's hand. An open fifth, low, no note of the tune, damped: gone in 1.1 s, as time is, and the Stop's glass comes in where it was |
+| A Stop | Nothing: the score is out within half a second (The Stop, "What is heard in a Stop") |
 | A print taken | `note`, 1.5 s after the shutter, under the postmark |
 | A print that answers a question (frames 5, 6) | `turn` |
-| Time runs on after frames 2, 4, 5 | `turn`; after frame 3, `doubt` |
-| Frame 4, the roof | The helicopter's mix: pads only |
-| From frame 6 | His answer under hers on the piano, a bar behind |
-| Frame 7 | Rain (the felt piano and drops come in), the two themes together |
-| They meet | `meet`: both lines to one note, then the major chord; the Stop holds until it has sounded |
-| The last card | The existing `end` cue; `found` as the ticket comes up |
+| Time runs on | The street comes back alone, and the score stays out over what is said: after frames 4 and 5 `turn` under the first line, after frame 3 `doubt`, after frame 1 `title` |
+| Frame 5's flight | Its own score with its own bed, and nothing under it; the frame's cue begins as you land |
+| They meet | `meet`: both lines in the tune's rhythm to one note, then the major chord, 5.9 s in; the Stop holds until it has sounded |
+| The last card | `end`, then the coda, with the look into the first photograph: it begins as the picture is on the screen, and the lens comes to rest on her, 8.6 s in, on the last note of the first phrase (static `score_coda` holds the piece to the sheet's seconds). With no such picture, as the ticket comes up; where the picture is not on the screen (on a phone it is under the ticket) the piece begins 4 s in, and the look, when the player comes to it, waits so that it rests on the end of a phrase within 5 s, or else on the next bar line (`story.js` `CODA`, `ctx.codaAt`). The page to judge both from is `docs/score/beats.html` |
+
+**The coda** (`tools/coda_render.js`, `web/assets/story/late/coda.mp3`; `game.js` `coda`): 1 min 52 s, 58 bpm, -28.4 LUFS,
+true peak -12.2 dBTP, 1.3 MB, fetched as the last frame resolves. The tune said whole for the first time, on a felt piano, strings, a cello
+and a bell from a synthesiser of its own (no sample): hers alone; his under it on the cello; then the same five notes
+with E major under them; and last the two notes the loading screen began with, with the chord they were waiting for. It
+ends, and the card has the rain. It is a file so that on a phone it is a media element's, by itself, and the live score writes
+nothing under it. Its level is the opening scores', about 6 dB over a cue: it is the one piece with nothing to make room for.
+Walking on from the card, a desktop lets it go with the score over eight seconds; a phone plays it to its end, since an
+iPhone's element can only be cut.
+
+**What it costs a phone.** The live score runs on a phone's audio thread, so each cue was rendered beside the one it
+replaced, alternating, the best of four (`OfflineAudioContext`, 40 s of written bars, share of a block on a session's
+machine): frame 1 7.8 to 6.9 %, 2 8.0 to 7.3, 3 7.9 to 7.4, 4 7.6 to 6.5, 5 8.2 to 6.9, 6 8.3 to 7.5, 7 8.4 to 7.7. A
+rest and the time after a Stop cost less still: nothing is written. What paid for it is the room tone (a loop of low noise under the
+score, a bed without a source) taken out, and the pad's three oscillators made two at the same power.
 
 **Before the first frame.** The loading screen, the title and the prologue play the score as it is before a
 frame is taken: the felt piano's rolled chords, the pad, and the two notes of the theme the score knows so far,
@@ -882,16 +942,24 @@ so that the first frame's score is the same music going on, not a second piece. 
   broken deployment. So it was moved to the lower bar, where a game's loading screen says "press any key", in
   the bar's own type, with a speaker drawn beside it so it reads as a thing to do and not as a caption.
 
-At the first frame the cue fades over five seconds under the score coming in (the same key, the same tempo)
+The loop was rendered at 54.2 bpm (a palette's hour moved its tempo) and cut at 54, and the bar after its last was laid over its
+first: every turn came round 0.15 s late, with two first bars at once. Since December 2026 it is rendered at the cue's own
+tempo, writes its eight bars and rings into its own start (L90). At the first frame the cue fades over five seconds under the score coming in (the same key, the same tempo)
 and its buffer is let go. `?walk=1` has no cue. `tools/load_score.js` checks it as a browser that asks for
 the touch: the lower bar says so where it can be read (on screen, clear of the roll) and stops saying so, the score is on the bus within a second or two of the
 touch and still there on the title, and the loop's join is smoother than the steps inside it.
 
-**Checked.** `tools/music_check.js` renders `story-first-frame`, `story-last-frame`, `story-stop` and
-`story-stings` with the rest (peak under −8 dBFS, never silent for two seconds but in `story-stop`'s held span, where it
-must be under −70 dB and back after, dark above 4 kHz) and
-writes them as WAV files to listen to. Not checked by ear on a device's speaker; levels against the street
-are those of the map's score, which the story played before.
+**Checked.** `tools/music_check.js --static` (static `score_cues`) plays each cue in Node on a context that only writes
+down what it is asked for, and fails on a frame that knows more or fewer notes of the tune than the roll has earned, two
+frames with the same music, a note begun in a rest or in a Stop, the tune begun under a voice, the piano going on while a
+question waits, or a cue that begins more than 0.6 s after time runs. `tools/music_check.js` (target `audio`) renders
+them: peak under -8 dBFS, dark above 4 kHz, silent in the rests and a Stop and nowhere else, the same twice, and the
+loading cue's file and the coda's what the score is now. `tools/score_sheet.js` measures every cue, for the table above.
+The last frame was recorded
+through on the page (`FROM=6 tools/sound_rec.js`, a desktop's, 22 December 2026): nothing over -13.5 dBFS, the loading cue's join
+smooth twice, the score out in the Stop and until the coda, the coda within 0.3 dB of its file; 8 of 23 lines still stood less than 6 dB
+over the bed, which is why the rain's piano now stops under a voice (that change was measured on the notes, not recorded again).
+Not checked by ear: a session cannot listen, and the owner's own judgement is what `docs/score/index.html` is for.
 
 **The opening and the flight** (`web/film-score.js`, the episode's `overture.score` and frame 5's `flight.score`).
 The opening's score was silent for its first eighteen seconds and then struck an eight-note chord in 40 ms as the
@@ -905,8 +973,8 @@ sits at -27. The owner heard it as a jolt. It is rearranged (`swell` on the plan
   old level;
 - no hush before the title: with nothing loud after it, there is nothing to hold a breath for.
 
-When the game's score is already playing (the loading cue runs through the opening; the score itself through a
-flight), `game.js` sets `under` on the plan and the film's score leaves the bed and the two notes to it: one piece
+When the game's score is already playing (on a desktop the loading cue runs through the opening; a flight has had the score out
+under it since December 2026), `game.js` sets `under` on the plan and the film's score leaves the bed and the two notes to it: one piece
 of music, with the title rising out of it.
 
 On an iPhone the context is made in the first touch, and the plan is decided when the page loads: a player who never

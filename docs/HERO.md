@@ -189,7 +189,9 @@ junction, and its first part is what fills most of the frame from eye level: the
   the south one's at Hachiko Square 2.8 m, where the photograph has the bars end too), stop lines from the dividing
   line to the left kerb as the road pieces' one-ways give them (`stop_line`), the diamonds before them, centre lines,
   and a broken line between two lanes of one way where the survey has room for two, in an even off-white
-  thermoplastic with the grain of its glass beads (`paint_texture`). The bars are drawn filtered to the pixel
+  thermoplastic with the grain of its glass beads (`paint_texture`), 0.59 of the light back as glass-beaded road paint
+  is (0.5 to 0.65; at 0.75 the bars returned the street lamps whole at dusk and glowed peach, issue 320; held with the
+  asphalt, gutters, kerbs and paving by `tools/hero_albedo.py`, and with them the paint the ground's shader draws on the streets outside the levels, `ZEBRA_PAINT` after its knee, 0.55; before and after at dusk and night, from the street and the air, desktop and phone: `docs/images/paint-320-dusk.jpg`, `paint-320-night.jpg`, `paint-320-phone.jpg`, `tools/views/paint-320.json`; `docs/images/hero-albedo.jpg`). The bars are drawn filtered to the pixel
   (`streets.js` `zebraCells`, `oeZebra`; the owner's still, November 2026: from across the junction they bent into
   steps and broke into moiré, a 0.9 m pattern finer than a pixel there that no multisampling resolves): as the level
   loads, each bar is widened to the 0.9 m cell it repeats in and its paint's alpha is the share of the pixel the bar
@@ -256,6 +258,13 @@ in the photo, a pavilion or a bus at its stop, and is left until a street photog
 Dogenzaka-shita (OpenStreetMap's `landuse=grass`, confirmed in outline on the orthophoto) wait on a photograph of what
 grows in them (issue 213). Views: `tools/views/doors-213.json`, `tools/views/beds-213.json`; `tools/osm_square.py`
 lists and draws OpenStreetMap's small things over the orthophoto.
+
+**The planters' top (issue 326).** Until that photograph, a bed's top is grey stone chippings (Gravel023) a shade under
+the paving, of its family. It was the lawn's picture brought to the orthophoto's grey-yellow: a green picture tinted
+2.7 / 2.1 / 8.1 throws its blades' own colour noise up as pink, green and blue flecks, read as speckled gravel from a
+foot's height. `hero_kit.tint_to` refuses a tint that speckles its picture (its colour noise over 0.06, `fleck`), and
+`tools/hero_albedo.py` holds every tinted picture of every built level to the same, and the Scramble's tint loop as its
+source has it. Stills at dusk, before and after: `docs/images/planter-326-desk.jpg`, `planter-326-phone.jpg` (`tools/views/planter-326.json`, `tools/game_shot.js`).
 
 **QFRONT against its photograph.** The landmark drew the building as navy glass under a white grid with a plain
 band for a street floor. From the 2025 photograph of it across the crosswalk: the outer skin is now glass that

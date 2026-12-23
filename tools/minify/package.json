@@ -1,0 +1,5 @@
+{
+ "name": "blue-hour-deploy",
+ "private": true,
+ "dependencies": { "terser": "5.44.1" }
+}

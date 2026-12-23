@@ -336,7 +336,7 @@ void main() {
   vec2 hp = h.xy / h.w * 0.5 * uRes, tp = t.xy / t.w * 0.5 * uRes, d = hp - tp;
   float L = length(d);
   vec2 dir = L > 1e-3 ? d / L : vec2(0.0, 1.0), n = vec2(-dir.y, dir.x);
-  float wpx = uWidth * (0.7 + 0.6 * rnd) * projectionMatrix[1][1] * 0.5 * uRes.y / h.w, w = max(wpx, 1.15);
+  float wpx = uWidth * (0.7 + 0.6 * rnd) * abs(projectionMatrix[1][1]) * 0.5 * uRes.y / h.w, w = max(wpx, 1.15);
   vA = uAlpha * sqrt(min(1.0, wpx / w)) * smoothstep(1.0, 0.75, edge) * smoothstep(0.5, 1.4, h.w) * min(1.0, 4.0 / max(L, 4.0) * 6.0);
   vec4 P = mix(h, t, position.y);
   vec2 off = n * position.x * w * 0.5 + dir * (position.y < 0.5 ? 1.0 : -1.0) * w * 0.5;
@@ -374,7 +374,7 @@ void main() {
   if (oeCover(p, 0.05) > 0.5) return;
   vec4 h = projectionMatrix * viewMatrix * vec4(p, 1.0);
   if (h.w < 0.35) return;
-  float rpx = uSize * (0.6 + 0.9 * rnd) * projectionMatrix[1][1] * 0.5 * uRes.y / h.w, r = max(rpx, 1.1);
+  float rpx = uSize * (0.6 + 0.9 * rnd) * abs(projectionMatrix[1][1]) * 0.5 * uRes.y / h.w, r = max(rpx, 1.1);
   vA = uAlpha * min(1.0, rpx / r * 1.6) * smoothstep(1.0, 0.75, edge) * smoothstep(0.35, 1.2, h.w) * (0.7 + 0.3 * r2);
   h.xy += vUv * r / (0.5 * uRes) * h.w;
   gl_Position = h;
@@ -860,7 +860,7 @@ void main() {
         void main() { vS = aSide.x; vW = aSide.y;
           vec4 a = projectionMatrix * viewMatrix * vec4(position, 1.0), b = projectionMatrix * viewMatrix * vec4(position + aDir, 1.0);
           vec2 d = normalize((b.xy / max(b.w, 1e-3) - a.xy / max(a.w, 1e-3)) * uRes + 1e-5);
-          a.xy += vec2(-d.y, d.x) * aSide.x * max(1.6, aSide.y * uRes.y * projectionMatrix[1][1] * 0.5 / max(a.w, 1.0)) / (0.5 * uRes) * a.w;
+          a.xy += vec2(-d.y, d.x) * aSide.x * max(1.6, aSide.y * uRes.y * abs(projectionMatrix[1][1]) * 0.5 / max(a.w, 1.0)) / (0.5 * uRes) * a.w;
           gl_Position = a; }`,
       fragmentShader: `uniform float uFlash; varying float vS; varying float vW;
         void main() { float c = 1.0 - abs(vS); gl_FragColor = vec4(vec3(0.82, 0.88, 1.0) * (c * c * 26.0 * uFlash * (0.35 + 0.65 * min(1.0, vW / 2.0))), 1.0); }`,

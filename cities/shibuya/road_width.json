@@ -1,13 +1,13 @@
 {
- "pieces": 4911,
+ "pieces": 4916,
  "measured": 568,
- "measured_m": 41659,
- "unmeasured_m": 34365,
+ "measured_m": 41645,
+ "unmeasured_m": 34432,
  "single_track": 67,
  "off_m": {
   "note": "share of the measured length whose line lies this far or more from the surveyed carriageway's middle",
-  "0.5": 0.386,
-  "1.0": 0.132,
+  "0.5": 0.385,
+  "1.0": 0.131,
   "1.5": 0.06,
   "2.0": 0.032,
   "3.0": 0.016
@@ -63,7 +63,7 @@
   },
   "service": {
    "pieces": 2,
-   "km": 0.35,
+   "km": 0.33,
    "class_m": 7,
    "p10": 9.6,
    "median": 9.6,

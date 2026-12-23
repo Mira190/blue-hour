@@ -2021,6 +2021,34 @@ scenery ring past it and the skyline as far geometry: "Far geometry" above).
 at the load's peak is under WebKit's 1.5 GB soft limit by Chromium's count, which is not iOS's; the owner's phone
 says, through `crash` (`prev_lv`, `prev_stage`) and `held`.
 
+**A phone's share of the city past its district (issue 319).** From the helicopter and SKY's roof a phone's city ended
+at its district's edge, a kilometre or so off: past it lay the aerial plain with only the skyline's 30 m solids and the far
+towers of 100 m and over, where a desktop has the map's own streets out to the frame and the far band's blocks past it.
+`pipeline/district.py cut_band` writes `d/band.bin` in the far city's own records (web/farcity.js): the solids the district
+cuts and the far band's blocks under the towers, on a grid (25 m cells within a kilometre of the district, 50 m past it),
+each cell its tallest block, cells of like height (within half) merged into boxes no longer than a city block (100 to
+150 m), each box cut back to the footprints of the blocks whose middles it holds (a cell a block's edge only reaches is
+left to that block), set in half a street from the cells' edges, and only as tall as can be told at that distance (12 m,
+and 5 m more a kilometre out, to 20 m). In a wood or a park (the woods raster) the ground between buildings is trees, not
+a street, and a box there is its blocks, each as itself: merged, a box over two of Komaba's halls stood on the trees.
+56,061 blocks become 4,353 boxes, 96 kB. A phone draws them with its far towers (farcity.js, built over BUILD_Y and let
+go under DROP_Y, as the towers are), and leaves out each wall the whole district stands behind (a phone's camera never
+leaves it). Their seed comes past 1, and the material lights them as the low-rise they are: rooms filling through the
+evening (0.3 to 0.7 lit at nine), warm, and their ground floors aglow with the shop fronts and the street's light they
+stand over. Lit as the far band's sparse dots they laid a dark field over the lit plain they replaced.
+
+Measured on the phone's tier from the helicopter (`tools/views/far-phone-319.json`; its `measure-*` views read the page's
+own counts): the far city 14 meshes, 40,207 triangles, 1.68 MB before; 16 meshes, 70,445 triangles, 3.01 MB after, only
+while the camera is over 90 m. The band's ground in the same stills, below the horizon's haze line (linear luminance and
+red less blue, thousandths), before and after: north 400 m at 21:00 13.8 and -1.44, 21.9 and +0.11; east 500 m at 21:00
+14.1 and -1.34, 23.7 and -1.14; north at dusk 52.3 and -78.5, 63.8 and -74.8; west at dusk 48.9 and -80.2, 53.4 and
+-76.7: brighter and no colder in all four. Stills before and after at day, dusk and night: `docs/images/far-phone-319.jpg`.
+Held by `tools/far_band.py` (static `farband`): the band built on every side of the district within 1.5 km (at least 200
+boxes a side), nothing inside the district, no box on a wood or a park without a building under its middle, at most
+7,000 boxes; the band's rule is in the district's fingerprint, so a change to it without cutting again fails static
+`pack`. Counterexamples `static.far_band_phone` and `static.band_green`.
+
+
 ### A phone's pictures in ASTC blocks (issue 443)
 
 After the district, the largest thing left that an iPhone charges to the tab was the pictures: 148 to 160 MB of
@@ -3555,7 +3583,7 @@ phone's script, and what of them is out of sight could step at half the rate. An
 interface changing every frame, reading two boxes from the layout lays the page out again each time, 6% of the
 script while a camera is up. Keeping the box for a tenth of a second was tried and undone: the camera then no longer
 came up on the thing when raised (the story's check, frame 1). It wants the box worked out from the lines' own
-numbers, not measured.
+numbers, not measured. (It wanted neither: see "What a frame writes to the page".)
 
 ## The crowd's script (issue 130, 23 November, evening)
 
@@ -3615,6 +3643,42 @@ in the body's own frame and laid on through the same springs. The story's people
 desktop 14.1 to 13.8 ms a call (`armsClear` 3.7 to 3.0), phone 3.7 to 3.5 (1.1 to 0.8). The near crowd's arms in their
 bodies every frame for twenty seconds (`ARMS=20 node tools/crowd_cost.js`, `tools/hold_depth.js`): on a desktop none
 deeper than 2 cm either way, the deepest 1.0 cm on main and 1.7 cm here, of some 800 readings.
+
+## What a frame writes to the page (December 2026)
+
+The heaviest single function of a frame's script was the browser's own `getBoundingClientRect`, asked once by the finder's
+box (`story.js` `finderRect`): 14.8 ms of a desktop's 108 and 14.3 of a phone's 46.6, on a session's machine. Keeping the
+box would have moved the cost and not removed it: what took the time was the stage's style, worked out again before the box
+could be read, two to three times a frame, 964 elements a frame.
+
+**Why.** Eight writes a frame changed nothing: `hidden = true` on the prompt already hidden, `aria-pressed` and a button's
+words set to what they were. A browser takes each for a change, and with a hundred rules in the sheet that ask `:has()`,
+one of a child's attributes has the whole stage judged again. The game says what its interface is each frame from some two
+hundred places, so a guard at each is one forgotten at the next.
+
+**What is done.** `web/quiet.js`, before every script that writes: `hidden`, `setAttribute` and an element's `textContent`
+let a write of the same value go. And an endless animation of a mark, a radio or a fare that is out of sight stands still
+(`story.css`, `animation-play-state`): each had the style worked out every frame for nobody.
+
+| frame 1, a session's machine | before | after |
+|---|---|---|
+| a phone's page, style a frame (one page, the guard on and off in turn) | 24.05 ms, 964 elements | 1.58 ms, 27 elements |
+| `getBoundingClientRect` a frame, phone / desktop | 14.25 / 14.78 ms | 0.74 / under 0.2 ms |
+| all script a frame, phone / desktop (`tools/crowd_cost.js`) | 46.6 / 108 ms | 38.4 / 67.3 ms |
+| the 25 s after Play at a phone's CPU (`tools/play_minute.js`): the median frame's busy time | 175 ms | 147 ms |
+| in it, long frames made by style and layout | 90 of 503 | 2 of 507 |
+
+The first row is the one to go by: its blocks alternate in one page. The two pages of the third row are two plays, and the
+phone's second ran beside another browser. The picture is the same: nothing that changes is left unwritten. Not measured:
+a real device, Safari's own style engine.
+
+Two more of the same kind, found once that was gone. `people.js` read `window.innerHeight` for every person drawn near, and
+that too has the style worked out before it answers: 2.3 ms of a desktop's frame. The height is kept, and read again when the
+window changes. And `actors.js` `intoSolid` asked the walls where a walker stands even when where it would step is in none: the
+second question is asked only when the first says yes, which cannot change the answer.
+
+**Held by** `tools/idle_writes.js`: on a small page of its own before the push, and over every play of the story, which
+fails over half a write a frame that changed nothing.
 
 ## What is left of issue 130
 
@@ -4105,6 +4169,15 @@ The other suspects, each checked against the evidence:
 
 - **The upload queue** (`world.js` `upload`, crowd-stream-261) runs in idle slots, so its tasks are named `world.js`,
   never `game.js:frame`. Its biggest slot here was 8 MB. That is not this.
+- **The upload queue on a slow page** (issue 327). A slot comes once a frame and was held to a 60 Hz frame's share (UP_MS,
+  the texel budget), one picture a slot unless the next in order was urged: on a page making a frame a second that is a
+  picture a second, and SHIBUYA SKY's roof, arrived at with 135 of its pictures waiting, kept its nine visitors undrawn for
+  minutes on a machine four times slower. Each slot now sends the next picture in the queue's order (a hero level's, one a
+  slot as before: sent by the budget, a level came ready whole at once and the story's Play drew nine programs new to the
+  screen in a frame), then the urged characters' pictures by its budget whatever class stands first, and that budget grows
+  with the time since the last slot, up to eight times. Among the urged the one asked for last goes first, and `lib.urge`
+  asks again every 2 s while someone waits (the visitors urge too). `tools/sky_busy.js` (in `mem`) holds the roof to 90 s
+  at four times slower: 24.5 s here, and the story's Play at most five new programs in a frame, as before.
 - **`people.js` `warmDress`** compiles through `compile()` and is never inside a frame.
 - **The guide's route build** took slices of 250 to 280 ms behind the title on a session's machine, named `route.js`.
   It is not the players' frames. A slice grows only when its rest comes back late behind a long frame, so with the stalls
@@ -4298,11 +4371,17 @@ at most six a frame, over three frames on a desktop and five on a phone, four of
 ## A phone's way to its title (December 2026)
 
 `tools/title_path.js` plays the phone's tier from opening the page to a title it can press, at DevTools' Fast 4G (9 Mbps
-down and 1.5 up, each at 0.9, 165 ms) and a CPU four times slower, with `web/` served as a host serves it (text gzipped). It
+down and 1.5 up, each at 0.9, 165 ms) and a CPU four times slower, with `web/` served as a host serves it: over HTTP/2 (TLS,
+a certificate made for the run), as GitHub Pages and Vercel serve it, and text gzipped. It
 splits the way into download (to every pack in), decode (the packs unpacked), build (the game made, less its WebGL calls),
 upload (every WebGL call that sends or compiles, timed on the page) and the warm-up's frames, and lists the items on the
 way: each file by its own time on the wire, each step the loading plate named, each part of the warm-up. Its WebGL is a
 software renderer's (llvmpipe): a GPU sends and compiles faster.
+
+The budget (`tools/check.sh` mem, `TITLE_MAX`) assumes HTTP/2. Until December 2026 the harness served HTTP/1.1, where the
+browser opens six connections and the page's hundred scripts went a few at a time, each its 165 ms: the same page read
+38.1 s there and 34.4 s over HTTP/2 (train-4 a583fde6), the scripts alone holding the build 7.9 s over HTTP/1.1. `H1=1`
+serves HTTP/1.1 again, to compare.
 
 On main (86c9a7f1), three runs alternated with three of the change: the title at 41.6 to 44.2 s, median 42.3; download
 10.1 s (6.2 MB), decode 0.5, build 17.7 to 18.5, WebGL calls 3.0 to 3.6, the warm-up's frames 8.5 to 9.6, the first frame
@@ -4363,3 +4442,62 @@ the base at 38.6 to 39.9 s, median 39.25 (bench 115 to 120 ms, x4.0 to x4.2); th
 title were 63 in every run of the change, 64 to 118 before. `tools/title_path.js` holds the cause: no footway walked
 against the walls on the page before the title, rather than read from the bake (counterexample `mem.title_tiles`: 215).
 The tile count itself is said, not held: it goes with how long the title takes, a tile under each walker placed.
+
+## The minute after Play (December 2026)
+
+`tools/play_minute.js` plays a phone (the low tier, a phone's viewport and touch, Fast 4G, the CPU slowed to a phone's as
+`tools/title_path.js` calibrates it) from the title's Play through sixty seconds of the game's own clock. It weighs each
+frame by the main thread's busy time inside it (the CPU profile's samples between two animation frames). The GPU's wait is
+left out: the GPU here is a software renderer, and its frames are spaced 230 ms apart whatever the page does. Each frame
+busy over 50 ms is given its causes: compile, upload, gc, layout, script by function, a level made ready, the sound held.
+
+On that phone every frame is busy over 50 ms: the median is about 145 ms, the game's `simulate` (the crowd's walk and its
+walls, the traffic) and the render's submission about 55 ms each. That steady frame is the next work. The hitches above it
+were these, each fixed where it was made:
+
+- `glCheck` asked the context for its error every three seconds, after the frame's draws, and `getError` waits for the GPU
+  to finish them: 15 s of the minute's main thread here. On a phone it drains the pipeline every three seconds. A fence is
+  set after a frame, and the error is asked at the start of one whose fence has come back, when nothing is queued
+  (`game.js` glEarly). On a GPU that is always a frame or more behind, it is asked once a minute.
+- The names over the street (`updateLabels`) read the stage's size from the page every frame, after the frame's writes, and
+  wrote every label's style whether it had changed or not: 10 s of its own. The minimap's `css()` asked `getComputedStyle`
+  at every icon. And the story hides both (`story.css`), so all of it was for nothing there. The size is the one `resize()`
+  keeps, a label is written when it changes, a style variable is read once a frame, and neither is made while its box is
+  hidden (a ResizeObserver says so, never asked in a frame).
+- The cars' near models, your parked car and the trains' stocks were each made in one task when their model came, two of
+  them on one promise: frames of 1.2 s and 0.9 s at the story's order. Each model, and each car model and each stock within
+  one, now waits for a turn of the main thread of its own, a frame each (`world.js` `OEWorld.turn`). A car model's vertices
+  are written into arrays of their final length.
+- `route.js` `along()` summed an edge's points from its start for every point near a loose end: the square of an edge's
+  points. It reads running sums made once per edge. The network is the same, checked on the page before and after (nodes,
+  edges, points, shortcuts, and three walks).
+
+Two runs before and two after, each with the host's bench (103 to 105 ms) and the CPU's rate (x4.6 to x4.7):
+
+| | frames | busy over 50 ms | over 250 ms | over 400 ms | the worst | 95th percentile | median |
+|---|---|---|---|---|---|---|---|
+| before | 1207, 1206 | 1201, 1204 | 139, 118 | 23, 19 | 998, 1158 ms | 321, 318 ms | 152, 148 ms |
+| after | 1202, 1204 | 1197, 1196 | 70, 86 | 13, 15 | 826, 993 ms | 268, 271 ms | 141, 149 ms |
+
+`tools/check.sh mem` counts the hitches: frames busier than twice the minute's own median frame (and over 100 ms), at most
+90 (`PLAY_LONG_MAX`). Here they were 75 and 78 before and 42 to 54 after; a runner counted 68. A fixed 250 ms did not hold from one machine to
+another: a runner's CPU, slowed more for the same phone (x5.6 at a bench of 86 ms), had a heavier steady frame and counted
+158 over 250 ms where this machine counted 70 to 86. The counterexample `mem.play_hitch` stalls the main thread 600 ms every
+10th frame. What is left above the steady frame: the first second after Play (the
+crowd placed round you and its walls, the far city's geometry, the guide's routes joining their pieces), and the player's
+car built at the story's order.
+
+## What a deploy sends (22 December 2026)
+
+The page's scripts are written to be read, and they were sent that way: 180 files, 3.3 MB gzipped, of which most come before
+the title, and two fifths of it comments and spaces. `tools/minify_site.js` takes those out at the deploy, before the stamp
+(`tools/vercel_build.sh`, `.github/workflows/pages.yml`): 3,302 kB to 1,915 kB gzipped over all of `web/`.
+
+- **Names are never shortened.** three.js keys a patched shader program by the text of the function that patches it, so two
+  patches with their names shortened could read alike and share a program. A player's error is also read by its names. The tool
+  reads each script's words again after, in order, and refuses one that differs. The first tool tried renamed a variable that
+  shadowed another (`m` to `m2`) though told to leave names alone, and this comparison is what found it.
+- **Statements are never rewritten**, only comments and spaces. Shortening names as well would save a few per cent more.
+- terser (BSD-2-Clause) is fetched at the deploy, held to a version and a hash by `tools/minify/package-lock.json`. When it
+  cannot be had the scripts go out as they are, and the deploy says so.
+- The checks and a session play `web/` as written. Held by static `minify` (counterexample `static.minify`).
