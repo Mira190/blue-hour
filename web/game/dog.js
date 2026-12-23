@@ -515,7 +515,7 @@ window.OEDog = (function () {
     // measured as they are posed, frame by frame, body.js room, and two that are in each other step apart, whoever is further back the more, and
     // keep the place they come to. He and she stay where they are. end.deep: how far the worst two are in each other, m, past the GIVE their bars are wider than their cloth; no picture is
     // taken over CLEAR, and if it must be, whoever is still in somebody is not in it)
-    const GIVE = 0.02, CLEAR = 0.01, he = { b: new Float32Array(8), n: 1, x: 0, z: 0, r: 0.45 }, way = { d: 0, x: 0, z: 0 }, held = { R: { b: new Float32Array(400), n: 0, x: 0, z: 0, r: 0 }, w: 0, s: null }, packed = [], pairs = []; let turn = 0, owed = 0;
+    const GIVE = 0.01, CLEAR = 0.008, he = { b: new Float32Array(8), n: 1, x: 0, z: 0, r: 0.45 }, way = { d: 0, x: 0, z: 0 }, held = { R: { b: new Float32Array(400), n: 0, x: 0, z: 0, r: 0 }, w: 0, s: null }, packed = [], pairs = []; let turn = 0, owed = 0;
     // (who may touch him and with what: { p: one of the crowd, bones: ['L_Hand', 'L_Forearm', ..] }, body.js room's names. Empty: nobody)
     const mayTouch = [], mayOf = q => { if (q.p) for (const m of mayTouch) if (m.p === q.p) return m.bones; return null; };
     const shift = (R, x, z) => { const b = R.b; for (let k = 0; k < R.n * 8; k += 4) { b[k] += x; b[k + 2] += z; } R.x += x; R.z += z; R.ax += x; R.az += z; };
