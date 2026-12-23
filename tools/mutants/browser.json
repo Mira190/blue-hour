@@ -2255,6 +2255,22 @@
   "expect": "from where you stood"
  },
  {
+  "name": "ride6.replay.walks",
+  "check": "ride",
+  "why": "the replay closed, the camera's way back to you holds the walk for a minute: turned to open ground, you still do not move",
+  "edits": [
+   {
+    "file": "web/game/replay.js",
+    "old": "g.live, k => OECine.ease.smooth(k)), 0.9, { label: 'crane' });",
+    "new": "g.live, k => OECine.ease.smooth(k)), 60, { label: 'hop' });"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/replay_check.js /tmp/mutant-replay 390x844 blue rain",
+  "expect": "after the replay you do not walk"
+ },
+ {
   "name": "launch.telemetry_inp",
   "check": "launch",
   "why": "the slowest interaction reported without its paint: what held the frame after the handlers is not told (telemetry version 8)",

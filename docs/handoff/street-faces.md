@@ -97,8 +97,11 @@ After the merge, steps 3 (its check) and 4 were run. game.json is main's plus th
 
 - 51089401, the merge: preflight, 142 rules pass. The full check is run 51415513333 (GitHub Actions): 28 jobs had passed and none had
   failed when it was left, with `finds` and `launch` still playing.
-- After it came only the sky's fade, its bound and counterexample, stills and this document. The full check was started again on the
-  commit that holds this document. Its run is the one on that commit; its result was not known when this was written.
+- da2b4f10, the sky's fade, its bound and counterexample, stills and this document: run 51439147397. `ride6` failed on a phone,
+  "after the replay you do not walk (0.86 m in 2 s)". The cause is the check's, and main has it: the walk it keeps had ended at a
+  railing (425.2, -894.5), and it turned you to where the ground 1.5 m off is open, which is the far side of the railing. Put at that
+  spot, this branch and main gave the same figures: 0.66 to 1.01 m by the old rule, 5.4 to 5.5 m when the whole way has to be open.
+  `tools/replay_check.js` now asks for the whole way; `ride6.replay.walks` holds the walk after the replay and is seen to fail.
 - night_ground on the sky, on stills at sunset + 20, a desktop and a phone: this build and main 0.422 and 0.404 of blue in red, under
   0.46; the old curve 0.645 and 0.587, over it. `night.arch` puts that curve back and is listed; the build that had it stands for it.
 - Counterexamples of the ground: `night.signs`, `night.card` and `night.lamps_shut` were each seen to fail, the last on a phone only.
