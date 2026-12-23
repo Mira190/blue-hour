@@ -30,7 +30,7 @@ const [,, out = '/tmp/text-stills', size = '390x844', list = '3,6'] = process.ar
     await p.waitForTimeout(2000);
     await p.screenshot({ path: `${out}/${tag}-f${n}-begins.png` });
     console.log(`${tag} frame ${n} begins: ${JSON.stringify(await blocks())}`);
-    await p.keyboard.down('KeyW'); await p.waitForTimeout(1500); await p.keyboard.up('KeyW');
+    await require('./world_wait').holdKey(p, 'KeyW', 1.5);
     await p.waitForTimeout(12000);
     await p.screenshot({ path: `${out}/${tag}-f${n}-on.png` });
     console.log(`${tag} frame ${n} walked on: ${JSON.stringify(await blocks())}`);
