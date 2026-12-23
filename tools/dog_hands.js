@@ -4,6 +4,8 @@
 //   person  as turn, and 0.35 to 0.6 s after it begins, away from whoever it is, and not at all one time in eight.
 // Of every lunge at the person: is whoever goes for him in the middle of the picture, and not behind somebody, to half a second after they have missed (tools/dog_look.js).
 // SHOTS=dir: one round, its first lunge turned out of and the next let come, a still every EVERY=4 frames from the theft to the photograph.
+// PLACES=10: he is caught beside walls, in corners and beside posts, that many of them, and asked of each: the lens never over 35 degrees, whoever has him seen with
+// their face to it, no post over anybody in the picture, nobody in a wall. OUT=dir: a print of each.
 // A frame each 1/60 s and one in 45 drawn. The three have to be clearly apart, or the player's hands do not matter.
 //   xvfb-run -a node tools/dog_hands.js [WxH=960x600]     N=5 rounds a hand; ONLY=turn one hand; MAX=60 seconds a round; TIER=; PORT=;
 //   BREAK=never: a lunge that never catches (tools/mutants would have it so): the check has to fail
@@ -79,6 +81,40 @@ const [,, size = '960x600'] = process.argv, [w, h] = size.split('x').map(Number)
     await b.close(); return;
   }
   const T0 = Date.now(); console.log(`the street is up after ${process.uptime().toFixed(0)} s`);
+  if (process.env.PLACES) {
+    const dir = process.env.OUT, want = +process.env.PLACES; if (dir) fs.mkdirSync(dir, { recursive: true });
+    await p.evaluate(() => { window.__game.dogPlay.HUNT.learn = 0; addEventListener('dogphoto', () => { window.__draw.on = true; }, true); });
+    const spots = await p.evaluate(want => { // (free ground with a wall within a metre on one side, on two, or a post within one)
+      const g = window.__game, n = g.nav, J = g.junctions.J.find(j => j.scramble && Math.hypot(j.x - g.player.x, j.y - g.player.y) < 90), z0 = g.player.z, by = { wall: [], corner: [], post: [] };
+      for (let r = 10; r < 46; r += 0.7) for (let k = 0; k < 90; k++) { const a = k * 0.0698 + r, x = J.x + Math.sin(a) * r, y = J.y + Math.cos(a) * r, w = n.walk(x, y, z0, true); if (!w.ok || Math.abs(w.z - z0) > 1.5) continue; const q = [0, 1, 2, 3].map(i => { const s = Math.sin(i * 1.571), c = Math.cos(i * 1.571), m = n.slide(x, y, w.z, s, c); return Math.hypot(m.x - x, m.y - y) < 0.7; }), c = q.filter(Boolean).length; let post = 0, over = 0; g.posts.near(x, y, 1.1, o => { const d = Math.hypot(o.x - x, o.y - y) - o.r; if (d < 0.35) over = 1; else if (d < 0.9 && !o.soft && o.kind !== 'npc' && o.kind !== 'story') post = 1; }, w.z);
+        if (over) continue; const kind = c === 2 && (q[0] || q[2]) && (q[1] || q[3]) ? 'corner' : post && c < 2 ? 'post' : c === 1 ? 'wall' : ''; if (kind && by[kind].every(o => Math.hypot(o[0] - x, o[1] - y) > 9)) by[kind].push([x, y, w.z, kind]); }
+      const L = []; for (let i = 0; L.length < want && i < 30; i++) for (const k of ['corner', 'post', 'wall']) if (by[k][i] && L.length < want) L.push(by[k][i]); return L; }, want);
+    if (process.env.CUT) { let k = 0; await p.exposeFunction('__still', async t => { await p.screenshot({ path: path.join(dir, `cut${String(k++).padStart(3, '0')}-${t.toFixed(2)}.jpg`), type: 'jpeg', quality: 85 }); }); } // (CUT=1: every third frame of the second and a half after each catch as well)
+    let bad = 0;
+    for (const [i, spot] of spots.entries()) {
+      await p.evaluate(seed => { window.__rnd = seed; window.__r = { t: 0, run: 0, next: 0, turn: 0, gap: 0, dry: 0, L: [] }; }, i * 7919 + 5);
+      const q = await p.evaluate(async ([x, y, z]) => {
+        const g = window.__game, d = g.dogPlay, F = window.__fr, K = window.__look, T = window.THREE, still = window.__still, v = new T.Vector3(), C = { n: 0, off: 0, tilt: 0, steep: 0, worst: 0, t: 0 }; for (let i = 0; i < 900 && !d.state.mouth; i++) { window.__play('straight', 1); if (i % 10 === 0) await new Promise(ok => setTimeout(ok, 0)); } if (!d.state.mouth) return { why: 'no glove' };
+        addEventListener('dogphoto', () => { const h = d.state.by, r = d.rigOf(h.p), P = d.player; // (as the picture is taken)
+              const c = g.camera; c.updateMatrixWorld(); const L = [c.position.x, -c.position.z], b = r.stance.bones.Head, H = b.getWorldPosition(new T.Vector3()), f = new T.Vector3(0, 0, 1).applyQuaternion(r.stance.face(new T.Quaternion())), to = c.position.clone().sub(H).normalize(), s = H.clone().project(c); C.face = +(Math.acos(Math.min(1, f.dot(to))) * 57.3).toFixed(0); C.head = [+s.x.toFixed(2), +s.y.toFixed(2)]; C.clear = +g.nav.clearFraction(c.position.clone(), H).toFixed(2);
+              const E = [...d.end.at.keys()].map(q => q.p), all = E.map(q => [q.rx ?? q.x, q.ry ?? q.y]).concat([[d.owner.x, d.owner.y]]); C.people = all.length; C.inWall = E.filter(q => { const u = d.rigOf(q); if (!u || !u.root.visible) return false; const w = g.nav.walk(q.x, q.y, q.z, true), m = g.nav.slide(q.x, q.y, q.z, 0.01, 0); const by = Math.hypot(m.x - q.x, m.y - q.y); if (w.ok && by <= 0.25) return false; (C.who = C.who || []).push(`${q.x.toFixed(1)},${q.y.toFixed(1)}: ${w.ok ? '' : w.why} pushed ${by.toFixed(2)} m, ${g.carBoxes && g.carBoxes(q.x, q.y, 3).some(b => b.hl && Math.hypot(b.x - q.x, b.y - q.y) < b.hl + 0.6) ? 'by a car' : ''} place ${d.free(q.x, q.y) ? 'free' : 'not free'}, ${g.nav.posts ? '' : ''}post ${(() => { let n = 9; g.posts.near(q.x, q.y, 1, o => { n = Math.min(n, Math.hypot(o.x - q.x, o.y - q.y) - o.r); }); return n.toFixed(2); })()}`); return true; }).length;
+              const seen = []; g.posts.near(P.x, P.y, 7, o => { if (!o.soft && o.kind !== 'npc' && o.kind !== 'story') seen.push(o); }, P.z); C.posts = seen.filter(o => all.some(([ax, ay]) => { const a = ax - L[0], b = ay - L[1], l = Math.hypot(a, b), u = ((o.x - L[0]) * a + (o.y - L[1]) * b) / l; if (u < 0.05 || u > l - 0.2) return false; const w = W => v.set(W[0], P.z + 1, -W[1]).project(c); const q = w([ax, ay]); return Math.abs(q.x) < 1 && Math.abs((o.x - L[0]) * b - (o.y - L[1]) * a) / l < o.r + 0.15 * u / l; })).length; C.bent = +h.deep.toFixed(2); C.near = +h.short.toFixed(2); C.at = d.state.group.t; }, { capture: true, once: true });
+        Object.assign(d.player, { x, y, z }); d.state.vx = d.state.vy = 0;
+        for (let i = 0; i < 2400 && !d.photo; i++) {
+          if (still && d.caught && d.end.T < 1.4 && i % 3 === 0) await still(d.end.T);
+          g.stick(0, 0); const D = window.__draw; D.all = i % 45 === 0 || still && d.caught && d.end.T < 1.4 && i % 3 > 0; D.frames = 1; D.on = D.all; F.t += 1000 / 60; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); C.t = i / 60;
+          if (!d.caught) { if (Math.hypot(d.player.x - x, d.player.y - y) > 0.4) Object.assign(d.player, { x, y, z }); }
+          else if (!d.photo) { const h = d.state.by, r = d.rigOf(h.p), P = d.player; g.camera.getWorldDirection(v); const e = Math.atan2(g.camera.position.y - P.z - 0.22, Math.hypot(g.camera.position.x - P.x, -g.camera.position.z - P.y)) * 57.3; C.n++; if (e > C.tilt) { C.tilt = e; C.tiltAt = d.end.T; } if (e > 36) C.steep++; if (r && i % 3 === 0) { const u = K.hands(r), m = Math.max(u[0], u[1]); C.worst = Math.max(C.worst, m); if (m > 0.15) C.off++; }
+          }
+          if (i % 10 === 0) await new Promise(ok => setTimeout(ok, 0));
+        }
+        C.placed = d.state.placed; C.url = d.photo && d.photo.toDataURL('image/jpeg', 0.85); const a = document.querySelector('.dog-ui .shot [data-k=again]'); if (a) a.click(); return C;
+      }, spot);
+      const f = !q.url || !q.head ? [q.why || 'no photograph'] : [q.steep && 'the lens over him', q.off && 'a hand off him', !(q.face < 75) && 'no face', !(Math.abs(q.head[0]) < 0.9 && Math.abs(q.head[1]) < 0.95) && 'out of the picture', q.clear < 0.97 && 'behind a wall', q.posts && 'a post over somebody', q.inWall && 'somebody in a wall'].filter(Boolean);
+      if (f.length) bad++; if (dir && q.url) fs.writeFileSync(path.join(dir, `${String(i).padStart(2, '0')}-${spot[3]}.jpg`), Buffer.from(q.url.split(',')[1], 'base64')); delete q.url; console.log(`${spot[3]} at ${spot.slice(0, 2).map(v => v.toFixed(1))}: ${f.length ? 'FAIL ' + f.join(', ') : 'ok'} ${JSON.stringify(q)}`);
+    }
+    if (bad) fails.push(`${bad} of ${spots.length} places`); console.log(fails.length ? `dog_hands: FAIL ${fails.join('; ')}` : `dog_hands: ok, ${spots.length} places`); await b.close(); process.exit(fails.length ? 1 : 0);
+  }
   const out = {}, all = [], heldAll = [];
   for (const hand of ['straight', 'person', 'turn', 'random']) {
     if (process.env.ONLY && process.env.ONLY !== hand) continue; const L = out[hand] = [];
