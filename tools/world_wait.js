@@ -57,4 +57,19 @@ function pageWait(p, fn, { arg = null, seconds = 20, step = 0, polling = 150, wa
 // pageT(p): the page's own clock now (__game.t(), seconds), for a loop that keeps its body and is bounded by it:
 //   for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 20 && Date.now() - w0 < 300000 && ...; i++)
 const pageT = p => p.evaluate(() => window.__game.t());
-module.exports = { worldWait, worldFor, pageWait, pageT };
+// frameWait(p, fn, { arg, frames, seconds, wall }): a wait for the page's own furniture (a menu shown, a card's picture come
+// into view, what an observer or a style writes), which is up some frames after what asked for it. It ends unmet only once the
+// page has drawn `frames` more AND `seconds` of the wall have gone: ten seconds of the wall alone were one or two frames of a
+// runner that drew each whole in five to ten, and the last card's picture "was not looked at" (budgetm3 on main, December
+// 2026, L181). wall (ms, 5 minutes) guards a page that draws no more. Resolves { met, frames, s }, never throws.
+async function frameWait(p, fn, { arg = null, frames = 30, seconds = 10, wall = 300000, polling = 100 } = {}) {
+  const w0 = Date.now(), key = '__fw' + w0 + Math.random().toString(36).slice(2, 6);
+  await p.evaluate(k => { window[k] = 0; const f = () => { if (k in window) { window[k]++; requestAnimationFrame(f); } }; requestAnimationFrame(f); }, key);
+  const r = await p.waitForFunction(([src, arg, k, N, S, t0]) => {
+    const met = !!(0, eval)(`(${src})`)(arg);
+    return met || (window[k] >= N && Date.now() - t0 >= S * 1000) ? { met, frames: window[k] } : false;
+  }, [fn.toString(), arg, key, frames, seconds, w0], { timeout: wall, polling }).then(h => h.jsonValue(), () => null);
+  const n = await p.evaluate(k => { const n = window[k]; delete window[k]; return n; }, key).catch(() => null);
+  return { met: !!(r && r.met), frames: r ? r.frames : n, s: +((Date.now() - w0) / 1000).toFixed(1) };
+}
+module.exports = { worldWait, worldFor, pageWait, pageT, frameWait };

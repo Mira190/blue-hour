@@ -660,6 +660,18 @@
   ]
  },
  {
+  "name": "static.short_wait",
+  "check": "static/world_clock",
+  "why": "ten seconds of the wall taken for an answer: one or two frames of a runner that draws each whole, and the last card's picture was said not to be looked at (budgetm3 on main, December 2026)",
+  "edits": [
+   {
+    "file": "tools/replay_check.js",
+    "old": "(await require('./world_wait').frameWait(p, () => window.__game.replay.on, { seconds: 20 })).met",
+    "new": "await p.waitForFunction(() => window.__game.replay.on, null, { timeout: 20000 }).then(() => true, () => false)"
+   }
+  ]
+ },
+ {
   "name": "static.world_clock",
   "check": "static/world_clock",
   "why": "a harness that steps the world until the stray is found, bounded by the wall alone: a runner three times slower gives up before the world gets there (December 2026)",

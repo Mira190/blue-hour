@@ -128,7 +128,7 @@ const [,, size = '390x844'] = process.argv;
   // then one touch, as a player's on the street, and the context is made
   await p.waitForTimeout(guard ? 500 : 2500);
   await p.touchscreen.tap(w / 2, h * 0.3);
-  const made = await p.waitForFunction(() => window.OEAudio.ctx && window.OEAudio.ctx.state === 'running', null, { timeout: 10000, polling: 250 }).then(() => true, () => false);
+  const made = (await require('./world_wait').frameWait(p, () => window.OEAudio.ctx && window.OEAudio.ctx.state === 'running', { seconds: 10 })).met;
   await p.waitForTimeout(3000);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   // (what the page's probe noted last and what its health says of the street: a street the guard gave up on is suspended too)

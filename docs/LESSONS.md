@@ -907,3 +907,19 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** budgetm2 on main, December 2026, the first play of that check at that tier: a branch did not play it.
 - **Enforced by:** `tools/story_blank.js` counts both clocks and names both; a line let go by the wall's is said in the log.
   `tools/check.sh` plays `budgetm` on a branch that changes the story, its play or that watcher.
+
+### L180 A thing that must never happen is ruled out where it is done, not at each cause of it
+- **Cause:** the guide turned a whole turn on the spot, and each aim that wound him round (his look back, the crowd's push, a
+  corner gone by) had been given a rule of its own as it was found. The next aim was free to do it again. His turns go through
+  one function: it keeps what he has turned about one place, and takes the way round that keeps the whole of it under one turn.
+- **Bit:** issue 283 (December 2026), then guide1, guide3 and guide4 on the runners. The unit check found it in 7 of 4500
+  runs and played 400.
+- **Enforced by:** `turnWay` in `web/game/companion.js`; `guide_spin`, `guide_knot` (`static.guide_spin`, `static.guide_knot_wind`).
+  With the rule in, two of the older rules' counterexamples no longer spin him. `SEED` and `FPS` give the tool other runs.
+
+### L181 Ten seconds of the wall can be one frame
+- **Cause:** a check waited ten seconds for what the page does some frames later, and took the end of the wait for a no. A
+  runner that draws a frame whole in five to ten seconds had drawn one or two.
+- **Bit:** budgetm3 on main, December 2026: "the last card does not look at the first photograph again".
+- **Enforced by:** `frameWait` in `tools/world_wait.js`: unmet only after thirty frames of the page and the seconds.
+  `tools/world_clock_check.py` refuses a verdict on a shorter wait of the wall (`static.short_wait`).

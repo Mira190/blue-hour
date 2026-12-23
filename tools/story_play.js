@@ -49,7 +49,7 @@
 // Ceiling (issue 208): every frame on foot in the station's free passage on frame 4's way to SKY's lift, the lens must be
 // under its ceiling (tools/ceiling_watch.js); a frame with it through fails the play.
 const { chromium } = require('playwright');
-const { worldFor } = require('./world_wait');
+const { worldFor, frameWait } = require('./world_wait');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
 const fs = require('fs');
 const { audit: escalators } = require('./escalator_route');
@@ -1270,6 +1270,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // control for the hand in use and the how-line is brought up; after 30 s the view is turned to the mark. Once a play,
       // on its first walk to someone after the first frame (frames 3 to 7 from Continue stood 25 s with nothing more, the
       // phone's contact sheet, December 2026). ?stepgrow=0 fails it: story.walk_help
+      // (wall-clock: a look whether this is such a walk, asked again at the next frame of the story; no verdict)
       if (s.fi >= 1 && !seen.has('walk-help') && await p.waitForFunction(() => { const st = window.__game.story.state; return st.beat === 'meet' && !!st.target; }, null, { timeout: 5000, polling: 100 }).then(() => true, () => false)) {
         seen.add('walk-help');
         const WALKS = Object.entries(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'))).filter(([k]) => /^story\.how\.walks_/.test(k)).map(([, v]) => new RegExp(v.replace(/[.,]+$/, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('\\{key\\}', '\\S+').replace(/\{key\}/, '\\S+'), 'i'));
@@ -1643,9 +1644,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         if (over) { errors.push(`the story's menu button: under ${over} where it is tapped (#248)`); console.log(errors[errors.length - 1]); }
         if (!(await tap('#g-story-menu'))) { errors.push('the story has no menu button to press (issue 48)'); console.log(errors[errors.length - 1]); }
         else {
-          // (the menu waited for, ten seconds of the wall, not read 600 ms on: on a phone's page at 30 frames a second of a
+          // (the menu waited for, ten seconds and thirty frames, not read 600 ms on: on a phone's page at 30 frames a second of a
           // software renderer's the pause came up after it, #248)
-          const open = await p.waitForFunction(() => !document.getElementById('g-menu').hidden, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
+          const open = (await frameWait(p, () => !document.getElementById('g-menu').hidden)).met;
           if (open) await snap('1-menu');
           // (issue 114: the story's pause is a player's, not the builder's: no hour, date, weather, clock speed or route
           // line; going on, the words' size, the case begun again, and by touch the thumbs' controls in place of keys)
@@ -1656,7 +1657,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
             else console.log(`the story's pause: "${m.at}", resume, sound, words, frame rate, ${Math.min(w, h) < 500 ? "the thumbs' controls" : 'the keys'} the case begun again and the Credits; none of the map's tools`);
           }
           await tap('#g-menu-close');
-          const shut = await p.waitForFunction(() => document.getElementById('g-menu').hidden, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
+          const shut = (await frameWait(p, () => document.getElementById('g-menu').hidden)).met;
           if (!open || !shut) { errors.push(`the story's menu button: ${open ? 'the menu opened and its close button did not shut it' : 'the menu did not open'}`); console.log(errors[errors.length - 1]); }
           else console.log(`the menu: opened from the story's own button by ${Math.min(w, h) < 500 ? 'touch' : 'the mouse'}, and shut again`);
         }
@@ -1771,7 +1772,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   if (done && !upto) { // (the first photograph, looked at again on the last card: whole, then in to the old woman in it; docs/STORY.md, "The first photograph")
     if (Math.min(w, h) < 500) await p.waitForTimeout(12000); // (a phone's is under the ticket: come to after a reading, with the coda on its way)
     const q = await p.evaluate(() => { const J = window.__game.story.state.jobShot, e = document.querySelector('#g-story-end .first'), im = e && e.querySelector('img'); if (e) e.scrollIntoView({ block: 'center' }); return { taken: !!(J && J.src && J.her), up: !!im && im.complete && im.naturalWidth > 0 && (!J.near || !!e.querySelector('img.near')), says: e ? e.textContent.trim().slice(0, 60) : '' }; });
-    q.look = !q.taken || await p.waitForFunction(() => !!document.querySelector('#g-story-end .first .look'), null, { timeout: 10000, polling: 200 }).then(() => true, () => false);
+    const lw = q.taken ? await frameWait(p, () => !!document.querySelector('#g-story-end .first .look')) : { met: true };
+    q.look = lw.met; q.after = lw; // (frames and seconds)
     // (and its lens comes to rest with the piece that plays: on a bar of it, or on its first phrase where the look began it)
     q.rest = await p.evaluate(() => { const L = window.__game.story.state.look; return L ? { x: L.x, wait: L.wait, at: +((L.x || 0) + L.wait + 7).toFixed(2) } : null; });
     { const C = /const CODA = \{ ends: \[[^\]]*\], bars: \[([^\]]*)\]/.exec(require('fs').readFileSync(require('path').join(__dirname, '../web/game/story.js'), 'utf8')), bars = C ? C[1].split(',').map(Number) : [];

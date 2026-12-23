@@ -178,7 +178,29 @@ window.OECompanion = (function () {
       cur = name;
     }
     const dist = (x, y) => Math.hypot(x - s.x, y - s.y);
-    const turn = (to, rate, dt) => { let d = to - s.h; d = Math.atan2(Math.sin(d), Math.cos(d)); s.h += Math.sign(d) * Math.min(Math.abs(d), rate * dt); return Math.abs(d); };
+    // He never turns a whole turn on the spot, whatever asks him to turn. What he has turned is kept while he stays about one
+    // place (the last 9 s, within TURN_M: a little wider than the street watch's 3 m in 8 s, web/telemetry.js), and a turn goes
+    // the shorter way only where that leaves the whole of it under TURN_MAX; else back the way he came, as an animal does.
+    // Between the two ways the one that winds him less is always under a whole turn. (One rule at the one place he turns: each
+    // aim that wound him round, his look back, the crowd's push, a corner gone by, had a rule of its own before, L180.)
+    const TURN_M = 3.5, TURN_MAX = 1.2 * Math.PI, turns = [];
+    let turnT = 0, turnA = 0, turnH = null;
+    const turnedBy = dt => { // (every frame, before he turns; dt 0: no time gone)
+      if (turnH != null) turnA += Math.atan2(Math.sin(s.h - turnH), Math.cos(s.h - turnH));
+      turnH = s.h; turnT += dt;
+      const e = turns[turns.length - 1];
+      if (!e || turnT - e.t >= 0.1) turns.push({ t: turnT, x: s.x, y: s.y, a: turnA });
+      while (turns.length && turnT - turns[0].t > 9) turns.shift();
+    };
+    const turnWay = d => {
+      if (Math.abs(d) < 0.3) return d;
+      turnedBy(0);
+      let lo = turnA, hi = turnA;
+      for (const e of turns) if (Math.abs(e.x - s.x) < TURN_M && Math.abs(e.y - s.y) < TURN_M) { lo = Math.min(lo, e.a); hi = Math.max(hi, e.a); }
+      const wound = q => Math.max(turnA + q - lo, hi - turnA - q), back = d - Math.sign(d) * 2 * Math.PI;
+      return wound(d) <= TURN_MAX || wound(d) <= wound(back) ? d : back;
+    };
+    const turn = (to, rate, dt) => { let d = to - s.h; d = Math.atan2(Math.sin(d), Math.cos(d)); const w = turnWay(d); s.h += Math.sign(w) * Math.min(Math.abs(w), rate * dt); return Math.abs(d); };
     // a step towards a point at a speed, turning as it goes (slower through a sharp turn)
     function move(tx, ty, speed, dt) {
       const d = dist(tx, ty);
@@ -209,20 +231,7 @@ window.OECompanion = (function () {
         const L = edge(s.x + lx * EDGE_KEEP, s.y + ly * EDGE_KEEP, s.z, s.x, s.y), R = edge(s.x - lx * EDGE_KEEP, s.y - ly * EDGE_KEEP, s.z, s.x, s.y);
         if (L !== R) { const k = L ? -0.8 : 0.8; vx = vx / vl + lx * k; vy = vy / vl + ly * k; }
       }
-      // He turns to go on the way his looking round turned him back, unwinding it: turned round to look at you, and round
-      // again to go on, the shorter way was the same way round both times (each near half a turn, the side a hair's choice),
-      // and he went a whole turn on the spot, issue 283 (tools/guide_spin.js); an animal turns back the way it came
-      let off;
-      const want = Math.atan2(vy, vx), dw = Math.atan2(Math.sin(want - s.h), Math.cos(want - s.h)), L = s.lookTurn || 0;
-      // (and once begun the unwinding goes on until he faces the way: it began at 1.2 of a turn looked round and stopped
-      // there, and at 68 degrees left the shorter way on was the way he had looked, round again, a whole turn at the
-      // start of a lead with the player behind him, tools/guide_spin.js KNOT=1)
-      if (s.unwind && !(Math.abs(L) > 0.05 && Math.abs(dw) > 0.6)) s.unwind = false;
-      if (s.unwind || (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2)) {
-        s.unwind = true;
-        const way = -Math.sign(L), go = Math.sign(dw) === way ? Math.abs(dw) : 2 * Math.PI - Math.abs(dw), step = Math.min(go, 5.5 * dt);
-        s.h += way * step; s.lookTurn = L + way * step; s.goTurn = (s.goTurn || 0) + way * step; off = Math.abs(dw);
-      } else { const h0 = s.h; off = turn(want, 5.5, dt); if (Math.abs(dw) > 1.2) s.goTurn = (s.goTurn || 0) + Math.atan2(Math.sin(s.h - h0), Math.cos(s.h - h0)); if (Math.abs(dw) < 0.6) s.lookTurn = 0; }
+      const off = turn(Math.atan2(vy, vx), 5.5, dt);
       const v = speed * Math.max(0.25, 1 - off / 1.6);
       const step = Math.min(d, v * dt), dx = Math.cos(s.h) * step, dy = Math.sin(s.h) * step;
       if (slide) {
@@ -260,20 +269,7 @@ window.OECompanion = (function () {
     // pushed him off, and he turned back in, every frame of frame 4's Stop and after it. What he would face is kept
     // (s.want), so that when he has to step off a wall he steps to where he can face it.
     const turnStill = (to, rate, dt) => { s.want = to; const h0 = s.h, d = turn(to, rate, dt); if (wall && s.h !== h0 && !fits(s.x, s.y, s.h) && fits(s.x, s.y, h0)) s.h = h0; return d; };
-    // (and how far his looking round has turned him, s.lookTurn, for his turn to go on to undo: see move)
-    // (and a look round of near half a turn goes back the way his last turn to go on came, s.goTurn: round to go on, then
-    // round the same way to look back again, was the other half of the whole turn, issue 283)
-    const face = (x, y, dt) => {
-      const to = Math.atan2(y - s.y, x - s.x), h0 = s.h, dd = Math.atan2(Math.sin(to - s.h), Math.cos(to - s.h)), G = s.goTurn || 0;
-      let d;
-      if (Math.abs(dd) > 2.3 && Math.abs(G) > 1.2 && Math.sign(dd) === Math.sign(G)) {
-        s.want = to; const way = -Math.sign(G), step = Math.min(2 * Math.PI - Math.abs(dd), 4 * dt), h1 = s.h + way * step;
-        if (!wall || fits(s.x, s.y, h1) || !fits(s.x, s.y, s.h)) s.h = h1;
-        s.goTurn = G + way * step; d = Math.abs(dd);
-      } else { d = turnStill(to, 4, dt); if (Math.abs(dd) < 0.3) s.goTurn = 0; }
-      s.lookTurn = Math.max(-7, Math.min(7, (s.lookTurn || 0) + Math.atan2(Math.sin(s.h - h0), Math.cos(s.h - h0))));
-      return d;
-    };
+    const face = (x, y, dt) => turnStill(Math.atan2(y - s.y, x - s.x), 4, dt);
     // The player's body has the right of way over his. Each frame, whatever he is doing (leading, at heel, sitting
     // where the picture is taken from, standing where he was put), if the player's circle reaches his spine he is moved
     // off it at once, along the way out from them (as a walker steps, never into a wall); and when he was sitting or
@@ -693,7 +689,7 @@ window.OECompanion = (function () {
     function tick(dt) {
       if (s.state === 'away') return;
       if (coat && eye) coat.visible = Math.hypot(eye.position.x - root.position.x, eye.position.y - root.position.y, eye.position.z - root.position.z) < COAT_M;
-      s.t += dt; s.clock += dt;
+      s.t += dt; s.clock += dt; turnedBy(dt);
       const px = player.x, py = player.y;
       // (where he is and how far off the player as the tick begins: what it may not end further inside of, keepOff's rule)
       const x0 = s.x, y0 = s.y, h0 = s.h, gap0 = offPlayer();
@@ -913,7 +909,7 @@ window.OECompanion = (function () {
       warm(fn) { if (!mats.length) return null; shade(1); return Promise.resolve(fn(root)).then(() => { shade(0.5); return fn(root); }).catch(() => {}).then(() => shade(s.fade)); }, // (whole, then fading: each compile waited for, a sliced one runs over frames with the state it was given)
       get x() { return s.x; }, get y() { return s.y; }, get z() { return s.z; }, get state() { return s.state; }, get to() { return s.to; }, get ready() { return s.ready; }, get clip() { return cur; }, root,
       // (standing: on his feet, looking at you, and there already, not faded in: a film's first sight of him)
-      place(x, y, h = 0, standing = false) { s.x = x; s.y = y; s.h = h; s.z = ground(x, y, player.z); s.state = standing ? 'stand' : 'sit'; s.t = 1; s.fade = standing ? 1 : 0; shade(s.fade); s.det = null; root.visible = s.ready; root.position.copy(W(x, y, s.z)); root.rotation.y = h; return api; },
+      place(x, y, h = 0, standing = false) { s.x = x; s.y = y; s.h = h; s.z = ground(x, y, player.z); s.state = standing ? 'stand' : 'sit'; s.t = 1; s.fade = standing ? 1 : 0; shade(s.fade); s.det = null; turns.length = 0; turnH = null; root.visible = s.ready; root.position.copy(W(x, y, s.z)); root.rotation.y = h; return api; },
       // a place near (x, y) he may stand on, clear of the people round it: the nearest within r, or null
       free(x, y, r = 1.5) {
         const them = people ? people(x, y, r + 1) : [];

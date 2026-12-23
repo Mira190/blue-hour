@@ -85,7 +85,7 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
   await p.waitForTimeout(1500);
   if (phone) { await p.tap('#g-walk-acts button[data-do="replay"]').catch(e => fail(`the walk's Replay button: ${String(e).slice(0, 120)}`)); }
   else { await p.keyboard.press('KeyU'); }
-  const opened = await p.waitForFunction(() => window.__game.replay.on, null, { timeout: 20000 }).then(() => true, () => false);
+  const opened = (await require('./world_wait').frameWait(p, () => window.__game.replay.on, { seconds: 20 })).met;
   if (!opened) {
     const why = await p.evaluate(() => { const g = window.__game, R = g.replay, r = { why: R.why || '', cine: g.cine.active ? g.cine.label : '', dlg: !!g.dlg.open, photo: g.photo.on, menu: !document.getElementById('g-menu').hidden, focus: document.activeElement && document.activeElement.tagName }; R.open(); r.direct = R.on; r.why2 = R.why || ''; return r; });
     fail(`${phone ? 'the Replay button' : 'U'} does not open the replay (${JSON.stringify(why)})`);
