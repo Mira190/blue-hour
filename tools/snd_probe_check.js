@@ -17,15 +17,17 @@ const { chromium } = require('playwright');
   await p.waitForFunction(() => window.OEAudio);
   const r = await p.evaluate(async () => {
     const A = window.OEAudio, wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
-    A.start(); await A.ctx.resume(); await wait(1500);
+    A.start(); const c = A.ctx, proto = Object.getPrototypeOf(Object.getPrototypeOf(c)), d = Object.getOwnPropertyDescriptor(proto, 'currentTime');
+    // (dealt by the page's own clock: on a machine with other checks on it the audio thread is late by itself, tools/snd_guard_check.js)
+    const t0 = d.get.call(c) - performance.now() / 1000, t = () => t0 + performance.now() / 1000;
+    let hold = null, drop = 0;
+    Object.defineProperty(c, 'currentTime', { get() { return (hold !== null ? hold : t()) - drop; } });
+    await c.resume(); await wait(1500);
     A.health();
     await wait(1500);
     const quiet = A.health(); o.quiet = quiet.snd_lag; o.polls = quiet.snd_polls; o.fields = ['snd_polls', 'snd_lag', 'snd_lag_max', 'snd_olate', 'snd_main', 'snd_wk', 'snd_lat', 'snd_live'].filter(k => !(k in quiet));
     // the context's clock held back, then let go: a thread starved and catching up
-    const c = A.ctx, proto = Object.getPrototypeOf(Object.getPrototypeOf(c)), d = Object.getOwnPropertyDescriptor(proto, 'currentTime');
-    let hold = null, drop = 0;
-    Object.defineProperty(c, 'currentTime', { get() { const t = d.get.call(c); return (hold !== null ? Math.min(hold, t) : t) - drop; } });
-    for (let i = 0; i < 3; i++) { hold = d.get.call(c); await wait(250); hold = null; await wait(400); }
+    for (let i = 0; i < 3; i++) { hold = t(); await wait(250); hold = null; await wait(400); }
     const held = A.health(); o.held = held.snd_lag; o.heldMax = held.snd_lag_max; o.lost0 = held.snd_lost || 0;
     // the clock falls 80 ms behind and stays: the sound's time dropped, once
     drop = 0.08; await wait(2600);

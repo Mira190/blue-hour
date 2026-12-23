@@ -524,6 +524,7 @@
      "randomLook",
      "setLight",
      "setStyle",
+     "stance",
      "uncovered"
     ]
    }

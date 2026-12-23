@@ -1443,8 +1443,9 @@ ${PAT_GLSL}`)
     const q0 = Q(), q1 = Q(), q2 = Q(), q3 = Q(), H = Q(), C = Q(), v0 = V(), v1 = V(), v2 = V(), v3 = V(), e = new T.Euler(0, 0, 0, 'YXZ'), up = new T.Vector3(0, 1, 0), m = new T.Matrix4();
     const size = () => model.matrixWorld.getMaxScaleOnAxis() || 1; // (the bones' own is a hundredth: theirs are centimetres)
     const laid = [], looks = [], state = { yaw: 0, nod: 0, tilt: 0, chest: 0, miss: 0 };
-    const keep = (L, o) => { const u = o.userData, k = L === laid ? 'poseQ' : 'lookQ', K = u[k] = u[k] || { q: Q(), p: V() }; K.q.copy(o.quaternion); K.p.copy(o.position); L.push(o, K); };
-    const back = L => { while (L.length) { const K = L.pop(), o = L.pop(); o.quaternion.copy(K.q); o.position.copy(K.p); } };
+    const kept = [new Map(), new Map()]; // (here and not on the bone: a copy of the body takes a bone's userData with it, as plain numbers)
+    const keep = (L, o) => { const M = kept[L === laid ? 0 : 1]; let K = M.get(o); if (!K) M.set(o, K = { q: Q(), p: V(), on: false }); if (K.on) return; K.on = true; /* (bent twice in a frame, it goes back to where it was before the first) */ K.q.copy(o.quaternion); K.p.copy(o.position); L.push(o, K); };
+    const back = L => { while (L.length) { const K = L.pop(), o = L.pop(); o.quaternion.copy(K.q); o.position.copy(K.p); K.on = false; } };
     const facing = (n, out) => b[n].getWorldQuaternion(out).multiply(off[n]);
     const by = (o, q, L) => { keep(L, o); o.parent.getWorldQuaternion(q3); o.quaternion.premultiply(q3).premultiply(q).premultiply(q3.invert()).normalize(); }; // (turned by q in the world. Nothing here brings the bones below up to date: each is asked for its place by getWorld*, which works out its own way up, and whoever reads them all does it once)
     // to look at a point: the chest gives a share of a turn the neck would have to strain for, then the neck and the head go the rest of the way, held to what they

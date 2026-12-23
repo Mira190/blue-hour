@@ -19,6 +19,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const { skip, eye } = require('./draw_skip');
 const [,, OUT = '/tmp/radio-check', size = '1440x900'] = process.argv;
 const [W, H] = size.split('x').map(Number), phone = W < 600;
 const HOUR = process.env.HOUR || 'night'; // (the walk's hour: night, blue, live)
@@ -84,6 +85,8 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
     await q.close();
   }
   const p = await ctx.newPage();
+  // (one frame in six drawn: what is asked is the radio's state and its card's own box, never the street's picture)
+  await skip(p, 6);
   const errors = [];
   p.on('pageerror', e => { errors.push(String(e).slice(0, 300)); console.log('pageerror', errors[errors.length - 1]); });
   await p.addInitScript(hour => {
@@ -149,7 +152,7 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
       if (card.op < 0.9 || card.box[2] > W || card.box[3] > H || card.box[0] < 0) fail(`the card at ${want || 'Off'} is not wholly on the screen (${JSON.stringify(card)})`);
       if (want && (!card.fq || !card.song)) fail(`the card at ${want} has no frequency or no song (${JSON.stringify(card)})`);
       seen.push(`${card.fq} ${card.name}${card.song ? ` "${card.song}"` : ''}`);
-      await p.screenshot({ path: path.join(OUT, `radio-${want || 'off'}.png`) });
+      await eye(p, path.join(OUT, `radio-${want || 'off'}.png`));
     }
     if (i < list.length) await dial();
   }
@@ -201,7 +204,7 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
   if (!ears.ok) fail(`on foot, ${phone ? 'Radio' : 'Z'} does not put the earphones in with a station playing (${JSON.stringify(ears.q)}; ${JSON.stringify(await p.evaluate(() => { const g = window.__game, e = document.getElementById('gt-radio'), b = e && e.getBoundingClientRect(), t = b && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { mode: g.player.mode, auto: !!g.player.auto, dlg: g.dlg.open, cine: g.cine.active, stage: document.getElementById('game-stage').className, top: t ? `${t.tagName}#${t.id}` : null, fares: g.fares && g.fares() ? g.fares().state.phase : null }; }))})`);
   else {
     ok(`on foot: the earphones in, ${ears.q.id} at ${ears.q.level}${ears.q.el ? '' : ` up to ${ears.q.cut} Hz`}`);
-    await p.waitForTimeout(500); await p.screenshot({ path: path.join(OUT, 'radio-earphones.png') });
+    await p.waitForTimeout(500); await eye(p, path.join(OUT, 'radio-earphones.png'));
     await p.evaluate(() => window.__game.radio().tick(0.05, { foot: true, talk: true })); // (as the game's tick says when a talk opens: dlg.open)
     const outE = await until(q => !q.ears && !q.playing, 20000);
     if (!outE.ok) fail(`a talk opened, the earphones are not taken out (${JSON.stringify(outE.q)})`); else ok('a talk opened: the earphones out, the street again');

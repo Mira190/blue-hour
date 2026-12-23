@@ -128,7 +128,15 @@ const [,, out = '/tmp/pad-check', size = '1440x900'] = process.argv;
   if (keysBack.pad) fail('a key pressed, and the pad\'s prompts stayed');
   // and the roll: Y opens it, the d-pad moves through it, B closes it
   // (what is said of the print: A through it, until time runs again)
-  for (let i = 0; i < 60; i++) { const s = await st(); if (s.phase === 'after' || s.phase === 'go') break; if (s.dlg) await press('A'); await p.waitForTimeout(400); }
+  // (for as long as the talk moves on: sixty presses were not all of it on a slow runner, and a minute was then waited with an
+  // answer up and nobody pressing. It has stopped when a minute and a half brings no new word)
+  { const said = () => p.evaluate(() => document.getElementById('gd-text').textContent + '|' + document.querySelectorAll('#gd-choices button').length);
+    let was = '', at = Date.now(), n = 0;
+    for (const t0 = Date.now(); Date.now() - t0 < 900e3 && Date.now() - at < 90e3; await p.waitForTimeout(400)) {
+      const s = await st(); if (s.phase === 'after' || s.phase === 'go') break;
+      const now = `${s.phase}${s.beat}${await said()}`; if (now !== was) { was = now; at = Date.now(); }
+      if (s.dlg) { await press('A'); n++; } }
+    console.log(`the talk of the print: ${n} presses`); }
   await until(async s => s.phase === 'after' || s.phase === 'go', 60, 'time to run again');
   await press('Y'); await p.waitForTimeout(500);
   if (!(await p.evaluate(() => document.getElementById('g-story-album').classList.contains('on')))) fail('Y did not open the roll');

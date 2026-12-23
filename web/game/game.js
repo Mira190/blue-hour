@@ -2353,7 +2353,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let storyBeacon = null, storyHere = null, lensWas = null, lensWide = false, storySnapBase = null;
   // A rectangle of the picture just drawn, read back without waiting (issue 118): copied on the GPU into a buffer of its
   // own, and taken from it once a fence says the GPU is past it, polled from later tasks; null if the context goes or the
-  // GPU has not got there in ten seconds. Resolves to { px (rows from the bottom), w, h }.
+  // GPU never does. Resolves to { px (rows from the bottom), w, h }.
   function readLater(gl, x, y, w, h) {
     let buf = null, sync = null;
     try {
@@ -2362,12 +2362,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
     } catch (e) { try { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); if (buf) gl.deleteBuffer(buf); } catch (e2) { /* gone */ } return Promise.resolve(null); }
-    const t0 = performance.now();
+    let polls = 0;
     return new Promise(res => {
       const poll = () => {
         if (gl.isContextLost()) { res(null); return; }
         const s = gl.clientWaitSync(sync, 0, 0);
-        if (s === gl.TIMEOUT_EXPIRED && performance.now() - t0 < 10000) { setTimeout(poll, 16); return; }
+        // (a limit only on a fence that never comes, counted in looks at it and not in seconds: a minute or so of a page that runs,
+        // however long on one that draws a frame in eight seconds. By the wall's clock, ten seconds and then fifty, such a page's
+        // first photograph was thrown away as it was being drawn. A picture late is kept; a context lost ends the wait above)
+        if (s === gl.TIMEOUT_EXPIRED && ++polls < 3000) { setTimeout(poll, 16); return; }
         gl.deleteSync(sync);
         if (s === gl.TIMEOUT_EXPIRED || s === gl.WAIT_FAILED) { gl.deleteBuffer(buf); res(null); return; }
         const px = new Uint8Array(w * h * 4);
@@ -3505,7 +3508,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     hurry: c => { if (lib) { if (lib.hurry) lib.hurry(c); Promise.resolve(lib.require(c)).catch(() => {}); } },
     rigOf: i => { const r = crowdDraw && crowdDraw.active ? crowdDraw.active.get(i) : null; return r && !r.cold ? r : null; }, // (one of the crowd near enough to be drawn whole: whoever crouches to him)
     warm: o => warmFor(o, { first: true }), late: () => Promise.resolve(afterPlayable()).then(() => lateUp), cast: () => Promise.all((realCast() || []).map(c => Promise.resolve(lib.require(c)).catch(() => null))),
-    keep: (a, b, w) => { if (crowd.keep) crowd.keep(a[0], a[1], b[0], b[1], w); }, gate: () => (renderer.__gate ? renderer.__gate.n.held + renderer.__gate.n.late : 0), frames: () => framesAll, clearRound: (x, y, r) => clearRound(x, y, r), have: c => !!(lib && lib.tpl[c]), figures: () => (lib ? Object.entries(lib.tpl).filter(([, T]) => T && T.scene).map(([character, T]) => ({ character, root: T.scene })) : []), gestures: sex => (lib && lib.gestures ? lib.gestures(sex) : Promise.resolve([])), rush: on => OEWorld.uploadRush(on), whole: n => { if (crowdDraw) crowdDraw.atLeast = n; }, snap: (flash = 0) => { if (!atmos) return null; const N = nightFill, i0 = N.intensity, p0 = N.position.clone(), c0 = N.color.clone(); if (flash) { N.intensity = flash; camera.getWorldDirection(N.position).multiplyScalar(-1.2).add(camera.position); N.position.y += 0.5; /* (from behind the lens: at it, he was burnt out and they were dark) */ N.color.set(0xfff0dc); } /* (a camera's flash, by the light there is already: a new one would be a new program for every material) */ if (window.OELens && OELens.peek && dogPlay) OELens.peek(...(flash ? [0, 3, 0, 0] : dogPlay.peek())); atmos.render(world, camera); if (window.OELens && OELens.peek) OELens.peek(0); N.intensity = i0; N.position.copy(p0); N.color.copy(c0); const a = renderer.domElement, c = document.createElement('canvas'); c.width = a.width; c.height = a.height; c.getContext('2d').drawImage(a, 0, 0); return c; }, // (read in the task it was drawn in)
+    keep: (a, b, w) => { if (crowd.keep) crowd.keep(a[0], a[1], b[0], b[1], w); }, gate: () => (renderer.__gate ? renderer.__gate.n.held + renderer.__gate.n.late : 0), frames: () => framesAll, clearRound: (x, y, r) => clearRound(x, y, r), have: c => !!(lib && lib.tpl[c]), figures: () => (lib ? Object.entries(lib.tpl).filter(([, m]) => m && m.scene).map(([character, m]) => ({ character, root: m.scene })) : []), gestures: sex => (lib && lib.gestures ? lib.gestures(sex) : Promise.resolve([])), rush: on => OEWorld.uploadRush(on), whole: n => { if (crowdDraw) crowdDraw.atLeast = n; }, snap: (flash = 0) => { if (!atmos) return null; const N = nightFill, i0 = N.intensity, p0 = N.position.clone(), c0 = N.color.clone(); if (flash) { N.intensity = flash; camera.getWorldDirection(N.position).multiplyScalar(-1.2).add(camera.position); N.position.y += 0.5; /* (from behind the lens: at it, he was burnt out and they were dark) */ N.color.set(0xfff0dc); } /* (a camera's flash, by the light there is already: a new one would be a new program for every material) */ if (window.OELens && OELens.peek && dogPlay) OELens.peek(...(flash ? [0, 3, 0, 0] : dogPlay.peek())); atmos.render(world, camera); if (window.OELens && OELens.peek) OELens.peek(0); N.intensity = i0; N.position.copy(p0); N.color.copy(c0); const a = renderer.domElement, c = document.createElement('canvas'); c.width = a.width; c.height = a.height; c.getContext('2d').drawImage(a, 0, 0); return c; }, // (read in the task it was drawn in)
     waiting: () => OEWorld.uploadStats().waiting, ways: () => !!crowd.ways,
     figure: (a, at) => storyFigure(Object.assign({ alive: true }, a), at), guide: () => makeGuide({ model: 'assets/animals/akita_pup.glb', scale: 1, speeds: { walk: 0.62, trot: 1.55, run: 3.4 }, gaits: [1, 2.3], eyes: 0.34, rim: 0.5 }), // (docs/PUP.md; the story's guide stays the grown dog)
     scramble: () => junctions.J.find(j => j.scramble && Math.hypot(j.x - player.x, j.y - player.y) < 80), walkIn: (j, s) => junctions.walkIn(j, s), muster: () => musterScramble(), clearBox: j => cars.clearBox(j.x, j.y, 45),
@@ -5808,6 +5811,18 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         moved = Math.hypot(player.x - x0, player.y - y0);
       }
     }
+    // (pressed straight at a standing car half a second, going nowhere: round it, by the nearer corner, and by the other where
+    // that way is shut, as anybody does. A driver who has stopped for you waits as long as you stand there, and the two stood
+    // nose to knee for good: tools/foot_round.js)
+    { const dir = cam.yaw + Math.atan2(side, fwd), on = m > 0.05 && player.ground && boxes.length ? OECars.pushOut(player.x + Math.sin(dir) * 0.35, player.y + Math.cos(dir) * 0.35, player.z, 0.35, boxes).hit : null;
+      if (!on || (on.ref && (on.ref.v || 0) > 0.3)) player.round = null;
+      else {
+        const R = player.round || (player.round = { t: 0, sd: 0, x: player.x, y: player.y, ct: 0 });
+        if (!R.sd) { R.t = (player.x - x0) * Math.sin(dir) + (player.y - y0) * Math.cos(dir) < 0.3 * target * dt ? R.t + dt : 0;
+          if (R.t > 0.5) { R.sd = (player.x - on.x) * Math.cos(dir) - (player.y - on.y) * Math.sin(dir) >= 0 ? 1 : -1; R.x = player.x; R.y = player.y; } }
+        else if ((R.ct += dt) > 0.8) { if (Math.hypot(player.x - R.x, player.y - R.y) < 0.3) R.sd = -R.sd; R.ct = 0; R.x = player.x; R.y = player.y; }
+        if (R.sd) player.along = { h: dir + R.sd * Math.PI / 2, dir, until: clockT + 0.25 };
+      } }
     // and so are people: a step into someone stops at their shoulder (a step away from someone you already stand
     // against is let go). In the Stop above all, where nobody can make way
     for (let k = 0; k < 3; k++) {
@@ -5823,6 +5838,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // and where a wall holds him and he cannot, a step into his flank stops at it, in this same frame
     { const gd = guideMade; if (gd && gd.makeWay && gd.root && gd.root.visible) gd.makeWay();
       if (gd && gd.jammed && gd.spineNear && gd.root && gd.root.visible) {
+      // (at his head, a paw, whatever of him reaches past his flank: held by the wall he looked round at you, and the step that
+      // stopped at his flank stood you 2 to 6 cm in his head, tools/guide_body.js;
+      // his flank after, which has the last word)
+      const B = gd.boneIn && gd.boneIn(player.x, player.y);
+      if (B) { const nx = player.x - B[1] * B[0], ny = player.y - B[2] * B[0]; if (nav.walk(nx, ny, player.z, true).ok) { player.x = nx; player.y = ny; moved = Math.hypot(player.x - x0, player.y - y0); } }
       const [cx, cy] = gd.spineNear(player.x, player.y), dx = player.x - cx, dy = player.y - cy, d = Math.hypot(dx, dy) || 1e-3, need = gd.clearance;
       if (d < need) { const nx = cx + dx / d * need, ny = cy + dy / d * need; if (nav.walk(nx, ny, player.z, true).ok) { player.x = nx; player.y = ny; } else { player.x = x0; player.y = y0; } moved = Math.hypot(player.x - x0, player.y - y0); }
     } }

@@ -50,7 +50,8 @@ legs, and the loader went before his programs were ready, so that the first stre
 
 `tools/dog_seen.js` plays a minute and holds it: over 70 % of him in 95 % of the pictures, never under 40 % for longer than half a second,
 and his height. `BREAK=peek` is its counterexample. The photograph is held by the same tool: enough heads in it, and nobody in anybody
-(`BREAK=room`; docs/BODY.md, The room a body takes).
+(`BREAK=room`; docs/BODY.md, The room a body takes). To try something, `tools/dog_lab.js` plays the end of a round
+again in 20 seconds.
 
 ## Smooth before pretty
 

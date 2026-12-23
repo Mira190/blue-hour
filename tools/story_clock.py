@@ -24,7 +24,14 @@ for f in FILES:
         seen += 1
         if 'wall:' not in line:
             bad.append(f'{f}:{n}: {line.strip()[:140]}')
+# (and a fade is a clock: what the story's gives and takes away within seconds comes up on it too, not in a style's transition. The
+# name's card was taken off before its fade had begun, the same 5.1 s after frame 1, a third time, December 2026: story.js cardFade)
+CARD = re.compile(r'#g-story-card[^{},]*(?:,[^{}]*)?\{[^}]*\b(?:transition|animation)\s*:(?!\s*none)')
+for f in ('web/game/story.css', 'web/game/cjk.css'):
+    for m in CARD.finditer((ROOT / f).read_text()):
+        bad.append(f"{f}: the name's card fades on the wall's clock: {m.group(0)[:100]}")
+        seen += 1
 for b in bad:
-    print(f'FAIL story_clock: a timer of the wall\'s in the story, with no "wall:" reason on its line: {b}')
+    print(f'FAIL story_clock: the wall\'s clock in the story (a timer says why on its line, "wall:"): {b}')
 print(f"{'FAIL' if bad else 'ok  '} story_clock: {seen - len(bad)} of {seen} wall-clock timers in the story say why (an element's animation); everything else is on the story's clock (soon)")
 sys.exit(1 if bad else 0)

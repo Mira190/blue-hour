@@ -22,7 +22,8 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
 - Work on a branch and commit; `tools/check.sh` pushes it, has the runners play what the change can reach, and waits.
   It says why each check is kept or played, so run it plain. While working, run one check by name (`tools/check.sh walk3`)
   or one frame (`FROM=n UPTO=n`); run the whole once, when the branch is ready. A plain `git push` plays nothing.
-- A failed check is a fault until shown otherwise: read its log, and don't call a pass on a rerun a fix. One that `main`
+- A failed check is a fault until shown otherwise: `python3 tools/triage.py <run>`, then the steps of docs/LEARNING.md 9. A pass
+  on a rerun is no fix; a cause met before is not mended by another number or another case. One that `main`
   has without your change does not block you: fix it if it is small, otherwise say so.
 - Main moved while you were checked: merge it and run `tools/check.sh` again. Merge with a merge commit; never rewrite
   `main`.
@@ -34,6 +35,9 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
 
 - **Story first.** Work is judged by what it does for the episode a player is in: what they see, what they are asked to
   do, whether it moves them. Then the walk, which is held to the same bar. `?walk=1` is a builder's tool.
+- **The core first.** Work goes to the few things a player feels in the first minute: what their hands do changes what
+  happens, the picture runs smoothly, it is clear at once what to do. A number is a goal only if a player would miss it
+  (L175). The rest waits, however nearly done it is.
 - **A tiny level, insanely detailed.** The owner's words: "insanely detailed quality, something that looks visually like
   it can keep up with AAA; small in scope (like a tiny level) but otherwise impressive photorealistic graphics". The
   hundred metres round the Scramble (docs/HERO.md) come before the map's far corners. Depth before breadth.
@@ -70,6 +74,7 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
   coordinate unless the thing is truly unique.
 - Add a check that fails on that class of fault, with a counterexample in `tools/mutants/` seen to fail (L08), at the
   earliest layer that can see it: commit, push, runner (docs/LEARNING.md, "Shift left").
+- A picture the owner sends back: the eight steps of docs/LEARNING.md 10. The number and the still, both, each time.
 - Report the cause, everywhere it reached, what is fixed, and what is not checked.
 
 # The bar

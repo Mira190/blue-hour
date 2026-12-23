@@ -143,15 +143,15 @@
 @keyframes g-story-got { 0% { transform: scale(1.9); box-shadow: 0 0 26px rgba(255, 214, 140, 0.95); } 100% { transform: scale(1); } }
 
 /* ---- the episode's name, falling on the stopped street */
-#g-story-card { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; background: radial-gradient(ellipse at center, rgba(4, 8, 18, 0.1) 20%, rgba(4, 8, 18, 0.6) 100%); }
-#g-story-card.on { opacity: 1; }
+#g-story-card { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(4, 8, 18, 0.1) 20%, rgba(4, 8, 18, 0.6) 100%); }
+/* (its fade is story.js cardFade's, on the story's clock) */
 #g-story-card div { text-align: center; color: var(--paper); }
 #g-story-card small { display: block; font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.44em; margin-right: -0.44em; text-transform: uppercase; color: var(--amber); }
 #g-story-card small::after { content: ""; display: block; width: 28px; height: 1px; margin: 18px auto 20px; background: rgba(255, 207, 138, 0.6); }
 #g-story-card span { display: block; font: 200 clamp(28px, 5.4vw, 64px)/1.08 var(--f-display); letter-spacing: 0.14em; margin-right: -0.14em; text-transform: uppercase; text-shadow: 0 2px 40px rgba(0, 0, 0, 0.8); }
 /* (the title drop, story.js resume: the story's name once, low and small over the live street as the first frame
    resolves; the name over its own script, no veil over the street, the player walking on under it) */
-#g-story-card.drop { place-items: end center; padding-bottom: var(--drop-b, max(16vh, 96px)); background: none; transition: opacity 1.3s ease; } /* (--drop-b: clear of the heads in view, story.js dropClear) */
+#g-story-card.drop { place-items: end center; padding-bottom: var(--drop-b, max(16vh, 96px)); background: none; } /* (--drop-b: clear of the heads in view, story.js dropClear) */
 #g-story-card.drop div { display: flex; flex-direction: column-reverse; align-items: center; }
 #g-story-card.drop span { font-size: clamp(22px, 3.2vw, 38px); letter-spacing: 0.32em; margin-right: -0.32em; text-shadow: 0 1px 24px rgba(0, 0, 0, 0.75); }
 #g-story-card.drop small { margin-top: 14px; letter-spacing: 0.5em; margin-right: -0.5em; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8); }
@@ -390,7 +390,7 @@
 @media (prefers-reduced-motion: reduce) {
   #g-story-mark i, #g-story-mark i::before { animation: none; }
   #g-story-goal.new { animation: none; }
-  #g-story-goal, #g-story-keys, #g-story-end, #g-story-frames, #g-story-card, #g-story-veil, .game-stage #game-gl { transition: none; }
+  #g-story-goal, #g-story-keys, #g-story-end, #g-story-frames, #g-story-veil, .game-stage #game-gl { transition: none; }
   #g-story-flash.on { animation: none; }
 }
 

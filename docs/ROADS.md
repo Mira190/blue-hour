@@ -1487,7 +1487,10 @@ Two faults of the autopilot's drive to 109, each from a rule that judged a car b
 `tools/pilot_knot.js` (the `roads` check) stages both: a car stood across the way 16 m ahead, its centre 2.9 m off the
 line and its nose 0.5 m into the lane, on each side, which the autopilot goes by or waits on, never into it nor standing
 against it with its way read as clear (read by its width, `roads.reach_width`, or dropped by its centre,
-`roads.round_centre`, it stood against it on both sides); and two cars queued 15 and 22 m short of where it drives to, on
+`roads.round_centre`, it stood against it on both sides); the same car with another stood waiting on it 1.5 and 5 m from
+your bonnet, which it gets out from behind before it is there (`st.swing`: no faster than it can be out of its line, a metre
+or more back first where the road behind is clear; `roads.swing_blind`) and goes on round though that car now waits on it
+(`roads.beside_queue`); and two cars queued 15 and 22 m short of where it drives to, on
 the drive to 109's stretch furthest from any junction's line (a queue at 109's fork is a queue for its light, waited in
 already), the front one held by a car in its way and the one behind stood in the queue, both held in the traffic's own
 step (out of your sight a car stood a few seconds turns round), the parked cars round the place taken away; the
