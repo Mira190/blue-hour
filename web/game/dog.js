@@ -158,10 +158,10 @@ window.OEDog = (function () {
       const f = g.frames(); await until(() => g.frames() > f + 2, 4000); // (the opening's first picture is drawn behind the loader too)
       st.upMs = Math.round(performance.now() - t0);
     }
-    const INTRO = 4.6, SWING = 2.5, front = () => ang(st.h + Math.PI - 0.45);
+    let offT = 0; const INTRO = 4.6, SWING = 2.5, front = () => ang(st.h + Math.PI - 0.45);
     function opening(dt) {
       if (intro < 0 || intro >= INTRO) return;
-      if (still0) return; const was = intro; intro += dt; const at = q => was < q && intro >= q;
+      if (still0) return; const was = intro; intro += intro >= SWING && st.v > 1 ? dt * 2 : dt; if (intro >= SWING && st.v > 0.3) offT += dt; else if (intro < SWING) offT = 0;  const at = q => was < q && intro >= q;
       if (at(0.7)) bark(); if (at(1.5)) shakeT = SHAKE;
     }
     function place(fwd, side) {
@@ -901,7 +901,7 @@ const [a0, out] = AFTER[b.n % AFTER.length], a = a0 - 2.4 * fell, w = wayTo(p.x,
         const p = h.p, X = camAt || player, f = 0.14, tx = (p.rx ?? p.x) + (h.vx - st.vx) * f - X.x, ty = (p.ry ?? p.y) + (h.vy - st.vy) * f - X.y; /* (where they will be from him by the time the lens has come round) */ let best = 1e9;
         block.length = 0; const add = (x, y) => { const a = x - X.x, b = y - X.y; if (a * a + b * b < 90 && a * a + b * b > 0.1) block.push(a, b); }; for (const q of g.crowd.P.slice(0, g.crowd.active)) if (q !== p) add(q.rx ?? q.x, q.ry ?? q.y); if (owner) add(owner.x, owner.y);
         const far = st.v > 1.5 ? 12 : 27; if ((wallT -= dt) < 0) { wallT = 0.12; const cars = g.boxes(X.x, X.y); for (let i = -27; i <= 27; i++) { const o = camYaw + i * 0.11; walls[i + 27] = Math.abs(i) > far ? 0 : shut(X.x, X.y, X.z, o, back + 0.8, cars); } } // (how much of the way back from him is a wall, each way round)
-        for (let i = -far; i <= far; i++) for (let j = 0; j <= 4; j++) { // (1.6 m at the most: further off he was a tenth of the picture's height, and it is him one plays)
+        for (let i = -far; i <= far; i++) for (let j = 0; j <= 3; j++) { // (1.2 m at the most: further off he was a tenth of the picture's height, and it is him one plays)
           const o = i * 0.11, B = back + j * 0.4, s = Math.sin(camYaw + o), c = Math.cos(camYaw + o), cx = -s * B + c * sh, cy = -c * B - s * sh, lx = tx - cx, ly = ty - cy, w = camYaw + o + Math.atan2(after * 0.25 - sh, ahead + B), ws = Math.sin(w), wc = Math.cos(w), deep = lx * ws + ly * wc, side = lx * wc - ly * ws, his = (-cx * wc + cy * ws) / Math.max(0.3, -cx * ws - cy * wc) / half, apart = Math.max(0, 0.3 - Math.abs(side / Math.max(0.3, deep) / half - his)), out = Math.max(0, (Math.abs(side) + 0.7) / Math.max(0.3, deep) / half - 0.68);
           let hid = 0; const L = Math.hypot(lx, ly) || 1; for (let k = 0; k < block.length; k += 2) { const a = block[k] - cx, b = block[k + 1] - cy, u = (a * lx + b * ly) / L; if (u > 0.3 && u < L - 0.2 && Math.abs(a * ly - b * lx) / L < 0.55) hid++; }
           const cost = walls[i + 27] * 9 + out * 12 + apart * 4 + Math.min(2, hid) * 1.6 + Math.max(0, 1.5 - deep) * 2 + Math.abs(o) * 0.7 + j * 0.13 + Math.abs(o - wantO) * 0.9 + Math.abs(B - back - wantB) * 0.15; if (cost < best) { best = cost; wantO = o; wantB = B - back; }
@@ -932,7 +932,7 @@ const [a0, out] = AFTER[b.n % AFTER.length], a = a0 - 2.4 * fell, w = wayTo(p.x,
       if (spin != null || intro >= 0 && intro < INTRO) {
         const u = spin != null ? 0 : clamp((intro - SWING) / (INTRO - SWING), 0, 1), e = u * u * (3 - 2 * u);
         camYaw = ang(spin != null ? spin : front() + ang(st.h - front()) * e); g.cam.yaw = handYaw = camYaw;
-        back = mix(1.25, back, e); up = mix(0.5, up, e); ahead *= e; eye = mix(0.24, eye, e); want = mix(camera.aspect < 1 ? 48 : 34, want, e);
+        const room = Math.max(e, clamp(offT / 0.3, 0, 1)); back = mix(1.25, back, room); up = mix(0.5, up, e); ahead *= e; eye = mix(0.24, eye, e); want = mix(camera.aspect < 1 ? 48 : 34, want, room); // (off at a run, he has the room of a run at once, whichever way round the lens still is: side on he was longer than a phone's picture is wide)
       }
       // (the two of them; and whoever he took it from, near and tall, has a head as well: a step back, and the lens raised to it)
       tall += ((owner && !petter && st.v < 1.5 && intro >= INTRO && Math.hypot(owner.x - player.x, owner.y - player.y) < 2.6 ? 1 : 0) - tall) * ease(2, dt);
@@ -941,7 +941,7 @@ const [a0, out] = AFTER[b.n % AFTER.length], a = a0 - 2.4 * fell, w = wayTo(p.x,
       back = mix(back, slim ? 1.15 : 1.3, before); up = mix(up, 0.52, before); eye = mix(eye, 0.46 + 0.16 * stood, before); ahead *= 1 - before; want = mix(want, slim ? 66 : 54, before) - 7 * nearK;
       shotK = end && end.T > 0.5 ? shotK + (1 - shotK) * ease(2.4, dt) : 0; if (end && end.T > 0.5) camYaw = ang(camYaw + ang(end.yaw - camYaw) * ease(3, dt));
       for (const [q, w] of [[SHOT, shotK]]) { back = mix(back, q.back, w); up = mix(up, slim && q.tallUp || q.up, w); eye = mix(eye, slim && q.tallEye || q.eye, w); want = mix(want, slim ? q.tall : q.fov, w); }
-      want = mix(want, want * 0.68, aimK); back = mix(back, back * 1.4, aimK); reframe(dt, back, Math.tan(fov * Math.PI / 360) * camera.aspect, sh, ahead); back += off; up += off * 0.12;
+      want = mix(want, want * 0.68, aimK); back = mix(back, back * 1.25, aimK); reframe(dt, back, Math.tan(fov * Math.PI / 360) * camera.aspect, sh, ahead); back += off; up += off * 0.12;
       if (!camAt) camAt = new THREE.Vector3(player.x, player.y, player.z);
       const e = ease(13, dt); camAt.x += (player.x - camAt.x) * e; camAt.y += (player.y - camAt.y) * e; camAt.z += (player.z - camAt.z) * ease(7, dt);
       if (Math.hypot(camAt.x - player.x, camAt.y - player.y) > 3) camAt.set(player.x, player.y, player.z);

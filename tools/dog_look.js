@@ -14,9 +14,9 @@ module.exports = () => {
   const seen = (p, r) => {
     cam.updateMatrixWorld(); r.root.updateMatrixWorld(true); const out = { x: 0, hid: 0, y: 0 }; let n = 0, h = 0;
     for (const k of ['head', 'hips', 'lh', 'rh']) { at(r, k, a); b.copy(a).applyMatrix4(cam.matrixWorldInverse); const x = b.z > -0.2 ? 9 : Math.abs(a.project(cam).x); out.x = Math.max(out.x, x); }
-    const P = near(14).filter(q => q[1] !== r).map(([q, u]) => { const h0 = at(u, 'head', new T.Vector3()), hp = at(u, 'hips', new T.Vector3()); return { q, u, h0, hp, lo: at(u, 'lo', new T.Vector3()), ro: at(u, 'ro', new T.Vector3()) }; });
+    const P = near(14).filter(q => q[1] !== r).map(([q, u]) => { const h0 = at(u, 'head', new T.Vector3()), hp = at(u, 'hips', new T.Vector3()); return { q, who: q === d.owner ? 'owner' : (d.hunts.find(h => h.p === q) || {}).ph || (q.state === 'reg' ? 'after him' : 'walker'), u, h0, hp, lo: at(u, 'lo', new T.Vector3()), ro: at(u, 'ro', new T.Vector3()) }; });
     const f = cam.position, [, pd] = d.peek(); // (whoever is thinned out before the lens hides nobody: lens.js peek)
-    for (const k of ['head', 'chest', 'hips', 'lh', 'rh', 'lf', 'rf', 'lc', 'rc']) { at(r, k, e0); n++; if (P.some(o => { b.copy(o.hp).applyMatrix4(cam.matrixWorldInverse); if (-b.z < 1.5) return false; return segs(f, e0, o.h0, o.hp) < 0.2 && f.distanceTo(o.hp) < f.distanceTo(e0) || segs(f, e0, o.hp, o.lo) < 0.09 || segs(f, e0, o.hp, o.ro) < 0.09; })) h++; }
+    for (const k of ['head', 'chest', 'hips', 'lh', 'rh', 'lf', 'rf', 'lc', 'rc']) { at(r, k, e0); n++; if (P.some(o => { const z = (() => { b.copy(o.hp).applyMatrix4(cam.matrixWorldInverse); if (-b.z < 1.5) return false; return segs(f, e0, o.h0, o.hp) < 0.2 && f.distanceTo(o.hp) < f.distanceTo(e0) || segs(f, e0, o.hp, o.lo) < 0.09 || segs(f, e0, o.hp, o.ro) < 0.09; })(); if (z) out.who = o.who; return z; })) h++; }
     out.hid = h / n; out.D = Math.hypot((p.rx ?? p.x) - d.player.x, (p.ry ?? p.y) - d.player.y); at(r, 'head', a); out.top = a.y - d.player.z; at(r, 'hips', a); out.low = a.y - d.player.z; return out;
   };
   // his body: from his hips to the root of his neck, thick as his chest
