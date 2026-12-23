@@ -915,7 +915,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return false;
     }
     let opened = false, stepNo = 0; // (stepNo: the update under way, for the neighbours' hash) // (has the crowd taken its first step: update)
-    const api = { R, P, active: n, want: null, benches: BN, cars: null, sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, bodies: null,
+    const api = { R, P, active: n, want: null, benches: BN, cars: null, mateSpot: (L, q, full) => mateSpot0(L, q, {}, full), standOk: (x, y, z, road) => standOk(x, y, z, road), sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, bodies: null,
       // which footways are shut (shutLine), every line's at once: the set-up bakes the list (game.js bakeIn 'shut'), since
       // walking each line against the walls laid the fine cells of every footway in the crowd's reach before the title, and
       // shutFrom hands a baked list in before the crowd is placed
@@ -1767,7 +1767,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       return out;
     }
-    function mateSpot0(L, q, out) {
+    function mateSpot0(L, q, out, full = false) { // (full: as at a kerb crowded to the last place beside its leader, for tools/mate_spot.js)
       const k = q.gk || 1, n = 1 + (L.mates ? L.mates.length : 1), road = L.pz && L.pz.road, g = L.g, z = L.z, T = L.T;
       if (L.ph === 'linger') {
         const a = L.ga ?? (L.ga = rnd() * 6.283), r = n === 2 ? 0.45 : 0.55, cx = T.x - Math.sin(a) * r, cy = T.y - Math.cos(a) * r, b = a + k * 6.283 / n;
@@ -1782,10 +1782,16 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         for (const [a, b] of [[sd * u, 0], [-sd * u, 0], [0, k], [sd, 1]]) { // (shoulder to shoulder with its own, as friends wait: 0.85 m apart, a group stood in the ruled row as strangers do, issue 75)
           const st = b * 0.65 + (a ? (h01(q.id, 7) - 0.3) * 0.4 : 0); // (abreast, not dressed by the right: each up to a foot's length ahead of or behind its friend)
           out.x = T.x + ax * a * MATE_NEAR + g.ox * st; out.y = T.y + ay * a * MATE_NEAR + g.oy * st;
-          if (standOk(out.x, out.y, z, road) && slotFree(q, out.x, out.y, 0.8)) return out;
+          if (standOk(out.x, out.y, z, road) && !full && slotFree(q, out.x, out.y, 0.8)) return out;
         }
       }
-      out.x = T.x + Math.sin(k * 2.1) * 0.72; out.y = T.y + Math.cos(k * 2.1) * 0.72;
+      // (else round its leader's spot, a pace off, the first place round it that can be stood on; then a pace or more behind it,
+      // off the kerb; then the leader's own spot. Put at its own bearing whatever lay there, a friend of one waiting at the
+      // Scramble's kerb was given a place 0.4 m into the carriageway, walked to it and stood there for the walk, a car standing
+      // for it: tools/junction_flow.js, 1 play in 6 on main's runners)
+      for (let i = 0; i < 12; i++) { const a = k * 2.1 + i * Math.PI / 6; out.x = T.x + Math.sin(a) * 0.72; out.y = T.y + Math.cos(a) * 0.72; if (standOk(out.x, out.y, z, road)) return out; }
+      if (g) for (let m = 1; m <= 3; m++) { out.x = T.x + g.ox * 0.65 * m; out.y = T.y + g.oy * 0.65 * m; if (standOk(out.x, out.y, z, road)) return out; }
+      out.x = T.x; out.y = T.y;
       return out;
     }
     function mateIn(q, L) { // mate q joins its leader L's crowd at a scramble, as L is there
