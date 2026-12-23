@@ -1647,7 +1647,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       p.pz = pz; p.state = 'scr'; p.mode = 'ground'; p.g = null; p.kerbNext = null; p.kerbBack = false;
       const room = toGate(p, g);
       // (a place of its own if one is near, the next step or two; else where it stands, at the back of them)
-      if (!room || Math.hypot(p.T.x - p.x, p.T.y - p.y) > 3) { p.T.x = p.x; p.T.y = p.y; p.ph = 'wait'; }
+      if (!room || Math.hypot(p.T.x - p.x, p.T.y - p.y) > 3) { p.T.x = p.x; p.T.y = p.y; p.ph = 'wait'; p.wWhy = 'start-room'; }
       p.vx = p.vy = 0;
       return true;
     }
@@ -2041,7 +2041,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       else if (q.ph === 'cross' && !(q.lead >= 0)) { // (still behind the kerb as the walk ends, or with too little of it left: back to wait)
         const P2 = g.partner, ex = P2.x - g.x, ey = P2.y - g.y, t = ((q.x - g.x) * ex + (q.y - g.y) * ey) / (ex * ex + ey * ey);
-        if (t < 0.03 && (!pz.walk() || pz.left() < g.len / (xSpeed(q) * 0.85))) { q.ph = 'wait'; count(q, g); slotAt(g, q, q.T, pz.road); q.react = 0.2 + rnd() * 2.2; }
+        if (t < 0.03 && (!pz.walk() || pz.left() < g.len / (xSpeed(q) * 0.85))) { q.ph = 'wait'; q.wWhy = 'slot'; count(q, g); slotAt(g, q, q.T, pz.road); q.react = 0.2 + rnd() * 2.2; }
       }
       // (its place to wait or stand about now on one of those not of the crowd, who came and stood there: another, issue 65)
       if (K.length && q.g && (q.ph === 'wait' || q.ph === 'stroll' || q.ph === 'linger') && (frame + i) % 15 === 0 && keepRoom(q.T.x, q.T.y, SLOT) < SLOT - 0.2) {
@@ -2338,7 +2338,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const inWell = shut && !shut(q.x, q.y) ? shut : null, ok = (x, y) => room(x, y) >= n0 - 1e-4 && fine(x, y) && !(inWell && inWell(x, y)) && !(offWalk && pz.road(x, y)) && postDepth(x, y, q.z) <= post0 + 1e-4 && (deep0 === 0 ? deep(x, y) === 0 : deep(x, y) <= deep0);
         // (a pace back from that kerb, the way it came: left at the road's very edge it stood within a passing car's
         // clearance, and a driver from the station's front waited on one at the Scramble's southern stop line 150 s)
-        if (offWalk && pz.road(nx, ny)) { if ((q.kerbT = (q.kerbT || 0) + dt) > 1.5) { const vl = Math.hypot(q.vx, q.vy) || 1; q.kerbT = 0; q.T.x = q.x - q.vx / vl * 1.2; q.T.y = q.y - q.vy / vl * 1.2; q.ph = 'wait'; } } else q.kerbT = 0;
+        if (offWalk && pz.road(nx, ny)) { if ((q.kerbT = (q.kerbT || 0) + dt) > 1.5) { const vl = Math.hypot(q.vx, q.vy) || 1; q.kerbT = 0; q.T.x = q.x - q.vx / vl * 1.2; q.T.y = q.y - q.vy / vl * 1.2; q.ph = 'wait'; q.wWhy = 'kerb-back'; } } else q.kerbT = 0;
         if (ok(nx, ny)) { q.x = nx; q.y = ny; }
         else if (ok(nx, q.y)) { q.x = nx; q.vy *= 0.3; }
         else if (ok(q.x, ny)) { q.y = ny; q.vx *= 0.3; }
@@ -2357,7 +2357,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // (but where it stands is someone's place, a pace from it: another place of its own, twice at most, rather than
         // stand in their pocket, which heaped the crowd at a kerb into a knot as each arrival stopped against the last)
         if (q.held > 1 && q.ph === 'linger') { q.held = 0; q.T.x = q.x; q.T.y = q.y; q.lst = true; } // (held up on its way across the square: it stands about where it is)
-        else if (q.held > 1) { q.held = 0; if ((q.reslot || 0) < 2 && q.g && !(q.lead >= 0) && !slotFree(q, q.x, q.y)) { q.reslot = (q.reslot || 0) + 1; slotAt(q.g, q, q.T, pz.road); } else { q.T.x = q.x; q.T.y = q.y; q.ph = 'wait'; q.reslot = 0; } }
+        else if (q.held > 1) { q.held = 0; if ((q.reslot || 0) < 2 && q.g && !(q.lead >= 0) && !slotFree(q, q.x, q.y)) { q.reslot = (q.reslot || 0) + 1; slotAt(q.g, q, q.T, pz.road); q.wWhy = 'reslot'; } else { q.T.x = q.x; q.T.y = q.y; q.ph = 'wait'; q.reslot = 0; q.wWhy = 'held-here'; } }
       } else q.held = 0;
       // (the rain come on while it waits: its place was given a pace from its neighbours, before anyone had an umbrella,
       // and a row stood a pace apart cannot push itself an umbrella apart, each pushed back by the next. So as its own
@@ -2465,13 +2465,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         q.landT = 0;
         if (q.lead >= 0) { // (a mate: at its place; over before its leader, it waits for it on that side)
           if (q.ph === 'cross') { if (!(pz.road && pz.road(q.x, q.y))) { q.ph = 'stroll'; q.g = g.partner; count(q, g.partner); } }
-          else if (q.ph === 'stroll') q.ph = 'wait';
+          else if (q.ph === 'stroll') { q.ph = 'wait'; q.wWhy = 'stroll-end'; }
           else if (q.ph === 'linger' && !q.lst) { q.lst = true; q.vx = q.vy = 0; }
         }
         else if (q.ph === 'cross' && pz.owe > 0 && toFootway(q)) pz.owe--;
         else if (q.ph === 'cross' && rnd() < LINGER && toLinger(q, g.partner)) { /* (over, and to stand about the square a while) */ }
         else if (q.ph === 'cross') { const c = g.partner.corner, n2 = rnd() < 0.55 && c.length ? c[Math.floor(rnd() * c.length)] : g.partner; q.g = null; if (!toGate(q, n2) && toFootway(q)) return; }
-        else if (q.ph === 'stroll') q.ph = 'wait';
+        else if (q.ph === 'stroll') { q.ph = 'wait'; q.wWhy = 'stroll-end'; }
         else if (q.ph === 'linger' && !q.lst) { q.lst = true; q.vx = q.vy = 0; }
       }
     }
