@@ -5,7 +5,7 @@
 // how many over 50), the share of simulate() and of the renderer, the parts of simulate, the calls that say something was
 // used for the first time after the loader (programs linked, asked after, pictures and buffers sent) and what one frame draws.
 //   xvfb-run -a node tools/dog_cost.js [WxH=1440x900]        TIER=high|medium|low (as the page picks without it, a software
-//   renderer's low: name one); SECS=3; CHASE=1 the theft and the second chase played in it, from the opening on (SECS=14); CHASE=round 16 s of being gone for with nobody getting him, then the first who does: the ring, the photograph (SECS=30); PX=1 the pixels shaded; WAIT=n seconds stood still first, for a page as it is once all is in; Q='&district=off' more of the address; TOP=16 functions
+//   renderer's low: name one); SECS=3; CHASE=1 the theft and the second chase played in it, from the opening on (SECS=14); CHASE=round 16 s of being gone for with nobody getting him, then the first who does: the ring, the photograph (SECS=30); PX=1 the pixels shaded; WAIT=n seconds stood still first, for a page as it is once all is in; Q='&district=off' more of the address; TOP=16 functions; OF=dog.js that script's own functions as well
 'use strict';
 const { chromium } = require('playwright');
 const [,, size = '1440x900'] = process.argv, [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, SECS = +process.env.SECS || 3;
@@ -77,5 +77,6 @@ const [,, size = '1440x900'] = process.argv, [w, h] = size.split('x').map(Number
   console.log(`first uses after the loader: ${Object.entries(info.n).map(([k, v]) => `${k} ${v} (${info.ms[k].toFixed(0)} ms)`).join(', ') || 'none'}`);
   const show = (o, k) => Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, k).map(([f, ms]) => `  ${(ms / n).toFixed(2)} ms ${(100 * ms / all).toFixed(0)}% ${f}`).join('\n');
   console.log(`with what it calls:\n${show(incl, (+process.env.TOP || 16) * 2)}\nitself:\n${show(self, +process.env.TOP || 16)}`);
+  if (process.env.OF) console.log(`of ${process.env.OF}, with what it calls:\n${show(Object.fromEntries(Object.entries(incl).filter(([k]) => k.includes(` ${process.env.OF}:`))), 30)}`);
   await b.close(); process.exit(process.exitCode || 0);
 })().catch(e => { console.error(e); process.exit(1); });

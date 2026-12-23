@@ -78,6 +78,18 @@ The old build is measured 45 s after its loader went, since its pictures were st
 first frame. They are to be set beside each other, not read as a player's milliseconds: no GPU was in it, and how it feels on
 a middling laptop is still to be seen on one.
 
+A round of being gone for (`CHASE=round`, 30 s, runs of the two builds in turn on one machine, December 2026) had grown by a
+sixth with the lunge, the catch and the lens that follows them. A walker drawn as a whole person is now drawn only by a camera that
+sees them, has a new pose every fourth frame out of the picture and every second under 150 pixels (`people.js` thrift; never one lent
+to the play), the lens looks for its place every other frame, and the page is asked the size of a call once and not each frame:
+
+| a frame at the median | before the lunge was finished (d6cf0d01) | with it (e9fa66db) | now |
+|---|---|---|---|
+| desktop, medium | 23.9 to 27.1 ms; 32.2 in the last pair | 29.8 to 33.8 ms | 24.0 to 24.6 ms; 29.6 in the last pair |
+| phone, low | 10.1 to 10.7 ms | 10.8 to 11.5 ms | 11.2 ms |
+
+The machine itself wanders by a fifth between runs, so only runs side by side are set against each other.
+
 The crowd steps aside by the rule it has for the guide, with one difference (`soft`, `actors.js` and `game.js`
 crowdKeep): the guide's rule puts whoever is where he will be in half a second out of the way at once, which at a run
 threw people aside at up to 15 m/s, and the last guard hid them for a frame or sent them away. For him they hop aside at

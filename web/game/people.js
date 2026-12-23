@@ -2738,7 +2738,7 @@ transformed = crowdPose(transformed, false);`);
   // real: the textured Rocketbox characters (the NPCs' cast, build_people.py --npcs) the nearest walkers are drawn
   // as, each the sex of their far figure, instead of the far crowd's own character close up: at eye level a
   // passer-by is a person, with the scanned face, hair and clothes the NPCs have (none: the far crowd's own)
-  function crowdRenderer(world, lib, U, P, { near = 14, nearR = 32, style = null, camera = null, real = null, realHeight = null, stillNear = 0, coarseM = 60, farM = Infinity, headPx = 30, headStill = 16, bigCap = 0, stillCap = 0, inPlay = null } = {}) {
+  function crowdRenderer(world, lib, U, P, { near = 14, nearR = 32, style = null, camera = null, real = null, realHeight = null, stillNear = 0, coarseM = 60, farM = Infinity, headPx = 30, headStill = 16, bigCap = 0, stillCap = 0, inPlay = null, thrift = false } = {}) {
     if (camera && camera.isPerspectiveCamera) lib.eye = camera; // (whose feet are near enough to be seen to slide: holdFeet)
     { const m = /[?&]crowdnear=(\d+)/.exec(location.search); if (m) near = +m[1]; } // (to look at the far copies close up: tools/game_shot.js QUERY=?crowdnear=0)
     // a real person's height: the Japanese adult's mean (MHLW National Health and Nutrition Survey 2019: women
@@ -3061,7 +3061,7 @@ transformed = crowdPose(transformed, false);`);
     const free = {}, active = new Map();
     let dtNow = 0, tNow = 0, frameNo = 0, ended = false, m0 = null;
     const NO_WARM = /[?&]crowdwarm=0\b/.test(location.search); // (as before the warm: drawn as soon as made, to set beside, tools/crowd_colour.js)
-    const api = { nearCap: null, atLeast: 0, /* (as many whole as this, for a group that poses: dog.js) */ coarseM: null, coarseNow: 0, dropPool: () => { for (const k in free) free[k].length = 0; } }; // (dropPool: a harness's, the next near people made new, tools/crowd_colour.js)
+    const api = { thrift: thrift, nearCap: null, atLeast: 0, /* (as many whole as this, for a group that poses: dog.js) */ coarseM: null, coarseNow: 0, dropPool: () => { for (const k in free) free[k].length = 0; } }; // (dropPool: a harness's, the next near people made new, tools/crowd_colour.js)
     let lastBegin = null, stillMade = -1; // (stillMade: how many people made in this still frame, still(); -1 in play)
     const lastPick = { nNear: 0, culling: false, zoom: 1, want: 0, unloaded: 0, capped: 0, big: 0 }, pickI = [], pickD = new Float64Array(P.length), pickKeep = new Set(), byPick = (a, b) => pickD[a] - pickD[b];
     let umbAny = false, umbUp = 0, easeK = 1;
@@ -3209,6 +3209,7 @@ transformed = crowdPose(transformed, false);`);
           Promise.all(r.root.children.map(c => lib.warm(c))).then(warm, warm);
         }
         if (!r.cold) world.add(r.root);
+        if (api.thrift) ballOf(r, p);
         r.sync = true; // (taken over from their far copy: place() sets the walk to the copy's stride)
         active.set(i, r);
       }
@@ -3221,6 +3222,12 @@ transformed = crowdPose(transformed, false);`);
       if (p.rx == null || Math.abs(p.x - p.rx) + Math.abs(p.y - p.ry) > 2 || Math.abs(p.z - p.rz) > 1) { p.rx = p.x; p.ry = p.y; p.rz = p.z; return; }
       const k = easeK;
       p.rx += (p.x - p.rx) * k; p.ry += (p.y - p.ry) * k; p.rz += (p.z - p.rz) * k;
+    }
+    // (a skinned part is drawn whether it is in the picture or not: its own ball is found by walking every vertex. Given one of 2.2 m round the middle of
+    // whoever wears it, however they reach or fall, the renderer leaves out for each camera, the shadows' as well, those it does not see)
+    function ballOf(r, p) {
+      r.root.position.set(p.x, p.z || 0, -p.y); r.root.updateMatrixWorld(true);
+      r.root.traverse(o => { if (!o.isSkinnedMesh || o.frustumCulled) return; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(p.x, (p.z || 0) + 0.9, -p.y), 2.2).applyMatrix4(m4.copy(o.matrixWorld).invert()); o.frustumCulled = true; });
     }
     function place(i, p, moving) {
       const r0 = active.get(i), r = r0 && !r0.cold ? r0 : null; // (one still being warmed is drawn as their far copy: begin)
@@ -3248,15 +3255,20 @@ transformed = crowdPose(transformed, false);`);
         r.root.position.set(p.rx, p.rz, -p.ry);
         r.root.rotation.y = Math.PI - p.h;
         if (p.wave) { p.wave = false; r.wave(tNow); }
+        r.out = culling && !frustum.intersectsSphere(ball.set(at.set(p.rx, p.rz + 0.9, -p.ry), 1.6)); ball.radius = 30;
         // (how often its arms are kept out of its body, by how tall it stands on the screen: every frame from 300 pixels up,
         // every second from 150, every third below, where a centimetre is under a pixel; issue 130)
         if (camera && camera.isPerspectiveCamera) { const V = camera.matrixWorldInverse.elements, depth = -(V[2] * p.rx + V[6] * (p.rz + 1) - V[10] * p.ry + V[14]), tall = 1.7 * p.look.scale * viewH * camera.projectionMatrix.elements[5] / 2 / Math.max(0.5, depth); r.clearEvery = tall >= 300 ? 1 : tall >= 150 ? 2 : 3; } // (its depth along the view, not its distance: one at the screen's side stands taller than its distance says)
         const pace = moving ? Math.max(0.2, p.av ?? p.v ?? p.speed) : 0, how = p.mode === 'sit' ? 'sit' : 'ground';
         // (the first frame drawn whole after the far copy: the walk set to the copy's stride, the same foot forward, so the
         // swap is not a hitch in the walk; the copy's angle as its shader had it in the last frame, CROWD_POSE)
-        if (r.sync) { r.sync = false; if (moving && p.animF != null && r.walkAt) { r.animate(0, pace, how, tNow); r.walkAt(U.uTime.value * p.animF + p.animO); } }
+        const fresh = r.sync; if (r.sync) { r.sync = false; if (moving && p.animF != null && r.walkAt) { r.animate(0, pace, how, tNow); r.walkAt(U.uTime.value * p.animF + p.animO); } }
         r.ownEyes = true; r.lookTarget = p.eye || null; // (turned to something the street has seen: a car taken, taken.js)
-        r.animate(dtNow, pace, how, tNow);
+        // (api.thrift, the dog's toy: a pose for one out of the picture every fourth frame, for one under 150 pixels tall every second, the time between
+        // given to it whole. Never for one lent, who is posed by whoever has them)
+        r.owed = (r.owed || 0) + dtNow; const every = !api.thrift || p.state === 'reg' || !(dtNow > 0) ? 1 : r.out ? 4 : r.clearEvery === 3 ? 2 : 1;
+        if (every > 1 && !fresh && (frameNo + i) % every) return;
+        r.animate(r.owed, pace, how, tNow); r.owed = 0;
         return;
       }
       p.wave = false; p.whole = false;

@@ -92,13 +92,16 @@ window.OEDog = (function () {
       if (g.touch) { ui.querySelector('[data-k=bark]').textContent = words().bark; ui.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (g.A && g.A.start) g.A.start(); b.dataset.k === 'bark' ? bark() : b.dataset.k === 'sniff' ? sniff(true) : mouth(); })); const q = ui.querySelector('[data-k=sniff]'); q.textContent = words().sniff; for (const e of ['pointerup', 'pointercancel', 'pointerleave']) q.addEventListener(e, () => sniff(false)); }
       else ui.querySelector('.keys').textContent = words().keys;
     }
-    const proj = new THREE.Vector3();
+    const proj = new THREE.Vector3(), sizes = new Map(), stageIs = { width: 0, height: 0, n: 0 };
+    // (the page is asked how big a thing is when its words or the window change: asked each frame, after its styles were set, it was laid out again each frame)
+    function room() { if (!stageIs.n || stageIs.w !== innerWidth || stageIs.h !== innerHeight || stageIs.n++ > 60) { const r = g.stage.getBoundingClientRect(); stageIs.width = r.width; stageIs.height = r.height; stageIs.w = innerWidth; stageIs.h = innerHeight; stageIs.n = 1; } return stageIs; }
+    function sized(el) { const k = el.textContent + el.className + innerWidth; let q = sizes.get(el); if (!q || q.k !== k || !q.w) sizes.set(el, q = { k, w: el.offsetWidth, h: el.offsetHeight }); return q; }
     function onScreen(el, x, y, z, lift = 0) { // (an element's foot over a point of the street; false behind the lens or off the frame)
       proj.copy(W(x, y, z)); const front = proj.clone().sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3())) > 0.2; proj.project(camera);
-      const r = g.stage.getBoundingClientRect(), px = (proj.x + 1) / 2 * r.width, py = (1 - proj.y) / 2 * r.height;
+      const r = room(), px = (proj.x + 1) / 2 * r.width, py = (1 - proj.y) / 2 * r.height;
       if (!front || px < 0 || px > r.width || py < -40 || py > r.height) return false;
-      const w = el.offsetWidth / 2 + 8;
-      el.style.transform = `translate(${clamp(px, w, r.width - w) - w + 8}px, ${Math.max(10, py - el.offsetHeight - lift)}px)`;
+      const b = sized(el), w = b.w / 2 + 8;
+      el.style.transform = `translate(${clamp(px, w, r.width - w) - w + 8}px, ${Math.max(10, py - b.h - lift)}px)`;
       return true;
     }
     // (one of a list nobody has said this last minute; none left: nothing said)
@@ -338,9 +341,11 @@ window.OEDog = (function () {
     }
     const nose = () => [player.x + Math.sin(st.h) * 0.6, player.y + Math.cos(st.h) * 0.6];
     const can = () => !!st.mouth || bus.things.some(t => Math.hypot(t.at[0] - player.x, t.at[1] - player.y) <= (t.reach || OEDogBus.REACH) && Math.abs((t.at[2] ?? player.z) - player.z) < 1);
+    let tookAt = -9;
     function mouth() {
       if (!st.on || end || !can()) return; // (caught, he has had his turn: taken again there, there was no picture)
       if (st.mouth) { // let go: it lies where his mouth was
+        if (st.t - tookAt < 0.5) return; // (run into, it is his by itself, and the press meant to take it came a moment after: it dropped it again)
         const t = bus.drop(); st.mouth = '';
         if (t !== item) return; // (somebody else's: whoever offered it lays it down)
         st.owner = 'down'; const n = nose(); glove.userData = { x: n[0], y: n[1] };
@@ -349,7 +354,7 @@ window.OEDog = (function () {
         return;
       }
       const first = st.owner === 'wait' || st.owner === 'pick';
-      const t = bus.take(); if (!t) return; st.mouth = t.kind || t.id;
+      const t = bus.take(); if (!t) return; st.mouth = t.kind || t.id; tookAt = st.t;
       if (g.A && g.A.latch) g.A.latch();
       if (t !== item) return;
       st.owner = 'start'; st.ownT = 0; lying = false; if (first) { st.thefts++; bow(0); say(pick(words().hey), headOf(owner), 2.2); chaseSay = 3; }
@@ -669,14 +674,14 @@ window.OEDog = (function () {
     }
     // Both hands on him: over the crouch their back goes down until their shoulders are an arm from him, and each arm is bent so that its hand lies on his flank,
     // one by his shoulder and one by his hip. As they leap it comes on, and at the catch it is there
-    const grip = [new THREE.Vector3(), new THREE.Vector3()], hipV = new THREE.Vector3(), neckV = new THREE.Vector3(), shV = new THREE.Vector3(), wrV = new THREE.Vector3(), ahead3 = new THREE.Vector3(), DEEP = 1.05, handsOff = [], from3 = new THREE.Vector3(), elV = new THREE.Vector3(), lookV = new THREE.Vector3(), dirV = new THREE.Vector3(), outV = new THREE.Vector3();
+    const grip = [new THREE.Vector3(), new THREE.Vector3()], hipV = new THREE.Vector3(), neckV = new THREE.Vector3(), shV = new THREE.Vector3(), wrV = new THREE.Vector3(), ahead3 = new THREE.Vector3(), DEEP = 1.05, FLANK = 0.135 /* (m from the line of his back to the side of him: nearer to it their fingers were in him) */, handsOff = [], from3 = new THREE.Vector3(), elV = new THREE.Vector3(), lookV = new THREE.Vector3(), dirV = new THREE.Vector3(), outV = new THREE.Vector3();
     function holds(h) {
       const r = rigOf(h.p), A = r && r.stance; if (!A || !dog) return; const B = bonesOf(r), e0 = h.ph === 'hold' ? 1 : clamp(h.t / (HUNT.leap * 0.8), 0, 1), w = e0 * e0 * (3 - 2 * e0), a = h.ph === 'hold' ? (h.face ?? h.p.h) : h.p.h || 0; posed.push(r); A.off();
       if (h.ph === 'hold') { r.root.position.set(player.x + Math.sin(h.a) * h.d, player.z, -(player.y + Math.cos(h.a) * h.d)); r.root.rotation.y = Math.PI - a; } // (last of all: the crowd keeps its people apart and eases where they are drawn after holding has put them, and they knelt 20 cm from where their arms were reckoned from)
       dog.root.updateMatrixWorld(true); dog.bone('hips').getWorldPosition(hipV); dog.bone('neck').getWorldPosition(neckV); r.root.updateMatrixWorld(true); fx.set(-Math.cos(a), 0, -Math.sin(a)); ax.set(Math.cos(a), 0, Math.sin(a)); ahead3.set(Math.sin(a), 0, -Math.cos(a));
       const right = (neckV.x - hipV.x) * Math.cos(a) + (neckV.z - hipV.z) * Math.sin(a) > 0; // (his shoulder is at their right hand)
       shV.subVectors(neckV, hipV); shV.y = 0; shV.normalize(); const along = Math.abs(shV.x * Math.sin(a) - shV.z * Math.cos(a)); // (he is across them: one hand by his shoulder, one by his hip. He is towards them or from them: one on each side of him)
-      B.side.forEach((s, i) => { const o = (i ? 1 : -1) * 0.125 * along, k = mix((i === 1) === right ? 0.72 : 0.3, 0.55, along); grip[i].lerpVectors(hipV, neckV, k); grip[i].x += Math.cos(a) * o - Math.sin(a) * 0.05 * (1 - along); grip[i].z += Math.sin(a) * o + Math.cos(a) * 0.05 * (1 - along); });
+      B.side.forEach((s, i) => { const o = (i ? 1 : -1) * (FLANK + 0.01) * along, k = mix((i === 1) === right ? 0.72 : 0.3, 0.55, along); grip[i].lerpVectors(hipV, neckV, k); grip[i].x += Math.cos(a) * o - Math.sin(a) * FLANK * (1 - along); grip[i].z += Math.sin(a) * o + Math.cos(a) * FLANK * (1 - along); });
       B.side.forEach(s => { { /* (each frame: a figure is dressed as somebody else, of another height, when it is wanted) */ s[0].getWorldPosition(shV); s[1].getWorldPosition(wrV); const L = shV.distanceTo(wrV); s[2].getWorldPosition(shV); s.len = L + shV.distanceTo(wrV) + 0.1; } });
       // (down until both shoulders are an arm from him; as deep as the last frame's, and a step or two from there. It begins as the run was: from the clip's own they stood up straight for a frame)
       B.hips.getWorldPosition(wrV); const d = Math.max(HUNT.down[1] * (1 - w), Math.max(0, wrV.y - player.z - HUNT.down[2]) * w); h.deep = h.deep ?? 1.15; h.short = h.short || 0;
@@ -693,7 +698,7 @@ window.OEDog = (function () {
       B.side.forEach((s, i) => {
         const q = s[2].userData.dogHand = (s[2].userData.dogHand || new THREE.Quaternion()).copy(s[2].quaternion); handsOff.push(s[2], q); s[2].getWorldPosition(from3); s[0].getWorldPosition(shV);
         // (the forearm and the hand on the end of it are one length: where the elbow of such an arm is, and the wrist on the way from there to him)
-        s[1].getWorldPosition(elV); const a1 = shV.distanceTo(elV), b1 = elV.distanceTo(from3), b2 = b1 + 0.17; dirV.subVectors(grip[i], shV); const D = clamp(dirV.length(), Math.abs(a1 - b2) + 0.01, (a1 + b2) * 0.995); dirV.normalize();
+        s[1].getWorldPosition(elV); const a1 = shV.distanceTo(elV), b1 = elV.distanceTo(from3), b2 = b1 + 0.17; dirV.subVectors(grip[i], shV); const D = clamp(dirV.length() - 0.015, Math.abs(a1 - b2) + 0.01, (a1 + b2) * 0.995); dirV.normalize();
         elV.sub(shV).addScaledVector(dirV, -elV.dot(dirV)); elV.addScaledVector(outV.set(Math.cos(a) * (i ? 1 : -1), 0.15, Math.sin(a) * (i ? 1 : -1)), 0.15); elV.addScaledVector(dirV, -elV.dot(dirV)).normalize(); // (out to its own side)
         const along1 = (a1 * a1 - b2 * b2 + D * D) / (2 * D), up1 = Math.sqrt(Math.max(0, a1 * a1 - along1 * along1)); outV.copy(elV); elV.multiplyScalar(up1).addScaledVector(dirV, along1).add(shV);
         wrV.copy(dirV).multiplyScalar(D).add(shV).sub(elV).multiplyScalar(b1 / b2).add(elV); wrV.lerpVectors(from3, wrV, w); OEPeople.legTo(s[0], s[1], s[2], wrV, outV);
@@ -939,7 +944,7 @@ const [a0, out] = AFTER[b.n % AFTER.length], a = a0 - 2.4 * fell, w = wayTo(p.x,
       bubble.classList.toggle('go', sayBig && sayT > 0);
       let heard = 0; if (sayT > 0) { sayT -= dt; const a = sayAt(); let ok = sayT > 0 && onScreen(bubble, a[0], a[1], a[2], 6);
         // (said from out of the picture, behind him: at the edge of it on the side they are on)
-        if (!ok && sayT > 0) { const w = ang(Math.atan2(a[0] - player.x, a[1] - player.y) - camYaw), W0 = ui.clientWidth, H0 = ui.clientHeight; bubble.style.transform = 'none'; const b = bubble.offsetWidth || 90; bubble.style.transform = `translate(${w > 0 ? W0 - b - 10 : 10}px, ${Math.round(H0 * 0.3)}px)`; ok = true; }
+        if (!ok && sayT > 0) { const w = ang(Math.atan2(a[0] - player.x, a[1] - player.y) - camYaw), W0 = room().width, H0 = room().height, b = sized(bubble).w || 90; bubble.style.transform = `translate(${w > 0 ? W0 - b - 10 : 10}px, ${Math.round(H0 * 0.3)}px)`; ok = true; }
         heard = ok ? 1 : 0; }
       fade(bubble, heard, 0.25, dt);
       const c = can(), w = words(), text = st.mouth ? w.drop : w.take;
@@ -977,19 +982,19 @@ const [a0, out] = AFTER[b.n % AFTER.length], a = a0 - 2.4 * fell, w = wayTo(p.x,
       return m;
     }
     const eyed = () => { if (end) return !end.placed ? end.by : null; let b = null; for (const h of hunts) if (going(h) || /past|fall/.test(h.ph) && (!h.gone || h.t < 0.6)) if (!b || !going(b) || h.ph !== 'wind') b = h; return b; };
-    let turned = 0, off = 0, aimK = 0, wantO = 0, wantB = 0, wallT = 0; const block = [], walls = new Float32Array(55);
+    let turned = 0, off = 0, aimK = 0, wantO = 0, wantB = 0, wallT = 0, seek = false; const block = [], walls = new Float32Array(55);
     function reframe(dt, back, half, sh, ahead) {
       const h = eyed(); aimK += ((h && !end && (going(h) || !h.gone) ? 1 : 0) - aimK) * ease(h ? 5 : 2.5, dt);
-      if (h) {
+      if (h && (seek = !seek)) { /* (looked for every other frame: it is eased to, and those it looks past walk) */
         const p = h.p, X = camAt || player, f = 0.14, tx = (p.rx ?? p.x) + (h.vx - st.vx) * f - X.x, ty = (p.ry ?? p.y) + (h.vy - st.vy) * f - X.y; /* (where they will be from him by the time the lens has come round) */ let best = 1e9;
         block.length = 0; const add = (x, y) => { const a = x - X.x, b = y - X.y; if (a * a + b * b < 90 && a * a + b * b > 0.1) block.push(a, b); }; for (const q of g.crowd.P.slice(0, g.crowd.active)) if (q !== p) add(q.rx ?? q.x, q.ry ?? q.y); if (owner) add(owner.x, owner.y);
-        const far = st.v > 1.5 ? 12 : 27; if ((wallT -= dt) < 0) { wallT = 0.12; const cars = g.boxes(X.x, X.y); for (let i = -27; i <= 27; i++) { const o = camYaw + i * 0.11; walls[i + 27] = Math.abs(i) > far ? 0 : shut(X.x, X.y, X.z, o, back + 0.8, cars); } } // (how much of the way back from him is a wall, each way round)
+        const far = st.v > 1.5 ? 12 : 27; if ((wallT -= dt * 2) < 0) { wallT = 0.12; const cars = g.boxes(X.x, X.y); for (let i = -27; i <= 27; i++) { const o = camYaw + i * 0.11; walls[i + 27] = Math.abs(i) > far ? 0 : shut(X.x, X.y, X.z, o, back + 0.8, cars); } } // (how much of the way back from him is a wall, each way round)
         for (let i = -far; i <= far; i++) for (let j = 0; j <= 3; j++) { // (1.2 m at the most: further off he was a tenth of the picture's height, and it is him one plays)
           const o = i * 0.11, B = back + j * 0.4, s = Math.sin(camYaw + o), c = Math.cos(camYaw + o), cx = -s * B + c * sh, cy = -c * B - s * sh, lx = tx - cx, ly = ty - cy, w = camYaw + o + Math.atan2(after * 0.25 - sh, ahead + B), ws = Math.sin(w), wc = Math.cos(w), deep = lx * ws + ly * wc, side = lx * wc - ly * ws, his = (-cx * wc + cy * ws) / Math.max(0.3, -cx * ws - cy * wc) / half, apart = Math.max(0, 0.3 - Math.abs(side / Math.max(0.3, deep) / half - his)), out = Math.max(0, (Math.abs(side) + 0.7) / Math.max(0.3, deep) / half - 0.68);
           let hid = 0; const L = Math.hypot(lx, ly) || 1; for (let k = 0; k < block.length; k += 2) { const a = block[k] - cx, b = block[k + 1] - cy, u = (a * lx + b * ly) / L; if (u > 0.3 && u < L - 0.2 && Math.abs(a * ly - b * lx) / L < 0.55) hid++; }
           const cost = walls[i + 27] * 9 + out * 12 + apart * 4 + Math.min(2, hid) * 1.6 + Math.max(0, 1.5 - deep) * 2 + Math.abs(o) * 0.7 + j * 0.13 + Math.abs(o - wantO) * 0.9 + Math.abs(B - back - wantB) * 0.15; if (cost < best) { best = cost; wantO = o; wantB = B - back; }
         }
-      } else wantO = wantB = 0;
+      } else if (!h) wantO = wantB = 0;
       st.lens = [camYaw, turned, off, wantO, wantB];
       turned += (wantO - turned) * ease(h ? 12 : 2.6, dt); off += (wantB - off) * ease(h ? 9 : 2.2, dt);
     }
