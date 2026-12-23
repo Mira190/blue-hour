@@ -925,3 +925,16 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** budgetm3 on main, December 2026: "the last card does not look at the first photograph again".
 - **Enforced by:** `frameWait` in `tools/world_wait.js`: unmet only after thirty frames of the page and the seconds.
   `tools/world_clock_check.py` refuses a verdict on a shorter wait of the wall (`static.short_wait`).
+
+### L182 A limit in seconds is a guess at the machine
+- **Cause:** a wait that "should never take" ten seconds was given up on after ten, and what it waited for was thrown away while a slow
+  page was still making it. The number was raised to fifty; the page that draws a frame in eight seconds took eighty-seven.
+- **Bit:** the first photograph (`readLater` in `web/game/game.js`), twice, December 2026: a player's own picture lost.
+- **Enforced by:** `tools/wall_limits.py` at the commit: a limit of four seconds or more in `web/` is listed with why seconds of the
+  wall are meant (`static.wall_limits`). Else the wait ends on an event, or on a count of looks or frames.
+
+### L183 A counterexample is laid over the files a page may be playing from
+- **Cause:** `tools/check_mutants.py` breaks a file where it lies and puts it back. A page started a moment before read the broken one, and
+  its result, whichever it was, meant nothing.
+- **Bit:** a replay of the guide and the story's end thrown away, December 2026.
+- **Enforced by:** `tools/check_mutants.py` does not start while a harness plays from the same clone (`static.mutant_busy`).

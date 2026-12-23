@@ -22,7 +22,8 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
 - Work on a branch and commit; `tools/check.sh` pushes it, has the runners play what the change can reach, and waits.
   It says why each check is kept or played, so run it plain. While working, run one check by name (`tools/check.sh walk3`)
   or one frame (`FROM=n UPTO=n`); run the whole once, when the branch is ready. A plain `git push` plays nothing.
-- A failed check is a fault until shown otherwise: read its log, and don't call a pass on a rerun a fix. One that `main`
+- A failed check is a fault until shown otherwise: `python3 tools/triage.py <run>`, then the steps of docs/LEARNING.md 9. A pass
+  on a rerun is no fix; a cause met before is not mended by another number or another case. One that `main`
   has without your change does not block you: fix it if it is small, otherwise say so.
 - Main moved while you were checked: merge it and run `tools/check.sh` again. Merge with a merge commit; never rewrite
   `main`.
