@@ -23,7 +23,7 @@ One at a time, each checked whole and looked at before the next: they meet in `w
 | `claude/street-faces` | the ground, shops, trees and paint by dusk and night | merged with main at 51089401; the dusk's sky being changed, then the full check | `street-faces.md` |
 | `claude/who-with-whom` | the dog's toy, `?dog=1`: take the glove, be chased, be caught, the photograph | playable, not shown to the owner as a link; full check never run | `who-with-whom.md` |
 | `claude/body-physics` | people's and the dog's bodies: inertia, contact, falls, feet that stay | at rest; all of it is inside `claude/who-with-whom`, go on there | `body-physics.md` |
-| `claude/akita-puppy` | the puppy's model | done, taken into the dog's toy | `akita-puppy.md` |
+| `claude/akita-puppy` | the puppy's model | done at 63d42b80; its model files are in the dog's branch, their source only once that branch has merged this one | `akita-puppy.md` |
 
 Landing one: merge main into it, `tools/check.sh`, look at its stills on both screens, then a merge commit into `main` whose tree is the
 checked one. `main` runs its own checks for about two hours and publishes by itself. Built data is made again, never merged by hand.
@@ -44,6 +44,7 @@ taken out or made small before it lands, and `contracts/parts.json` written agai
 
 - **The dusk's sky at sunset + 20.** The branch had it violet; the default now being built keeps the warm band just after sunset and gives the
   blue back by + 20. They have been sent the pictures side by side and have not answered.
+- Whether the puppy's fuller cheeks are right: their last word was that they looked hollow in the opening's light.
 - Which computer the first dog's toy was slow on.
 - Whether the second host opens on their phone, how long it takes there from opening to Start, and whether the sound pops.
 - In the repository's settings, which only they can change: a rule on `main` against forced pushes and deletion.
