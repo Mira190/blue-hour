@@ -190,8 +190,9 @@ mkdir -p "$OUT"
 # (the commit plays every static check but those named here, each over about a second on a session's machine, or, as bake and
 # budget, answered by a play: a list of the quick ones was kept by hand, and a third of the rules that take a tenth of a second
 # were not on it: cjkfloor, reach's kin, i18n, voice, each met on the runners instead. A new check is at the commit unless it is
-# put here: docs/LESSONS.md L71. tools/check.sh --times prints what each takes)
-LATER="passes firstdrive float guide_knot roadground vis press roadwidth crowd_bends decks titles levels minify lobby reach signclear roadplan guide_spin stop_gap ground night seams footways air_courses type_floor railclear hero_albedo platforms walktalk signs steps flight flight_frames railgauge pack_decode heroground governor rings busways apron_kit herosolid parts bake bakeplan budget"
+# put here: docs/LESSONS.md L71. tools/check.sh --times prints what each takes. seams takes four seconds and is at the commit
+# all the same: beside the others it is one more, and a seam widened unasked went two commits unseen)
+LATER="passes firstdrive float guide_knot roadground vis press roadwidth crowd_bends decks titles levels minify lobby reach signclear roadplan guide_spin stop_gap ground night footways air_courses type_floor railclear hero_albedo platforms walktalk signs steps flight flight_frames railgauge pack_decode heroground governor rings busways apron_kit herosolid parts bake bakeplan budget"
 SOUND_JS="snd_probe_check snd_guard_check el_stall_check audio_shed_check audio_graph_check reverb_check tune_levels music_check"
 SOUND_FILES='^web/game/(audio|music|radio|overture)\.js$|^web/film-score\.js$|^web/assets/(story/late|radio)/|^tools/(snd_|el_stall|audio_|reverb_|tune_levels|score_|music_|coda_|load_cue)'
 [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ -z "$(git config core.hooksPath)" ] && git config core.hooksPath tools/hooks   # (the commit's rules: tools/hooks)
