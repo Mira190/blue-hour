@@ -1431,8 +1431,8 @@ ${PAT_GLSL}`)
     by(ul, q.setFromUnitVectors(a1, K)); b1.applyQuaternion(q); by(ll, q.setFromUnitVectors(b1, A)); ll.getWorldQuaternion(p); ft.quaternion.copy(p.invert().multiply(was)); ft.updateWorldMatrix(false, true); return true;
   }
   // ---- how a body turns to look and how it bends (docs/BODY.md, Looking and bending). rad; a neck's and a back's own, short of what hurts:
-  // a head turns 55 degrees on a chest and nods 40 down and 45 up, half of it in the neck; the chest gives 25 more on the hips; a back rounds 40
-  const TURN = { yaw: 0.96, down: 0.7, up: 0.78, roll: 0.26, chest: 0.44, back: 0.7, hip: 1.9, neck: 0.45 };
+  // a head turns 50 degrees on a chest and nods 40 down and 45 up, half of it in the neck; the chest gives 25 more on the hips; a back rounds 40
+  const TURN = { yaw: 0.87, down: 0.7, up: 0.78, roll: 0.26, chest: 0.44, back: 0.7, hip: 1.9, neck: 0.45 };
   const bound = (x, a, b) => { const m = (a + b) / 2, h = (b - a) / 2, u = (x - m) / h; return Math.abs(u) < 0.7 ? x : m + h * Math.sign(u) * (0.7 + 0.3 * Math.tanh((Math.abs(u) - 0.7) / 0.3)); }; // (slowing as it comes to its end, as a joint does)
   function posture(rig, model, bone, alias) {
     const T = THREE, B = n => bone[alias(n)] || bone['Bip01_' + n] || null, b = {}; for (const n of ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'L_Foot', 'R_Foot', 'L_UpperArm', 'R_UpperArm', 'L_Forearm', 'R_Forearm', 'L_Hand', 'R_Hand', 'LEye', 'REye']) b[n] = B(n);

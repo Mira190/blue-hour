@@ -394,7 +394,7 @@
   "edits": [
    {
     "file": "web/game/people.js",
-    "old": "const TURN = { yaw: 0.96,",
+    "old": "const TURN = { yaw: 0.87,",
     "new": "const TURN = { yaw: 2.6,"
    }
   ],
