@@ -1893,6 +1893,10 @@ v2.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(q2)); // (the knees poi
       model.traverse(o => { if (o.isSkinnedMesh && o.skeleton && o.geometry.attributes.skinIndex && o.skeleton.bones.some(b => /Bip01_Spine2$/.test(b.name))) body.push(o); });
       const o = body.sort((a, b) => b.geometry.attributes.position.count - a.geometry.attributes.position.count)[0];
       if (!o || !reaches) return null;
+      // (what is read off the vertices is the same for every copy of a figure, and took 20 ms of the frame somebody was first drawn whole in: read once.
+      // OPT.oneBody, the dog's toy: whichever head they wear, which is a ring or two of the neck)
+      const read = T.clears || (T.clears = new Map()), rk = OPT.oneBody ? o.geometry.id : body.map(m => m.geometry.id).join(), got = read.get(rk);
+      if (got) return clearOf(o, got.S.map(s => ({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, r: s.r, votes: s.votes, cx: s.cx, cz: s.cz, w: s.w, F: f64(new THREE.Matrix4()), I: f64(new THREE.Matrix4()), k: 1, at: -1 })), got.arm.map(A => ({ f: A.f.map(x => ({ b: x.b, p: x.p })), h: A.h.map(x => ({ b: x.b, p: x.p })) })), got);
       const bones = o.skeleton.bones;
       // the geometry's own axes: up, forward and to the right of the figure as it was bound (the bind matrix turns them to the model's)
       const bi = new THREE.Matrix4().copy(o.bindMatrix).invert(), m0 = new THREE.Vector3().setFromMatrixColumn(o.bindMatrix, 0).length();
@@ -1973,6 +1977,10 @@ v2.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(q2)); // (the knees poi
         return out;
       };
       const arm = [{ f: pick(pts.Lf, 10), h: pick(pts.Lh, 14) }, { f: pick(pts.Rf, 10), h: pick(pts.Rh, 14) }];
+      const all = { S, arm, h0, sl, upG, rtG, fwG }; read.set(rk, all); return clearOf(o, S, arm, all);
+    }
+    function clearOf(o, S, arm, { h0, sl, upG, rtG, fwG }) {
+      const bones = o.skeleton.bones, n = S.length;
       for (const A of arm) { A.m = new Map(); for (const x of A.f.concat(A.h)) if (!A.m.has(x.b)) A.m.set(x.b, new THREE.Matrix4()); }
       const owners = [...new Set(S.flatMap(s => (s.w || []).map(([b]) => b)))];
       // the nodes whose places the measure reads, each after its parent: from under the root to the spine and the arms
@@ -2073,6 +2081,7 @@ v2.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(q2)); // (the knees poi
       p.copy(cx2.add(t).multiplyScalar(e)).add(cv);
       want.copy(p).applyQuaternion(cRq);
     };
+    rig.measure = () => { if (clr === undefined) clr = clearBuild(); }; // (ahead of the frame they are first drawn in)
     function armsClear(dt) {
       if (clr === undefined) clr = clearBuild();
       if (!clr) return;

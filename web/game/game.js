@@ -1666,7 +1666,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const crowd = OEActors.crowd(world, crowdNet, U, crowdPool, TOY ? 70 : CR.radius_m || 450, lib && (P => (crowdDraw = OEPeople.crowdRenderer(world, lib, U, P, { near: TOY ? 6 : touch ? 10 : QC.name === 'high' ? 24 : 14, bigCap: TOY ? 10 : touch ? 16 : QC.name === 'high' ? 40 : 28, stillNear: touch ? 24 : 40, stillCap: touch ? 48 : TOY ? 40 : 80, style: CR.style, camera, thrift: !!window.OEDog, inPlay: () => playing, real: realCast(), realHeight: CR.height, ...(QC.lean || TOY ? { coarseM: 24, farM: 260 } : {}) }))),
     { benches: lib ? benches : null, ground: lineGround, wall: (x, y, z) => nav.solid(x, y, z, 0.2) || (wellAt && wellAt(x, y)) /* (none at the planned area's edge: the crowd walks on past it, as the traffic drives on: bounds.js) */, posts,
       clear: wellAt ? (x, y, z) => nav.room(x, y, z, 0.3) && !wellAt(x, y) : (x, y, z) => nav.room(x, y, z, 0.3), eye: camera, shut: wellAt, sight: (x, y, z) => nav.solid(x, y, z, 0.2), solidR: (x, y, z, r) => nav.solid(x, y, z, r), thin: TOY ? 9 : 0, plazaShare: TOY ? 0.8 : 0 });
-  if (TOY) crowd.oneJoins = true;
+  if (TOY) { crowd.oneJoins = true; OEPeople.opts.oneBody = true; }
   if (TOY) world.traverse(o => { if (/^yl_yl_(steel|wire|ballast)$/.test(o.name)) o.visible = false; }); // (the rails, their bed and the wires up on the viaduct: over his head, with no train on them)
   if (TOY) crowd.waysMs = 25; // (which footways lead nowhere, worked out behind the loader and not in the first seconds of play: actors.js waysStep) // (a shut well is a wall to the crowd: nobody cuts across its mouth)
   // (which footways are shut, baked: asked of each line the first time a walker was placed on it, it laid the fine cells of
@@ -3505,7 +3505,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let air = null, chute = null; // (the walk's air challenges: the helicopter's courses, aerial.js, and the parachute, chute.js)
   // the toy in which you are the dog (dog.js, ?dog=1 only: docs/DOG.md); null everywhere else
   const trimTown = near => { const j = junctions.J.find(q => q.scramble && Math.hypot(q.x - player.x, q.y - player.y) < 90) || player; return OEDogTown.trim(THREE, world, j.x, -j.y, player.z, near); };
-  const dogPlay = window.OEDog ? OEDog.create({ THREE, trim: trimTown, world, stage, touch, player, camera, W, nav, posts, reduced, lang: OEI18n, get A() { return A; }, get crowd() { return crowd; }, get gamepad() { return gamepad; }, get clockT() { return clockT; }, get cam() { return cam; },
+  const dogPlay = window.OEDog ? OEDog.create({ THREE, trim: trimTown, measure: () => measureCast(), world, stage, touch, player, camera, W, nav, posts, reduced, lang: OEI18n, get A() { return A; }, get crowd() { return crowd; }, get gamepad() { return gamepad; }, get clockT() { return clockT; }, get cam() { return cam; },
     boxes: (x, y, r = 5) => carBoxes(x, y, r), pushCars: (x, y, z, r, b) => OECars.pushOut(x, y, z, r, b), clearLens: at => lensClear({ look: at }, true),
     hurry: c => { if (lib) { if (lib.hurry) lib.hurry(c); Promise.resolve(lib.require(c)).catch(() => {}); } },
     rigOf: i => { const r = crowdDraw && crowdDraw.active ? crowdDraw.active.get(i) : null; return r && !r.cold ? r : null; }, // (one of the crowd near enough to be drawn whole: whoever crouches to him)
@@ -6370,11 +6370,23 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return worst;
   };
   // one body: laid out in camera space; the largest near (of NEARS, from `base` down) whose window clears it, or 0 for none
+  // (what a fit reads off a copy's vertices, kept by which geometries they are, or in the dog's toy by who they are, whichever head they wear)
+  const guardFits = new Map();
+  function guardFitOf(root, who) {
+    let k = who || ''; if (!k) root.traverse(o => { if (o.isSkinnedMesh && o.skeleton && !o.userData.fadeGhost) k += o.geometry.id + ' '; });
+    const F = guardFits.get(k); if (F) { const by = new Map(); root.traverse(o => { if (o.isBone && !by.has(o.name)) by.set(o.name, o); }); if (F.every(q => by.has(q.bone))) return F.map(q => ({ bone: by.get(q.bone), a: q.a, b: q.b, r: q.r })); }
+    const caps = guardFit(root); if (caps && new Set(caps.map(q => q.bone.name)).size === caps.length) guardFits.set(k, caps.map(q => ({ bone: q.bone.name, a: q.a, b: q.b, r: q.r }))); return caps;
+  }
+  // (the dog's toy, behind the loader: everybody of the cast measured before the first of them is near)
+  async function measureCast() {
+    if (!lib) return 0; let n = 0; for (const [character, m] of Object.entries(lib.tpl)) if (m && m.scene) { try { const r = OEPeople.person(lib, { character }); r.measure(); r.root.updateMatrixWorld(true); guardFitOf(r.root, character); n++; } catch (e) { console.warn('not measured ahead:', character, e); } await new Promise(q => setTimeout(q, 0)); }
+    return n;
+  }
   const guardSig = { v: 0, k: 1 }, guardSigOf = o => { if (o.isSkinnedMesh && !o.userData.fadeGhost) guardSig.v += o.geometry.id * guardSig.k++; };
-  function guardCapsOf(root) { // (a model's, kept: fitted again only when the copy is dressed as someone else)
+  function guardCapsOf(root, who) { // (a model's, kept: fitted again only when the copy is dressed as someone else)
     guardSig.v = 0; guardSig.k = 1; root.traverse(guardSigOf); const sig = guardSig.v;
     let c = guardCaps.get(root);
-    if (!c || c.sig !== sig) { try { c = { sig, caps: guardFit(root) }; } catch (err) { c = { sig, caps: null }; } guardCaps.set(root, c); }
+    if (!c || c.sig !== sig) { try { c = { sig, caps: guardFitOf(root, who) }; } catch (err) { c = { sig, caps: null }; } guardCaps.set(root, c); }
     return c;
   }
   // (a fit takes about 11 ms for the one you play on a session's machine: the one you play and the guide are fitted while the
@@ -6385,11 +6397,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     for (const r of [player.rig && player.rig.root, G && G.root]) if (r && (r.parent || r === (G && G.root))) { guardCapsOf(r); fadeWarm(r); }
     for (const f of storyFigs) if (f.rig && f.rig.root && f.rig.root.parent) { fadeWarm(f.rig.root); if (f.warmedRig !== f.rig) { f.warmedRig = f.rig; compileFor(f.rig.root).catch(() => {}); } } // (and the story's people standing in the world, themselves and their ghosts: the cast stands from the episode's start, and was first linked in the beat it was first seen, the Stop's talk)
   };
-  function guardBody(root, base) {
+  function guardBody(root, base, who) {
     guardS.deep = -Infinity;
     const e = root.matrixWorld.elements, P = camera.position;
     if (Math.abs(e[12] - P.x) > 1.8 || Math.abs(e[14] - P.z) > 1.8 || P.y < e[13] - 0.8 || P.y > e[13] + 2.8) return base;
-    const c = guardCapsOf(root);
+    const c = guardCapsOf(root, who);
     if (!c.caps) return base;
     root.updateWorldMatrix(true, true);
     let m = 0;
@@ -6477,7 +6489,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const layerOn = q => q.layers.enable(0), layerOff = q => q.layers.disable(0);
   function guardOne(root, who, i) {
     if (!root || !root.visible || !root.parent || !root.layers.test(camera.layers)) { if (root && fading.has(root)) { fadeShow(fading.get(root), 1); fading.delete(root); } return; }
-    const n = guardBody(root, guardS.base);
+    const n = guardBody(root, guardS.base, TOY && i != null && who);
     if (n > 0 && n < guardS.near) guardS.near = n;
     if (i == null) { // (one the lens cannot leave: faded, out and back)
       const k = fading.get(root), out = n === 0 || guardS.deep > -(k && k.a < 1 ? FADE_BACK : FADE_NEAR);
@@ -6487,7 +6499,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const G = window.__lensGuard; // (for a harness: who was taken out, from which camera)
     if (G) { const mode = cine.active ? `shot ${cine.label || ''}` : talkShot ? 'talk' : story && story.film ? 'film' : fpOn ? 'finder' : photo.on ? 'photo' : closeup ? 'closeup' : `${player.mode} ${cam.mode}`, key = `${typeof who === 'function' ? who() : who} | ${mode}`; G[key] = (G[key] || 0) + 1; }
   }
-  const guardCrowd = (r, i) => guardOne(r.root, 'crowd', i);
+  const guardCrowd = (r, i) => guardOne(r.root, TOY ? r.character : 'crowd', i);
   function lensGuard() {
     if (window.__lensGuardOff) return; // (for a harness weighing what it costs: tools/walk_play.js LENSGUARD=0)
     const gT = window.__lensGuardT, t0 = gT ? performance.now() : 0; // (and timing it: tools/cam_cost.js)

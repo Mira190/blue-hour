@@ -524,6 +524,7 @@
      "legTo",
      "load",
      "oldCamera",
+     "opts",
      "person",
      "randomLook",
      "setLight",
