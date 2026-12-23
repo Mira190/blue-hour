@@ -2829,8 +2829,9 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         // the blue hour: the sun 0 to 8 degrees down, a blue sky and a blue light from it
         const tw = smooth(-11, -4, sp.altitude) * (1 - smooth(-2, 3, sp.altitude));
         su.twilight.value.copy(TWI_SKY).multiplyScalar(tw);
-        // the arch over where the sun went down: in as it sets, a third of itself by 6 degrees down, gone by 12
-        su.uArchK.value = 0.85 * Math.pow(smooth(-12, -1, sp.altitude), 1.6) * (1 - smooth(-1.5, 1.5, sp.altitude));
+        // the arch over where the sun went down: in as it sets, whole for the minutes after, and gone with the sun by 4.3 degrees
+        // down, twenty minutes after it sets in any season here: the blue hour is blue all round
+        su.uArchK.value = 0.85 * smooth(-4.3, -1.7, sp.altitude) * (1 - smooth(-1.5, 1.5, sp.altitude));
         // golden hour: the sun from just under the horizon to about 12 degrees up (the sky shader's uGold)
         su.uGold.value = 0.88 * smooth(-3, 0.5, sp.altitude) * (1 - smooth(5, 13, sp.altitude));
         su.uGoldBeltK.value = 1 - smooth(-1, 3, sp.altitude);

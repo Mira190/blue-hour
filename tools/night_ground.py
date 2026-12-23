@@ -32,7 +32,7 @@ say what they are (a deep shadow, the sky) or blown at night are left out.
 
   python3 tools/night_ground.py <stills dir> [--views tools/views/night-ground.json] [--json out.json]
 Exits 1 on a view past its bounds (a view may set its own: "bounds": {"between": .., "pools": .., "contrast": .., "dusk": [least, most], "night": [least, most],
-"late": [least, most]}, the last on a view that is also taken at 01:00).
+"late": [least, most]}, the last on a view that is also taken at 01:00; "sky": the most red over blue, on a view of the sky taken at sunset+20 alone).
 """
 import argparse
 import json
@@ -50,6 +50,13 @@ def lum(path):
     a = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
     y = 0.2126 * a[..., 0] + 0.7152 * a[..., 1] + 0.0722 * a[..., 2]
     return y[y.shape[0] // 2:]
+
+
+def redness(path):
+    """The red of the upper half of a still over its blue, the median: how far a sky is from the blue hour's."""
+    a = np.asarray(Image.open(path).convert("RGB")).astype(np.float64)
+    a = a[: a.shape[0] // 2]
+    return float(np.median(a[..., 0] / np.maximum(a[..., 2], 1.0)))
 
 
 def measure(noon, dusk, night):
@@ -85,6 +92,16 @@ def main():
             poses.append((base, v.get("bounds", {})))
     bad, out = 0, {}
     for base, b in poses:
+        if "sky" in b:   # (a view of the sky over where the sun went down, at sunset+20 alone)
+            f = os.path.join(a.stills, f"{base}_dusk.png")
+            if not os.path.exists(f):
+                print(f"FAIL night_ground {base}: a still is missing ({base}_dusk.png)")
+                bad += 1
+                continue
+            q = redness(f)
+            print(f"{'ok  ' if q <= b['sky'] else 'FAIL'} night_ground {base}: the sky at sunset+20 has {q:.3f} of its blue in red (at most {b['sky']})" + ("" if q <= b["sky"] else ": the west's warm band is still in the blue hour (world.js uArchK)"))
+            bad += q > b["sky"]
+            continue
         files = [os.path.join(a.stills, f"{base}_{t}.png") for t in ("noon", "dusk", "night")]
         if not all(os.path.exists(f) for f in files):
             print(f"FAIL night_ground {base}: a still is missing ({', '.join(os.path.basename(f) for f in files if not os.path.exists(f))})")

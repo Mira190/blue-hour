@@ -1349,10 +1349,11 @@ or after the shops shut.
 
 ## The blue hour's west
 
-A quarter of an hour after sunset the west still holds a warm band under a deep blue, and the city's lights have just come up to
+In the first minutes after sunset the west still holds a warm band under a deep blue, and the city's lights have just come up to
 it. The page's sky was one blue all round: as the lamps come on it is mixed to two colours, a zenith's and a horizon's, by height
 alone, and the haze goes over its foot in one tone, so which way the sun had gone was lost with the first of them. The arch
 (`world.js` `uArchK`) is added after both, towards the sun: orange at the horizon, a pale cream, then the blue, its strength
-falling with the sun and gone at 12 degrees down. It is in the sky's light too, so glass and the street take it. Its height is
+falling with the sun and gone at 4.3 degrees down, twenty minutes after sunset: while it lasted to 12 degrees it washed the blue hour
+to a greyish violet, and that is the hour the story is named for (`night_ground` holds the sky at sunset+20). It is in the sky's light too, so glass and the street take it. Its height is
 set for a street: ten degrees up is where the roofs end, and a band as low as a sea horizon's was behind them. Its colours and
 strength are by eye, on stills of the Scramble 6 and 15 minutes after sunset, not from a measured sky.
