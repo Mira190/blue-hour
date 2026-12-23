@@ -7,9 +7,9 @@
 
 ## The round
 
-`docs/images/dog_round.mp4`: 90 s, a desktop and a phone beside each other, played by a script at sixty steps a second and drawn at
-twenty pictures, its fades and timers on the film's own clock (`FILM=1 SCENE=round tools/dog_seen.js`). The first 5 s are the puppy while the
-street is built, filmed with the town's data held back (`FILM=first`). Fade 5.6 s, theft 11.6, all after him 54.6 (phone 52.6), caught 74.0,
+`docs/images/dog_round.mp4`: 90 s, a desktop and a phone beside each other, played by a script at sixty steps a second and written at
+thirty pictures, its fades and timers on the film's own clock (`FILM=1 SCENE=round tools/dog_seen.js`). The first 5 s are the puppy while the
+street is built, filmed with the town's data held back (`FILM=first`). Fade 5.6 s, theft 11.6, all after him 54.2 (phone 52.4), caught 74.0,
 the print 77.4, Save 80.4, Again 81.4, then the start of the next round. The number after him goes 1, 3, 8, 15, 30
 (a phone: 1, 3, 6, 10, 14). When the last have joined, and shortly before the end, the lens looks back at all of them: 23 to 29 of 29 in
 the picture on a desktop, 10 to 13 of 13 on a phone, the stick held straight as nobody aims by a lens that looks the other way. Then
@@ -17,7 +17,7 @@ the photograph: everybody has a place and a pose in it, she holds the glove up, 
 
 They come at him: from 8 after him (6 on a phone) rows of up to six run towards him from across the crossing, a way through left open to one side,
 reach for him as he goes by, turn, and are of those after him. Measured by `SCENE=rows tools/dog_seen.js`, running, the looks back left out: desktop,
-15 or more after him, 10 to 11 figures in the middle picture, a row at least every 5 to 6 s, the way through 0.9 m at the narrowest; phone, 10 or more, 3 to 4
+15 or more after him, 10 to 13 figures in the middle picture, a row at least every 5 to 6 s, the way through 0.9 m at the narrowest; phone, 10 or more, 3 to 5
 figures, a row every 3 to 4 s. Asked: 8 and 4. A phone's street has few to spare (137 people), so some of those behind the lens come in from beside it.
 
 The print: docs/images/dog_print_desktop.jpg and dog_print_phone.jpg. Heads to be seen (half of one or more, dog_seen): 20 to 22 over four

@@ -2605,7 +2605,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const gd = guideSeg(); if (gd) add.body(gd[0], gd[1], gd[5], 0.12, 0.6, gd[2], gd[3]);
     if (crowd && crowd.P) for (let i = 0, m = Math.min(crowd.active, crowd.P.length); i < m; i++) {
       const q = crowd.P[i];
-      if ((q.line >= 0 || q.pz) && !(crowdDraw && !crowdDraw.shows(i))) add.body(q.rx ?? q.x, q.ry ?? q.y, q.rz ?? q.z ?? 0);
+      if ((q.line >= 0 || q.pz) && !(crowdDraw && !crowdDraw.shows(i))) { const u = dogPlay && crowdDraw && crowdDraw.active ? crowdDraw.active.get(i) : null; if (!(u && dogPlay.shade(u, add))) add.body(q.rx ?? q.x, q.ry ?? q.y, q.rz ?? q.z ?? 0); }
     }
     const c = camera.position;
     for (const b of carBoxes(c.x, -c.z, 70)) if (b.hl) add.car(b);
@@ -5392,6 +5392,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return keyTurn;
   }
   function simulate(dt) {
+    if (dogPlay && dogPlay.on) dt *= dogPlay.scale; // (somebody has just missed him: a fifth of a second of it slow, dog.js)
     faceChoose();
     if (carCome) carComing(dt); // (your car pulling in at the kerb, called: the world's step, so a harness's advance() moves it too)
     // (on a perch, Space or the Time-lapse button held: the evening runs fast, the crowd at its own pace; perch.js warp)

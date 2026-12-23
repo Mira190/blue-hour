@@ -3264,7 +3264,7 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "    if (crowd && crowd.P) for (let i = 0, m = Math.min(crowd.active, crowd.P.length); i < m; i++) {\n      const q = crowd.P[i];\n      if ((q.line >= 0 || q.pz) && !(crowdDraw && !crowdDraw.shows(i))) add.body(q.rx ?? q.x, q.ry ?? q.y, q.rz ?? q.z ?? 0);\n    }\n",
+    "old": "    if (crowd && crowd.P) for (let i = 0, m = Math.min(crowd.active, crowd.P.length); i < m; i++) {\n      const q = crowd.P[i];\n      if ((q.line >= 0 || q.pz) && !(crowdDraw && !crowdDraw.shows(i))) { const u = dogPlay && crowdDraw && crowdDraw.active ? crowdDraw.active.get(i) : null; if (!(u && dogPlay.shade(u, add))) add.body(q.rx ?? q.x, q.ry ?? q.y, q.rz ?? q.z ?? 0); }\n    }\n",
     "new": ""
    }
   ]

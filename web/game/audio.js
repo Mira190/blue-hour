@@ -2009,6 +2009,8 @@ window.OEAudio = (function () {
         knock(0.15, 240, 0.13, 0.05); burst(0.17, { dur: 0.006, f: 4200, q: 3, vol: 0.06 }); // (the catch: 6 dB under what it was, which struck over a stopped street)
         break;
       }
+      // (somebody's hands go by the dog's ears, dog.js: two sleeves' worth of air, the second lower)
+      case 'dog-by': burst(0, { dur: 0.2, f: 1700, q: 0.7, vol: 0.05, att: 0.07 }); burst(0.05, { dur: 0.22, f: 620, q: 0.8, vol: 0.05, att: 0.08 }); break;
       case 'cam-down': burst(0, { dur: 0.15, f: 2000, q: 0.6, vol: 0.03, att: 0.05 }); knock(0.1, 200, 0.1, 0.06); break;
       // the phone in a pocket, on silent in a loud street: its motor's buzz, twice, and the case rattling against what it
       // lies on (a few dry grains over the hum). No ringtone

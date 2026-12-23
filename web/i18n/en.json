@@ -3346,9 +3346,9 @@
   "dyn.stage.song.chika.3": "Reached all the way to me",
   "dyn.stage.song.chika.4": "Come on, together",
   "dyn.stage.song.chika.5": "Shine, firefly",
-  "dog.after_one": "1 person after him",
-  "dog.after": "{n} people after him",
-  "dog.ran": "{n} people ran after one puppy",
+  "dog.missed": "{n} people missed him",
+  "dog.missed_one": "One person missed him",
+  "dog.missed_none": "The first one had him",
   "dog.where": "Shibuya Scramble, Tokyo",
   "dog.save": "Save the picture",
   "dog.again": "Again"
