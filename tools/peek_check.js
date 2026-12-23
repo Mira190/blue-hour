@@ -9,7 +9,7 @@
 //   python3 -m http.server 8800 --directory web &   xvfb-run -a node tools/peek_check.js [desktop,phone]
 const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
-const { holdKey, pageWait } = require('./world_wait');
+const { pageWait } = require('./world_wait');
 const [,, WHICH = 'desktop,phone,car'] = process.argv;
 const PORT = process.env.PORT || 8800, MAX = +(process.env.PEEK_MAX || 0.45);
 
@@ -29,10 +29,12 @@ async function one(b, kind) {
     await p.waitForTimeout(3000);
     await p.evaluate(() => { const g = window.__game; if (g.advance) g.advance(0.3); g.enterCar(); });
     await p.waitForFunction(() => { const g = window.__game, q = g.peekState(); return g.player.mode === 'car' && q.on && q.k > 0.9; }, null, { timeout: 120000, polling: 500 });
-    await holdKey(p, 'w', 1.5); await holdKey(p, 's', 0.8);
-    // (the view behind the car, come from where you stood when the check put you in: 60 m, on the page's own clock)
-    const behind = await pageWait(p, () => { const g = window.__game, q = g.peekState(), c = g.camera, t = new window.THREE.Vector3(...q.target).applyMatrix4(c.matrixWorldInverse); return -t.z > 3 && -t.z < 14 && Math.abs(t.x / -t.z) < 0.5; }, { seconds: 15, wall: 600000 });
-    if (!behind.met) { await ctx.close(); return [`FAIL ${kind}: the chase view is not behind the car in ${behind.s} s of the page's time (${behind.wall} s of the wall): nothing measured`]; }
+    // (the view behind the car and at rest there, come from where you stood when the check put you in: 60 m, on the page's own
+    // clock. The car is not driven: rolling, it takes the lens on past the post between two draws)
+    const behind = await pageWait(p, () => { const g = window.__game, q = g.peekState(), c = g.camera, t = new window.THREE.Vector3(...q.target).applyMatrix4(c.matrixWorldInverse), T = g.t(), was = window.__lens;
+      if (!was || T > was.t) window.__lens = { t: T, at: c.position.clone(), moved: was ? c.position.distanceTo(was.at) / (T - was.t) : 99 }; // (m/s, between frames the page's clock ran in)
+      return window.__lens.moved < 0.05 && -t.z > 3 && -t.z < 14 && Math.abs(t.x / -t.z) < 0.5; }, { seconds: 15, wall: 600000, why: () => ({ moved: +window.__lens.moved.toFixed(2), d: +window.__game.camera.position.distanceTo(new window.THREE.Vector3(...window.__game.peekState().target)).toFixed(1) }) });
+    if (!behind.met) { await ctx.close(); return [`FAIL ${kind}: the chase view is not behind the car in ${behind.s} s of the page's time (${behind.wall} s of the wall; ${JSON.stringify(behind.why)}): nothing measured`]; }
   }
   const r = await p.evaluate(async () => {
     const g = window.__game, THREE = window.THREE, cam = g.camera, R = g.renderer, gl = R.getContext(), W = g.world;
