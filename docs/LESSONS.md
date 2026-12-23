@@ -561,6 +561,15 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `CHASE=round tools/dog_cost.js` fails when the round ends without its photograph; run by hand while the toy
   is behind its switch. The rule: read a will from the will (his own pace), and play a check at a player's frame rate as well.
 
+### L143 A lens turned by two, and nobody saw the second
+- **Cause:** the dog's lens has its own way of coming round, and it was held still while somebody leapt at him. The picture went on
+  turning, at 0.9 rad/s: the walk's own camera, which comes round behind whoever walks, was still at work on the same angle. Whoever
+  leapt was carried out of the side of the picture, and the choice of who and the framing were blamed for it. Taken out, it
+  uncovered a second fault it had been hiding: past 2.3 rad the dog's lens did not follow at all.
+- **Bit:** `web/game/game.js`, 23 December 2026: seen in the angle printed every eighth of a second, not in any still.
+- **Enforced by:** `ONLY=person tools/dog_hands.js` fails when fewer than nine lunges in ten are in the middle of the picture; run by
+  hand. The rule: before a lens is tuned, print its angle while nothing should turn it.
+
 ### L58 A count of what the machine did, asked to be exact
 - **Cause:** a check made one break in the sound and asked that exactly one was excused. The machine makes breaks of its own when
   other work runs beside the check, and the rule rightly excuses those too.

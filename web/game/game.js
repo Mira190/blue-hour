@@ -6621,7 +6621,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // walk across it swung the view the moment the wait ran out
     const idle = clockT - cam.lastInput;
     const awheel = player.mode === 'bike' && !!bike && !bike.pushing;
-    if (follow != null && idle > (veh || air || awheel ? 0.9 : 1.6) && moving && !fpOn) { // (not with the camera at your eye: the lens turns only with the hand)
+    if (follow != null && idle > (veh || air || awheel ? 0.9 : 1.6) && moving && !fpOn && !(dogPlay && dogPlay.on)) { // (not with the camera at your eye: the lens turns only with the hand. Nor the dog's, who has a lens of his own: turned by both, it went on round while somebody leapt at him)
       if (veh || air || awheel) cam.yaw += angDiff(follow, cam.yaw) * Math.min(1, dt * (veh ? 2.6 : awheel ? 1.8 : 1.4 + Math.min(1.6, heli.st.speed * 0.04)));
       else cam.yaw += Math.sin(angDiff(follow, cam.yaw)) * 0.9 * Math.min(1, (idle - 1.6) / 1) * Math.min(1, player.speed / 2) * Math.min(dt, 0.1);
     }

@@ -22,3 +22,22 @@ figures, a row every 3 to 4 s. Asked: 8 and 4. A phone's street has few to spare
 
 The print: docs/images/dog_print_desktop.jpg and dog_print_phone.jpg. Heads to be seen (half of one or more, dog_seen): 20 to 22 over four
 rounds on a desktop, 9 to 10 over three on a phone.
+
+## Somebody goes for him
+
+What was wrong, and the rule that made it (a round filmed at d6cf0d01):
+
+| Seen | Because |
+|---|---|
+| whoever leapt was outside the picture | they were chosen by where they stood, and he runs at them: at the side as they get down is out of it when they leap. The walk's camera turned the lens as well (L143) |
+| "caught", and she ran on past him | caught was 0.6 m between their middles, with no hand on him; her place in the photograph was on his other side, and she ran through him to it |
+| four seconds of empty road | people were sent for when they were wanted, and took a second and a half to come. Drawn as far copies until near, they could not go for him at all: on a phone up to eleven seconds |
+| a leap at nothing, five metres off | they got down 8 m away and aimed at the way he had been going |
+
+Now: they get down 5 to 7.8 m before him, 0.8 s at first and never under 0.55, and step across into his way. The lens turns, narrows and
+drops back up to 1.6 m to have the two of them, and those after him fall back. They run after him as he turns, and go down past him or on him: one leap with two ends. Caught is both hands on him, on their knees, and they hold him to the photograph,
+which is taken from the side they are on. For his first 7 s they misjudge him, so that a lunge is seen before it can end the round.
+
+Asked with a hand like a person's (`ONLY=person tools/dog_hands.js`: it turns 0.35 to 0.6 s after they get down, and not at all one time in eight), and looked at a frame at a time (`SHOTS=dir`). A phone, three rounds:
+caught after 24, 26 and 34 s; 21 of 22 lunges in the middle 80 % of the picture from first to last, 19 of them never more than a third hidden; they go by at 2.3 m in the middle.
+Not settled: the desktop's numbers since the lens was held to 1.6 m, eight rounds a screen, the first lunge within 3 s (2.0 to 5.2 on the phone), the perfect hand's rounds.

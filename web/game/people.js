@@ -3109,6 +3109,7 @@ transformed = crowdPose(transformed, false);`);
           }
         }
         if (key >= 0 && was) key = Math.max(0, key - KEEP_M);
+        if (p.wanted) key = -1e3; // (somebody about to do what only a whole person can: dog.js. Before anybody else, and no more of them for it)
         pickD[i] = key; want.push(i);
       }
       const nNear = Math.min(count ? Math.max(count, Math.min(nBig, stillCap || count)) : Math.max(Math.round(near * Math.min(1.5, zoom)), Math.min(nBig, bigCap || 0), api.atLeast || 0), api.nearCap ?? Infinity); // (nearCap: a harness's, the near drawn as their far copies to set beside, tools/crowd_colour.js)
