@@ -923,6 +923,8 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Cause:** a check waited ten seconds for what the page does some frames later, and took the end of the wait for a no. A
   runner that draws a frame whole in five to ten seconds had drawn one or two.
 - **Bit:** budgetm3 on main, December 2026: "the last card does not look at the first photograph again".
+- **And:** what the page has done is read from the mark it made as it did it, not asked for again: the answer comes by a timer, and a
+  reading taken before it says "not yet" of a thing five minutes old (`tools/opening_audio.js`, the late parts, December 2026).
 - **Enforced by:** `frameWait` in `tools/world_wait.js`: unmet only after thirty frames of the page and the seconds.
   `tools/world_clock_check.py` refuses a verdict on a shorter wait of the wall (`static.short_wait`).
 
