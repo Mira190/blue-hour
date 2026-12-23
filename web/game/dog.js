@@ -176,12 +176,17 @@ window.OEDog = (function () {
 
     // ---- him: a body with weight. The stick says a way and a pace; he turns as fast as his pace lets him, his feet slide out
     // as he does, and turned back on himself at a run he sits into a skid and comes round
+    let sent0 = null;
     function step(dt, fwd, side) {
       if (body) body.unlay(); if (slowT > 0) slowT -= dt / me.scale; nearK = Math.max(0, nearK - dt / me.scale * 3);
       if (!st.on || !dog || dt <= 0) return;
       if (intro < 0 || end) { fwd = side = 0; if (intro < 0) stillT = 0; } else { opening(dt); if (intro < SWING && intro > 0.3 && Math.hypot(fwd, side) > 0.3) intro = SWING; } // (a hand on the stick: the lens comes round at once)
       st.t += dt;
-      const m = Math.min(1, Math.hypot(fwd, side)), dir = (intro < INTRO ? st.h0 ?? (st.h0 = st.h) : camYaw) + Math.atan2(side, fwd), sp = Math.hypot(st.vx, st.vy);
+      const m = Math.min(1, Math.hypot(fwd, side)), sa = Math.atan2(side, fwd);
+      // (chased, and the stick pulled back towards the lens: the way he was sent then is kept for as long as the stick is, and the lens comes round behind him. Left where it was,
+      // he ran at it down an empty road, with everybody before him behind it; turned with the stick as it stood, he went round in a ring)
+      if (m < 0.08 || st.owner !== 'chase' || end || intro < INTRO) sent0 = null; else { if (sent0 && Math.abs(ang(sa - sent0.a)) > 0.25) sent0 = null; if (!sent0 && Math.abs(sa) > 2.2) sent0 = { a: sa, dir: camYaw + sa }; }
+      const dir = sent0 ? sent0.dir : (intro < INTRO ? st.h0 ?? (st.h0 = st.h) : camYaw) + sa, sp = Math.hypot(st.vx, st.vy);
       const off = m > 0.08 ? ang(dir - st.h) : 0, k = clamp(sp / RUN, 0, 1);
       if (m > 0.08) { if (st.askT == null) { st.askT = st.t; st.askH = st.h; } if (st.turnMs == null && Math.abs(off) < 0.2 && Math.abs(ang(st.h - st.askH)) > 0.5) st.turnMs = Math.round((st.t - st.askT) * 1000); } else { st.askT = null; }
       const want = m < 0.08 ? 0 : dog0.sniff ? NOSE * m : m < 0.6 ? TROT * m / 0.6 : mix(TROT, RUN, (m - 0.6) / 0.4);
@@ -415,7 +420,7 @@ window.OEDog = (function () {
     function letGo(h) { h.reg.goal.face = null; const p = h.p; p.wanted = false; if (h.from) h.from.push({ p, reg: h.reg, off: 0, n: h.n, body: h.body }); else g.crowd.resume(p); }
     // who: of those ahead or beside him, at a distance from which half a second and a dash meet him
     let onV = 0; // (his pace of the last third of a second: along a wall he starts and stops several times a second, and whoever was on the way to one who runs was sent off for one who stands, and the other way)
-    const inReach = (x, y, z) => { const run = onV > 1.5, w = wayTo(x, y), D = Math.hypot(w[0], w[1]), a = w[0] - st.v * wind(), side = Math.max(0, Math.abs(w[1]) - HUNT.creep * wind() * 0.7); if (Math.abs(z - player.z) > 1 || !(run ? D > 5 && D < HUNT.far && a > HUNT.fair && side < (a + 2.2) * halfW() * 0.6 : D > 1.8 && D < 7) || run && !seen1(x, y, camera.aspect < 1 ? 1 : 0.72)) return false; // (stood still, with a wall before him it may be, he is come at from wherever they are, and the lens comes round to them: reframe)
+    const inReach = (x, y, z) => { const run = onV > 1.5, w = wayTo(x, y), D = Math.hypot(w[0], w[1]), a = w[0] - st.v * wind(), side = Math.max(0, Math.abs(w[1]) - HUNT.creep * wind() * 0.7); if (Math.abs(z - player.z) > 1 || !(run ? D > 5 && D < HUNT.far && a > HUNT.fair && side < (a + 2.2) * halfW() * (camera.aspect < 1 ? 1 : 0.6) : D > 1.8 && D < 7) || run && !seen1(x, y, camera.aspect < 1 ? 1.7 : 0.72)) return false; /* (a phone's picture is a third as wide: whoever is just beside it is in it a sixth of a second later, reframe) */ // (stood still, with a wall before him it may be, he is come at from wherever they are, and the lens comes round to them: reframe)
 
       const ax = player.x + Math.sin(st.h) * (run ? 2.5 : 0) - x, ay = player.y + Math.cos(st.h) * (run ? 2.5 : 0) - y, L = Math.hypot(ax, ay) || 1, k = Math.max(0, L - 1) / L; return clearWay(x, y, x + ax * k, y + ay * k, player.z); }; // (to a pace short of him: beside a post he was out of everybody's reach)
     // (nobody there: somebody further off comes running to where one would be)
@@ -429,7 +434,8 @@ window.OEDog = (function () {
     }
     // (he has run where nobody is: one of the crowd nobody sees comes from out of the picture, round behind him, or far up the street he runs along)
     let aloneT = 0; function brought() {
-      for (const [a, m] of [[2.2, 9], [-2.2, 9], [Math.PI, 9], [2.7, 13], [-2.7, 13], [1.7, 7], [-1.7, 7], [0.25, 26], [-0.25, 26]]) { const x = player.x + Math.sin(camYaw + a) * m, y = player.y + Math.cos(camYaw + a) * m, w = nav.walk(x, y, player.z, true); if (!w.ok || Math.abs(w.z - player.z) > 0.4 + m * 0.1 || m < 20 && (onV > 1.5 || seen1(x, y, 1.1))) continue;
+      const out1 = Math.atan(halfW()) + 0.12; // (just out of the picture)
+      for (const [a, m] of [[2.2, 9], [-2.2, 9], [Math.PI, 9], [2.7, 13], [-2.7, 13], [1.7, 7], [-1.7, 7], [out1 + 0.15, 9], [-out1 - 0.15, 9], [out1, 20], [-out1, 20], [0.25, 26], [-0.25, 26]]) { const x = player.x + Math.sin(camYaw + a) * m, y = player.y + Math.cos(camYaw + a) * m, w = nav.walk(x, y, player.z, true); if (!w.ok || Math.abs(w.z - player.z) > 0.4 + m * 0.1 || m < 25 && seen1(x, y, 1.1) || onV > 1.5 && Math.abs(a) > 1.5) continue;
         const reg = newReg(), p = g.crowd.enlist(q => Math.hypot(q.x - player.x, q.y - player.y) > 30, x, y, w.z, 0, reg); if (!p) return null; p.wanted = true; p.rx = null; reg.goal.x = p.x; reg.goal.y = p.y; st.brought = (st.brought || 0) + 1; return { p, reg, t: 0, vx: 0, vy: 0, least: 9, ph: 'come' }; }
       return null;
     }
@@ -442,7 +448,7 @@ window.OEDog = (function () {
       onV += (st.v - onV) * ease(3, dt);
       huntT -= dt; comeT -= dt; fell += ((huntT < 0.5 || eyed() ? 1 : 0) - fell) * ease(5, dt); // (those after him drop back before somebody goes for him: at his shoulder they filled a quarter of the picture, with the one to look at behind them)
       if (huntT < 0 && hunts.filter(going).length < (tries >= 9 ? 2 : 1)) { const h = hunter(); if (h) { hunts.push(h); winds(h); } }
-      if (comeT < 0 && hunts.filter(h => h.ph === 'come').length < 3) { const h = comer(); comeT = 0.12; if (h) hunts.push(h); aloneT = h || hunts.length ? 0 : aloneT + 0.12; if (aloneT > 0.8) { aloneT = 0; const q = brought(); if (q) hunts.push(q); } }
+      if (comeT < 0 && hunts.filter(h => h.ph === 'come').length < 3) { const h = comer(); comeT = 0.12; if (h) hunts.push(h); aloneT = h || hunts.some(o => going(o) || o.ph === 'come' && Math.hypot(o.p.x - player.x, o.p.y - player.y) < 14) ? 0 : aloneT + 0.12; if (aloneT > 0.4) { aloneT = 0; const q = brought(); if (q) hunts.push(q); } }
       hunts = hunts.filter(h => {
         const p = h.p, G = h.reg.goal; h.t += dt; if (p.state !== 'reg') return false; const dx = player.x - p.x, dy = player.y - p.y, d = Math.hypot(dx, dy) || 1e-3;
         // (when he will be nearest to them as both are going, and how near)
@@ -450,13 +456,13 @@ window.OEDog = (function () {
         if (h.ph === 'fall') { h.least = Math.min(h.least, d); if (!h.gone && (d > h.least + 0.05 || h.t > 0.6)) { h.gone = true; h.t = 0; passed(h); } G.x = p.x; G.y = p.y; G.face = null; if (body.of(h.who)) return true; letGo(h); return false; }
         if (h.ph === 'come') { // (to a place before him, in the picture; not wanted yet, further off, and there they wait for him)
           if (huntT < 0 && !hunts.some(going) && inReach(p.x, p.y, p.z) && !!rigOf(p)) { winds(h); return true; } if (h.t > 12 || wayTo(p.x, p.y)[0] < (onV > 1.5 ? 4.5 : -40)) { letGo(h); return false; }
-          let busy = hunts.some(going), a = onV > 1.5 ? 6.4 + 5 * clamp(huntT, busy ? 1.4 : 0, 3) : 3.5, s = (busy ? 2.6 : 1) * (h.lane = h.lane ?? (hunts.some(o => o !== h && o.ph === 'come' && o.lane > 0) ? -1 : 1)) * (camera.aspect < 1 ? 0.7 : 1.3), lim = Math.atan(halfW()) * 0.6, way = camYaw + clamp(ang(st.h - camYaw), -lim, lim), x = player.x + Math.sin(way) * a + Math.cos(way) * s, y = player.y + Math.cos(way) * a - Math.sin(way) * s, e = Math.hypot(x - p.x, y - p.y); if (onV <= 1.5) { x = p.x + dx * (1 - 3.5 / d); y = p.y + dy * (1 - 3.5 / d); e = Math.abs(d - 3.5); } /* (stood still: straight to him) */ /* (ahead of him, and in the picture: in a turn the two part, and a phone's is narrow) */ G.x = x; G.y = y; G.face = Math.atan2(dx, dy); G.pace = Math.min((x - p.x) * dx + (y - p.y) * dy > 0 ? 5.2 : 1.2, e * 2.5) / Math.max(0.6, p.speed); if (e < 1) p.h += ang(G.face - p.h) * ease(9, dt); look(p, 1); return true; // (never run off from him: he comes to where they are)
+          let busy = hunts.some(going), a = onV > 1.5 ? 6.4 + 5 * clamp(huntT, busy ? 1.4 : 0, 3) : 3.5, s = (busy ? 2.6 : 1) * (h.lane = h.lane ?? (hunts.some(o => o !== h && o.ph === 'come' && o.lane > 0) ? -1 : 1)) * (camera.aspect < 1 ? 0.7 : 1.3), lim = Math.atan(halfW()) * 0.6, way = camYaw + clamp(ang(st.h - camYaw), -lim, lim), x = player.x + Math.sin(way) * a + Math.cos(way) * s, y = player.y + Math.cos(way) * a - Math.sin(way) * s, e = Math.hypot(x - p.x, y - p.y); if (onV <= 1.5) { const m = h.barred > 0.5 ? st.h + Math.PI + (h.lane > 0 ? 0.35 : -0.35) * (Math.floor(h.barred) % 3) : Math.atan2(-dx, -dy); x = player.x + Math.sin(m) * 3.2; y = player.y + Math.cos(m) * 3.2; e = Math.hypot(x - p.x, y - p.y); h.barred = e < 0.6 ? (h.barred || 0) + dt : h.barred || 0; } /* (stood still: straight to him; and with a wall or a post between, round to the way he came in by, which is open) */ /* (ahead of him, and in the picture: in a turn the two part, and a phone's is narrow) */ G.x = x; G.y = y; G.face = Math.atan2(dx, dy); G.pace = Math.min((x - p.x) * dx + (y - p.y) * dy > 0 ? 5.2 : 1.2, e * 2.5) / Math.max(0.6, p.speed); if (e < 1) p.h += ang(G.face - p.h) * ease(9, dt); look(p, 1); return true; // (never run off from him: he comes to where they are)
         }
         if (h.ph === 'wind') {
           G.face = Math.atan2(dx, dy); p.h += ang(G.face - p.h) * ease(22, dt); look(p, 1);
           // (across, into his way: he runs along st.h, and they stand w[1] to the right of it)
           { const w = wayTo(p.x, p.y), run = onV > 1.5, k = run ? clamp(-w[1] * 2.5, -HUNT.creep, HUNT.creep) : 0, f = run || d < 2.4 ? 0 : 1; G.x = p.x + (Math.cos(st.h) * k + dx / d * f) * 0.5; G.y = p.y + (-Math.sin(st.h) * k + dy / d * f) * 0.5; G.pace = Math.max(0.01, Math.hypot(k, f)) / Math.max(0.6, p.speed); }
-          if (h.t < 0.3 && onV > 1.5 && !seen1(p.x, p.y, 1)) { st.shied = (st.shied || 0) + 1; huntT = Math.min(huntT, 0.3); letGo(h); return false; }
+          if (h.t < 0.3 && h.t > 0.22 && onV > 1.5 && !seen1(p.x, p.y, 1)) { st.shied = (st.shied || 0) + 1; huntT = Math.min(huntT, 0.3); letGo(h); return false; }
           if (seen1(p.x, p.y, 1)) h.seenT = (h.seenT || 0) + dt; h.from0 = d; if (!h.quick && h.t > 0.2 && Math.abs(ang(st.h - h.h0)) > 0.7) { h.quick = true; h.W = Math.min(h.W, Math.max(HUNT.least, h.t + 0.1)); } /* (he has turned out of it already: they go now or not at all, and it is close) */ if (h.t < h.W - HUNT.set) { h.ax = st.vx; h.ay = st.vy; } if (h.t < h.W) return true; // (his way as it was a blink before they go: a body going down for a leap has chosen already)
           // (where he will be: the first moment at which a dash from here meets his way as it is now)
           let T = 0; for (; T < 1.1; T += 0.02) if (Math.hypot(dx + h.ax * T, dy + h.ay * T) <= HUNT.dash * Math.max(0, T - 0.07) + 0.4) break;
@@ -937,7 +943,7 @@ const [a0, out] = AFTER[b.n % AFTER.length], a = a0 - 2.4 * fell, w = wayTo(p.x,
       camYaw = ang(camYaw + hand);
       const idle = g.clockT - (g.cam.lastInput || -9) > 1.2;
       const at = eyed() ? 0 : 1; // (it hangs back while somebody goes for him: he turns out of it, and they are seen to go by)
-      { const on = st.owner === 'chase'; if (idle && st.v > 0.6 && Math.abs(d) < (on ? 2.95 : 2.3)) camYaw = ang(camYaw + (on ? clamp(d, -1, 1) : Math.sin(d)) * dt * mix(1.1, 2.7, k) * at); } // (after a turn out of somebody's way he is off to the side of the lens or towards it, and it comes round behind him all the same: left there, those before him were out of the picture, and nobody went for him for ten seconds)
+      { const on = st.owner === 'chase'; if (idle && st.v > 0.6 && (sent0 || Math.abs(d) < 2.3)) camYaw = ang(camYaw + (on ? clamp(d, -1, 1) : Math.sin(d)) * dt * mix(1.1, 2.7, k) * at); } // (after a turn out of somebody's way he is off to the side of the lens or towards it, and it comes round behind him all the same: left there, those before him were out of the picture, and nobody went for him for ten seconds)
       // (let go of, and standing there: the lens comes round to whoever is coming for it, so that he sees it picked up; and to her when she has stopped for breath and he for her)
       if (g.clockT - (g.cam.lastInput || -9) > 0.3 && st.v < 0.3 && owner && (/down|pick/.test(st.owner) || st.owner === 'chase' && puffT && st.gap > 4 || st.owner === 'wait' && dareT > 0 && st.gap > 1.8)) camYaw = ang(camYaw + ang(Math.atan2(owner.x - player.x, owner.y - player.y) - camYaw) * ease(4, dt));
       // (petted: from the side, so that both are seen, he and whoever is down with him)
