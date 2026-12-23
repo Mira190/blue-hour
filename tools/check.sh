@@ -198,8 +198,9 @@ SOUND_FILES='^web/game/(audio|music|radio|overture)\.js$|^web/film-score\.js$|^w
 [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ -z "$(git config core.hooksPath)" ] && git config core.hooksPath tools/hooks   # (the commit's rules: tools/hooks)
 lanes() { local n; n=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1); [ "$n" -gt 4 ] && n=4; echo "$n"; }
 GROUND_FILES='^web/game/(grounding|game)\.js$|^web/night\.js$|^tools/grounding_check\.js$'   # (bodies on the ground: two seconds)
-SCREEN_FILES='^web/index\.html$|^web/([^/]*|game/[^/]*)\.css$|^web/game/(hud|edges)\.js$|^tools/(ui_fit|ui_dump|legible|blank_stage|screens_kept)\.js$'   # (what lays the interface out: the last plays' screens under it, half a minute)
-blank_screens() {   # the screens the last plays wrote down, laid out as the sheets are now (tools/screens_kept.js)
+SCREEN_FILES='^web/index\.html$|^web/([^/]*|game/[^/]*)\.css$|^web/game/(hud|edges)\.js$|^tools/(ui_fit|ui_dump|ui_dump_check|legible|blank_stage|screens_kept)\.js$'   # (what lays the interface out: the last plays' screens under it, half a minute)
+blank_screens() {   # the screens the last plays wrote down, laid out as the sheets are now (tools/screens_kept.js); and that one is written down whole
+  timeout 120 node tools/ui_dump_check.js 2>&1 | grep -E '^(ok|FAIL)' || echo "FAIL ui_dump  the check of it did not end"
   timeout 400 node tools/screens_kept.js check >"$OUT/pre-screens.log" 2>&1 || { grep '^FAIL' "$OUT/pre-screens.log" || echo "FAIL screens  $(tail -1 "$OUT/pre-screens.log" | cut -c1-200)"; return 0; }
   grep '^note' "$OUT/pre-screens.log" >&2; grep '^ok' "$OUT/pre-screens.log"
 }

@@ -72,4 +72,11 @@ async function frameWait(p, fn, { arg = null, frames = 30, seconds = 10, wall = 
   const n = await p.evaluate(k => { const n = window[k]; delete window[k]; return n; }, key).catch(() => null);
   return { met: !!(r && r.met), frames: r ? r.frames : n, s: +((Date.now() - w0) / 1000).toFixed(1) };
 }
-module.exports = { worldWait, worldFor, pageWait, pageT, frameWait };
+// holdKey(p, key, seconds): a key that walks or drives, held for so many of the page's own seconds. Held 2.5 s of the wall it was
+// a fifth of a second of a page that draws a frame in one: the car had not moved and the view was still on its way to it, 52 m
+// off, when it was measured (mem's peek_check on main, December 2026, L181)
+async function holdKey(p, key, seconds) {
+  await p.keyboard.down(key);
+  try { return await pageWait(p, () => false, { seconds, wall: 600000 }); } finally { await p.keyboard.up(key); }
+}
+module.exports = { worldWait, worldFor, pageWait, pageT, frameWait, holdKey };
