@@ -2532,6 +2532,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const put = (ax, ay, bx, by, r) => { const k = keepList[n] || (keepList[n] = {}); k.ax = ax; k.ay = ay; k.bx = bx; k.by = by; k.r = r; k.soft = false; n++; };
     if (you && player.mode === 'foot' && player.rig.root.visible) put(player.x, player.y, player.x, player.y, 0.15);
     if (dogPlay && dogPlay.on) for (const q of dogPlay.after()) { put(q[0], q[1], q[0] + q[2] * 0.35, q[1] + q[3] * 0.35, 0.15); keepList[n - 1].soft = true; } // (those after him push through: whoever is in their way steps out of it)
+    if (dogPlay && dogPlay.on) { const q = dogPlay.aisle(); if (q) { put(q[0], q[1], q[2], q[3], 0.3); keepList[n - 1].soft = true; } } // (and out of the line from the lens to whoever goes for him)
     const near = (x, y) => Math.abs(x - cx) < 150 && Math.abs(y - cy) < 150;
     const sp = talkCam && talkCam.on ? talkCam.talk.speaker.id : null;
     // (an afterimage too before it is drawn: it is drawn in the Stop, where the held crowd cannot step out of it)
