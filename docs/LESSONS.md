@@ -668,7 +668,9 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** *a dead moment*, 5.1 to 5.7 s after frames 1 and 5, on the runners (budgetm1, budgetm2), December 2026. Frame 5's flight
   (story2, 5.1 to 5.3 s) read alike and was another cause, mended before: its goal was cleared before its film began.
 - **Enforced by:** `tools/story_blank.js` times every line by the story's clock, and `tools/story_play.js` fails one gone before it
-  could be read. Counterexample: `story.line_short`.
+  could be read. Counterexample: `story.line_short`. A fade is a clock as well: the name's card was given and taken by the
+  story's and came up in a style's transition, the wall's, so it was gone before it was seen (budgetm1 on main, the third
+  time). `tools/story_clock.py` refuses one on it (`static.story_clock_fade`).
 
 
 
@@ -907,3 +909,34 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** budgetm2 on main, December 2026, the first play of that check at that tier: a branch did not play it.
 - **Enforced by:** `tools/story_blank.js` counts both clocks and names both; a line let go by the wall's is said in the log.
   `tools/check.sh` plays `budgetm` on a branch that changes the story, its play or that watcher.
+
+### L180 A thing that must never happen is ruled out where it is done, not at each cause of it
+- **Cause:** the guide turned a whole turn on the spot, and each aim that wound him round (his look back, the crowd's push, a
+  corner gone by) had been given a rule of its own as it was found. The next aim was free to do it again. His turns go through
+  one function: it keeps what he has turned about one place, and takes the way round that keeps the whole of it under one turn.
+- **Bit:** issue 283 (December 2026), then guide1, guide3 and guide4 on the runners. The unit check found it in 7 of 4500
+  runs and played 400.
+- **Enforced by:** `turnWay` in `web/game/companion.js`; `guide_spin`, `guide_knot` (`static.guide_spin`, `static.guide_knot_wind`).
+  With the rule in, two of the older rules' counterexamples no longer spin him. `SEED` and `FPS` give the tool other runs.
+
+### L181 Ten seconds of the wall can be one frame
+- **Cause:** a check waited ten seconds for what the page does some frames later, and took the end of the wait for a no. A
+  runner that draws a frame whole in five to ten seconds had drawn one or two.
+- **Bit:** budgetm3 on main, December 2026: "the last card does not look at the first photograph again".
+- **And:** what the page has done is read from the mark it made as it did it, not asked for again: the answer comes by a timer, and a
+  reading taken before it says "not yet" of a thing five minutes old (`tools/opening_audio.js`, the late parts, December 2026).
+- **Enforced by:** `frameWait` in `tools/world_wait.js`: unmet only after thirty frames of the page and the seconds.
+  `tools/world_clock_check.py` refuses a verdict on a shorter wait of the wall (`static.short_wait`).
+
+### L182 A limit in seconds is a guess at the machine
+- **Cause:** a wait that "should never take" ten seconds was given up on after ten, and what it waited for was thrown away while a slow
+  page was still making it. The number was raised to fifty; the page that draws a frame in eight seconds took eighty-seven.
+- **Bit:** the first photograph (`readLater` in `web/game/game.js`), twice, December 2026: a player's own picture lost.
+- **Enforced by:** `tools/wall_limits.py` at the commit: a limit of four seconds or more in `web/` is listed with why seconds of the
+  wall are meant (`static.wall_limits`). Else the wait ends on an event, or on a count of looks or frames.
+
+### L183 A counterexample is laid over the files a page may be playing from
+- **Cause:** `tools/check_mutants.py` breaks a file where it lies and puts it back. A page started a moment before read the broken one, and
+  its result, whichever it was, meant nothing.
+- **Bit:** a replay of the guide and the story's end thrown away, December 2026.
+- **Enforced by:** `tools/check_mutants.py` does not start while a harness plays from the same clone (`static.mutant_busy`).

@@ -517,6 +517,54 @@
   ]
  },
  {
+  "name": "static.story_clock_fade",
+  "check": "static/story_clock",
+  "why": "the name's card given and taken by the story's clock and faded by the wall's: on a slow page it was gone before it came up, 5.1 s with nothing on the screen after frame 1 (budgetm1 on main, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": "background: none; } /* (--drop-b",
+    "new": "background: none; transition: opacity 1.3s ease; } /* (--drop-b"
+   }
+  ]
+ },
+ {
+  "name": "static.wall_limits",
+  "check": "static/wall_limits",
+  "why": "the first photograph given up on after fifty seconds of the wall, while a slow page was still drawing it (budgetm1 on main, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "if (s === gl.TIMEOUT_EXPIRED && ++polls < 3000) {",
+    "new": "if (s === gl.TIMEOUT_EXPIRED && performance.now() - polls < 50000) {"
+   }
+  ]
+ },
+ {
+  "name": "static.triage",
+  "check": "static/triage",
+  "why": "a red run read without its machine's pace: the one figure that tells a slow page's fault from the game's",
+  "edits": [
+   {
+    "file": "tools/triage.py",
+    "old": "pace = (int(m.group(1)), int(m.group(2)))",
+    "new": "pace = None"
+   }
+  ]
+ },
+ {
+  "name": "static.mutant_busy",
+  "check": "static/mutant_busy",
+  "why": "a counterexample laid over the files a page was being played from: the play read the broken file, and was thrown away (December 2026)",
+  "edits": [
+   {
+    "file": "tools/check_mutants.py",
+    "old": "if re.search(PLAYS, cmd) and cwd == root and pid not in mine]",
+    "new": "if False]"
+   }
+  ]
+ },
+ {
   "name": "static.story_clock",
   "check": "static/story_clock",
   "why": "the story's later() on the wall's clock again: a step timed by the wall's beside one timed by the story's, the street with nothing on it where the page drew slower than real time (after-clock, then frame 1's name card on the medium tier, December 2026)",
@@ -656,6 +704,18 @@
     "file": "web/lens.js",
     "old": "below = Object.getOwnPropertyDescriptor(P, 'onBeforeCompile') || {};",
     "new": "below = {};"
+   }
+  ]
+ },
+ {
+  "name": "static.short_wait",
+  "check": "static/world_clock",
+  "why": "ten seconds of the wall taken for an answer: one or two frames of a runner that draws each whole, and the last card's picture was said not to be looked at (budgetm3 on main, December 2026)",
+  "edits": [
+   {
+    "file": "tools/replay_check.js",
+    "old": "(await require('./world_wait').frameWait(p, () => window.__game.replay.on, { seconds: 20 })).met",
+    "new": "await p.waitForFunction(() => window.__game.replay.on, null, { timeout: 20000 }).then(() => true, () => false)"
    }
   ]
  },

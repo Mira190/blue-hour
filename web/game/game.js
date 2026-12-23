@@ -2349,7 +2349,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let storyBeacon = null, storyHere = null, lensWas = null, lensWide = false, storySnapBase = null;
   // A rectangle of the picture just drawn, read back without waiting (issue 118): copied on the GPU into a buffer of its
   // own, and taken from it once a fence says the GPU is past it, polled from later tasks; null if the context goes or the
-  // GPU has not got there in ten seconds. Resolves to { px (rows from the bottom), w, h }.
+  // GPU never does. Resolves to { px (rows from the bottom), w, h }.
   function readLater(gl, x, y, w, h) {
     let buf = null, sync = null;
     try {
@@ -2358,14 +2358,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
     } catch (e) { try { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); if (buf) gl.deleteBuffer(buf); } catch (e2) { /* gone */ } return Promise.resolve(null); }
-    const t0 = performance.now();
+    let polls = 0;
     return new Promise(res => {
       const poll = () => {
         if (gl.isContextLost()) { res(null); return; }
         const s = gl.clientWaitSync(sync, 0, 0);
-        // (a limit only on a fence that never comes: at 10 s a slow machine's two draws of the first photograph were still being
-        // drawn, and the picture was thrown away. A picture late is kept; a context lost ends the wait above)
-        if (s === gl.TIMEOUT_EXPIRED && performance.now() - t0 < 50000) { setTimeout(poll, 16); return; }
+        // (a limit only on a fence that never comes, counted in looks at it and not in seconds: a minute or so of a page that runs,
+        // however long on one that draws a frame in eight seconds. By the wall's clock, ten seconds and then fifty, such a page's
+        // first photograph was thrown away as it was being drawn. A picture late is kept; a context lost ends the wait above)
+        if (s === gl.TIMEOUT_EXPIRED && ++polls < 3000) { setTimeout(poll, 16); return; }
         gl.deleteSync(sync);
         if (s === gl.TIMEOUT_EXPIRED || s === gl.WAIT_FAILED) { gl.deleteBuffer(buf); res(null); return; }
         const px = new Uint8Array(w * h * 4);

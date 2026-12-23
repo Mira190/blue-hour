@@ -311,6 +311,9 @@ statics() {   # every static check, the longest first
     st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
     st mainfirst main_first "a branch never waits on a main run that was cancelled or replaced, nor past its limit" '^FAIL|Error' python3 tools/main_first.py --self-test
     st storyclock story_clock "the story times what the player reads, hears or does on its own clock; a wall-clock timer says why" '^FAIL|Error' python3 tools/story_clock.py
+    st walllimits wall_limits "what is given up on after seconds of the wall is listed with why: a slow page has drawn a frame or two by then" '^FAIL|Error' python3 tools/wall_limits.py
+    st triage triage - '^FAIL|Error' python3 tools/triage.py --self-test   # (a red run read in one step: docs/LEARNING.md 9)
+    st mutantbusy mutant_busy - '^FAIL|Error' python3 tools/check_mutants.py self-test   # (no counterexample is laid over files a page is being played from)
     st prompttap prompt_tap - '^FAIL|Error' python3 tools/prompt_tap_check.py   # (a harness taps the prompt's action, #gp-main, never the bar's middle, where a second button can stand)
     st walkintro walk_intro - '^FAIL|Error' python3 tools/walk_intro_check.py   # (a harness that sets out on the walk has the office's call heard or says it plays it)
     st obccompose obc_compose - '^FAIL|Error' python3 tools/obc_compose_check.py   # (each wrapper of Material's onBeforeCompile laid over the one already there: glcare.js's fitting kept)

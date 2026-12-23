@@ -495,8 +495,15 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       card.querySelector('small').textContent = small; card.querySelector('span').textContent = big;
       card.classList.toggle('drop', !!drop); // (drop: the story's name, once, low and small over the live street: resume)
       if (drop) card.style.setProperty('--drop-b', `${dropClear()}px`);
-      card.classList.add('on');
+      card.classList.add('on'); st.cardUp = { at: st.clk || 0, secs, fade: ctx.reduced ? 0.001 : drop ? 1.3 : 1.2 }; cardFade();
       soon(secs, () => card.classList.remove('on'));
+    }
+    // it comes and goes on the clock that gives it and takes it, not in a style's transition, which is the wall's: on a page slower
+    // than real time the name was taken off before it had come up, and nobody saw it (L103)
+    function cardFade() {
+      const C = st.cardUp, t = (st.clk || 0) - C.at, e = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+      if (t >= C.secs + C.fade) { st.cardUp = null; card.style.opacity = ''; return; }
+      const o = (t < C.secs ? e(t / C.fade) : e(Math.min(1, C.secs / C.fade)) * (1 - e((t - C.secs) / C.fade))).toFixed(3); if (o !== C.o) card.style.opacity = C.o = o;
     }
     // where the drop stands: low, at the first height in the lower half where its words cover no head in view (the owner:
     // words never over a face; in the first stills the name lay across a passer-by's head, and its script on the dog's).
@@ -1710,6 +1717,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       const ep = st.ep, fr = st.fr;
       st.clk = (st.clk || 0) + dt;
       if (st.soonQ && st.soonQ.length) { const due = st.soonQ.filter(q => q.at <= st.clk); if (due.length) { st.soonQ = st.soonQ.filter(q => q.at > st.clk); for (const q of due) q.fn(); } } // (the story's own clock's timers: soon)
+      if (st.cardUp) cardFade();
       placeSlip();
       if (st.gone) { st.gone.tick(dt); if (st.gone.state === 'away') st.gone = null; } // (a guide on his way off)
       // (the case closed and the street walked on, release(): tonight's people go once the lens no longer has them, never in view)
