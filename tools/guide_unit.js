@@ -68,14 +68,14 @@ for (const [half, pass] of [[0.6, false], [0.7, false], [9, true]]) {
 // room for him past them on the crossing, asked from his way and not from the footway he stands on; along it, the carriageway is
 // no room, and he passes on the footway's side. He stood at their heels for 240 s at the Scramble's kerb (guide4's f7)
 for (const out of [true, false]) {
-  const pl = { x: 0, y: 0, z: 0, h: 0, speed: 0, mode: 'foot', pressT: 0 }, road = out ? (x, y) => y > 0.8 : x => x > 0.8; let shut = true, inRoad = 0;
+  const pl = { x: 0, y: 0, z: 0, h: 0, speed: 0, mode: 'foot', pressT: 0 }, road = out ? (x, y) => y > 0.8 : x => x > 0.45; let shut = true, inRoad = 0, far = -9;
   const d = C.create({ url: '', world: new O(), W: (x, y, z) => new V(x, z, -y), ground: () => 0, player: pl, people: () => [], route: (x, y) => [[x, y, 0], [0, 12, 0]],
     slide: (x, y, z, dx, dy) => (shut ? { x, y } : { x: x + dx, y: y + dy }), stand: () => true, held: () => false,
     edge: (x, y, z, fx, fy) => road(x, y) && !(road(fx - 1.5, fy - 1.5) && road(fx + 1.5, fy + 1.5)) });
   d.place(0.3, -2, Math.PI / 2, true); d.met(); d.lead([0, 12], 2.2);
   for (let i = 0; i < 30 * 5; i++) d.tick(1 / 30);
-  shut = false; for (let i = 0; i < 30 * 12 && d.state !== 'sit'; i++) { d.tick(1 / 30); if (road(d.x - 0.2, d.y)) inRoad++; }
-  console.log(`at the heels of a player at a kerb, his way ${out ? 'out over it' : 'along it'}:`, d.state, 'at', d.x.toFixed(2), d.y.toFixed(2), out ? '' : `${inRoad} frames in the road`);
+  shut = false; for (let i = 0; i < 30 * 12 && d.state !== 'sit'; i++) { d.tick(1 / 30); if (road(d.x, d.y)) inRoad++; far = Math.max(far, d.x); }
+  console.log(`at the heels of a player at a kerb, his way ${out ? 'out over it' : 'along it'}:`, d.state, 'at', d.x.toFixed(2), d.y.toFixed(2), out ? '' : `${inRoad} frames in the road, ${far.toFixed(2)} m to its side at most (the kerb at 0.45)`);
   if (d.y < 1 || (!out && inRoad)) { console.log(`FAIL ${d.y < 1 ? 'he never led on from a player at the kerb' : 'he went out into the road round them'}`); process.exitCode = 1; }
 }
 // a player standing 3.7 m behind him as he leads: one who let go of the keys, dropped back by choice, is waited for where he
