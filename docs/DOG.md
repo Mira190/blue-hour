@@ -90,6 +90,23 @@ to the play), the lens looks for its place every other frame, and the page is as
 
 The machine itself wanders by a fifth between runs, so only runs side by side are set against each other.
 
+That was still the first toy's frame, which its player had found far too slow, so the town was cut to what he can see (`web/game/dogtown.js`,
+once, behind the loader): what is still, beyond 140 m of the Scramble and too low to be seen over the first row of buildings is taken
+out, whole, by the piece or by the triangle; the night's lamps of far squares, Ginza, the river, the rails over his head. The same
+view drawn before and after from nine places, four ways each, differs in 0.05 % of its pixels on average and 0.3 % at the most; 242 draws became 161 and
+0.68 M triangles 0.32 M (nobody in the street). People are kept within 70 m and not 110 (280 at the most on a desktop, 260 on a phone), cars are 14
+within 130 m, and whoever is further than 9 m from him steps every second frame, 18 m every third, 36 m every fifth.
+
+| `dog_cost.js`, SECS=10, in turn with the first toy (fcea17d6) | first toy | now |
+|---|---|---|
+| desktop, medium, median (two pairs) | 20.6, 23.1 ms | 13.9, 11.8 ms |
+| desktop, high asked for, median (one pair) | 23.2 ms | 12.9 ms |
+| phone, low, mean (three pairs; it draws every other frame, so its median says nothing) | 7.4, 8.9, 8.6 ms | 6.2, 7.2, 7.7 ms |
+| triangles a frame, desktop | 0.96 M | 0.48 M |
+
+A GPU on the processor's die gets the low tier here (`quality.js`), and a device with no record starts at 0.8 of its pixels and half the
+extras and climbs as its frames allow, as in the city.
+
 The crowd steps aside by the rule it has for the guide, with one difference (`soft`, `actors.js` and `game.js`
 crowdKeep): the guide's rule puts whoever is where he will be in half a second out of the way at once, which at a run
 threw people aside at up to 15 m/s, and the last guard hid them for a frame or sent them away. For him they hop aside at

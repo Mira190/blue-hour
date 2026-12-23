@@ -61,6 +61,7 @@ const [,, size = '1440x900'] = process.argv, [w, h] = size.split('x').map(Number
   console.log(`dog_cost ${size}: ${info.tier}${info.lean ? ' (lean)' : ''}, ${info.px.join('x')} px, on the street after ${at} s; ${info.crowd} people, ${info.cars} cars`);
   console.log(`a frame's work: ${q(0.5)} ms at the median, ${mean.toFixed(1)} mean, ${q(0.95)} at the 95th, ${q(1)} the longest; ${L.filter(x => x > 50).length} of ${n} over 50 ms`);
   const T = (info.slow && console.log(`the slow ones: ${info.slow.join('; ')}`), info.per).slice().sort((x, y) => x - y); console.log(`one frame draws ${info.draws} calls; triangles ${(T.reduce((x, y) => x + y, 0) / T.length / 1e6).toFixed(2)} M at the mean, ${(T[T.length >> 1] / 1e6).toFixed(2)} at the median, ${(T[T.length - 1] / 1e6).toFixed(2)} the most (a frame that draws the shadows again)`);
+  if (T[T.length >> 1] > 750000) { console.log(`FAIL ${(T[T.length >> 1] / 1e6).toFixed(2)} M triangles in a frame at the median: the far town is drawn again (web/game/dogtown.js)`); process.exitCode = 1; }
   if (process.env.CHASE === 'round' && SECS >= 26 && !/taken/.test(info.round)) { console.log('FAIL he was never caught'); process.exitCode = 1; }
   if (info.late) console.log(`pictures sent in play:\n  ${info.late.join('\n  ')}`);
   if (info.round) console.log(`the round: ${info.round}`);

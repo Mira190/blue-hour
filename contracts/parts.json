@@ -24,6 +24,7 @@
     "web/game/story.js",
     "web/game/dog.js",
     "web/game/dogbus.js",
+    "web/game/dogtown.js",
     "web/game/dogfirst.js",
     "web/game/dogfirst_worker.js",
     "web/game/body.js",
@@ -71,6 +72,9 @@
      "stop",
      "x",
      "y"
+    ],
+    "OEDogTown": [
+     "trim"
     ],
     "OEFares": [
      "fare"

@@ -252,7 +252,8 @@ window.OEBatch = (function () {
       fr.setFromProjectionMatrix(pm, camera.coordinateSystem, camera.reversedDepth);
       const S = mesh._multiDrawStarts, C = mesh._multiDrawCounts; let n = 0;
       let hid = 0, out = 0;
-      for (const s of slots) { if (!(s.o.layers.mask & 1) || !s.o.visible) { hid++; continue; } if (!fr.intersectsSphere(s.ball)) { out++; continue; } S[n] = s.i0 * 4; C[n] = s.ni; n++; }
+      const only = mesh.userData.only; // (a page that sees no further than a street: dogtown.js)
+      for (const s of slots) { if (!(s.o.layers.mask & 1) || !s.o.visible || only && !(s.near ?? (s.near = only(s.o)))) { hid++; continue; } if (!fr.intersectsSphere(s.ball)) { out++; continue; } S[n] = s.i0 * 4; C[n] = s.ni; n++; }
       mesh._multiDrawCount = n; mesh.userData.last = { drawn: n, hidden: hid, out, cells: slots.size };
     };
     mesh.onBeforeRender = (r, scene, camera) => list(camera);

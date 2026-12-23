@@ -152,6 +152,7 @@ window.OEQuality = (function () {
     // (the dog's toy, ?dog=1: a middling machine's tier at the most, whatever the machine; the governor gives pixels back where frames are fast. The
     // owner's own computer picked high for it and it was far too slow, 22 December 2026)
     if (DOG && !o && name === 'high') name = 'medium';
+    if (DOG && !o && name === 'medium' && c.integrated && !c.safari) name = 'low'; // (a GPU on the processor's die had 11 to 21 frames a second in the city at medium, by the players' telemetry of November 2026; Apple's have the frames for medium)
     if (!c.gl2) name = 'still';
     const t = name === 'still' ? null : Object.assign({}, TIERS[name]);
     if (t) {

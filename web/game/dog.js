@@ -154,7 +154,7 @@ window.OEDog = (function () {
       clipsFor('f'); clipsFor('m');
       await Promise.all([Promise.race([Promise.all([g.late().then(() => say('late')), g.cast().then(() => say('people'))]).catch(() => 0), wait(60000)]), until(() => g.have(OWNER) && files.f.clips && files.m.clips, 20000)]);
       say('cast'); await Promise.race([Promise.all([dog.root, glove, owner.rig.root].map(o => g.warm(o))).catch(() => 0), wait(15000)]);
-      say('warm'); await bodies().catch(e => console.warn('dog: the bodies did not come', e)); say('bodies'); await sent(40000); say('sent');
+      say('warm'); await bodies().catch(e => console.warn('dog: the bodies did not come', e)); say('bodies'); await sent(40000); say('sent'); st.trimmed = g.trim(140); /* (before he is turned round: what is seen from here is drawn once) */
       for (let i = 0; i < 10; i++) { spin = i * Math.PI / 5; let f = g.frames(), h = -1; if (i && i % 3 === 0) say(`turn ${i} gate ${g.gate()}`); await until(() => { const n = g.frames(); if (n < f + 2) return false; const q = g.gate(), same = q === h; h = q; f = n; return same; }, 4000); }
       await until(g.ways, 10000); say('round'); await sent(20000); say('sent'); g.rush(false);
       spin = null; g.clearRound(player.x, player.y, 4.5); st.t = 0; intro = 0;

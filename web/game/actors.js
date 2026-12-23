@@ -2571,7 +2571,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (p.pz) {
           let w = dt;
           if (thin) {
-            const d = Math.max(Math.abs(p.x - cx), Math.abs(p.y - cy)), k = p.inPic === false ? (d > thin ? 4 : d > OUT_M ? 2 : 1) : d > thin * 2 ? 3 : d > thin ? 2 : 1;
+            const d = Math.max(Math.abs(p.x - cx), Math.abs(p.y - cy)), k = p.inPic === false ? (d > thin ? 4 : d > OUT_M ? 2 : 1) : d > thin * 4 ? 5 : d > thin * 2 ? 3 : d > thin ? 2 : 1;
             if (k > 1 && (frame + i) % k) { if (p.ph === 'cross') p.pz.busy = (p.pz.busy || 0) + 1; R.place(i, p, p.moving); continue; } // (still out on the road, for the signals)
             w = Math.min(0.1, k * dt);
           }
@@ -2591,14 +2591,14 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           if (umbNear || bodyTurn) canopyAcross(i, p, umbNear ? dt : dt * 8, bodyTurn);
         }
         if (p.state === 'walk') { // farther off, a longer step every few frames does
-          const d = Math.max(Math.abs(p.x - cx), Math.abs(p.y - cy)), k = d < (thin ? thin * 1.5 : NEAR) ? 1 : d < FAR ? 2 : 4;
+          const d = Math.max(Math.abs(p.x - cx), Math.abs(p.y - cy)), k = thin ? (d < thin ? 1 : d < thin * 2 ? 2 : d < thin * 4 ? 3 : 5) : d < NEAR ? 1 : d < FAR ? 2 : 4;
           // (and one the renderer did not draw last frame, p.inPic: behind the camera, behind the street's wall, past the
           // far figures' reach. Two thirds of a desktop's 1,560 walkers are not in the picture at the Scramble's kerb, and
           // each took the whole step, its neighbours and its steering, sixty times a second: issue 130. Out of the picture
           // they step OUT_S apart, twice that past NEAR, each with the time it was owed, no two on the same beat. Within
           // OUT_M of the crowd's centre every frame all the same: whoever turns round sees them at once. One drawn steps
           // exactly as before)
-          if (p.inPic === false && d > OUT_M && p.lat != null) {
+          if (p.inPic === false && d > (thin ? 6 : OUT_M) && p.lat != null) {
             p.owed = (p.owed || 0) + dt;
             if (p.owed >= (d < NEAR ? OUT_S : 2 * OUT_S) * (p.beat || (p.beat = 0.85 + 0.3 * h01(i, 5)))) { const w = Math.min(0.2, p.owed); p.owed = 0; walk(i, w, player, pvx, pvy); gait(p, w); }
           } else {
