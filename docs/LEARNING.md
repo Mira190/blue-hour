@@ -283,9 +283,9 @@ whoever starts a session's work writes the first three lines into its task.
 
 ## 9. A red run, step by step
 
-Of main's last thirteen runs that ended (12 to 23 December 2026) one was green. Of the seven faults of the last two, six were
-one kind: a page that draws a frame in five to nine seconds, and somewhere a second counted by another clock. Each had been
-mended before, as a case. The steps are the same each time, so they are these:
+Of main's last twelve runs that ended (12 to 23 December 2026) one was green. Of the seven faults of the last two, five were
+one kind: a page that draws a frame in five to nine seconds, and somewhere a second counted by another clock. Three had been
+mended before, as a case (the name's card, the first photograph, the guide's turns). The steps are the same each time, so they are these:
 
 1. **Read it all at once**: `python3 tools/triage.py <run>` (or `main`). It gives each failure's own words, how slow the page
    was, whether the target passed before, the lessons that name it, and leaves the logs beside it.
@@ -295,7 +295,7 @@ mended before, as a case. The steps are the same each time, so they are these:
 3. **Name the fault, and who has it**: the page's (a player on a slow device has it too: the name nobody saw, the picture lost) or
    the check's (it asked before the page had drawn). A pass on another run settles neither.
 4. **Make it happen here, cheaply.** The rule alone, without a browser, thousands of times (`SEED=`, `FPS=`: `tools/guide_spin.js`
-   met in 95 seconds what the runners met once in a week); else the one frame, in the runner's own configuration
+   met seven spins in 4500 runs, in a minute and a half); else the one frame, in the runner's own configuration
    (`FROM`, `UPTO`, `TIER`, `DRAW`, `AFTER=1` for what follows a print). A replay that passes on a faster machine proves nothing:
    print the figure that would show the cause (both clocks, frames and seconds), here and on the runner.
 5. **Mend it at the source, on both sides**: the page, and the check that misread it.
