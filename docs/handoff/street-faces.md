@@ -67,24 +67,21 @@ After the merge, steps 3 (its check) and 4 were run. game.json is main's plus th
 ## Decisions, and whose
 
 - The owner: the walls and their light worked before anything else here; one front of signs first, then the light on the ground at
-  night after seeing it.
+  night after seeing it; and the deep blue sky at sunset + 20, the band gone by then, on 23 December 2026 after seeing the versions.
 - The coordinating session: the dusk's ground as this branch has it; the signs' light only after dark; the lamps not to follow the
-  shops; night_ground's bounds on each hour's light in place of night over dusk; and, **as a default the owner has not confirmed**,
-  the blue sky at sunset + 20. The owner has been shown three versions of that sky and has not answered.
+  shops; night_ground's bounds on each hour's light in place of night over dusk.
 - This session: 47 signs at 42 times what they are drawn at, by eye against photographs; the poster and every name on the signs
   (all invented); signs lit all night.
 
 ## Open, with the next step
 
-1. The sky at + 20: wait for the owner's word. If they want the band longer, change the first number of `uArchK`'s fade and
-   night_ground's `west` bound together.
-2. The gleam's cost on a phone at night. Next: fewer lights on the low tier (web/sheen.js, `setTier`), looked at beside this.
-3. Two more fronts face the crossing bare: the bookshop's block and the block east of the glass tower. Code for them and for the
+1. The gleam's cost on a phone at night. Next: fewer lights on the low tier (web/sheen.js, `setTier`), looked at beside this.
+2. Two more fronts face the crossing bare: the bookshop's block and the block east of the glass tower. Code for them and for the
    lanes is in 18dc8677, never built into a model or seen. The poster's atlas has room for about two more.
-4. The glass tower reads as pale ribs by day; the photograph is dark glass holding the street. Not started.
-5. The bridge and the station side at night are dark beside the photograph. Not started.
-6. The poster is soft close to on a phone (106 by 212 pixels).
-7. Not looked at: the light between 02:00 and dawn, the story's own frames with this ground, snow, a real phone, a real GPU, Safari.
+3. The glass tower reads as pale ribs by day; the photograph is dark glass holding the street. Not started.
+4. The bridge and the station side at night are dark beside the photograph. Not started.
+5. The poster is soft close to on a phone (106 by 212 pixels).
+6. Not looked at: the light between 02:00 and dawn, the story's own frames with this ground, snow, a real phone, a real GPU, Safari.
 
 ## Traps
 
