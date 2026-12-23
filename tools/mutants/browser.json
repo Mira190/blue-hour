@@ -3635,5 +3635,21 @@
     "new": "if (false && theirs(c, c.ex2.e.m, jArm, no2,"
    }
   ]
+ },
+ {
+  "name": "roads.mate_spot",
+  "check": "roads",
+  "why": "a friend's place by its leader at the Scramble's crowded kerb taken at its own bearing whatever lay there: one walked 0.4 m into the carriageway and stood there for the walk (tools/junction_flow.js on main's runners, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "for (let i = 0; i < 12; i++) { const a = k * 2.1 + i * Math.PI / 6; out.x = T.x + Math.sin(a) * 0.72; out.y = T.y + Math.cos(a) * 0.72; if (standOk(out.x, out.y, z, road)) return out; }",
+    "new": "{ const a = k * 2.1; out.x = T.x + Math.sin(a) * 0.72; out.y = T.y + Math.cos(a) * 0.72; return out; }"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/mate_spot.js",
+  "expect": "FAIL mate_spot: "
  }
 ]
