@@ -20,14 +20,14 @@ One at a time, each checked whole and looked at before the next: they meet in `w
 
 | branch | what it is | state | page |
 |---|---|---|---|
-| `claude/street-faces` | the ground, shops, trees and paint by dusk and night | merged with main at 51089401; the dusk's sky being changed, then the full check | `street-faces.md` |
-| `claude/who-with-whom` | the dog's toy, `?dog=1`: take the glove, be chased, be caught, the photograph | playable, not shown to the owner as a link; full check never run | `who-with-whom.md` |
+| `claude/street-faces` | the ground, shops, trees and paint by dusk and night | done; full check on da2b4f10 is run 51439147397, and only a document came after it | `street-faces.md` |
+| `claude/who-with-whom` | the dog's toy, `?dog=1`: take the glove, be chased, be caught, the photograph | playable at de8e8de6, which holds the other two; not shown to the owner as a link; full check never run | `who-with-whom.md` |
 | `claude/body-physics` | people's and the dog's bodies: inertia, contact, falls, feet that stay | at rest; all of it is inside `claude/who-with-whom`, go on there | `body-physics.md` |
-| `claude/akita-puppy` | the puppy's model | done at 63d42b80; its model files are in the dog's branch, their source only once that branch has merged this one | `akita-puppy.md` |
+| `claude/akita-puppy` | the puppy's model | done at 63d42b80, model and source both inside `claude/who-with-whom` | `akita-puppy.md` |
 
 Landing one: merge main into it, `tools/check.sh`, look at its stills on both screens, then a merge commit into `main` whose tree is the
 checked one. `main` runs its own checks for about two hours and publishes by itself. Built data is made again, never merged by hand.
-Lessons are numbered: main ends at L183, `claude/body-physics` holds L184 to L188. The dog's films in `docs/images` (about 27 MB) must be
+Lessons are numbered: main ends at L183, `claude/body-physics` holds L184 to L188. The dog's films in `docs/images` (32 MB) must be
 taken out or made small before it lands, and `contracts/parts.json` written again (`python3 tools/seams.py --write`).
 
 # What the owner has decided
@@ -35,6 +35,7 @@ taken out or made small before it lands, and `contracts/parts.json` written agai
 - The core first: what is seen and felt in the first minute. How many people are in the street is not the point; that the place looks like the
   Scramble is, so the rows waiting at the kerbs stay.
 - You are the dog. A puppy, and a sweet one. The new score.
+- The sky at sunset + 20 is the deep blue one, the warm band gone by then; chosen on 23 December after seeing the versions.
 - The puppy's fuller cheeks are right, seen in the films of ef10cb51 (23 December). His model is settled; `akita-puppy.md` was written before they said so.
 - Films first, a link later. **A link to the dog's toy goes to the owner only when a whole minute on a desktop page has been watched and it
   runs smoothly.** The first toy was too slow for them, and the dog could not be seen.
@@ -43,8 +44,7 @@ taken out or made small before it lands, and `contracts/parts.json` written agai
 
 # What waits for the owner
 
-- **The dusk's sky at sunset + 20.** The branch had it violet; the default now being built keeps the warm band just after sunset and gives the
-  blue back by + 20. They have been sent the pictures side by side and have not answered.
+- Whether the dog's films, 32 MB in `docs/images`, come along to `main`. Once there they stay in its history; the default is to leave them out.
 - Which computer the first dog's toy was slow on.
 - Whether the second host opens on their phone, how long it takes there from opening to Start, and whether the sound pops.
 - In the repository's settings, which only they can change: a rule on `main` against forced pushes and deletion.
@@ -80,7 +80,8 @@ Its films, 41 seconds on each screen (`FILM=1 SCENE=round SECS=60 tools/dog_seen
 - Good: the rows at the kerbs are back behind him on a desktop, and people cross there; five or six dives, each different; the catch, the crowd round him, the
   photograph (17 heads to be seen of 20 on a desktop, 9 of 17 on a phone), and Again within four seconds.
 - To mend: on a phone some directions are still bare (towards MAGNET and the station corner, seconds 20 to 22), and as he is caught the holder's back covers him
-  for up to a second.
+  for up to a second. 1edf7175, made after these films, moves the lens off the holder's back and takes the long frame out of the catch. By its builder's
+  measure he is hidden 0.1 s at most; nobody has filmed it or measured it a second time. On a phone its check (`dog_seen`) passed two of the last four times.
 - A film made here is drawn frame by frame, so it says nothing of how smoothly a real machine runs. That is the condition for the link, and it is still open:
   the last word is a play on a real desktop.
 
