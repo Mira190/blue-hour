@@ -26,8 +26,11 @@ const [,, JID = '801'] = process.argv;
   await startPlay(p);
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
   const r = await p.evaluate(async JID => {
-    const g = window.__game, C = g.crowd, j = g.junctions.J.find(x => x.id === JID), pz = j && C.plazas.find(z => z.j === j);
-    if (!pz) return { err: `no scramble ${JID} with a crowd` };
+    const g = window.__game, C = g.crowd, JS = (g.junctions && g.junctions.J) || [], j = JS.find(x => String(x.id) === String(JID));
+    // (the Scramble's crowd by its junction, else the crowd nearest the Scramble's middle, as game.js crossing() finds it)
+    let pz = j ? C.plazas.find(z => z.j === j || (z.j && String(z.j.id) === String(JID))) : null;
+    if (!pz) for (const z of C.plazas) if (!pz || Math.hypot(z.x - 368, z.y + 1002) < Math.hypot(pz.x - 368, pz.y + 1002)) pz = z;
+    if (!pz || Math.hypot(pz.x - 368, pz.y + 1002) > 40) return { err: `no scramble ${JID} with a crowd (junctions ${JS.length}, ${j ? 'found' : 'not found'}; crowds at ${C.plazas.map(z => `${Math.round(z.x)},${Math.round(z.y)}`).join(' ')})` };
     if (!C.mateSpot || !C.standOk) return { err: 'the crowd gives no mateSpot to ask' };
     const cw = g.nav && g.nav.carriageway, P = C.P;
     for (let k = 0; k < 900; k++) g.advance(0.1); // (a minute and a half: the kerbs filled for a walk or two)
