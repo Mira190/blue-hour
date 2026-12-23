@@ -70,6 +70,7 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
   coordinate unless the thing is truly unique.
 - Add a check that fails on that class of fault, with a counterexample in `tools/mutants/` seen to fail (L08), at the
   earliest layer that can see it: commit, push, runner (docs/LEARNING.md, "Shift left").
+- From a picture the owner sent back to a rule that holds: the eight steps of docs/LEARNING.md 9. The number and the still, both, each time.
 - Report the cause, everywhere it reached, what is fixed, and what is not checked.
 
 # The bar

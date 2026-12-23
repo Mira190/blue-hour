@@ -513,9 +513,9 @@ window.OEDog = (function () {
     }
     // (nobody in anybody. A place is a point for a head, and a body down on its haunches or with its arms out takes more than a point: so each is
     // measured as they are posed, frame by frame, body.js room, and two that are in each other step apart, whoever is further back the more, and
-    // keep the place they come to. He and she stay where they are. end.deep: how far the worst two are in each other, m, past the GIVE their bars are wider than their cloth; no picture is
+    // keep the place they come to. He and she stay where they are. end.deep: how far the worst two are in each other, m, past GIVE; no picture is
     // taken over CLEAR, and if it must be, whoever is still in somebody is not in it)
-    const GIVE = 0.01, CLEAR = 0.008, he = { b: new Float32Array(8), n: 1, x: 0, z: 0, r: 0.45 }, way = { d: 0, x: 0, z: 0 }, held = { R: { b: new Float32Array(400), n: 0, x: 0, z: 0, r: 0 }, w: 0, s: null }, packed = [], pairs = []; let turn = 0, owed = 0;
+    const GIVE = 0, CLEAR = 0.008, he = { b: new Float32Array(8), n: 1, x: 0, z: 0, r: 0.45 }, way = { d: 0, x: 0, z: 0 }, held = { R: { b: new Float32Array(400), n: 0, x: 0, z: 0, r: 0 }, w: 0, s: null }, packed = [], pairs = []; let turn = 0, owed = 0;
     // (who may touch him and with what: { p: one of the crowd, bones: ['L_Hand', 'L_Forearm', ..] }, body.js room's names. Empty: nobody)
     const mayTouch = [], mayOf = q => { if (q.p) for (const m of mayTouch) if (m.p === q.p) return m.bones; return null; };
     const shift = (R, x, z) => { const b = R.b; for (let k = 0; k < R.n * 8; k += 4) { b[k] += x; b[k + 2] += z; } R.x += x; R.z += z; R.ax += x; R.az += z; };
@@ -743,7 +743,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
     // Whoever he runs by within a metre and a half throws their weight back from him and both hands up, stops, and looks after him; one in ten
     // turns and takes his picture as he goes. Laid over the clip after the crowd is stepped (lens) and taken off before it is stepped again (street)
     const flung = new Map(), shots = []; let nth = 0;
-    const bonesOf = r => r.dogBones || (r.dogBones = (() => { const back = [], arm = [], fore = [], head = []; r.root.traverse(o => { if (!o.isBone) return; if (/Spine$|Spine1$|Spine2$/.test(o.name)) back.push(o); else if (/_UpperArm$/.test(o.name)) arm.push(o); else if (/_Forearm$/.test(o.name)) fore.push(o); else if (/_Head$/.test(o.name)) head.push(o); }); return { back, arm, fore, head }; })());
+    const bonesOf = r => r.dogBones || (r.dogBones = (() => { const arm = [], fore = []; r.root.traverse(o => { if (!o.isBone) return; if (/_UpperArm$/.test(o.name)) arm.push(o); else if (/_Forearm$/.test(o.name)) fore.push(o); }); return { arm, fore }; })());
     function startle(p) {
       const last = p.dogT ?? -9; if (st.t - last < 5 || p.state === 'reg') return; const r = rigOf(p); if (!r) return; p.dogT = st.t; st.startled = (st.startled || 0) + 1; look(p, 2.6);
       if (++nth % 10 === 0 && files && files.f.clips && files.m.clips && shots.length < 2) {
@@ -754,7 +754,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
     }
     const fx = new THREE.Vector3();
     const turnBone = (b, axis, a) => { b.userData.dogRaw = (b.userData.dogRaw || new THREE.Quaternion()).copy(b.quaternion); b.parent.getWorldQuaternion(pq); aq.setFromAxisAngle(axis, a); b.quaternion.premultiply(pq).premultiply(aq).premultiply(pq.invert()); b.userData.dogBent = (b.userData.dogBent || new THREE.Quaternion()).copy(b.quaternion); };
-    const layBack = r => { if (r.stance) r.stance.off(); const B = bonesOf(r); for (const b of [...B.back, ...B.arm, ...B.fore, ...B.head]) if (b.userData.dogBent && b.quaternion.equals(b.userData.dogBent)) b.quaternion.copy(b.userData.dogRaw); };
+    const layBack = r => { if (r.stance) r.stance.off(); const B = bonesOf(r); for (const b of [...B.arm, ...B.fore]) if (b.userData.dogBent && b.quaternion.equals(b.userData.dogBent)) b.quaternion.copy(b.userData.dogRaw); };
     function fling(dt) {
       for (const [p, f] of flung) {
         const now = rigOf(p); f.t += dt; if (!now || now !== f.r || f.t > 1.15) { flung.delete(p); continue; }

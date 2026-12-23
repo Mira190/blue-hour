@@ -57,7 +57,7 @@ behind the loader. Before and after: `docs/images/photograph_room.jpg`.
 - **What is behind is not looked for**: past 115 degrees a look fades out, and is gone at 150. It jumped from one shoulder to the other as somebody went round.
 - **Held for the picture.** From when the last one sets off, those in their places stop moving: a hand waved about went into whoever had just made room for it.
 
-`node tools/posture_play.js [out_dir]` (seconds, in `look`): four people, three clips, 144 looks each; six bends; four counterexamples (`look.posture_*`). `dog_seen` holds
+`node tools/posture_play.js [out_dir]` (seconds, in `look`): four people, three clips, 144 looks each; six bends; a dancer's bow; six counterexamples (`look.posture_*`); before the push as well when `people.js` or `perform.js` changed. `tools/back_bone.py` reads the source at the commit. `dog_seen` holds
 the same limits in the photograph. It costs what the old turn did, 0.05 ms a person. A talk's
 ordinary turn is as it was (`docs/images/look_and_bend.jpg`: old over new at 10, 35, 60, 85 and 175 degrees; below, the photograph, old and new). The stage's dancers, the busker and the karaoke singer are copies of a body: `OEPeople.stance(model)` gives
 them the same bend. (The dancers' bow lifted the feet 14 cm, and went backwards.)

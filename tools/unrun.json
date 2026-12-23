@@ -412,6 +412,10 @@
   "kind": "manual",
   "why": "is the dog of ?dog=1 seen (docs/DOG.md, He is seen): run by hand with its counterexample (BREAK=peek) on a change to his lens, until the owner keeps the toy or not"
  },
+ "dog_lab.js": {
+  "kind": "manual",
+  "why": "a workbench: the end of a round of ?dog=1 played again on a page kept open, to try a change in 20 s; it holds no rule, tools/dog_seen.js does"
+ },
  "dog_play.js": {
   "kind": "manual",
   "why": "plays the toy behind ?dog=1 (web/game/dog.js, docs/DOG.md), which no player is given: run by hand on a change to it, until the owner keeps the toy or not"

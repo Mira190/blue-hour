@@ -1,7 +1,8 @@
 <!doctype html><meta charset="utf-8"><style>body{margin:0;background:#223}canvas{display:block}</style>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/","three-mesh-bvh":"./vendor/three-mesh-bvh/index.module.min.js"}}</script>
-<script>window.OEV = u => u;</script>
+<script>window.OEV = u => u; window.OEI18n = { t: k => k, lang: 'en', name: n => n };</script>
 <script src="game/people.js"></script>
+<script src="game/perform.js"></script>
 <script type="module">
 // (the stage of tools/posture_play.js: one person of the crowd's cast, made by the game's own people.js, with the clips of those who come to the dog)
 import * as T from 'three'; import { GLTFLoader } from './gltf.js'; import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -16,5 +17,8 @@ const AT = { down: [0.35, 0.42, 0.6], side: [0.75, 0.42, 0.1], knees: [0.1, 0.42
 let t = 500;
 window.S = { T, rig, lib, clips: [null, 'CrouchPet', 'Photo'], show(n) { rig.setLook({ clip: n === 'down' || n === 'side' ? 'CrouchPet' : null }); const at = new T.Vector3(...AT[n]); dot.position.copy(at); rig.lookTarget = at; for (let i = 0; i < 60; i++) rig.animate(1 / 30, 0, 'ground', t += 1 / 30);
   const A = rig.stance, p = P[n]; if (p && A) { A.off(); A.bend(X, p[0], n === 'knees' ? 0.15 : 0); A.arms(M, p[1], p[2]); if (n === 'knees') A.onKnees(1); A.look(at, 1); } cam.position.set(1.5, 1.25, 3.1); cam.lookAt(0, 0.85, 0.1); R.render(sc, cam); } };
+// (a copy of the body, as the stage's dancers are: how far a move lifts its feet and how far its head goes forward, cm)
+S.dance = id => { rig.lookTarget = null; for (let i = 0; i < 30; i++) rig.animate(1 / 30, 0, 'ground', t += 1 / 30); rig.root.updateMatrixWorld(true); const F = S.copy = S.copy || OEPerform.figure(rig.root, sc), v = new T.Vector3(), at = new T.Vector3(), N = ['LFoot', 'RFoot', 'Head'], where = () => { F.holder.updateMatrixWorld(true); return N.map(n => F.B[n].getWorldPosition(new T.Vector3())); };
+  OEPerform.dance(F, at, 0, 'step', 0.5, 0); const a = where(); OEPerform.dance(F, at, 0, id, 0.5, 1); const b = where(); F.holder.visible = false; return { lift: Math.max(b[0].y - a[0].y, b[1].y - a[1].y) * 100, ahead: (b[2].z - a[2].z) * 100 }; };
 window.ready = true;
 </script>

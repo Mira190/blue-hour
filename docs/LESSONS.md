@@ -877,3 +877,38 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   subject. The writes stayed for a month and cost 15 times what the style needs.
 - **Enforced by:** `web/quiet.js`, one guard for all of them, and `tools/idle_writes.js`, which counts over every play of the
   story what was written again unchanged (`quiet.hidden_again`, `quiet.change_lost`).
+
+### L180 A bone was turned by its name, and not by what hangs from it
+- **Cause:** a bend was written as "turn the bones of the back". In the crowd's skeleton the thighs hang from the lowest of them, `Bip01_Spine`, so
+  the legs went with it. A look, the same way, turned the bone called the head by all of the angle: no neck, no chest, no limit but a number.
+- **Bit:** five places in four scripts (the photograph, the start of whoever the dog runs by, her bow, the dancers, the busker, the singer): feet up
+  to 14 cm off the ground, and a head wrung round that the owner sent back (23 December 2026).
+- **Enforced by:** one posture everybody goes through (`people.js` `posture`), static `backbone` (`tools/back_bone.py`: seven lines of the version
+  before, in a second; `static.backbone`), and `tools/posture_play.js` on an empty stage, before the push and in `look` (`look.posture_*`).
+
+### L181 What is shared was given back by somebody who no longer had it
+- **Cause:** the bodies near the lens go from one of the crowd to another. Whoever got a new one cleared the clip on their old one, which was by then
+  somebody else's: they stood up in the middle of a crouch, and their own record said they were down.
+- **Bit:** people on their feet in the front of the photograph, in the version the owner had and in the one mended for something else (23 December 2026).
+- **Enforced by:** a body says whose it is (`wornBy`, dog.js `wear`), and only they clear it; `tools/dog_seen.js` fails on anybody standing who was told
+  to be down. By hand, with the toy's.
+
+### L182 A nudge was counted as a step
+- **Cause:** something put a person a few centimetres aside by writing their place, and the gait reads the pace from how the place has moved. They
+  walked on the spot, in a pose that has no walk.
+- **Bit:** the same stills as L181: two causes with one look, and the first one mended did not end it (23 December 2026).
+- **Enforced by:** whoever moves a person aside moves what the gait measures from with them (`p.gx`, dog.js `settle`); the same line of `tools/dog_seen.js`.
+
+### L183 A rule that fails quietly was taken for one that holds
+- **Cause:** the bodies are measured behind the loader, and a failure there is caught and logged, so that the toy still opens. Without them nobody is kept
+  apart, and the game's own "how deep are they" said 0.
+- **Bit:** four rounds of six with people in each other again, and nothing red but the skin's own measure (23 December 2026).
+- **Enforced by:** practice, and this: what says a thing is well is measured from outside it (`tools/bodies_room.js` reads the skin that is drawn, not the
+  bars the rule uses), and a zero is asked where it came from.
+
+### L184 The measure was wrong, and the work was judged by it
+- **Cause:** a skin read before its own matrix was brought up to date (`updateWorldMatrix` leaves a skinned mesh where it was last drawn); an angle
+  between two turns that were not of length one (0.0169 rad of nothing); a foot asked where its ankle is and not which way the sole faces.
+- **Bit:** each once, on the way to L180: misses that were not there, a head that "turned" with time held, toes in the air passed as planted (23 December 2026).
+- **Enforced by:** step 2 of docs/LEARNING.md 9. `tools/body_play.js` holds the bars against the skin both ways, and `tools/posture_play.js` asks the
+  sole's turn and the knee's side; their counterexamples are `look.body_room_*` and `look.posture_*`.

@@ -1050,6 +1050,18 @@
   ]
  },
  {
+  "name": "static.backbone",
+  "check": "static/backbone",
+  "why": "a singer's sway turned at the bone their thighs hang from: the legs go with it (L180)",
+  "edits": [
+   {
+    "file": "web/game/karaoke.js",
+    "old": "if (F.stance) { F.stance.bend(fwd, sw); F.holder.updateWorldMatrix(true, true); }",
+    "new": "if (B.Spine) { q1.setFromAxisAngle(fwd, sw); B.Spine.quaternion.premultiply(q1); }"
+   }
+  ]
+ },
+ {
   "name": "static.poseover",
   "check": "static/poseover",
   "why": "the old woman's bent back laid over her clip and never taken off: with time held she wound round and round (L05)",

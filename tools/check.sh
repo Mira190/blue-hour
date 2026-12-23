@@ -205,6 +205,7 @@ blank_screens() {   # the screens the last plays wrote down, laid out as the she
 QUIET_FILES='^web/quiet\.js$|^web/index\.html$|^tools/idle_writes\.js$'   # (a write that changes nothing is not made: two seconds)
 DRAW_FILES='^tools/draw_skip'   # (a picture on a page that skips its draws: three seconds)
 CAST_FILES='^web/game/people\.js$|^web/assets/people/|^tools/(cast_check|hold_check|hold_depth)\.js$'   # (whom the crowd is dealt as, ten seconds; and every arm out of every body and bag through every clip, forty: L82)
+POSE_FILES='^web/game/(people|perform)\.js$|^tools/posture_(play\.js|stage\.html)$'   # (how a person looks round and bends, on an empty stage: ten seconds, L180)
 STREET_FILES='^web/game/(actors|cars|junctions|nav|pilot|autopilot|rides|trips|people|collision|route)\.js$|^cities/[a-z]+/(road|bus)_|^tools/(still_|side_step|box_lanes|bus_lane_hold|lane_strand|lanes_on|pole_lanes)'   # (the street on its own, three at a time: tools/still_page.js)
 STREET_JS="side_step box_lanes bus_lane_hold lane_strand lanes_on pole_lanes"
 street_unit() {   # one of them, on the server at PORT: the same street every time
@@ -224,6 +225,7 @@ preflight() {
   grep -qE "$SOUND_FILES" "$OUT/preflight-files.txt" && js="$SOUND_JS"
   grep -qE "$GROUND_FILES" "$OUT/preflight-files.txt" && js="$js grounding_check"
   grep -qE "$CAST_FILES" "$OUT/preflight-files.txt" && js="$js cast_check hold_check"
+  grep -qE "$POSE_FILES" "$OUT/preflight-files.txt" && js="$js posture_play"
   grep -qE "$DRAW_FILES" "$OUT/preflight-files.txt" && js="$js draw_skip_check"
   grep -qE "$QUIET_FILES" "$OUT/preflight-files.txt" && js="$js idle_writes"
   grep -qE "$SCREEN_FILES" "$OUT/preflight-files.txt" && screens=1
@@ -411,6 +413,7 @@ statics() {   # every static check, the longest first
     st minify minify - '^FAIL|Error' node tools/minify_site.js unit   # (a deploy's scripts: less, and the same words)
     st storage storage - '^FAIL|Error' node tools/storage_keys_check.js   # (a storage key in web/ is the page's own)
     st poseover poseover - '^FAIL|Error' python3 tools/pose_over_check.py   # (a turn laid over a pose is put back first)
+    st backbone backbone - '^FAIL|Error' python3 tools/back_bone.py   # (nobody is bent at the bone their legs hang from: L180)
     st pup pup - '^FAIL|Error' python3 tools/pup_contract.py   # (the puppy's bones, clips and budget)
     wait
 }

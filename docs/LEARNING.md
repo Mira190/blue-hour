@@ -264,6 +264,8 @@ much done twice? The redone work of that week, each traced to its first wrong st
 | `side_step` red on a runner | that its own line, rounded for reading, was the measure | after 46 minutes on a runner | its case at 12.04 m |
 | a notebook's page "lost by the game" | that what is asked after a step is as drawn | after the game was changed for it | one frame waited for |
 | the set-up baked again, 45 commits of 569 in a month | that code moved means the answer moved (L70) | 73 of 83 bakes came out the same | the comparison, made before the bake |
+| the photograph's people, put apart three times | that nobody in anybody is what a good picture is | on the stills, after each "0 pairs": men stood before the lens, then heads wrung round | four stills of a round looked at beside the number |
+| the bends of five scripts | that the bone called the spine is the back alone | by the owner, on a head beside it | one bend on an empty stage, seen from the side |
 
 They have one cause. Work is a guess about what is wanted or how a thing behaves, and it is paid for in full before the
 guess is tested: the test comes last because it is thought of as a check of the work, not as a part of choosing it.
@@ -280,3 +282,25 @@ A brief holds the first two: `docs/briefs/<topic>.md`, four lines (`tools/brief_
 once a branch has added 250 lines to what a player gets, so the work stops there and not at a finished thing. The machine
 can see that a trial is named and where it is shown; whether it was the right one is for whoever reads the brief, and
 whoever starts a session's work writes the first three lines into its task.
+
+## 9. From a picture to a rule
+
+What the owner sends back is mostly a picture and a sentence: this is wrong. The way from there to where it cannot come back, as it went on
+22 and 23 December 2026 with two people in each other and a head wrung round (L180 to L184). Each step has what ends it; the times are those two's.
+
+| Step | Do | It is done when | Took |
+|---|---|---|---|
+| 1. See it | Take the owner's picture apart: who, which part, what a real one would do. Find the branch they played, and merge it | the same fault is on your own still | a few minutes |
+| 2. Put a number to it | Measure the thing itself, not what stands for it: the skin and not a circle, the joint and not the pose's name | the number is bad on their version. **Try the measure too**: move the thing by a known amount, and hold it still | half an hour |
+| 3. Name the cause | Ask what a real body, car or street does, and which line says otherwise. Then look for that line everywhere: one cause was in five scripts, and a dancer's bow had gone backwards since it was written | every place it reaches is on a list | minutes |
+| 4. Give it a small stage | An empty page with the real parts (`tools/*_stage.html`), or a page kept open with the script put in afresh (`tools/dog_lab.js`) | a try takes under half a minute. Four minutes a try is no way to tune anything | the best half hour spent |
+| 5. Mend it once | One place that does it right, and everybody through it | the number is good, and the frame's time is what it was | |
+| 6. **Look** | Four stills or more, old beside new, each time, before the number is believed | you have said what each person in the picture is doing | each time |
+| 7. Shift it left | Can it be read off the source? At the commit. On the small stage? Before the push. Only then a play. A counterexample for each, seen to fail | the earliest one says FAIL on the version the owner played | an hour |
+| 8. Write it down | The lesson, the row in section 8's table, this table if a step was missing | the next one starts at step 4 | |
+
+Steps 2 and 6 hold each other. The number found what the eye let by (a rucksack 8 cm in somebody behind it), and the eye found what no
+number had been asked for (people on their feet in front of the lens, at 0 pairs). A step is not left out because the other is good.
+
+**For a person's body** the first question is the skeleton's, not the look's: which bone turns, what hangs from it, how far that joint goes, what
+shares the turn, are the feet where they were, is the weight over them. `people.js` `posture` answers these for everybody (docs/BODY.md).

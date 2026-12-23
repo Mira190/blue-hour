@@ -452,6 +452,38 @@
   "expect": "FAIL posture_play"
  },
  {
+  "name": "look.posture_twice",
+  "check": "look",
+  "why": "a body bent twice in a frame kept what the first bend had made of it as its own pose: it stayed half bent (L05)",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "if (K.on) return; K.on = true;",
+    "new": "K.on = true;"
+   }
+  ],
+  "serve": true,
+  "timeout": 180,
+  "run": "node tools/posture_play.js",
+  "expect": "FAIL posture_play"
+ },
+ {
+  "name": "look.posture_bow",
+  "check": "look",
+  "why": "the dancers' bow the wrong way about: they leant back with their hands on their thighs, and nobody had looked",
+  "edits": [
+   {
+    "file": "web/game/perform.js",
+    "old": "F.stance.bend(fr.right.clone().negate(), 0.55);",
+    "new": "F.stance.bend(fr.right, 0.55);"
+   }
+  ],
+  "serve": true,
+  "timeout": 180,
+  "run": "node tools/posture_play.js",
+  "expect": "FAIL posture_play"
+ },
+ {
   "name": "look.body_shoulders",
   "check": "look",
   "why": "the shoulders and hips taken from the bind pose and not from this stride: the arms are drawn 5 cm into the ground, the knees 3 cm over it",
