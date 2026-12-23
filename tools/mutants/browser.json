@@ -3317,6 +3317,26 @@
   "expect": "^FAIL screens  story1.*g-story-frames"
  },
  {
+  "name": "budget.ui_dump",
+  "check": "budget",
+  "why": "a screen written down between a notice and the frame that makes room for it: words over words that nobody was shown (budget3 on main, December 2026)",
+  "edits": [
+   {
+    "file": "tools/ui_dump.js",
+    "old": "if (stood >= 2 || --left <= 0) {",
+    "new": "if (true) {"
+   },
+   {
+    "file": "tools/ui_dump.js",
+    "old": "      requestAnimationFrame(look); });\n",
+    "new": "      look(); });\n"
+   }
+  ],
+  "timeout": 120,
+  "run": "node tools/ui_dump_check.js",
+  "expect": "^FAIL ui_dump"
+ },
+ {
   "name": "walk.screens_fit",
   "check": "walk",
   "why": "the prompt wider than a narrow phone, a line of the page's styles: its words run off a 360 px screen, found from the screens kept, before the push (docs/LESSONS.md L73)",
