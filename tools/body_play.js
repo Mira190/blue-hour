@@ -76,10 +76,11 @@ async function film(b) {
     const step = d.step, lens = d.lens, X = window.__x = { t: 0, ms: [] }; let D = 0;
     Object.defineProperty(d, 'peek', { value: () => [0, 3, 0, 0], configurable: true }); // (this lens is not his: who is before him is not seen past)
     Object.defineProperty(d, 'step', { value: (dt, a, b2) => { body.unlay(); D = dt; step(dt, a, b2); if (X.each) X.each(dt); }, configurable: true });
-    Object.defineProperty(d, 'lens', { value: dt => { lens(dt); X.ms.push(body.step(D)); body.lay(); if (X.cam) X.cam(dt); }, configurable: true });
+    Object.defineProperty(d, 'lens', { value: dt => { lens(dt); { const t = performance.now(); body.step(D); body.lay(); X.ms.push(performance.now() - t); } if (X.cam) X.cam(dt); }, configurable: true });
     window.__step = (hand, draw, ms) => { let x = 0, y = 0; if (hand) { const a = Math.atan2(hand[0] - g.player.x, hand[1] - g.player.y) - g.cam.yaw; x = Math.sin(a) * hand[2]; y = Math.cos(a) * hand[2]; } g.stick(x, y); window.__draw.all = !!draw; window.__draw.frames = 1; F.t += ms; const q = F.cbs; F.cbs = []; for (const f of q) f(F.t); };
   });
   await p.waitForFunction(() => window.__fr.cbs.length, null, { polling: 50, timeout: 15000 });
+  if (!process.env.COLD) await p.evaluate(() => { const o = window.__game.dogPlay.owner, B = window.__body; o.rig.character = o.rig.character || 'owner'; B.build(o.rig); B.warm({ rig: o.rig, at: () => ({ x: o.x, y: o.y, z: o.z, h: 0 }) }); }); // (as behind the loader. COLD=1: without)
   await p.evaluate(() => { document.querySelectorAll('.dog-ui, #g-touch').forEach(e => { e.style.display = 'none'; }); for (let i = 0; i < 150; i++) window.__step(null, false, 1000 / 30); });
   // the puppy out on the crossing, the walk green
   await p.evaluate(() => { const g = window.__game, d = g.dogPlay, J = window.__J = g.junctions.J.find(j => j.scramble && Math.hypot(j.x - g.player.x, j.y - g.player.y) < 90); for (let i = 0; i < 60 * 22; i++) { const o = d.owner, X = g.player, st = d.state; if (!st.mouth) { window.__step([o.x, o.y, Math.hypot(o.x - X.x, o.y - X.y) < 3 ? 0.5 : 1], false, 1000 / 60); if (Math.hypot(o.x - X.x, o.y - X.y) < 1.5) d.mouth(); } else { window.__step([J.x, J.y, 0.9], false, 1000 / 60); if (Math.hypot(J.x - X.x, J.y - X.y) < 4) break; } } });
@@ -88,7 +89,7 @@ async function film(b) {
     const g = window.__game, d = g.dogPlay, C = g.crowd, X = window.__x, P = g.player, reg = { goal: { x: 0, y: 0, face: null, pace: 1 }, there: false, push: true }, rigOf = q => { const r = window.__cd && window.__cd.active.get(C.P.indexOf(q)); return r && !r.cold ? r : null; };
     const q = C.enlist(q => { const D = Math.hypot(q.x - P.x, q.y - P.y); return D > 5 && D < 14 && !!rigOf(q); }, P.x, P.y, P.z, 0, reg, true); if (!q) return null;
     const a = Math.atan2(P.x - q.x, P.y - q.y); X.q = q; X.h = a; X.t = 0; X.last = [q.x, q.y]; X.v = [0, 0]; X.fell = 0;
-    const me = { rig: rigOf(q), at: () => ({ x: q.rx ?? q.x, y: q.ry ?? q.y, z: q.z, h: q.h }), put: (x, y, h) => { q.x = q.rx = x; q.y = q.ry = y; q.h = h; } };
+    const built = window.__body.build(rigOf(q)), me = { rig: rigOf(q), at: () => ({ x: q.rx ?? q.x, y: q.ry ?? q.y, z: q.z, h: q.h }), put: (x, y, h) => { q.x = q.rx = x; q.y = q.ry = y; q.h = h; } };
     X.each = dt => { X.t += dt; const G = reg.goal, x = q.rx ?? q.x, y = q.ry ?? q.y; if (!X.fell) { const v = [(x - X.last[0]) / dt, (y - X.last[1]) / dt]; X.v = [X.v[0] + (v[0] - X.v[0]) * 0.2, X.v[1] + (v[1] - X.v[1]) * 0.2]; X.last = [x, y]; G.x = P.x; G.y = P.y; G.pace = 4.4 / Math.max(0.6, q.speed);
         if (Math.hypot(P.x - x, P.y - y) < 2.5) { X.fell = X.t; X.dir = Math.atan2(X.v[0], X.v[1]); X.F = body0(); } } else if (X.F && window.__body.of(me)) { G.x = q.x; G.y = q.y; G.pace = 0.1; } else if (!X.up) { X.up = X.t; } if (X.up) { G.x = P.x; G.y = P.y; G.pace = 4 / Math.max(0.6, q.speed); } };
     const body0 = () => window.__body.fall(me, { v: X.v, look: () => [P.x, P.y, P.z + 0.3] });
@@ -103,7 +104,7 @@ async function film(b) {
       for (let k = 0; k < 2; k++) window.__step(hand, k === 1, 1000 / 60); });
     await plain.call(p, { path: path.join(out, `f${String(n++).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 90, timeout: 300000 }); if (i % 30 === 0) say(`${i / 30} s filmed`);
   }
-  const q = await p.evaluate(() => { const X = window.__x, F = X.F, a = X.ms.slice().sort((x, y) => y - x), on = X.ms.filter(x => x > 0.02); return { fell: X.fell, up: X.up, bent: F && F.bent, deepest: X.deep, v: Math.hypot(...X.v), mean: on.reduce((x, y) => x + y, 0) / Math.max(1, on.length), worst: a.slice(0, 3) }; });
+  const q = await p.evaluate(() => { const X = window.__x, F = X.F, a = X.ms.slice().sort((x, y) => y - x), on = X.ms.filter(x => x > 0.02); return { fell: X.fell, up: X.up, bent: F && F.bent, deepest: X.deep, v: Math.hypot(...X.v), mean: on.reduce((x, y) => x + y, 0) / Math.max(1, on.length), worst: a.slice(0, 6), first: X.ms.slice(Math.max(0, X.ms.findIndex(x => x > 0.05))).slice(0, 4) }; });
   say(JSON.stringify(q)); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', path.join(out, 'f%05d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '19', path.join(out, 'fall.mp4')]); say(path.join(out, 'fall.mp4')); return [];
 }
 

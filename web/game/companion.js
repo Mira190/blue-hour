@@ -637,6 +637,32 @@ window.OECompanion = (function () {
       }
       if (lift > 0.004) { root.position.y += Math.min(lift, 0.15); root.updateMatrixWorld(true); }
     }
+    // Played (drive), a paw that is down stays where it is. He turns about his middle, 11 rad/s on the spot, and his clips know no turn: every planted paw went
+    // round with him, 5 to 15 cm a step (tools/foot_slip.js). As people.js holdFeet: the points of a paw that are down in this frame and
+    // were in the last say how far it was carried, and its leg is bent back by that much; one left LAG behind is lifted and put down under him
+    const LAG = 0.07, HOP = 0.09; let paws = null, pawsLaid = false;
+    function pawsOf() {
+      const by = new Map(); for (const [o, q, on] of soles) { let m = on[0]; for (const e of on) if (e[1] > m[1]) m = e; const b = o.skeleton.bones[m[0]]; if (!by.has(b)) by.set(b, []); by.get(b).push([q, o.skeleton.boneInverses[m[0]]]); }
+      return [...by].filter(([b, P]) => P.length > 3 && b.parent && b.parent.isBone && b.parent.parent.isBone && /^(foot|paw)/i.test(b.name)).map(([b, P]) => {
+        const keep = new Set(); for (const f of [p => p.x, p => -p.x, p => p.z, p => -p.z, p => -p.y]) keep.add(P.reduce((m, e) => (f(e[0]) > f(m[0]) ? e : m)));
+        const pts = [...keep].map(([q, inv]) => q.clone().applyMatrix4(inv)), n = pts.length, leg = [b.parent.parent, b.parent, b];
+        return { leg, pts, on: new Uint8Array(n), at: new Float32Array(n * 3), dx: new Float32Array(n), dz: new Float32Array(n), o: new THREE.Vector3(), hop: 0, laid: false, raw: leg.map(() => new THREE.Quaternion()), set: leg.map(() => new THREE.Quaternion()) }; });
+    }
+    function pawsBack() { if (!pawsLaid) return; pawsLaid = false; for (const w of paws) if (w.laid) { w.laid = false; w.leg.forEach((b, i) => { if (b.quaternion.equals(w.set[i])) b.quaternion.copy(w.raw[i]); }); } }
+    function holdPaws(dt) {
+      if (!soles.length || !window.OEPeople || !OEPeople.legTo) return; paws = paws || pawsOf();
+      for (const w of paws) {
+        const n = w.pts.length, b = w.leg[2]; let lo = 1e9, both = 0, dx = 0, dz = 0;
+        for (let k = 0; k < n; k++) { SV.copy(w.pts[k]).applyMatrix4(b.matrixWorld); const e = k * 3; w.dx[k] = SV.x - w.at[e]; w.dz[k] = SV.z - w.at[e + 2]; w.at[e] = SV.x; w.at[e + 1] = SV.y; w.at[e + 2] = SV.z; if (SV.y < lo) lo = SV.y; }
+        for (let k = 0; k < n; k++) { const on = w.at[k * 3 + 1] < lo + 0.008 && lo < s.z + 0.014 ? 1 : 0; if (on && w.on[k]) { both++; dx += w.dx[k]; dz += w.dz[k]; } w.on[k] = on; }
+        if (dt > 0) {
+          if (both && w.hop <= 0) { dx /= both; dz /= both; if (dx * dx + dz * dz > 0.09) w.o.set(0, 0, 0); else { w.o.x -= dx; w.o.z -= dz; if (w.o.lengthSq() > LAG * LAG) w.hop = HOP; } }
+          else { w.o.multiplyScalar(Math.exp(-dt / 0.03)); w.hop = Math.max(0, w.hop - dt); }
+        }
+        const up = w.hop > 0 ? 0.022 * Math.sin(Math.PI * w.hop / HOP) : 0; if (w.o.lengthSq() < 1e-7 && !up) continue;
+        w.leg.forEach((q, i) => w.raw[i].copy(q.quaternion)); b.getWorldPosition(SV).add(w.o); SV.y += up; OEPeople.legTo(w.leg[0], w.leg[1], b, SV); w.leg.forEach((q, i) => w.set[i].copy(q.quaternion)); w.laid = pawsLaid = true;
+      }
+    }
     function catchUp() {
       const h = player.h || 0, sn = Math.sin(h), cs = Math.cos(h);
       let bx = player.x, by = player.y;
@@ -834,8 +860,10 @@ window.OECompanion = (function () {
       // does not key the head, or a frame with no time in it, leaves the bones where they were, and a turn added to a
       // turn every frame winds the head round)
       for (const b of [neck, head]) if (b && b.userData.over && b.quaternion.equals(b.userData.over)) b.quaternion.copy(b.userData.raw);
+      pawsBack();
       mixer.update(dt);
       onSoles();
+      if (s.state === 'drive') holdPaws(dt);
       for (const b of [neck, head]) if (b) b.userData.raw = (b.userData.raw || new THREE.Quaternion()).copy(b.quaternion);
       // the head turns to what it is watching, over the clip's own pose
       if (head && lookAt) {
