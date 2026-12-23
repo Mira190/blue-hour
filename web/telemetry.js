@@ -518,6 +518,7 @@ window.OETelemetry = (function () {
   function stages(v) {
     const o = { nav: navType };
     for (const k in STAGES) { const t = markOf(k, v); if (t != null) o[STAGES[k]] = Math.round(t - v.t0); }
+    { const b = window.OEBank && OEBank.stats(); if (b && b.listed) Object.assign(o, { bank_n: b.listed, bank_hit: b.hit, bank_miss: b.miss, bank_ms: b.done_ms || undefined }); } // (the programs linked ahead, bank.js: did this device ask for the same ones)
     return o;
   }
   // what the load brought over the network: kilobytes transferred, requests, and the share served from the cache

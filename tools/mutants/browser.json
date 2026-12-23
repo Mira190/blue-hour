@@ -1,5 +1,20 @@
 [
  {
+  "name": "mem.bank_units",
+  "check": "mem",
+  "why": "the title's programs linked ahead and none taken: the list is recorded on a GPU of 32 texture units, glcare.js writes the count into each patched shader as a comment, and an iPhone of 16 was given none of them (December 2026)",
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/bank_record.js check low",
+  "expect": "FAIL low as an iPhone: .* never asked for",
+  "edits": [
+   {
+    "file": "web/bank.js",
+    "old": "const plain = s => s.replace(/\\/\\/ oe-samplers \\d+ of \\d+/, '');",
+    "new": "const plain = s => s;"
+   }
+  ]
+ },
+ {
   "name": "budget.flash_words",
   "check": "budget",
   "part": "budget2",
