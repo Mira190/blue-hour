@@ -571,6 +571,28 @@ window.OEHud = (function () {
     setTimeout(() => el.remove(), 3200);
   }
 
-  const api = { baseMap, minimap, rideMap, rideLine, dialogue, toast, drawIcon, stamp, keys: null, clock: null, log: null, relayout: () => { under(); lane(); } }; // (log: a story's log, log.js)
+  // The story's chip yields to the words that stand in its band when it is said: a notice (in the finder's band, under the lines),
+  // the card dropped at a frame's end, a print developing, and the goal on a short screen. It stands under them where there is
+  // room over the floor (the shutter, the camera, the roll's tally), over them where there is not, and steps aside where
+  // neither fits. Judged from its own place, kept while nothing moves it: judged from where it was moved to, it went back and
+  // forth a frame at a time. (fresh: the screen has another size, so its own place is measured again)
+  let chipAt = null;
+  function chip(fresh) {
+    const el = $('#g-story-chip'), stage = $('#game-stage'); if (!el || !stage || !el.textContent) return;
+    if (fresh) { el.style.top = el.style.bottom = el.style.visibility = ''; }
+    if (!el.style.top && !el.style.visibility) chipAt = el.getBoundingClientRect();
+    const rect = e => (e ? e.getBoundingClientRect() : null), up = id => { const e = $(id); return e && e.classList.contains('on') ? e : null; };
+    const g = stage.getBoundingClientRect(), box = $('#g-toasts'), cd = up('#g-story-card'), pr = up('#g-story-print'), cq = chipAt;
+    const by = [box && box.childElementCount ? rect(box) : null, rect(cd && cd.firstElementChild), rect(pr && pr.firstElementChild), rect(up('#g-story-goal'))].filter(q => q && q.height > 4 && cq.height > 4 && cq.bottom > q.top - 8 && cq.top < q.bottom + 8);
+    let at = '', away = '';
+    if (by.length) {
+      const lo = Math.max(...by.map(q => q.bottom)), hi = Math.min(...by.map(q => q.top)), floor = Math.min(g.bottom - 24, ...['#g-story-shutter', '#g-story-cam', '#g-story-frames'].map(id => rect($(id))).filter(q => q && q.height > 4 && q.top > lo).map(q => q.top));
+      if (lo + 8 + cq.height <= floor) at = `${Math.round(lo - g.top + 8)}px`; else if (hi - 8 - cq.height >= g.top + 60) at = `${Math.round(hi - g.top - 8 - cq.height)}px`; else away = 'hidden';
+    }
+    if (el.style.top !== at) { el.style.top = at; el.style.bottom = at ? 'auto' : ''; }
+    if (el.style.visibility !== away) el.style.visibility = away;
+  }
+
+  const api = { baseMap, minimap, rideMap, rideLine, dialogue, toast, drawIcon, stamp, keys: null, clock: null, log: null, chip, relayout: resized => { under(); lane(); if (resized) chip(true); } }; // (log: a story's log, log.js)
   return api;
 })();

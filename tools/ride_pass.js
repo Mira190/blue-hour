@@ -63,6 +63,9 @@ const V_MAX = +(process.env.V_MAX || 1.5); // m/s abeam of you, a metre clear of
         }
       }
       if (!set) { out.tries.push({ why: 'no ride at speed with the carriageway beside its way', phase: o.phase, ...seen }); g.cancelRide && g.cancelRide(); pl.x = home[0]; pl.y = home[1]; pl.z = home[2]; g.advance(2); continue; }
+      // (asked about you: passed at a speed, st.pv, or waited for as one in its way, its gap's blocker a walker. Beside the nose
+      // where its line bends towards you, you are nearer than it passes anyone, and it stands for you: ride1 on main, 23 December 2026)
+      const asked = st => st.pv < Infinity || !!(st.block && st.block.walker);
       // stepped on: its speed while its body is abeam of you, and whether it was ever in you
       let vAbeam = -1, inYou = 0, passed = false, why = '', loose = 0, looseAt = null;
       const fp = [pl.x, pl.y];
@@ -75,7 +78,7 @@ const V_MAX = +(process.env.V_MAX || 1.5); // m/s abeam of you, a metre clear of
           // (and at every step of it the rule asked, the speed it may pass you at in its driver's st.pv: a step free of it,
           // beside its back half, is a car let speed up past you, however little it had gained by the time it was by, which
           // its speed alone showed one run in two)
-          if (!(st.pv < Infinity)) { loose++; if (!looseAt) looseAt = { along: +along.toFixed(2), v: +st.v.toFixed(2), why: st.why || '' }; }
+          if (!asked(st)) { loose++; if (!looseAt) looseAt = { along: +along.toFixed(2), v: +st.v.toFixed(2), why: st.why || '' }; }
         }
         if (Math.abs(along) < o.C.half && Math.abs(across) < o.C.hw + 0.05) inYou++;
         if (along < -o.C.half - 1) passed = true;
@@ -89,7 +92,7 @@ const V_MAX = +(process.env.V_MAX || 1.5); // m/s abeam of you, a metre clear of
         pl.x = st.x + fx * a - fy * sd2 * off; pl.y = st.y + fy * a + fx * sd2 * off;
         g.frame(1 / 30);
         if (o.drv.st.end - o.drv.st.s < 30) break;
-        if (!(o.drv.st.pv < Infinity)) unasked.push([+a.toFixed(1), sd2]);
+        if (!asked(o.drv.st)) unasked.push([+a.toFixed(1), sd2]);
       }
       return Object.assign(out, { set, vAbeam: +vAbeam.toFixed(2), why, inYou, passed, loose, looseAt, unasked });
     }
