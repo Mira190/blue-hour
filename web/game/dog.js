@@ -481,8 +481,8 @@ window.OEDog = (function () {
     // ---- the end: they have all caught him. He stands, they close round him with their hands out, she has her glove, somebody has a camera
     // up, and the picture stands on the screen with how many ran
     // The picture is staged: from the moment he is caught each of them runs to a place in it and strikes a pose there; it is taken when they stand
-    // and the last one is still on the way. A pose: [the back bent to him, the arms up from hanging, the forearms bent, the head up] (rad; a bone of the back takes a third)
-    const POSES = { knees: [1.45, 1.45, 0.1, 0.95], reach: [0.85, 1.75, 0.1, 0.55], laugh: [0.6, 0.95, 1.5, -0.1], wow: [-0.05, 2.25, 1.7, 0], up: [-0.08, 2.75, 0.15, 0.1], wind: [0.7, 2.35, 0.1, 0.6], grab: [1.2, 2.5, -0.2, 0.9] };
+    // and the last one is still on the way. A pose: [the back bent to him, the arms up from hanging, the forearms bent, the head up] (rad; the head is held up to him by the look, people.js)
+    const POSES = { knees: [1.2, 1.2, 0.1, 0.95], reach: [0.85, 1.75, 0.1, 0.55], laugh: [0.6, 0.95, 1.5, -0.1], wow: [-0.05, 2.25, 1.7, 0], up: [-0.08, 2.75, 0.15, 0.1], wind: [0.7, 2.35, 0.1, 0.6], grab: [1.2, 2.5, -0.2, 0.9] };
     const CASTING = [['down'], ['down', 'knees', 'reach', 'down', 'laugh', 'knees'], ['wow', 'Photo', 'laugh', 'wow', 'up', 'laugh'], ['up', 'wow', 'up', 'Photo']];
     const posed = [], unseen = [];
     // (whoever has no place in it and strays before the lens is not drawn: it does not fade there, or those posing would too; nor, in the picture itself, whoever walks through the front of it)
@@ -557,15 +557,16 @@ window.OEDog = (function () {
         G.face = Math.atan2(player.x - p.x, player.y - p.y); G.pace = clamp(e * 2.2, 0.7, 4.8) / Math.max(0.6, p.speed); look(p, 1);
         if (q.held) grasp(q, 0); s.there = e < (s.k ? 0.35 : 0.18) ? s.there + dt : 0; if (!s.late) { n++; if (s.there > 0.35) there++; }
         const r = rigOf(p); if (s.there && r && files && files.f.clips && files.m.clips && (s.does === 'down' || s.does === 'Photo')) { q.sex = sexOf(r.character); q.rig = q.rig || (() => rigOf(p)); wear(q, s.does === 'Photo' ? 'Photo' : s.there < 0.7 ? 'CrouchIn' : 'CrouchPet'); } else if (q.clip) wear(q, null);
+        if (r) r.mixer.timeScale = end.go && s.there > 1.2 && !end.card ? Math.max(0.05, 1 - (end.t - end.go) / 0.4) : 1; // (they hold it for the picture: a hand waved about goes into whoever has just made room for it)
       }
       end.share = n ? there / n : 1; end.front = ![...end.at.values()].some(s => s.r < 3 && !s.late && !s.there);
     }
     function strike() {
       const S = end && end.at ? [...end.at] : []; for (const h of hunts) if (!end || end.by !== h) { if (h.ph !== 'come' && h.ph !== 'fall') S.push([h, { does: h.ph === 'wind' ? 'wind' : 'grab', there: h.ph === 'wind' ? h.t : 1, k: 0 }]); }
-      for (const [q, s] of S) { const P = POSES[s.does], r = s.there && P && rigOf(q.p); if (!r) continue; const p = q.p, B = bonesOf(r), e0 = clamp(s.there / 0.35, 0, 1), e = e0 * e0 * (3 - 2 * e0), h = p.h || 0, w = Math.sin(st.t * (s.does === 'laugh' ? 15 : 4 + s.k % 3) + s.k * 2) * (s.does === 'laugh' ? 0.05 : 0.08);
-        fx.set(-Math.cos(h), 0, -Math.sin(h)); ax.set(Math.cos(h), 0, Math.sin(h)); r.root.updateMatrixWorld(true); posed.push(r);
-        for (const b of B.back) { turnBone(b, fx, (P[0] + w * 0.5) / Math.max(1, B.back.length) * e); b.updateMatrixWorld(true); }
-        for (const b of B.arm) { turnBone(b, ax, (P[1] + w) * e); b.updateMatrixWorld(true); } for (const b of B.fore) turnBone(b, ax, P[2] * e); for (const b of B.head) turnBone(b, fx, -P[3] * e); }
+      for (const [q, s] of S) { const P = POSES[s.does], r = s.there && P && rigOf(q.p); if (!r) continue; const p = q.p, hush = end && end.go ? Math.max(0, 1 - (end.t - end.go) / 0.4) : 1, e0 = clamp(s.there / 0.35, 0, 1), e = e0 * e0 * (3 - 2 * e0), h = p.h || 0, w = Math.sin(st.t * (s.does === 'laugh' ? 15 : 4 + s.k % 3) + s.k * 2) * (s.does === 'laugh' ? 0.05 : 0.08) * hush;
+        fx.set(-Math.cos(h), 0, -Math.sin(h)); ax.set(Math.cos(h), 0, Math.sin(h)); posed.push(r);
+        // (bent from the hips with their feet where they are, and then the look, on the chest as it is now: people.js posture)
+        const A = r.stance; if (!A) continue; A.off(); A.bend(fx, (P[0] + w * 0.5) * e, s.does === 'knees' ? 0.15 * e : 0); A.arms(ax, (P[1] + w) * e, P[2] * e); if (s.does === 'knees') A.onKnees(e); A.look(eyeV, Math.max(r.lookW || 0, e)); }
     }
     const SHOT = { back: 0.9, up: 1, eye: 0.76, fov: 75, tall: 80, tallUp: 1.12, tallEye: 0.84 };
     let end = null, stood = 0; const FLASH = 10; // (cd; its light falls off as 1/m here)
@@ -593,7 +594,7 @@ window.OEDog = (function () {
       c.querySelector('[data-k=again]').onclick = again; c.addEventListener('pointerdown', e => e.stopPropagation()); ui.appendChild(c); end.card = c; g.whole(0); /* (what goes on behind the photograph is as it ever is) */ requestAnimationFrame(() => c.classList.add('on'));
     }
     function again() {
-      if (!end) return; g.stage.classList.remove('dog-end'); if (end.card) end.card.remove(); for (const h of end.more || []) { if (h.clip) wear(h, null); h.reg.goal.face = null; g.crowd.resume(h.p); } end = null; stood = 0; kept = 0; owner.rig.hold = null; owner.rig.holdW = 1; g.whole(0); hot = 0; for (const h of herd) if (h.clip) wear(h, null); for (const b of band) { grasp(b, 0); idleOf(b); g.crowd.resume(b.p); } for (const h of herd) g.crowd.resume(h.p); band = []; herd = []; for (const h of hunts) { h.reg.goal.face = null; g.crowd.resume(h.p); } hunts = []; huntT = HUNT.first; tries = 0; st.missed = 0; slowT = 0;
+      if (!end) return; g.stage.classList.remove('dog-end'); if (end.card) end.card.remove(); for (const q of end.at ? end.at.keys() : []) { const r = rigOf(q.p); if (r) r.mixer.timeScale = 1; } for (const h of end.more || []) { if (h.clip) wear(h, null); h.reg.goal.face = null; g.crowd.resume(h.p); } end = null; stood = 0; kept = 0; owner.rig.hold = null; owner.rig.holdW = 1; g.whole(0); hot = 0; for (const h of herd) if (h.clip) wear(h, null); for (const b of band) { grasp(b, 0); idleOf(b); g.crowd.resume(b.p); } for (const h of herd) g.crowd.resume(h.p); band = []; herd = []; for (const h of hunts) { h.reg.goal.face = null; g.crowd.resume(h.p); } hunts = []; huntT = HUNT.first; tries = 0; st.missed = 0; slowT = 0;
       for (const c of shots) { wear(c, null); c.reg.goal.face = null; g.crowd.resume(c.p); } shots.length = 0;
       Object.assign(player, first.me); Object.assign(st, { thefts: 0, many: 0, most: 0, owner: 'wait', ownT: 0, mouth: '', v: 0, vx: 0, vy: 0, h: first.me.h, sit: false }); trail.length = 0; owner.x = first.her[0]; owner.y = first.her[1]; owner.has = false; dare = null; nag = 99; petCool = 6; dareT = 0; tired = 0; reach = 0; let0 = false; heldT = 0; facing = null; frontK = 0; intro = SWING; camAt = null; st.h0 = null; laid(); owner.face(glove.userData.x, glove.userData.y);
       const j = g.scramble(); if (j) { g.walkIn(j, 4); g.clearBox(j); g.muster(); } g.clearRound(player.x, player.y, 4);
@@ -698,7 +699,7 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
       if (petter && petter.by === 'glove') { v = 0; ownV = 0; if (petter.ph !== 'come') { f.to = null; turnTo(player.x, player.y, dt, 5); } f.keep = true; } else f.keep = false;
       if (!f.keep && st.owner === 'wait' && d < 6) turnTo(player.x, player.y, dt, 2.5);
       if (!f.to && st.owner === 'chase') turnTo(player.x, player.y, dt, 8);
-      follow(dt); caught(dt); unbow(); f.animate(dt); bowNow(); carry();
+      follow(dt); caught(dt); f.animate(dt); bowNow(); carry();
     }
     function clearWay(x0, y0, x1, y1, z) {
       const L = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(L / 0.5);
@@ -706,17 +707,12 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
       const s = nav.slide(x0, y0, z, x1 - x0, y1 - y0); return Math.hypot(s.x - x1, s.y - y1) < 0.3;
     }
     const turnTo = (x, y, dt, r) => { const w = Math.atan2(x - owner.x, y - owner.y), h = (owner.yaw || 0) + clamp(ang(w - (owner.yaw || 0)), -r * dt, r * dt); owner.face(owner.x + Math.sin(h), owner.y + Math.cos(h)); };
-    // (a bend to the ground laid over the clip on the back's bones, and taken off before the clip is asked for the next pose)
+    // (a bend to the ground laid over the clip, from the hips)
     // her arms with it: carried round by the back they went out behind her, so they are swung forward by as much, and past it (arms: the reach, rad)
     let bend = 0, arms = 0, clipNow = null; const bow = (k, r = 0.3) => { bend = k; arms = r; }, breath = (t, end) => Math.min(1, t / 0.45, (end - t) / 0.45) * (0.62 + 0.07 * Math.sin(t * 7));
     const clip = c => { if (c !== clipNow && owner.rig.setLook) { clipNow = c; owner.rig.setLook({ clip: c }); } };
-    const armsOf = () => { if (owner.armsOf !== owner.rig) { owner.armsOf = owner.rig; owner.arms = []; owner.rig.root.traverse(o => { if (o.isBone && /_UpperArm$/.test(o.name)) owner.arms.push(o); }); } return owner.arms; };
-    const ax = new THREE.Vector3(), aq = new THREE.Quaternion(), pq = new THREE.Quaternion();
-    const swing = () => { const y = owner.yaw || 0; ax.set(0, -1, 0).cross(hv.set(Math.sin(y), 0, -Math.cos(y))).normalize(); owner.rig.root.updateMatrixWorld(true);
-      for (const b of armsOf()) { b.userData.dogRaw = (b.userData.dogRaw || new THREE.Quaternion()).copy(b.quaternion); b.parent.getWorldQuaternion(pq); aq.setFromAxisAngle(ax, bend * (1.2 + arms)); b.quaternion.premultiply(pq).premultiply(aq).premultiply(pq.invert()); b.userData.dogBent = (b.userData.dogBent || new THREE.Quaternion()).copy(b.quaternion); } };
-    const spine = () => { if (owner.spineOf !== owner.rig) { owner.spineOf = owner.rig; owner.spine = []; owner.rig.root.traverse(o => { if (o.isBone && /Spine$|Spine1$|Spine2$/.test(o.name)) owner.spine.push(o); }); } return owner.spine; };
-    const unbow = () => { for (const b of [...spine(), ...armsOf()]) if (b.userData.dogBent && b.quaternion.equals(b.userData.dogBent)) b.quaternion.copy(b.userData.dogRaw); };
-    const bowNow = () => { if (bend > 0.001) for (const b of spine()) { b.userData.dogRaw = (b.userData.dogRaw || new THREE.Quaternion()).copy(b.quaternion); b.rotation.z += 0.42 * bend; b.userData.dogBent = (b.userData.dogBent || new THREE.Quaternion()).copy(b.quaternion); } if (bend > 0.001) swing(); };
+    const ax = new THREE.Vector3(), aq = new THREE.Quaternion(), pq = new THREE.Quaternion(); // (ax also: her left, the level axis she bends about)
+    const bowNow = () => { const S = owner.rig.stance, y = owner.yaw || 0; if (!(bend > 0.001) || !S) return; S.pose(() => { S.bend(fx.set(-Math.cos(y), 0, -Math.sin(y)), 1.26 * bend, 0.4 * Math.max(0, bend - 0.35)); S.arms(ax.copy(fx).negate(), bend * (1.2 + arms), 0); }); }; // (people.js animate takes it off)
     // where the glove is: in her hand, in his mouth, or on the ground where it was let go
     const hv = new THREE.Vector3(), hq = new THREE.Quaternion(), jaw = [null, null, new THREE.Vector3()];
     function carry() {
@@ -758,18 +754,18 @@ const [a, out] = AFTER[b.n % AFTER.length], w = wayTo(p.x, p.y), sd = sideOf(b, 
     }
     const fx = new THREE.Vector3();
     const turnBone = (b, axis, a) => { b.userData.dogRaw = (b.userData.dogRaw || new THREE.Quaternion()).copy(b.quaternion); b.parent.getWorldQuaternion(pq); aq.setFromAxisAngle(axis, a); b.quaternion.premultiply(pq).premultiply(aq).premultiply(pq.invert()); b.userData.dogBent = (b.userData.dogBent || new THREE.Quaternion()).copy(b.quaternion); };
-    const layBack = r => { const B = bonesOf(r); for (const b of [...B.back, ...B.arm, ...B.fore, ...B.head]) if (b.userData.dogBent && b.quaternion.equals(b.userData.dogBent)) b.quaternion.copy(b.userData.dogRaw); };
+    const layBack = r => { if (r.stance) r.stance.off(); const B = bonesOf(r); for (const b of [...B.back, ...B.arm, ...B.fore, ...B.head]) if (b.userData.dogBent && b.quaternion.equals(b.userData.dogBent)) b.quaternion.copy(b.userData.dogRaw); };
     function fling(dt) {
       for (const [p, f] of flung) {
         const now = rigOf(p); f.t += dt; if (!now || now !== f.r || f.t > 1.15) { flung.delete(p); continue; }
         const k = clamp(f.t / 0.13, 0, 1) * clamp((1.15 - f.t) / 0.45, 0, 1), e = k * k * (3 - 2 * k), x = p.rx ?? p.x, y = p.ry ?? p.y, B = bonesOf(now), h = p.h || 0;
         const dx = x - player.x, dy = y - player.y, d = Math.hypot(dx, dy) || 1; now.root.updateMatrixWorld(true);
         fx.set(-dy / d, 0, -dx / d).negate(); fx.normalize(); // (the level axis a lean straight away from him turns about)
-        for (const b of B.back) { turnBone(b, fx, -0.17 * e); b.updateMatrixWorld(true); }
+        if (now.stance) now.stance.pose(() => now.stance.bend(fx, -0.5 * e)); now.root.updateMatrixWorld(true);
         ax.set(Math.cos(h), 0, Math.sin(h)); for (const b of B.arm) { turnBone(b, ax, 1.75 * e); b.updateMatrixWorld(true); } for (const b of B.fore) turnBone(b, ax, 0.55 * e);
       }
       // (round him nobody stands straight: bent to him from the back, a hand out)
-      for (const b of band) if (b.lean && !end) { const now = rigOf(b.p); if (!now) continue; b.bent = now; const B = bonesOf(now), dx = player.x - (b.p.rx ?? b.p.x), dy = player.y - (b.p.ry ?? b.p.y), d = Math.hypot(dx, dy) || 1; now.root.updateMatrixWorld(true); fx.set(-dy / d, 0, -dx / d); for (const q of B.back) { turnBone(q, fx, 0.2); q.updateMatrixWorld(true); } }
+      for (const b of band) if (b.lean && !end) { const now = rigOf(b.p); if (!now) continue; b.bent = now; const dx = player.x - (b.p.rx ?? b.p.x), dy = player.y - (b.p.ry ?? b.p.y), d = Math.hypot(dx, dy) || 1; fx.set(-dy / d, 0, -dx / d); if (now.stance) now.stance.pose(() => now.stance.bend(fx, 0.6)); }
       strike();
       for (let i = shots.length - 1; i >= 0; i--) { const c = shots[i]; c.t += dt; if (c.p.state !== 'reg') { shots.splice(i, 1); continue; } c.reg.goal.face = Math.atan2(player.x - c.p.x, player.y - c.p.y); wear(c, c.t < 3.6 ? 'Photo' : null); if (c.t > 3.9) { c.reg.goal.face = null; g.crowd.resume(c.p); shots.splice(i, 1); } }
     }

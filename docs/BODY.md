@@ -44,6 +44,22 @@ and the picture waits until nobody is more than 1 cm in anybody. After 3 s of wa
 the one worst frame of a round (a desktop's processor, beside a software renderer): a third of the bodies are read a frame, it is solved every other frame, and everybody of the cast is measured
 behind the loader. Before and after: `docs/images/photograph_room.jpg`.
 
+## Looking and bending
+
+`web/game/people.js` `posture`, one to a body (`rig.stance`). A look and a bend are laid over the clip in this order, and taken off before the next frame's.
+
+- **The skeleton's own trap.** The thighs hang from `Bip01_Spine`, the lowest bone of the back, not from the pelvis. A bend turned there swung both legs out behind
+  and lifted the feet. So a bend turns the pelvis, over thighs held as they were, and rounds the two bones above; the feet stay to a millimetre and the knees point ahead.
+- **Balance.** The hips go back as the chest goes forward, and the knees give: standing, the weight stays within 9 cm of where it was, over the feet.
+- **A look is shared.** Past 17 degrees the chest gives some of a turn (25 at most), then neck and head go half and half, and the eyes last (20). On its chest a head turns 55 degrees,
+  nods 40 down and 45 up, tilts 15, and slows as it comes to its end. It was the head's bone alone, 63 degrees, about the world's vertical, counted from the way the feet
+  point: on somebody crouched with their chest already turned it was added to what the clip had, with no nod, and they looked past what they were looking at.
+- **What is behind is not looked for**: past 115 degrees a look fades out, and is gone at 150. It jumped from one shoulder to the other as somebody went round.
+- **Held for the picture.** From when the last one sets off, those in their places stop moving: a hand waved about went into whoever had just made room for it.
+
+`node tools/posture_play.js [out_dir]` (seconds, in `look`): four people, three clips, 144 looks each; six bends; four counterexamples (`look.posture_*`). `dog_seen` holds
+the same limits in the photograph. Not taken over yet: the stage's dancers, the busker and the karaoke singer sway and bow by `Bip01_Spine`, and their legs with it.
+
 ## Asked of it
 
 The head of the file has every call. Behind the loader: `load()`, `build(rig)` for each character, `warm(who)` once. A frame: `unlay()` before
