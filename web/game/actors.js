@@ -915,7 +915,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return false;
     }
     let opened = false, stepNo = 0; // (stepNo: the update under way, for the neighbours' hash) // (has the crowd taken its first step: update)
-    const api = { R, P, active: n, want: null, benches: BN, cars: null, sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, bodies: null,
+    const api = { R, P, active: n, want: null, benches: BN, cars: null, sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, rows, bodies: null,
       // which footways are shut (shutLine), every line's at once: the set-up bakes the list (game.js bakeIn 'shut'), since
       // walking each line against the walls laid the fine cells of every footway in the crowd's reach before the title, and
       // shutFrom hands a baked list in before the crowd is placed
@@ -1624,6 +1624,20 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // the crowd on the footways and a scramble's own trade places at its kerbs: one walking up to it
     // joins those waiting there (they cross the scramble's way, free of the footways' single file),
     // and one of them, on the far side, walks off along the footway it stands by
+    // The kerbs of scramble pz filled at once, `n` waiting in all, the emptier kerb first: for a cut or behind the loader, since they are put there. Who: those
+    // walking alone more than `off` metres from it, the furthest first (?dog=1: the rows round the Scramble are what is seen from its middle, and with the
+    // crowd kept to 70 m nobody was far enough out of sight to be sent there by plazas, above)
+    function rows(pz, n, off = 38) {
+      const G = pz && gatesOf(pz); if (!G || !G.length) return 0; let have = 0, put = 0; for (let i = 0; i < api.active; i++) if (P[i].pz === pz && /wait|stroll/.test(P[i].ph)) have++;
+      const far = P.slice(0, api.active).filter(q => !q.pz && !q.off && q.state === 'walk' && q.lead < 0 && !(q.mates && q.mates.length) && (q.line < 0 || Math.hypot(q.x - pz.x, q.y - pz.y) > off)).sort((a, b) => Math.hypot(b.x - pz.x, b.y - pz.y) - Math.hypot(a.x - pz.x, a.y - pz.y)), shut1 = new Set();
+      for (const q of far) {
+        if (have + put >= n) break; let g = null; for (const h of G) if (!shut1.has(h) && (!g || h.n / h.len < g.n / g.len)) g = h; if (!g) break;
+        const was = [q.line, q.x, q.y, q.z]; release(q); q.pz = pz; q.state = 'scr'; q.mode = 'ground'; q.line = Math.max(0, q.line); q.g = null; q.pause = 0; q.x = g.x; q.y = g.y;
+        const ok = toGate(q, g); if (ok) { q.x = q.T.x; q.y = q.T.y; } if (!ok || carDepth(q.x, q.y) > 0) { shut1.add(g); uncount(q); q.pz = q.g = null; q.state = 'walk'; [q.line, q.x, q.y, q.z] = was; continue; }
+        q.z = g.z; q.rx = null; q.v = q.vx = q.vy = 0; q.ph = 'wait'; q.h = Math.atan2(-g.ox, -g.oy); gather(q.x, q.y, q, true, q.z); put++;
+      }
+      return have + put;
+    }
     let joined = -1; // (api.oneJoins: one a frame. A place at a kerb is up to eighty tried against everybody, and as the walk went green a dozen asked in one frame, 65 ms)
     function toPlaza(p, j, reach = 9) {
       const pz = j.plaza, G = pz && pz.gates;
@@ -2571,7 +2585,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (p.pz) {
           let w = dt;
           if (thin) {
-            const d = Math.max(Math.abs(p.x - cx), Math.abs(p.y - cy)), k = p.inPic === false ? (d > thin ? 4 : d > OUT_M ? 2 : 1) : d > thin * 4 ? 5 : d > thin * 2 ? 3 : d > thin ? 2 : 1;
+            const d = Math.max(Math.abs(p.x - cx), Math.abs(p.y - cy)), k = p.inPic === false ? (d > thin ? 4 : d > OUT_M ? 2 : 1) : p.ph === 'wait' && d > 5 || d > thin * 4 ? 5 : d > thin * 2 ? 3 : d > thin ? 2 : 1; /* (stood at a kerb: nothing to work out until he is by them) */
             if (k > 1 && (frame + i) % k) { if (p.ph === 'cross') p.pz.busy = (p.pz.busy || 0) + 1; R.place(i, p, p.moving); continue; } // (still out on the road, for the signals)
             w = Math.min(0.1, k * dt);
           }
