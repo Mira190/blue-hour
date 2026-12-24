@@ -2527,6 +2527,22 @@
   "expect": "from where you stood"
  },
  {
+  "name": "ride6.replay.walks",
+  "check": "ride",
+  "why": "the replay closed, the camera's way back to you holds the walk for a minute: turned to open ground, you still do not move",
+  "edits": [
+   {
+    "file": "web/game/replay.js",
+    "old": "g.live, k => OECine.ease.smooth(k)), 0.9, { label: 'crane' });",
+    "new": "g.live, k => OECine.ease.smooth(k)), 60, { label: 'hop' });"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/replay_check.js /tmp/mutant-replay 390x844 blue rain",
+  "expect": "after the replay you do not walk"
+ },
+ {
   "name": "launch.telemetry_inp",
   "check": "launch",
   "why": "the slowest interaction reported without its paint: what held the frame after the handlers is not told (telemetry version 8)",
@@ -2708,6 +2724,21 @@
     "new": "+c.opacity < 0.05"
    }
   ]
+ },
+ {
+  "name": "storyp.press_place",
+  "check": "storyp",
+  "why": "a press made at a place and not on a thing: late on a slow page, a tap on a talk's words comes down on the answer that came up there, and the roll opens over the story (main's storyp, run 51468948155)",
+  "edits": [
+   {
+    "file": "tools/press.js",
+    "old": "eat = true; aim.missed = `",
+    "new": "aim.missed_ = `"
+   }
+  ],
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/press_aim.js",
+  "expect": "was taken by: The roll"
  },
  {
   "name": "storyp.sheet_foot",
@@ -3957,6 +3988,218 @@
     "file": "web/game/actors.js",
     "old": "if (c.ex2.e && theirs(c, c.ex2.e.m, jArm, no2,",
     "new": "if (false && theirs(c, c.ex2.e.m, jArm, no2,"
+   }
+  ]
+ },
+ {
+  "name": "night.arch",
+  "check": "night",
+  "why": "the west's warm band kept to 12 degrees down: the blue hour washed to a greyish violet at sunset + 20 (December 2026)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "0.85 * smooth(-4.3, -1.7, sp.altitude) *",
+    "new": "0.85 * Math.pow(smooth(-12, -1, sp.altitude), 1.6) *"
+   }
+  ]
+ },
+ {
+  "name": "night.signs",
+  "check": "night",
+  "why": "the signs over the shops lighting nothing: the plaza 58 of 255 at 21:00 where a photograph has 112, most of the crossing's light missing from its ground",
+  "edits": [
+   {
+    "file": "web/night.js",
+    "old": "const HIGH_SIGN = 42,",
+    "new": "const HIGH_SIGN = 0,"
+   }
+  ]
+ },
+ {
+  "name": "night.lamps_shut",
+  "check": "night",
+  "why": "the street lamps and the district's glow dimmed by the shops' hours: the plaza at 01:00 at 0.37 of noon for 0.55, as it was for a day in December 2026",
+  "edits": [
+   {
+    "file": "web/night.js",
+    "old": "  return (c.rgb * c.rgb + 0.4 * g * g + ",
+    "new": "  return ((c.rgb * c.rgb + 0.4 * g * g) * (uShopAt.z > 0.0 ? dot(uShopCol, vec3(0.2126, 0.7152, 0.0722)) : 1.0) + "
+   }
+  ]
+ },
+ {
+  "name": "mem.shop_rooms",
+  "check": "mem",
+  "why": "a shop's picture stuck flat on its glass: the walls stay where they were painted as you walk past, as every shop front did until 22 December 2026 (L130)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/shop_rooms_check.js",
+  "expect": "FAIL shop rooms along the street, one way",
+  "edits": [
+   {
+    "file": "web/interior.js",
+    "old": "      float k = prEye.z / (prEye.z + h.z);",
+    "new": "      h = vec3(p, 0.0);\n      float k = prEye.z / (prEye.z + h.z);"
+   }
+  ]
+ },
+ {
+  "name": "mem.shop_rooms_show",
+  "check": "mem",
+  "why": "what stands at a shop's window drawn on the glass itself: it no longer comes away from the back wall as you pass",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/shop_rooms_check.js",
+  "expect": "FAIL shop rooms .*post",
+  "edits": [
+   {
+    "file": "web/interior.js",
+    "old": "const SHOW = S => `vec2 s = p + d.xy * (${f(S.show_m[1])} / d.z);",
+    "new": "const SHOW = S => `vec2 s = p;"
+   }
+  ]
+ },
+ {
+  "name": "mem.shop_rooms_batch",
+  "check": "mem",
+  "why": "a batched square's own matrix left out of the eye's ray: the shops right on the blank page's plain meshes and blank walls in the game (22 December 2026, L131)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/shop_rooms_check.js",
+  "expect": "FAIL shop rooms square on",
+  "edits": [
+   {
+    "file": "web/interior.js",
+    "old": "      oeM = oeM * batchingMatrix;",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "mem.shop_rooms_hours",
+  "check": "mem",
+  "why": "every window lit at every hour of the night, as the fronts were until 22 December 2026: 19:30 and 22:00 the same picture",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/shop_rooms_check.js",
+  "expect": "FAIL shop rooms a window keeps its trade's hours",
+  "edits": [
+   {
+    "file": "web/interior.js",
+    "old": "  return step(7.5 + 0.3 * c, h) * step(h, shut[int(k * 8.0 + mod(c, 8.0) + 0.5)]);",
+    "new": "  return 1.0;"
+   }
+  ]
+ },
+ {
+  "name": "mem.shop_rooms_signs",
+  "check": "mem",
+  "why": "a building's signs shut with the shops under them: half a stack of tenants' signs dark at 21:00",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/shop_rooms_check.js",
+  "expect": "FAIL shop rooms a shop goes dark",
+  "edits": [
+   {
+    "file": "web/game/hero.js",
+    "old": "if (vEmissiveMapUv.y < 1.0) totalEmissiveRadiance",
+    "new": "totalEmissiveRadiance"
+   }
+  ]
+ },
+ {
+  "name": "mem.sheen",
+  "check": "mem",
+  "why": "the street's lights on the ground with no place of their own: no gleam and no joints after dark, Hachiko Square one flat sheet, as it was until 22 December 2026 (L110)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/sheen_check.js",
+  "expect": "FAIL sheen high: a lamp gleams",
+  "edits": [
+   {
+    "file": "web/sheen.js",
+    "old": "    reflectedLight.directSpecular += oeSt * oeSs /",
+    "new": "    reflectedLight.directSpecular += 0.0 * oeSt * oeSs /"
+   }
+  ]
+ },
+ {
+  "name": "mem.sheen_wet",
+  "check": "mem",
+  "why": "a hero level's paving wetted as a wall is: the Scramble the driest street of a wet night on a phone (L112)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/sheen_check.js",
+  "expect": "FAIL sheen the rain wets",
+  "edits": [
+   {
+    "file": "web/game/weather.js",
+    "old": "    if (m.userData.paving) return [PAVED, 'paved'];",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "mem.wet_paint",
+  "check": "mem",
+  "why": "road paint wetted as asphalt is, a third darker and half again in a puddle: no zebra on a wet street (L132)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/sheen_check.js",
+  "expect": "FAIL sheen a white bar",
+  "edits": [
+   {
+    "file": "web/game/weather.js",
+    "old": "const PAINT = { ...PAVED, sealed: '1.0' };",
+    "new": "const PAINT = { ...PAVED };"
+   }
+  ]
+ },
+ {
+  "name": "mem.wet_paint_mirror",
+  "check": "mem",
+  "why": "the mirror's hold-down of a wet street at night laid on its paint too (L132)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/sheen_check.js",
+  "expect": "FAIL sheen a white bar",
+  "edits": [
+   {
+    "file": "web/mirror.js",
+    "old": "mix(0.5, 0.1, ${sealed(mat)})",
+    "new": "0.5"
+   }
+  ]
+ },
+ {
+  "name": "mem.sheen_grain",
+  "check": "mem",
+  "why": "the wet grain's hash past a float's digits at the crossing: a checkerboard on a phone's wet street (22 December 2026, L113)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/sheen_check.js",
+  "expect": "FAIL sheen the wet grain",
+  "edits": [
+   {
+    "file": "web/sheen.js",
+    "old": "oeSheenH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }",
+    "new": "oeSheenH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }"
+   }
+  ]
+ },
+ {
+  "name": "mem.sheen_flank",
+  "check": "mem",
+  "why": "a shop front's image one flat strength to its ends: a slab of light with an edge on a phone's wet street (22 December 2026)",
+  "serve": true,
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/sheen_check.js",
+  "expect": "FAIL sheen a streak has no edge",
+  "edits": [
+   {
+    "file": "web/sheen.js",
+    "old": "float oeSt = 1.0 - 0.85 * ",
+    "new": "float oeSt = 1.0 - 0.0 * "
    }
   ]
  }

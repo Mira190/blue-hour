@@ -22,6 +22,7 @@ window.OENeon = (function () {
   // The screens are drawn dimmer than they are, so that their pictures read after the tone curve; the
   // light they throw is that of the real panels (some 1,000 nits after dark against a lamp-lit street)
   const SPILL = 13;
+  const OTHERS = 0.45; // the share of the light on a wall that is the other screens' (by eye, on stills)
 
   // the n-th clip of a playlist (a bit mask over the clips), counting round: world.js scrClip
   function scrClip(mask, n) {
@@ -138,9 +139,17 @@ window.OENeon = (function () {
 		float oeDs2 = dot( oeLs, oeLs );
 		oeLs *= inversesqrt( oeDs2 );
 		float oeWs = oeMir * oeNear * oeA * saturate( - dot( oeLs, oeN ) ) / ( PI * oeDs2 + oeA );
-		float oeA2 = pow2( pow2( material.roughness ) );
+		PhysicalMaterial oeM = material;
+		#ifdef OE_PANE_ROUGH
+			oeM.roughness = max( oeM.roughness, OE_PANE_ROUGH ); // (a light here is one colour with no picture: on a window's glass, smooth as a mirror, it was a hard slab of blue; as a glow it claims no more than it knows)
+		#endif
+		float oeA2 = pow2( pow2( oeM.roughness ) );
 		float oeK = oeA2 / ( oeA2 + 0.25 * oeWs );
-		reflectedLight.directSpecular += rectAreaLight.color * min( vec3( 4.0 ), ( PI * oeWs * oeK * saturate( dot( geometryNormal, oeLs ) ) ) * BRDF_GGX( oeLs, geometryViewDir, geometryNormal, material ) ); // (bounded: no pixel of a rough wet surface sparks)
+		// (up to the screen as it is drawn, softly: its light is SPILL times its picture, and on a wet street a mirror image of that was a
+		// slab of violet brighter than the screen, L111; a screen's image is never brighter than the screen)
+		vec3 oeSs = rectAreaLight.color * ( ( PI * oeWs * oeK * saturate( dot( geometryNormal, oeLs ) ) ) * BRDF_GGX( oeLs, geometryViewDir, geometryNormal, oeM ) );
+		float oeMost = max( rectAreaLight.color.r, max( rectAreaLight.color.g, rectAreaLight.color.b ) ) * ${(0.6 / SPILL).toFixed(4)};
+		reflectedLight.directSpecular += oeSs / ( 1.0 + max( oeSs.r, max( oeSs.g, oeSs.b ) ) / max( oeMost, 1e-4 ) );
 	}
 `;
   let leaned = null;
@@ -270,6 +279,12 @@ vec3 oePool(vec3 wp, vec3 nv) { return oePoolAt(wp) * saturate(0.5 + 0.5 * dot(n
     lowPool = { uniforms: NU, glsl: POOL_F, lit: poolPatch(NU) }; // (read by world.js streetLit and buildings.js as they compile)
     const api = {
       lights: [], screens, cards: [], count: 0, pool: NU,
+      // a screen's light now, in the mean colour of its programme (sheen.js: its gleam on a phone's street)
+      screenLight(s) {
+        const e = em.find(q => q.s === s), hour = info.clock.hour.value;
+        if (!e || !e.rgb || !(s.on < s.off ? hour >= s.on && hour <= s.off : hour >= s.on || hour <= s.off)) return null;
+        return e.rgb.map(v => v * POOL_K * gain * SPILL);
+      },
       get poolState() { return { done, gainK, night: info.night.value, hour: info.clock.hour.value, emitters: em.length }; }, // (for the harnesses)
       update(camera, dt) {
         const night = info.night.value, hour = info.clock.hour.value;
@@ -427,7 +442,9 @@ vec3 oePool(vec3 wp, vec3 nv) { return oePoolAt(wp) * saturate(0.5 + 0.5 * dot(n
           if (!u.want && u.w < 0.01) { u.screen = null; L.intensity = 0; continue; }
           const c = colourOf(s, t, hour, night);
           if (c) s.col.lerp(c, k); // the light eases between keyframes, as a wall's glow does
-          L.color.copy(s.col);
+          // (the tier's few lights stand for all the screens round the crossing: the others' light, a mix near white, falls on the same
+          // walls, and without it one violet picture painted a whole front violet)
+          L.color.copy(s.col).lerp(tmp.setScalar(0.2126 * s.col.r + 0.7152 * s.col.g + 0.0722 * s.col.b), OTHERS);
           // (in the sun a screen lights little round it, and in full daylight nothing: a light of no intensity is passed
           // over in the shaders, lens.js loopAreaLights)
           L.intensity = u.w * gain * SPILL * (0.06 * Math.min(1, night / 0.05) + 0.94 * night);
