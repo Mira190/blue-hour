@@ -431,6 +431,30 @@
   ]
  },
  {
+  "name": "launch.plate_is_life",
+  "check": "launch",
+  "why": "any rejection before the first frame, and then 30 s of the same words on the plate, ended a load that was going on: a phone on a slow line was told the game could not start (index.html watch, December 2026)",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "    return stamp() + '|' + m + '|' + r + '|' + gpu + '|' + came;",
+    "new": "    return stamp();"
+   }
+  ]
+ },
+ {
+  "name": "launch.bytes_no_life",
+  "check": "launch",
+  "why": "a model that takes longer to come than the still minute counted as a load at rest: only whole files were signs of life",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "len += c.value.length; came++; return step();",
+    "new": "len += c.value.length; return step();"
+   }
+  ]
+ },
+ {
   "name": "launch.list_english",
   "check": "launch",
   "why": "the map's list that did not arrive said in English alone, outside the loader's failure: not counted, no role of alert (index.html's boot, December 2026)",
