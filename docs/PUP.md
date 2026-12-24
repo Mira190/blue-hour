@@ -1,7 +1,7 @@
 # The puppy
 
 `web/assets/animals/akita_pup.glb`, from `blender/build_pup.py`: a red Akita of about ten weeks, 0.33 m at the withers, 0.45 m to the
-tips of his ears. He is the dog of the dog mode (docs/DOG.md); the story's guide stays the adult. `docs/images/pup/look.jpg` has him beside the adult, `docs/images/pup/moves.mp4` moving.
+tips of his ears. He is the dog of the dog mode (docs/DOG.md); the story's guide stays the adult. `docs/images/pup/look.jpg` has him beside the adult; `tools/pup_film.js` films him moving.
 
 ## What he is measured against
 

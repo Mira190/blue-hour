@@ -1,4 +1,4 @@
-// The puppy moving, in the street (docs/images/pup/moves.mp4): he stands, tilts his head, walks, trots, runs over the crossing,
+// The puppy moving, in the street (out_dir/moves.mp4): he stands, tilts his head, walks, trots, runs over the crossing,
 // stops, shakes, bows to play, sits and yawns. The page's own dog is moved along the way, so its crowd makes room for him and
 // its light and shade are his; his clips are stepped by the ground he covers, so a paw that slips here slips in the model.
 //   xvfb-run -a node tools/pup_film.js out_dir        ONLY=12.5,14: those seconds as stills, no film

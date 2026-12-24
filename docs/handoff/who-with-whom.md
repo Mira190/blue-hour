@@ -108,8 +108,9 @@ Never run on this branch: the full `tools/check.sh`. Not run since the round was
 
 1. The full `tools/check.sh`. `people.js`, `actors.js`, `game.js`, `batch.js`, `world.js`, `lens.js` and `quality.js` are shared
    with the story and the walk. The measuring kept by geometry (`clearBuild`, `guardFitOf`) runs in the story too, not only here.
-2. The films: 32 MB in `docs/images` (`dog_chase`, `dog_minute`, `dog_round`, `pup/moves`), of builds before this one. In or out is the
-   owner's to say; once on `main` they stay in its history.
+2. The films of older builds (32 MB: `dog_chase`, `dog_minute`, `dog_round`, `pup/moves`) are deleted, by the owner's word. They are still in
+   this branch's history, and a merge commit takes that into `main`'s. Keeping them out of it needs a squash or a branch written anew,
+   against the rule of merge commits: the owner's to say.
 3. `contracts/parts.json` is written by `python3 tools/seams.py --write`: write it again after a merge, do not merge it by hand.
 4. Other branches on `game.js`, `index.html` and `world.js`: `street-faces` (41 commits ahead), `dog-day` (40), `night-light` (18);
    `score-sound` on `game.js`. Each will clash with this one.

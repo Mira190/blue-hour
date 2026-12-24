@@ -14,7 +14,7 @@ working that came out of him, for the next animal.
 | `web/assets/animals/akita_pup.lod.json` | a phone's index over the same vertices: 22,193 triangles (25,000) |
 | `blender/build_pup.py` | the only source: sculpt, coat, bones, clips and the file |
 | `contracts/animals.json` | his measures against photographs, and which clips are looked at |
-| `docs/images/pup/` | `look.jpg` beside the adult, `face.jpg`, `shade.jpg`, `moves.mp4` |
+| `docs/images/pup/` | `look.jpg` beside the adult, `face.jpg`, `shade.jpg` |
 
 ## Building him again
 
@@ -47,7 +47,7 @@ sit_yawn`. Laid over another: `bark pant carry blink`.
 ## Not done, or not looked at
 
 - A real GPU, Safari, an iPhone. Everything was seen in a software renderer; the cost on a phone is counted, not timed.
-- `moves.mp4` is older than the last three changes to the model (the mouth's corners, the haunch when he sits, the cheeks), and
+- His film (since deleted, `tools/pup_film.js` makes another) was older than the last three changes to the model (the mouth's corners, the haunch when he sits, the cheeks), and
   `shade.jpg` is older than the shut mouth. The film was looked at two frames a second, not at full speed.
 - The owner's last word was on the cheeks, under the opening's light. They have not said yet whether the fuller ones are right.
   That opening (`dogfirst_worker.js` there) has a fill light now; he was not looked at in it from here.
