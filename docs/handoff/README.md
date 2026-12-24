@@ -3,7 +3,8 @@ this one on its own branch; this page says how they fit together, what waits for
 
 # What is live
 
-`main` at f3e4123e, green (44 checks passed), published on 23 December. New in it: the title's shader programs are linked while the
+`main` is at b89ecd8a, pushed on 24 December with the street's faces and light (`street-faces.md`); its own checks and the publishing were under way
+when this was written. Before it, f3e4123e: green (44 checks passed), published on 23 December. New in that one: the title's shader programs are linked while the
 page downloads (`web/bank.js`; docs/PERFORMANCE.md, "The title's programs, linked while the page downloads"), and two checks that
 failed on a right answer are mended (L08, L73). The deploy's step "Record the title's programs" ran for the first time and took nine
 minutes; it may fail without stopping a release, and the page then loads as before.
@@ -20,7 +21,7 @@ One at a time, each checked whole and looked at before the next: they meet in `w
 
 | branch | what it is | state | page |
 |---|---|---|---|
-| `claude/street-faces` | the ground, shops, trees and paint by dusk and night | done; full check on da2b4f10 is run 51439147397, and only a document came after it | `street-faces.md` |
+| `claude/street-faces` | the ground, shops, trees and paint by dusk and night | **landed**, 24 December: b89ecd8a | `street-faces.md` |
 | `claude/who-with-whom` | the dog's toy, `?dog=1`: take the glove, be chased, be caught, the photograph | playable at de8e8de6, which holds the other two; not shown to the owner as a link; full check never run | `who-with-whom.md` |
 | `claude/body-physics` | people's and the dog's bodies: inertia, contact, falls, feet that stay | at rest; all of it is inside `claude/who-with-whom`, go on there | `body-physics.md` |
 | `claude/akita-puppy` | the puppy's model | done at 63d42b80, model and source both inside `claude/who-with-whom` | `akita-puppy.md` |
@@ -53,7 +54,8 @@ taken out or made small before it lands, and `contracts/parts.json` written agai
 
 # What to do first
 
-1. Land `claude/street-faces` once its check has passed and its dusk has been looked at.
+1. See that `main` is green on b89ecd8a and published, and look at the live page by dusk and by night. Merge `main` into the dog's branch: both change
+   `game.js`, `index.html` and `world.js`.
 2. The dog's toy: the measure below, a film of a minute on both screens, then the link. Then merge main and land it.
 3. Nothing by itself for `claude/body-physics`: it lands with the dog. If the dog waits long, its clips' closing (589e6bdc) mends every walk and run in the
    game and can go first, alone.
