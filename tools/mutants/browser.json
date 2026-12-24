@@ -4039,5 +4039,22 @@
    "STILLS": "0",
    "DRAW": "20"
   }
+ },
+ {
+  "name": "walk.notice_chip",
+  "check": "walk",
+  "part": "walk2",
+  "why": "the story's chip left where it stands as a notice comes over it, until the story's next step: a phone's words across \"IN THE FRAME\"",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/lane_unit.js",
+  "expect": "finder-chip at 390x844: the notice put",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "run 51551475353)\n    chip();\n",
+    "new": "run 51551475353)\n"
+   }
+  ]
  }
 ]
