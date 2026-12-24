@@ -43,6 +43,11 @@ crossing-desktop.jpg, crossing-phone.jpg, shops-*.jpg, upstairs-*.jpg, beside-ph
     by the means. With web/sheen.js off it is main's again: the gleam is the cost.
   - medium, the crossing: main 27.6 and 27.5, here 26.8 and 29.6. No difference shown.
   - 13:00: low the same; medium 21.2 and 23.2 on main, 22.4 and 23.1 here.
+  - 24 December, branch `gleam-phone`: about half the gleam's cost is off a phone's dry street and a third off a wet one, and
+    main's picture stays. Low at 21:00, main, the branch and no gleam drawn in turn in one held page, 20 rounds, the median of the
+    pairs: the crossing 461 ms on main, 32 less here, 64 less with no gleam; the plaza 367, 21 less, 48 less (the phone's
+    whole canvas, each draw waited for, so slower than the frames above). The shader alone on one floor, the crossing's lights:
+    25.1 ms to 12.5 dry, 13.6 to 9.1 wet.
   No GPU was timed. A plain frame time is no use on such a machine: one build differed from itself by 30 %.
 - Loading: the signs' part of the light map takes 26 to 43 ms, once.
 
@@ -75,7 +80,8 @@ After the merge, steps 3 (its check) and 4 were run. game.json is main's plus th
 
 ## Open, with the next step
 
-1. The gleam's cost on a phone at night. Next: fewer lights on the low tier (web/sheen.js, `setTier`), looked at beside this.
+1. The gleam's cost on a phone at night: about half is back (docs/LOOK.md, "What it costs a phone"). What is left is the five lights
+   themselves. Four show at the plaza. Next, if a real phone still feels it: time it there first.
 2. Two more fronts face the crossing bare: the bookshop's block and the block east of the glass tower. Code for them and for the
    lanes is in 18dc8677, never built into a model or seen. The poster's atlas has room for about two more.
 3. The glass tower reads as pale ribs by day; the photograph is dark glass holding the street. Not started.

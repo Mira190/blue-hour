@@ -22,6 +22,10 @@
 'use strict';
 window.OESheen = (function () {
   const COUNT = { high: 12, medium: 10, low: 8 };
+  // A phone pays for the gleam by the light, and most on a dry street, where every light's lobe is wide and reaches every pixel: there
+  // the faintest of them are under what the eye can tell, and fewer are lit. A wet street keeps them all: each is a streak of its
+  // own, its loss is seen, and it costs little, since most pixels pass it over (docs/LOOK.md, "What it costs a phone")
+  const DRY = { low: 5 }, WET_FROM = 0.05;
   // The faces are drawn dimmer than they are, so that their pictures read after the tone curve; the light they throw is a
   // lit front's, some 40 times a lamp-lit pavement's, not a poster's (night.js, whose pools of it use the same: SHOP_LIGHT)
   const LIGHT = [...OENight.SHOP_LIGHT, 1]; // by kind: a sign, a shop front, a lamp's head (its own already)
@@ -65,43 +69,52 @@ if (uSheenOn > 0.0) {
   float oeSI = mix(${WET.toFixed(2)}, 1.0, smoothstep(0.2, 0.6, material.roughness)), oeSX = 2.5 * pow2(material.roughness) + 0.12;
   // (and the film's facets blur an image across as well as along: a big screen's was a rectangle with an edge, stuck on the street)
   PhysicalMaterial oeSMat = material; oeSMat.roughness = mix(material.roughness, max(material.roughness, 0.3), smoothstep(0.08, 0.16, material.roughness));
-  if (oeSFlat > 0.0) for (int i = 0; i < ${n}; i++) {
+  if (oeSFlat > 0.0) {
+  // What every light has in common is worked out here, once, in the world's axes, where a light's place and facing need no turning:
+  // the loop is what a phone pays for, by the light
+  vec3 oeSHere = -vViewPosition * oeSV, oeSVw = -normalize(oeSHere), oeSNw = geometryNormal * oeSV, oeSR = reflect(-oeSVw, oeSNw);
+  float oeSnv = dot(oeSNw, oeSVw), oeSNV = saturate(oeSnv), oeSa = pow2(pow2(oeSMat.roughness)), oeSgv = sqrt(oeSa + (1.0 - oeSa) * oeSNV * oeSNV);
+  for (int i = 0; i < ${n}; i++) {
     vec4 oeSC = uSheenC[i];
     if (oeSC.a <= 0.0) continue;
-    // the light, seen from the camera: its middle, the way it faces, its half sizes
-    vec3 oeSN = oeSV * uSheenN[i].xyz, oeSW = abs(uSheenN[i].y) > 0.5 ? oeSV[0] : oeSV * vec3(uSheenN[i].z, 0.0, -uSheenN[i].x), oeSH = cross(oeSN, oeSW);
-    float oeSw = uSheenP[i].w, oeSh = uSheenN[i].w;
-    vec3 oeSD = -vViewPosition - (viewMatrix * vec4(uSheenP[i].xyz, 1.0)).xyz; // from the light to here
+    // from the light to here, the way it faces, and its half sizes along oeSW and the way across that: up for a front, level for a lamp
+    vec3 oeSD = oeSHere - (uSheenP[i].xyz - cameraPosition), oeSN = uSheenN[i].xyz;
     float oeSd = dot(oeSD, oeSN);
     if (oeSd <= 0.02) continue;
-    float oeSA = 4.0 * oeSw * oeSh;
+    float oeSw = uSheenP[i].w, oeSh = uSheenN[i].w;
     #ifndef USE_NORMALMAP
     { // (well to the side of the way from the eye past here, by the lobe's width: nothing of it comes back. Cheap, and most are)
-      vec3 oeSc = -oeSD - oeSVd * dot(oeSVd, -oeSD); oeSc -= oeSUp * dot(oeSUp, oeSc);
+      vec2 oeSc = oeSD.xz - oeSVw.xz * dot(oeSVw, oeSD);
       if (dot(oeSc, oeSc) > pow2(oeSw + oeSX * length(oeSD))) continue;
     }
     #endif
+    bool oeSDn = abs(oeSN.y) > 0.5;
+    vec3 oeSW = oeSDn ? vec3(1.0, 0.0, 0.0) : vec3(oeSN.z, 0.0, -oeSN.x), oeSH = oeSDn ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    float oeSA = 4.0 * oeSw * oeSh;
     #ifdef USE_NORMALMAP
     {
       vec3 oeSL = oeSW * (clamp(dot(oeSD, oeSW), -oeSw, oeSw) * 0.75) + oeSH * (clamp(dot(oeSD, oeSH), -oeSh, oeSh) * 0.75) - oeSD;
       float oeSl = dot(oeSL, oeSL); oeSL *= inversesqrt(oeSl);
       float oeSe = oeSA * saturate(-dot(oeSL, oeSN)) / (PI * oeSl + oeSA);
-      reflectedLight.directDiffuse += oeSC.rgb * material.diffuseContribution * (oeSe * oeSFlat * (saturate(dot(geometryNormal, oeSL)) - saturate(dot(oeSUp, oeSL))));
+      reflectedLight.directDiffuse += oeSC.rgb * material.diffuseContribution * (oeSe * oeSFlat * (saturate(dot(oeSNw, oeSL)) - saturate(oeSL.y)));
     }
     #endif
-    vec3 oeSR = reflect(-oeSVd, geometryNormal);
     float oeSr = dot(oeSR, oeSN);
     vec3 oeSO = oeSr < -1e-4 ? oeSD + oeSR * (-oeSd / oeSr) : oeSD;
-    vec3 oeSP = oeSW * clamp(dot(oeSO, oeSW), -oeSw, oeSw) + oeSH * clamp(dot(oeSO, oeSH), -oeSh, oeSh) - oeSD;
+    float oeSow = dot(oeSO, oeSW);
+    vec3 oeSP = oeSW * clamp(oeSow, -oeSw, oeSw) + oeSH * clamp(dot(oeSO, oeSH), -oeSh, oeSh) - oeSD;
     float oeS2 = dot(oeSP, oeSP); oeSP *= inversesqrt(oeS2);
-    float oeSq = oeSA * saturate(-dot(oeSP, oeSN)) / (PI * oeS2 + oeSA);
-    float oeSa = pow2(pow2(oeSMat.roughness)), oeSk = oeSa / (oeSa + 0.25 * oeSq); // (the lobe widened by the light's size, its energy kept)
-    vec3 oeSs = oeSC.rgb * (PI * oeSq * oeSk * oeSFlat * oeSI * saturate(dot(geometryNormal, oeSP))) * BRDF_GGX(oeSP, geometryViewDir, geometryNormal, oeSMat);
-    oeSs *= oeSB;
+    float oeSnl = dot(oeSNw, oeSP), oeSNL = saturate(oeSnl), oeSq = oeSA * saturate(-dot(oeSP, oeSN)) / (PI * oeS2 + oeSA);
+    float oeSk = oeSa / (oeSa + 0.25 * oeSq); // (the lobe widened by the light's size, its energy kept)
+    // (three.js's BRDF_GGX, term for term, with the eye's half of it taken out of the loop and the half vector's cosines from their sums)
+    float oeS1 = max(2.0 + 2.0 * dot(oeSP, oeSVw), 1e-6), oeSi = inversesqrt(oeS1);
+    float oeSG = 0.5 / max(oeSNL * oeSgv + oeSNV * sqrt(oeSa + (1.0 - oeSa) * oeSNL * oeSNL), EPSILON);
+    vec3 oeSs = oeSC.rgb * (PI * oeSq * oeSk * oeSFlat * oeSI * oeSNL * oeSB * oeSG * D_GGX(pow2(oeSMat.roughness), saturate((oeSnl + oeSnv) * oeSi))) * F_Schlick(oeSMat.specularColorBlended, oeSMat.specularF90, saturate(0.5 * oeS1 * oeSi));
     // (the nearest point of a light gives its whole width one strength, then nothing: a slab with an edge on wet ground. A front is not lit
     // evenly to its ends: its image is strongest in the middle and dies away to its sides)
-    float oeSt = 1.0 - 0.85 * smoothstep(0.1, 1.0, abs(dot(oeSO, oeSW)) / oeSw) * smoothstep(0.6, 1.6, oeSw);
+    float oeSt = 1.0 - 0.85 * smoothstep(0.1, 1.0, abs(oeSow) / oeSw) * smoothstep(0.6, 1.6, oeSw);
     reflectedLight.directSpecular += oeSt * oeSs / (1.0 + max(oeSs.r, max(oeSs.g, oeSs.b)) / oeSC.a); // (up to oeSC.a, as the light is drawn)
+  }
   }
 }
 #endif`;
@@ -203,8 +216,9 @@ ${NOISE}`)
           if (slots.some(s => s.e === e && s.want)) e.score *= 1.3; // (one that has a place keeps it unless another is well past it)
         }
         near.sort((a, b) => b.score - a.score);
+        const wet = window.OEWeather ? OEWeather.U.uOeWet.value : 0, places = wet > WET_FROM ? slots.length : Math.min(slots.length, DRY[tier] || slots.length);
         wants.clear();
-        for (let i = 0; i < near.length && wants.size < slots.length; i++) if (near[i].score > 0) wants.add(near[i]);
+        for (let i = 0; i < near.length && wants.size < places; i++) if (near[i].score > 0) wants.add(near[i]);
         for (const s of slots) { if (cut) s.w = 0; s.want = !!s.e && wants.has(s.e); if (s.want) wants.delete(s.e); }
         const more = wants.values();
         for (let i = 0; i < slots.length; i++) {

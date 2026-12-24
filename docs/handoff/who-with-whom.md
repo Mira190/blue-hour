@@ -103,12 +103,12 @@ A frame at the median, against the first toy the owner played (`fcea17d6`, in a 
 On `1edf7175`, whose code is that of this branch's head: `tools/check.sh --quick` (93 rules), `dog_hands` PLACES on both screens,
 `dog_seen` on both, `body_play.js stage`, `pup_contract.py`, `dog_cost`. The person's hand was last played on `ef10cb51`.
 
-Never run on this branch: the full `tools/check.sh`. Not run since the round was tuned: the straight, turning and random hands
+The full `tools/check.sh` passed for the first time on `a27b50f2` (24 December, run 51522235394, nothing played twice), and on `5649ef06`. Not run since the round was tuned: the straight, turning and random hands
 (`dog_hands` without `ONLY`), and `tools/dog_play.js`.
 
 ## Before it goes to main
 
-1. The full `tools/check.sh`. `people.js`, `actors.js`, `game.js`, `batch.js`, `world.js`, `lens.js` and `quality.js` are shared
+1. The full `tools/check.sh` again if `main` has moved. `people.js`, `actors.js`, `game.js`, `batch.js`, `world.js`, `lens.js` and `quality.js` are shared
    with the story and the walk. The measuring kept by geometry (`clearBuild`, `guardFitOf`) runs in the story too, not only here.
 2. **It goes to `main` as one clean commit in place of a merge.** Decided by the owner on 24 December 2026 (told to the coordinating
    session), for this branch only; elsewhere the rule of merge commits stands. The films of older builds (32 MB) are deleted by the
