@@ -547,11 +547,14 @@ window.OEHud = (function () {
     box.appendChild(el);
     while (box.children.length > (gone ? 1 : 3)) box.firstChild.remove(); // keep the stack short
     lane();
+    // (and the story's chip out from under it now: it was moved by the story's own step alone, and a notice comes on a clock of
+    // its own, so between two steps, or with the story held, it lay across "IN THE FRAME" on a phone: main's budget2, run 51551475353)
+    chip();
     // (a story's line stays by the story's own clock, as it is given by it: story.js afterQ. By the wall's, a line on a page
     // slower than real time was gone while the story had seconds to run to the next one, and where a single slow frame outlasted
     // it, two such gaps were one: 5.1 to 5.7 s with nothing on the street, on the runners. L103. Never past eight times the wall's)
     const c0 = gone && api.clock ? api.clock() : null, w0 = performance.now();
-    const out = () => { el.classList.add('out'); lane(); setTimeout(() => { el.remove(); lane(); if (gone) gone(); }, 600); };
+    const out = () => { el.classList.add('out'); lane(); setTimeout(() => { el.remove(); lane(); chip(); if (gone) gone(); }, 600); };
     if (c0 == null) { setTimeout(out, stay); return; }
     const t = setInterval(() => { const c = api.clock(); if (c != null && c >= c0 && (c - c0) * 1000 < stay && performance.now() - w0 < stay * 8) return; clearInterval(t); out(); }, 100);
   }
@@ -587,7 +590,8 @@ window.OEHud = (function () {
     let at = '', away = '';
     if (by.length) {
       const lo = Math.max(...by.map(q => q.bottom)), hi = Math.min(...by.map(q => q.top)), floor = Math.min(g.bottom - 24, ...['#g-story-shutter', '#g-story-cam', '#g-story-frames'].map(id => rect($(id))).filter(q => q && q.height > 4 && q.top > lo).map(q => q.top));
-      if (lo + 8 + cq.height <= floor) at = `${Math.round(lo - g.top + 8)}px`; else if (hi - 8 - cq.height >= g.top + 60) at = `${Math.round(hi - g.top - 8 - cq.height)}px`; else away = 'hidden';
+      if (lo + 8 + cq.height <= floor) at = `${Math.ceil(lo - g.top + 8)}px`; else if (hi - 8 - cq.height >= g.top + 60) at = `${Math.floor(hi - g.top - 8 - cq.height)}px`; // (rounded away from the words: to the nearest pixel it stood 7.7 px off)
+      else away = 'hidden';
     }
     if (el.style.top !== at) { el.style.top = at; el.style.bottom = at ? 'auto' : ''; }
     if (el.style.visibility !== away) el.style.visibility = away;

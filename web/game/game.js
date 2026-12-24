@@ -7587,28 +7587,32 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // tools/play_minute.js. A fence is set after this frame, and the error is asked at the start of a frame once the fence
     // says the frame before is done (glEarly), when nothing is left to wait for. A fence still unsignalled at the next
     // frame's end is set again after that one; asked as before if none has come back in a minute: a GPU a frame or more behind, as a software renderer is)
-    if (framesDrawn !== 0 && gl.fenceSync && now - glAsked < 60000) {
+    // (and the first frame's too: asked behind it, its getError waited on the whole of the first frame's draws, 0.5 s of a
+    // phone's way to its title, tools/title_path.js PROFILE, #275. Whether an error was the load's or the first frame's
+    // (glFirst, which traces the next load here) goes with the fence, not with the frame it is answered in)
+    if (gl.fenceSync && (framesDrawn === 0 || now - glAsked < 60000)) {
       if (glFence) gl.deleteSync(glFence);
       glFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (framesDrawn === 0) { glFenceFirst = true; glAsked = now; } // (its three seconds to come back in: set again behind every frame, a GPU a frame behind never answered it. Kept over a fence set again, until the error is asked: what the load raised is still in it)
       return;
     }
     glAsked = now;
-    glError(gl, gl.getError());
+    glError(gl, gl.getError(), glFenceFirst || framesDrawn === 0); glFenceFirst = false;
   }
-  let glFence = null;
+  let glFence = null, glFenceFirst = false;
   function glEarly() {
     if (!glFence) return;
     const gl = renderer.getContext();
     if (gl.getSyncParameter(glFence, gl.SYNC_STATUS) !== gl.SIGNALED) return;
     gl.deleteSync(glFence); glFence = null;
     glAsked = performance.now();
-    glError(gl, gl.getError());
+    glError(gl, gl.getError(), glFenceFirst); glFenceFirst = false;
   }
-  function glError(gl, e) {
+  function glError(gl, e, first = framesDrawn === 0) {
     if (!e || e === gl.CONTEXT_LOST_WEBGL) return;
     if (Wd.shadowRedraw) Wd.shadowRedraw();
     if (glTold) return;
-    glTold = true; glFirst = framesDrawn === 0;
+    glTold = true; glFirst = first;
     glSay(`WebGL error 0x${e.toString(16)} after ${glFirst ? 'the first frame' : 'a frame'}: ${glState()}`);
     if (window.OEGLCare && OEGLCare.trace) { glTrace = OEGLCare.trace(gl); glTraceN = 0; }
   }
