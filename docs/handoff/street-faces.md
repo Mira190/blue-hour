@@ -102,6 +102,7 @@ After the merge, steps 3 (its check) and 4 were run. game.json is main's plus th
   railing (425.2, -894.5), and it turned you to where the ground 1.5 m off is open, which is the far side of the railing. Put at that
   spot, this branch and main gave the same figures: 0.66 to 1.01 m by the old rule, 5.4 to 5.5 m when the whole way has to be open.
   `tools/replay_check.js` now asks for the whole way; `ride6.replay.walks` holds the walk after the replay and is seen to fail.
+- ceec9dc3, with that: run 51456669366, every check passed, `ride6` played again and the others kept where nothing they read had changed.
 - night_ground on the sky, on stills at sunset + 20, a desktop and a phone: this build and main 0.422 and 0.404 of blue in red, under
   0.46; the old curve 0.645 and 0.587, over it. `night.arch` puts that curve back and is listed; the build that had it stands for it.
 - Counterexamples of the ground: `night.signs`, `night.card` and `night.lamps_shut` were each seen to fail, the last on a phone only.
