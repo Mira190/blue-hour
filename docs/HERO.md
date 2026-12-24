@@ -426,6 +426,85 @@ landmarks' meshes, which went on being solid and being stood on where they had b
   climbs to the coping, it is still up to 14 cm under). Tokyo's stands on its paving; seven single points of its
   crowd's lines meet a wall, and Shibuya's meet one where two footways go down a subway stair (issue 496).
 
+### The crossing with its shops, its rooms and its light (December 2026)
+
+Dusk, 21:00 and 21:00 in the rain, before on the left of each pair (`tools/views/street-faces.json`, `mid`):
+
+![The crossing, desktop](images/hero/crossing-desktop.jpg)
+![The crossing, phone](images/hero/crossing-phone.jpg)
+
+Still owed: on the high tier the zebra is all but lost in the wet, before and after alike (the mirror lies over the paint);
+QFRONT's and the towers' curtain walls repeat; the signs down the lanes are few.
+
+### The shops behind the glass (December 2026)
+
+The longest band at eye level round the junction was bare white rooms: four trades, each used twice, drawn from one place
+and stuck flat on the glass, so that nothing behind it moved as you walked by, and all of them near the same white.
+
+- **The pictures** (`blender/build_shops.py` -> `cities/shibuya/shops.png`, `shops.json`). Eight trades (a convenience
+  store, a drugstore, a coffee shop, fashion, a bookshop, ramen, a phone shop, a game centre), each furnished, staffed and
+  lit in its own light, and path-traced (Cycles). Each is three pictures: the **room**, framed by the shop's opening
+  exactly; the **display** just behind the glass, square on; and the display's **mask**, the distance to its edge. All
+  eight take the place of the old ones in the same 2048 x 1024 atlas, whose dark rooms shrank to one tone.
+- **The page** (`web/interior.js` `pictures`; the material's `rooms`, written by `hero.py` `shop_rooms`). The eye's ray is
+  taken to the room's box and the picture is read where that point was drawn, so the walls, the ceiling and the aisles turn
+  as a room's do; the display stands on a plane of its own 0.55 m in and slides over them. Three reads of the texture the
+  material already had, no new one and no new draw. What it cannot do: a gondola is painted on the box, so from a steep
+  angle it leans; and nobody in a shop moves.
+- **The street** (`hero.py` `front`): a shop takes two bays, and each next shop, round the corners too, is three on in the
+  eight, so no two neighbours are alike. Over its glass each has its board in its own colours (`FASCIA`), except where a
+  landmark's sign hangs. QFRONT's are the coffee shop and the bookshop its canopy names.
+- **How bright**: each finished picture at its figure in `pipeline/light_levels.json` (docs/NIGHT.md, "One table of light"), its
+  board as painted, under the table's ceiling. A board takes the street's light on its own colours too, so by day it is a
+  painted face.
+- **Held by** `tools/shop_rooms_check.js`: a blank page, a room whose every point is known, five places to look from.
+
+What was looked at, and what was taken (ideas; no code or picture):
+
+| Source | Idea | Here |
+|---|---|---|
+| van Dongen, "Interior Mapping" (CGI 2008) | a ray from the eye into a box room behind the glass | as `web/interior.js` had it |
+| Room atlases in place of cube maps (a Godot 4 port in its asset library, godotengine.org/asset-library/asset/1564) | rooms as tiles of one picture, each with its depth | one frame a room, drawn from a known eye; the depths go with the material |
+| Karma Room Map (Houdini's documentation, sidefx.com) | an offline render of the room as the map | path-traced in Blender |
+| Green, "Improved Alpha-Tested Magnification" (SIGGRAPH 2007) | a mask kept as the distance to its edge | the display's cut-out, at half its size |
+
+19:30, before on the left (`tools/views/street-faces.json`, on the high tier and as a phone draws it):
+
+![The shops, desktop](images/hero/shops-desktop.jpg)
+![The shops, phone](images/hero/shops-phone.jpg)
+
+Not done: the fronts have not been put beside photographs of these streets (Wikimedia Commons refused the session's requests on
+22 December 2026); the trades are plausible ones. The drugstore's back shelves are pale at its level.
+
+The people in the shops are Microsoft Rocketbox avatars (MIT, as the rest of the cast). Everything else is modelled in the
+script, and every name, price and poster is invented.
+
+### The rooms upstairs (December 2026)
+
+Every lit window over the shops was one of eight flat pictures 1.5 m wide, each two strips of light on a grey ceiling: from
+the crossing, a grid of white curtains. Now there are six rooms (`blender/build_shops.py` `UPSTAIRS` ->
+`cities/shibuya/upstairs.png`), drawn and read as the shops are: an office, a meeting, a salon, an evening class, an izakaya,
+and a room after hours lit from the passage behind it. Few kinds, each seen truly: from the street a window is mostly
+ceiling, so its 60 cm tiles and its luminaires in perspective are what say that there is a room.
+
+- **A floor is one tenant's** (`hero.py` `TENANTS_UP`, `LOW`, `HIGH`): drawn by the building and the floor, so the same on
+  every side; izakaya, salons and classes low down, offices above, and floors dark or nearly. A window shows one room at its
+  own size, not a room to each 1.5 m of it: half the glass's triangles.
+- **Hours** (`hero.py` `SHUT`): each window carries how late its people keep, and the page puts it out at its trade's hour: an
+  office floor a window at a time, a salon, a class or an izakaya whole. Counted on the Scramble's level: 72% of the panes lit
+  at 19:30, 54% at 21:00, 35% at 22:00, 5% at 01:00. A shut room is dark, one in three with a light left on behind it. A
+  window's reveal is in the window's own material and takes its light, and goes dark with it.
+- **How bright**: `pipeline/light_levels.json` "window"; the izakaya's lanterns are brought beside the bookshop's white.
+- **Blinds** (`interior.js`): under half the windows, each let down its own way, lit by its room. A window's number comes
+  from where its room's corner stands in the world.
+- **No picture, no slab** (`neon.js`, `OE_PANE_ROUGH`): a screen's light is one colour. Mirrored in glass of roughness 0.05
+  it was a hard blue shape on two panes; on a window it is a soft glow. The screens' own images in the glass are still owed.
+
+19:30, before on the left (the shops as finished, `tools/views/street-faces.json`):
+
+![The rooms upstairs, desktop](images/hero/upstairs-desktop.jpg)
+![The rooms upstairs, phone](images/hero/upstairs-phone.jpg)
+
 ### The trees, the camera in them and the crowd in a close frame (issue 19)
 
 Seen in the stills of episode one: the cherries in Hachiko Square's planters carried their leaves down to

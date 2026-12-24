@@ -97,8 +97,10 @@ def materials():
         # glass: dark and mirror-smooth, so that by day it shows the sky (the game's environment) and after dark
         # the rooms drawn behind it, which are its light alone
         # (an upper window by day is what it mirrors: a pane of the sky in a grey-blue, not a black hole in the wall)
-        "win_glass": {"map": "atlas", "color": (0.2, 0.235, 0.275), "rough": 0.05, "metal": 0.9, "sky": 0.75, "emissive": True, "emissive_only": True, "glow": 0.9},
-        "glow_shop": {"map": "atlas", "color": (0.03, 0.035, 0.04), "rough": 0.08, "metal": 0.0, "sky": 0.15, "emissive": True, "emissive_only": True, "glow": 1.0},
+        "win_glass": {"map": "atlas", "color": (0.2, 0.235, 0.275), "rough": 0.05, "metal": 0.9, "sky": 0.75, "emissive": True, "emissive_only": True, "glow": 0.9,
+                      "rooms": up_rooms()},
+        "glow_shop": {"map": "atlas", "color": (0.03, 0.035, 0.04), "rough": 0.08, "metal": 0.0, "sky": 0.15, "emissive": True, "emissive_only": True, "glow": 1.0,
+                      "rooms": shop_rooms()},
     }
 
 
@@ -246,19 +248,147 @@ def _paste(img, r, a):
     img.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB").resize((w, h), Image.LANCZOS), (x, y))
 
 
-def draw_room(seed, lit):
-    """A room behind an upstairs window, as its light after dark: a box room seen from the street below, its
-    ceiling and the panels in it, the head of the back wall and what stands against it (scramble_tex.room)."""
-    return lambda img, r: _paste(img, r, hero_tex.room(seed, lit, r[2], r[3]))
+# The shops behind the glass (docs/HERO.md): eight trades furnished, lit and path-traced once (blender/build_shops.py), each a
+# picture of its room and one of what is set out at its window. Their places in the atlas are the same in every level, and
+# go to the page with the material ("rooms": web/interior.js pictures)
+SHOP = json.load(open(os.path.join(HERE, "shops.json")))
+SHOPS = len(SHOP["shops"])
+SHOP_AT, SHOW_AT, MASK_AT = (0, 252), (0, 736), (1640, 732)   # the first room's, display's and mask's corner (px from the top left)
+SHOP_PITCH, SHOW_PITCH, MASK_PITCH, SHOP_COLS, MASK_COLS = (410, 242), (410, 143), (204, 73), 4, 2
+# each shop's board over its glass: (words, their face, ground, letters), invented as every name here is
+FASCIA = {"conveni": ("ヒカリマート 24h", "rocknroll", "#f6f8f4", "#0f8a50"), "drug": ("ドラッグ さくら", "rocknroll", "#ffd21c", "#c8141e"),
+          "cafe": ("珈琲 灯  coffee", "klee", "#3a261a", "#ffdca0"), "fashion": ("MIRAI  maison", "mincho", "#f4c4cc", "#5c0f1f"),
+          "books": ("ほんの森", "mincho", "#24463a", "#f6ecd0"), "ramen": ("らーめん 宮益", "syuku", "#b0140e", "#fff0c8"),
+          "phones": ("KUMO  ケータイ", "rocknroll", "#1468d0", "#ffffff"), "games": ("GAME PLAZA", "rocknroll", "#4a1690", "#ff7ad0")}
+FASCIA_PX = (404, 45)
+# how bright each shop and board is drawn: the one table of the street's light (docs/NIGHT.md "One table of light")
+LEVELS = json.load(open(os.path.join(ROOT, "pipeline", "light_levels.json"), encoding="utf8"))
+LUMA = np.array([0.2126, 0.7152, 0.0722])
 
 
-def draw_shop(kind):
-    """A shop through its glass from the pavement, as its light: a box room with its trade in it (shelves and
-    gondolas, a bookshop, a cafe's counter, a clothes rail), lit from its ceiling (scramble_tex.shop)."""
-    return lambda img, r: _paste(img, r, hero_tex.shop(kind, r[2], r[3]))
+def shop_finished(room, show, mask):
+    """A shop as it is seen square on: its room with what stands at its window over it (all linear, 0..1)."""
+    from PIL import Image
+    h, w = room.shape[:2]
+    hh = int(round(h * SHOP["show_m"][0] / SHOP["opening"][1]))
+    size = lambda a: np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((w, hh)), float) / 255
+    a = np.clip((size(mask) - 0.5) * 2 * SHOP["reach"] + 0.5, 0, 1)[..., None]
+    out = room.copy()
+    out[h - hh:] = out[h - hh:] * (1 - a) + size(show ** (1 / 2.2)) ** 2.2 * a
+    return out
 
 
-ROOMS, SHOPS = 16, 8
+def shop_sheet():
+    from PIL import Image
+    if not hasattr(shop_sheet, "im"):
+        im = (np.asarray(Image.open(os.path.join(HERE, "shops.png")).convert("RGB"), float) / 255.0) ** 2.2
+        (w, h), (_, sh), (mw, mh) = SHOP["cell"], SHOP["show"], SHOP["mask"]
+        for k, name in enumerate(SHOP["shops"]):
+            c = im[:h + sh, k * w:(k + 1) * w]
+            seen = shop_finished(c[:h], c[h:], im[h + sh:h + sh + mh, k * w:k * w + mw, 0] ** (1 / 2.2))
+            c[:] = lift(c, LEVELS["shop"]["drawn"][name], seen)
+        shop_sheet.im = Image.fromarray((im ** (1 / 2.2) * 255 + 0.5).astype(np.uint8))
+    return shop_sheet.im
+
+
+def draw_shop(k, part="cell"):
+    """Shop k's room ("cell"), what stands at its window ("show") or where that is ("mask"), from the sheet blender/build_shops.py drew."""
+    w, h = SHOP[part]
+    y = {"cell": 0, "show": SHOP["cell"][1], "mask": SHOP["cell"][1] + SHOP["show"][1]}[part]
+    at = (k * SHOP["cell"][0], y, k * SHOP["cell"][0] + w, y + h)
+    return lambda img, r: img.paste(shop_sheet().crop(at), (r[0], r[1]))
+
+
+def draw_fascia(name):
+    txt, face, bg, fg = FASCIA[name]
+
+    def draw(img, r):
+        from PIL import ImageDraw
+        C = _city()
+        x, y, w, h = r
+        d = ImageDraw.Draw(img)
+        d.rectangle([x, y, x + w - 1, y + h - 1], fill=bg)
+        d.rectangle([x, y + h - 4, x + w - 1, y + h - 1], fill=fg)
+        f, _ = C.fit_lines(d, [txt], face, w - 40, h - 8, max_size=int(h * 0.74))
+        d.text((x + w / 2, y + h / 2 - 2), txt, font=f, fill=fg, anchor="mm")
+        a = (np.asarray(img.crop((x, y, x + w, y + h)), float) / 255.0) ** 2.2      # (as painted, under the table's ceiling for a sign)
+        k = min(1.0, LEVELS["sign"]["most"] / float((a @ LUMA).mean()))
+        _paste(img, r, (a * k) ** (1 / 2.2) * 255)
+    return draw
+
+
+def shop_cells(A):
+    """The shops' pictures at their places in a level's atlas."""
+    for k, name in enumerate(SHOP["shops"]):
+        c, r = k % SHOP_COLS, k // SHOP_COLS
+        A.place(f"shop{k}", SHOP_AT[0] + c * SHOP_PITCH[0], SHOP_AT[1] + r * SHOP_PITCH[1], *SHOP["cell"], draw_shop(k))
+        A.place(f"show{k}", SHOW_AT[0] + c * SHOW_PITCH[0], SHOW_AT[1] + r * SHOW_PITCH[1], *SHOP["show"], draw_shop(k, "show"))
+        A.place(f"mask{k}", MASK_AT[0] + k % MASK_COLS * MASK_PITCH[0], MASK_AT[1] + k // MASK_COLS * MASK_PITCH[1], *SHOP["mask"], draw_shop(k, "mask"))
+
+
+def shop_rooms(size=(2048, 1024)):
+    """What the page needs to find them (interior.js pictures)."""
+    return {"atlas": size, "at": SHOP_AT, "show_at": SHOW_AT, "pitch": SHOP_PITCH, "show_pitch": SHOW_PITCH, "cols": SHOP_COLS,
+            "mask_at": MASK_AT, "mask_pitch": MASK_PITCH, "mask_cols": MASK_COLS,
+            **{k: SHOP[k] for k in ("cell", "show", "depth", "opening", "eye", "show_m", "mask", "reach")}}
+
+
+def shop_uv(A, key, s0, s1, h0, h1, head):
+    """The corners of a pane onto a shop: s0..s1 of its width, h0..h1 (m over the pavement) of an opening head high."""
+    (ua, va), (ub, _), (_, vb), _ = A.uv(key)
+    top = max(SHOP["opening"][1], head)
+    u, v = (lambda s_: ua + (ub - ua) * s_), (lambda h_: va + (vb - va) * h_ / top)
+    return [(u(s0), v(h0)), (u(s1), v(h0)), (u(s1), v(h1)), (u(s0), v(h1))]
+
+
+# The rooms upstairs (docs/HERO.md, "The rooms upstairs"): six, drawn as the shops are, at their places right of them
+UPSTAIRS = json.load(open(os.path.join(HERE, "upstairs.json")))
+UP_AT, UP_PITCH, UP_COLS = (1640, 500), (136, 114), 3
+# who has a floor, by how high it is: its rooms; None is a floor let to nobody
+TENANTS_UP = (("office", "office", "office", "meeting"), ("salon",), ("class", "class", "office"), ("izakaya",), ("late",), None)
+LOW, HIGH = (0.28, 0.2, 0.16, 0.26, 0.04, 0.06), (0.66, 0.07, 0.09, 0.04, 0.06, 0.08)     # their shares on the first two floors over the shops, and above
+# when each trade's lights go out, by how late its people keep (a window's class, 0 to 7): an office floor empties a window
+# at a time round its tenant's hour, the others shut whole (24 and over: past midnight). At 19:30 about two floors in three are
+# lit, at 22:00 about one: the page reads the hour (web/interior.js pictures)
+SHUT = {"office": (18.2, 19.2, 20.0, 20.7, 21.3, 22.0, 23.0, 26.0), "meeting": (18.5, 19.2, 20.0, 20.5, 21.0, 21.5, 22.0, 22.5),
+        "salon": (20.0, 20.5, 20.5, 21.0, 21.0, 21.5, 22.0, 22.0), "class": (20.5, 21.0, 21.0, 21.5, 21.5, 22.0, 22.0, 22.5),
+        "izakaya": (22.5, 23.0, 23.5, 24.0, 25.0, 26.0, 28.0, 29.0), "late": (0.0,) * 8}
+OFFICE_KEEPS = (0.1, 0.12, 0.16, 0.18, 0.16, 0.14, 0.09, 0.05)   # how many offices keep each class
+REVEALS = ("wall_white", "wall_cream", "wall_grey", "wall_clad", "wall_char")   # a reveal in the window's own material, so that the window lights it: its wall's colour,
+REVEAL_AT, REVEAL_PX = (1640, 480), 8                                           # a block of 8 px each
+
+
+def draw_up(k):
+    from PIL import Image
+    w, h = UPSTAIRS["cell"]
+    a = (np.asarray(Image.open(os.path.join(HERE, "upstairs.png")).convert("RGB").crop((k * w, 0, k * w + w, h)), float) / 255.0) ** 2.2
+    name = UPSTAIRS["rooms"][k]
+    if name == "izakaya":      # (its lanterns' orange brought beside the bookshop's warm white, and no further)
+        w0, h0 = SHOP["cell"]
+        q = SHOP["shops"].index("books")
+        b = ((np.asarray(shop_sheet().crop((q * w0, 0, (q + 1) * w0, h0)), float) / 255.0) ** 2.2).reshape(-1, 3).mean(0)
+        m = a.reshape(-1, 3).mean(0)
+        a = np.clip(a * ((b / (b @ LUMA)) / (m / (m @ LUMA))) ** 0.85, 0, 1)
+    return lambda img, r: _paste(img, r, lift(a, LEVELS["window"]["drawn"][name]) ** (1 / 2.2) * 255)
+
+
+def up_rooms(size=(2048, 1024)):
+    return {"atlas": size, "at": UP_AT, "pitch": UP_PITCH, "cols": UP_COLS, "blinds": 0.45,
+            "flip": [UPSTAIRS["rooms"].index(k) for k in ("office", "salon", "late")], "shut": [list(SHUT[k]) for k in UPSTAIRS["rooms"]],
+            "late": UPSTAIRS["rooms"].index("late"), "reveal_at": REVEAL_AT, "reveal": [REVEAL_PX, len(REVEALS)],
+            **{k: UPSTAIRS[k] for k in ("cell", "depth", "opening", "eye")}}
+
+
+def lift(a, want, seen=None):
+    """A picture (linear) brought to a mean light: 1 - (1 - x)^g, brighter in the shadows and never past white."""
+    seen, lo, hi = a if seen is None else seen, 0.1, 20.0
+    for _ in range(40):
+        g = math.sqrt(lo * hi)
+        lo, hi = (g, hi) if float(((1 - (1 - seen) ** g) @ LUMA).mean()) < want else (lo, g)
+    return 1 - (1 - a) ** g
+
+# the fronts' tones (sRGB)
+WALL_TONE = {"wall_white": (192, 192, 188), "wall_cream": (190, 180, 164), "wall_grey": (158, 160, 162), "wall_clad": (176, 180, 184), "wall_char": (62, 64, 68)}
 OUT = 0.1           # the fronts' face in front of the city's wall (m): behind the landmarks' signs, which stand 0.16 m off and more
 STOREY = 3.5
 
@@ -324,6 +454,102 @@ def draw_blade(k):
             d.rectangle([x + 2, y0 + 2, x + w - 3, y0 + ph - 2], fill=bg)
             C.draw_vertical(d, txt, x + w / 2, y0 + 4, y0 + ph - 4, "rocknroll" if len(txt) > 3 or txt.isascii() else "mincho", fg, width=w - 8)
     return draw
+
+
+# A building's tall sign is its tenants, a panel each, one over another (袖看板): so it is made of panels, by trade, and
+# what hangs on a wall says who is behind its windows (TENANTS_UP). (words, ground, letters); all invented or plain trades
+PANELS = {"office": [("法律事務所", "#f4f4f0", "#1f3a5f"), ("不動産", "#1d5fa8", "#ffffff"), ("税理士", "#e8ecee", "#2b2b2b"), ("旅行", "#0f8a6a", "#ffffff")],
+          "salon": [("美容室", "#2a2428", "#f0c8b0"), ("ネイル", "#ffd6e6", "#c2185b"), ("エステ", "#f0e6da", "#8a5a3c"), ("まつげ", "#3a1f4a", "#ffc8f0")],
+          "class": [("英会話", "#0a6ebd", "#ffffff"), ("学習塾", "#ffe14a", "#c01820"), ("ダンス", "#1a1a1e", "#58e0ff"), ("音楽教室", "#f6f0e0", "#6a2a7a")],
+          "izakaya": [("居酒屋", "#7a1410", "#ffe0a0"), ("焼鳥", "#1c1410", "#ff8a3a"), ("もつ鍋", "#c01c14", "#fff4e0"), ("立呑み", "#f2e2b8", "#2a1810")],
+          "other": [("カラオケ", "#e0102a", "#ffffff"), ("まんが喫茶", "#ffd400", "#b0101c"), ("歯科", "#ffffff", "#2a7ab8"), ("占い", "#3a1a5a", "#ffd76a"),
+                    ("BAR", "#10101e", "#ff5fd2"), ("寿司", "#f8f6f0", "#111111"), ("焼肉", "#b80d0d", "#ffffff"), ("ダーツ", "#101014", "#2ad0ff")]}   # (as many as the atlas has room for)
+PANEL_PX, PANEL_M = (44, 60), (0.95, 1.3)
+PANEL_KEYS = [f"{t}{i}" for t, l in PANELS.items() for i in range(len(l))]
+
+
+def draw_panel(trade, i):
+    """One tenant's panel, its words down it (the long vowel mark turned with the line)."""
+    def draw(img, r):
+        from PIL import Image, ImageDraw
+        C = _city()
+        x, y, w, h = r
+        txt, bg, fg = PANELS[trade][i]
+        d = ImageDraw.Draw(img)
+        d.rectangle([x, y, x + w - 1, y + h - 1], fill=bg)
+        n = len(txt)
+        size = int(min((h - 8) / n * 0.98, (w - 8) * 0.92))
+        f = C.font("mincho" if n <= 3 and i % 2 else "rocknroll", size)
+        for k, ch in enumerate(txt):
+            cx, cy = x + w / 2, y + 4 + (k + 0.5) * (h - 8) / n
+            if ch == "ー":
+                g = Image.new("L", (size, size), 0)
+                ImageDraw.Draw(g).text((size / 2, size / 2), ch, font=f, fill=255, anchor="mm")
+                img.paste(Image.new("RGB", (size, size), fg), (int(cx - size / 2), int(cy - size / 2)), g.rotate(-90))
+            else:
+                d.text((cx, cy), ch, font=f, fill=fg, anchor="mm")
+        a = (np.asarray(img.crop((x, y, x + w, y + h)), float) / 255.0) ** 2.2
+        _paste(img, r, (a * min(1.0, LEVELS["sign"]["most"] / float((a @ LUMA).mean()))) ** (1 / 2.2) * 255)
+    return draw
+
+
+# A front that faces the crossing is hung as the photographs show them: a stack of tenants' signs at each corner from over
+# the shops to the parapet, a lit box to a floor between its windows and the next floor's, and one poster several storeys
+# high. The station front only, by its OpenStreetMap way: {way: poster}; the poster is invented
+CROSSING = {"w60739635": 0}
+POSTERS = [("夜を、\n飲む。", "YOAKE SODA", "#0b2a6b", "#ffffff", "#ff7a3c"), ("冬の\n音楽祭", "SHIBUYA 12.24", "#c8102e", "#fff2dc", "#1a0a18"), ("星まで\n二駅", "COMET LINE", "#f2c230", "#1a1a2e", "#e4572e")]
+POSTER_PX, POSTER_M = (106, 212), (7.0, 14.0)      # (it lies on its side in the atlas, in the strip left under the boards)
+
+
+def draw_poster(k):
+    """A poster, drawn upright and laid on its side: flat grounds and large type, which hold at the few pixels it has."""
+    def draw(img, r):
+        from PIL import Image, ImageDraw
+        C = _city()
+        words, foot, bg, fg, hot = POSTERS[k]
+        q, (w, h) = 4, POSTER_PX
+        im = Image.new("RGB", (w * q, h * q), bg)
+        d = ImageDraw.Draw(im)
+        W, H_ = im.size
+        if k == 0:                                         # a glass, its bubbles, the sun going down in it
+            d.ellipse([W * 0.1, H_ * 0.46, W * 0.9, H_ * 0.86], fill=hot)
+            d.polygon([(W * 0.26, H_ * 0.44), (W * 0.74, H_ * 0.44), (W * 0.66, H_ * 0.88), (W * 0.34, H_ * 0.88)], fill="#dff1ff")
+            d.polygon([(W * 0.285, H_ * 0.53), (W * 0.715, H_ * 0.53), (W * 0.65, H_ * 0.865), (W * 0.35, H_ * 0.865)], fill="#ffb03a")
+            for x, y, e in ((0.42, 0.8, 9), (0.56, 0.74, 12), (0.47, 0.66, 8), (0.6, 0.62, 10), (0.4, 0.58, 7)):
+                d.ellipse([W * x - e, H_ * y - e, W * x + e, H_ * y + e], fill="#fff4d8")
+        elif k == 1:                                       # a singer's head and shoulders against a disc
+            d.ellipse([W * 0.04, H_ * 0.42, W * 0.96, H_ * 0.88], fill="#ff9a3c")
+            d.ellipse([W * 0.33, H_ * 0.5, W * 0.67, H_ * 0.68], fill=hot)
+            d.pieslice([W * 0.08, H_ * 0.68, W * 0.92, H_ * 1.06], 180, 360, fill=hot)
+            d.rectangle([W * 0.7, H_ * 0.6, W * 0.74, H_ * 0.8], fill=fg)
+            d.ellipse([W * 0.64, H_ * 0.56, W * 0.8, H_ * 0.64], fill=fg)
+        else:                                              # a train under a comet
+            d.polygon([(W * 0.05, H_ * 0.4), (W * 0.98, H_ * 0.52), (W * 0.9, H_ * 0.58)], fill="#fff6d0")
+            d.ellipse([W * 0.76, H_ * 0.49, W * 0.98, H_ * 0.6], fill="#ffffff")
+            d.rounded_rectangle([W * 0.16, H_ * 0.62, W * 0.84, H_ * 0.9], 40, fill=hot)
+            d.rounded_rectangle([W * 0.24, H_ * 0.65, W * 0.76, H_ * 0.76], 20, fill=fg)
+            for x in (0.3, 0.7):
+                d.ellipse([W * x - 18, H_ * 0.82 - 18, W * x + 18, H_ * 0.82 + 18], fill="#fff6d0")
+        f, _ = C.fit_lines(d, words.split("\n"), "rocknroll", W * 0.86, H_ * 0.34, max_size=int(W * 0.34))
+        for i, t in enumerate(words.split("\n")):
+            d.text((W / 2, H_ * (0.12 + 0.17 * i)), t, font=f, fill=fg, anchor="mm")
+        f, _ = C.fit_lines(d, [foot], "rocknroll", W * 0.84, H_ * 0.06, max_size=int(W * 0.12))
+        d.text((W / 2, H_ * 0.945), foot, font=f, fill=fg if k != 1 else "#fff2dc", anchor="mm")
+        a = (np.asarray(im.resize((w, h), Image.LANCZOS).transpose(Image.ROTATE_90), float) / 255.0) ** 2.2
+        _paste(img, r, (a * min(1.0, 0.7 * LEVELS["sign"]["most"] / float((a @ LUMA).mean()))) ** (1 / 2.2) * 255)   # (lit by lamps, not from inside: under a sign)
+    return draw
+
+
+def poster_uv(A, k):
+    """A poster's corners, (left foot, right foot, right head, left head), from its place in the atlas on its side."""
+    (ua, va), (ub, _), (_, vb), _ = A.uv(f"poster{k}")
+    return [(ub, va), (ub, vb), (ua, vb), (ua, va)]
+
+
+def turned(uv):
+    """A sign's corners a whole turn down the atlas, the same picture: the page's word that it hangs on the building and
+    does not go dark at a shop's hour (web/game/hero.js)."""
+    return [(u, v - 1.0) for u, v in uv]
 
 
 def draw_boxes(c):
@@ -403,15 +629,8 @@ class Level:
 
     def build(self):
         A = self.A
-        for k in range(3):
-            A.cell(f"manhole{k}", 124, 124, draw_manhole(k))
-        A.cell("grate", 124, 100, draw_grate)
-        A.cell("tree_grate", 248, 248, draw_tree_grate)
-        for k in range(ROOMS):
-            A.cell(f"room{k}", 124, 160, draw_room(700 + k, k % 5 != 0 and k % 3 != 0))
-        for k in range(SHOPS):
-            A.cell(f"shop{k}", 480, 256, draw_shop(k))
-        self.sign_cells()
+        self.atlas_cells(A)
+        self.crossing_cells()
         self.carriageway()
         self.markings()
         self.pavements()
@@ -421,6 +640,24 @@ class Level:
         self.fronts()
         self.qfront_base()
         return self.geo, self.A
+
+    def atlas_cells(self, A):
+        """The atlas every level of these streets shares the plan of: the irons and the signs along the top, the shops at
+        their places under them, the rooms upstairs and the shops' boards down the right."""
+        shop_cells(A)
+        for k, (x, y) in enumerate(((0, 0), (126, 0), (0, 126))):
+            A.place(f"manhole{k}", x, y, 124, 124, draw_manhole(k))
+        A.place("grate", 126, 126, 124, 100, draw_grate)
+        A.place("tree_grate", 252, 0, 248, 248, draw_tree_grate)
+        for k, name in enumerate(SHOP["shops"]):
+            A.free(f"fascia{k}", *FASCIA_PX, draw_fascia(name))
+        self.sign_cells()
+        for k, name in enumerate(UPSTAIRS["rooms"]):
+            A.place(f"up_{name}", UP_AT[0] + k % UP_COLS * UP_PITCH[0], UP_AT[1] + k // UP_COLS * UP_PITCH[1], *UPSTAIRS["cell"], draw_up(k))
+        for k, w in enumerate(REVEALS):
+            A.place(f"rev_{w}", REVEAL_AT[0] + k * REVEAL_PX, REVEAL_AT[1], REVEAL_PX, REVEAL_PX,
+                    lambda img, r, c=WALL_TONE[w]: _paste(img, r, np.full((r[3], r[2], 3), c, float)))
+        A.free("up_dark", 16, 16, lambda img, r: _paste(img, r, np.full((r[3], r[2], 3), (5, 6, 8), float)))
 
     # -- helpers
     def ribbon(self, mat, a, b, w, h, step=2.0, uvk=1.0):
@@ -789,7 +1026,7 @@ class Level:
         walk = self.roads.union(self.pave).intersection(Point(*c).buffer(70))
         x0, y0, x1, y1 = walk.bounds
         self.eyes = [np.array([x, y]) for x in np.arange(x0, x1, 7.0) for y in np.arange(y0, y1, 7.0) if walk.contains(Point(x, y))]
-        allp = unary_union([p for p, _ in near]).buffer(0.3)
+        self.allp = allp = unary_union([p for p, _ in near]).buffer(0.3)
         # what the landmarks hang on these walls (signs, prints, screens, their boxes and frames): the skin leaves the
         # wall behind each alone, so that nothing of it stands in front of a picture (tools/sign_clear.py's rule)
         M = L["materials"]
@@ -846,6 +1083,7 @@ class Level:
                 self.front(F, Ln, self.T(*(mid + n * 0.8)) + LIFT, top, wall, rep, ribbon, rng, self.behind(F, Ln))
                 G.walls.append((a + n * OUT, b + n * OUT, self.T(*mid), top))
                 n_faces += 1
+        print(f"tall signs on the crossing's front: {getattr(self, 'towers', 0)}, posters: {len(self.postered)}")
         print(f"fronts: {n_faces} walls dressed, seen from {len(self.eyes)} places ({getattr(self, 'slivers', 0)} slivers' edges left bare)")
 
     standing = None   # (scramble.Plan's test of what stands on the ground; a level under a deck gives its own)
@@ -890,10 +1128,10 @@ class Level:
             for j in range(nb):
                 u0, u1 = j * bw, (j + 1) * bw
                 z0 = g + 0.3
-                key = f"shop{(2 + n_bays // 2) % SHOPS}"
-                (ua, va), (ub, _), (_, vb), _ = A.uv(key)
+                # (the coffee shop's and the bookshop's, as the names on its canopy say)
+                key = f"shop{SHOP['shops'].index(('cafe', 'books')[(n_bays // 2) % 2])}"
                 half = n_bays % 2
-                uv = [(ua + (ub - ua) * (half + s_) / 2, v_) for s_, v_ in ((0, va), (1, va), (1, vb), (0, vb))]
+                uv = shop_uv(A, key, half / 2, (half + 1) / 2, z0 - g, zs - g, zs - g)
                 G.quad("glow_shop", F.P(u0, 0.0, z0), F.P(u1, 0.0, z0), F.P(u1, 0.0, zs), F.P(u0, 0.0, zs), uv=uv, n=F.N, emit=(A.mean[key], 1.3))
                 PT.fbox(G, "wall_foot", F, u0, u1, 0.0, 0.05, g, z0, TEX["dark"][1], faces=("front", "top"))
                 PT.fbox(G, "metal_alu", F, u0 - 0.035, u0 + 0.035, 0.0, 0.08, z0, zs, faces=("front", "left", "right"))
@@ -928,18 +1166,106 @@ class Level:
         "w749184350": {"blades": 1},                # and its low neighbour
     }
 
+    CROSSING = CROSSING
+    postered = ()     # the ways whose poster is up
+
+    def faces_crossing(self, F, Ln):
+        """Whether the front being dressed is one of the crossing's, and turned to it."""
+        to = np.asarray(self.centre) - (F.a + F.b) / 2
+        d = np.linalg.norm(to)
+        return (self.cur or {}).get("osm") in self.CROSSING and d < 75 and to @ F.n > 0.25 * d
+
+    def poster(self, F, Ln, g, gf, top, hung):
+        """The crossing's one poster on this building, on the first of its faces with the room: its place in the wall's
+        frame, which the windows then leave alone (behind()), or None."""
+        osm = self.cur["osm"]
+        w, h = POSTER_M
+        if osm in self.postered or Ln < w + 3.4 or top - g < gf + h + 1.5:
+            return None
+        clear = lambda u0, u1, z0, z1: not any(u0 < q[1] and u1 > q[0] and z0 < q[3] and z1 > q[2] for q in hung)
+        for z in np.arange(top - h - 1.2, g + gf + 0.9, -0.5):
+            for u in np.arange(1.9, Ln - w - 1.4, 0.5):
+                if clear(u - 0.3, u + w + 0.3, z - 0.3, z + h + 0.5):
+                    self.postered = (*self.postered, osm)
+                    G, A, k, o = self.geo, self.A, self.CROSSING[osm], OUT + 0.12
+                    PT.fbox(G, "metal_guard", F, u - 0.1, u + w + 0.1, 0.0, o, z - 0.1, z + h + 0.1, faces=("left", "right", "top", "bottom"))
+                    for a, b, c, d in ((u - 0.1, u, z - 0.1, z + h + 0.1), (u + w, u + w + 0.1, z - 0.1, z + h + 0.1), (u, u + w, z - 0.1, z), (u, u + w, z + h, z + h + 0.1)):
+                        G.quad("metal_guard", F.P(a, o, c), F.P(b, o, c), F.P(b, o, d), F.P(a, o, d))
+                    G.quad("glow_shop", F.P(u, o, z), F.P(u + w, o, z), F.P(u + w, o, z + h), F.P(u, o, z + h), uv=turned(poster_uv(A, k)), n=F.N, emit=(A.mean[f"poster{k}"], 1.0))
+                    for q in (0.17, 0.5, 0.83):                                      # the lamps over it, on their arms
+                        x = u + w * q
+                        PT.fbox(G, "metal_guard", F, x - 0.03, x + 0.03, o, o + 0.75, z + h + 0.32, z + h + 0.38, faces=("left", "right", "top", "bottom"))
+                        G.quad("glow_shop", F.P(x - 0.3, o + 0.6, z + h + 0.3), F.P(x + 0.3, o + 0.6, z + h + 0.3), F.P(x + 0.3, o + 0.8, z + h + 0.22), F.P(x - 0.3, o + 0.8, z + h + 0.22), uv=turned([A.uv("strip")[0]] * 4))
+                    return (u - 0.1, u + w + 0.1, z - 0.1, z + h + 0.1)
+        return None
+
+    def crowd_signs(self, F, Ln, g, gf, floors, st, top, who, hung):
+        """A front on the crossing: at each corner a stack of tenants' signs from over the shops to the parapet, larger than
+        the lanes' own, and a floor's lit boxes between its windows and those under them."""
+        from shapely.geometry import Point
+        G, A, o = self.geo, self.A, OUT
+        clear = lambda u0, u1, z0, z1: not any(u0 < q[1] and u1 > q[0] and z0 < q[3] and z1 > q[2] for q in hung)
+        k0, n = 1.5, 0
+        ph = PANEL_M[1] * k0 + 0.04
+        for side, u in enumerate((0.5, Ln - 0.5) if Ln > 6 else (0.5,)):
+            tip = F.a + F.t * u + F.n * (o + 0.2 + PANEL_M[0] * k0)
+            if self.allp.contains(Point(*tip)):
+                continue
+            # (the longest run of the wall with no picture on it or close beside it)
+            z, best = g + gf + 0.45, (0.0, 0.0)
+            cuts = sorted((q[2], q[3]) for q in hung if q[0] < u + 0.5 and q[1] > u - 0.5)
+            for a, b in [*cuts, (top, top)]:
+                best = max(best, (a - 0.3 - z, z))
+                z = max(z, b + 0.3)
+            m = int(best[0] // ph)
+            if m < 3:
+                continue
+            q = who * 7 + side * 11 + int(abs(F.a[0]))
+            keys = [t for t in (self.tenants(who, f)[2] for f in range(floors)) if t]
+            keys = list(dict.fromkeys([*keys, *(PANEL_KEYS[(q + i * 5) % len(PANEL_KEYS)] for i in range(len(PANEL_KEYS)))]))[:m]
+            self.tower(F, u, best[1], keys if side else keys[::-1], k0)
+            n += 1
+        h = 0.92
+        w = h * 176 / (BOX_H - 2)
+        slots = max(1, int((Ln - 2.6) // (w + 0.35)))
+        for f in range(1, floors):
+            z = g + gf + f * st - 0.12
+            key, turn = who * 5 + f * 7, np.random.default_rng(who * 53 + f + int(abs(F.a[1])))
+            first = int(turn.integers(2))
+            for i in range(slots):
+                if slots > 1 and (i + first) % 2 and turn.random() < 0.72:                  # (a tenant's own windows, not the whole wall)
+                    continue
+                u = Ln * 0.5 + (i - (slots - 1) / 2) * (w + 0.35) - w / 2
+                if not clear(u - 0.1, u + w + 0.1, z - h / 2 - 0.1, z + h / 2 + 0.1):
+                    continue
+                a, b, c, d = u, u + w, z - h / 2, z + h / 2
+                PT.fbox(G, "wall_char", F, a, b, o, o + 0.22, c, d, faces=("left", "right", "top", "bottom"))
+                K_ = (key + i * 5) % len(BOX_SIGNS)
+                G.quad("glow_shop", F.P(a, o + 0.22, c), F.P(b, o + 0.22, c), F.P(b, o + 0.22, d), F.P(a, o + 0.22, d), uv=turned(box_uv(A, K_)), n=F.N, emit=(A.mean[f"boxes{K_ // BOXES}"], 1.0))
+        self.towers = getattr(self, "towers", 0) + n
+
+    def crossing_cells(self):
+        """The crossing's front's tenants and its poster, in what the rest has left."""
+        if self.CROSSING:
+            for k in self.CROSSING.values():
+                self.A.free(f"poster{k}", POSTER_PX[1], POSTER_PX[0], draw_poster(k))
+            for t, l in PANELS.items():
+                for i in range(len(l)):
+                    self.A.free(f"panel_{t}{i}", *PANEL_PX, draw_panel(t, i))
+            self.A.free("strip", 8, 8, lambda img, r: _paste(img, r, np.full((r[3], r[2], 3), (212, 202, 178), float)))   # (a line of light, at the table's most for a sign)
+
     def sign_cells(self):
-        """The signs' faces, on the atlas's last shelf after the shops (no bigger an atlas on a phone)."""
+        """The signs' faces, where the atlas has room (no bigger an atlas on a phone)."""
         if not self.SIGNED:
             return
         A = self.A
         for k in range(BLADES):
-            A.cell(f"blade{k}", 44, 254, draw_blade(k))
+            A.free(f"blade{k}", 44, 248, draw_blade(k))
         for c in range(len(BOX_SIGNS) // BOXES):
-            A.cell(f"boxes{c}", 176, BOXES * BOX_H, draw_boxes(c))
+            A.free(f"boxes{c}", 176, BOXES * BOX_H, draw_boxes(c))
         for osm, sp in self.SIGNED.items():
             if sp.get("name"):
-                A.cell(f"name_{osm}", 360, 50, draw_name(sp["name"]))
+                A.free(f"name_{osm}", 360, 50, draw_name(sp["name"]))
         self.signed = {}
 
     def hang(self, F, Ln, g, top, hung):
@@ -978,7 +1304,7 @@ class Level:
         z0, z1 = g + gf - 0.8, g + gf - 0.22
         slots = max(1, min(3, int(Ln // 5.5)))
         for i in range(slots):
-            if done["boxes"] >= spec.get("boxes", 0):
+            if self.boards or done["boxes"] >= spec.get("boxes", 0):   # (its shops have their own boards there)
                 break
             u = Ln * (i + 0.5) / slots
             w = min(Ln / slots * 0.62, 4.8)
@@ -1006,6 +1332,35 @@ class Level:
             lit(key, F.P(u0 - e, q0, b0), F.P(u0 - e, q1, b0), F.P(u0 - e, q1, b1), F.P(u0 - e, q0, b1))   # read from one way up the street
             lit(key, F.P(u1 + e, q1, b0), F.P(u1 + e, q0, b0), F.P(u1 + e, q0, b1), F.P(u1 + e, q1, b1))   # and from the other
             done["blades"] += 1
+
+    def tower(self, F, u, z, keys, k0=1.0):
+        """A tall sign standing out from a wall at u, from z up: a panel to each tenant, lit on both its faces, and on the
+        narrow edge it turns to the pavement in its own ground's colour; arms to the wall every other panel."""
+        G, A, o = self.geo, self.A, OUT
+        (w, h), t = (q * k0 for q in PANEL_M), 0.1 * k0
+        u0, u1, q0, q1 = u - t, u + t, o + 0.16, o + 0.16 + w
+        for k, key in enumerate(keys):
+            a, b, c = z + k * (h + 0.04), z + k * (h + 0.04) + h, f"panel_{key}"
+            emit = (A.mean[c], 1.0)
+            G.quad("glow_shop", F.P(u0, q0, a), F.P(u0, q1, a), F.P(u0, q1, b), F.P(u0, q0, b), uv=turned(A.uv(c)), emit=emit)   # read from one way along the street
+            G.quad("glow_shop", F.P(u1, q1, a), F.P(u1, q0, a), F.P(u1, q0, b), F.P(u1, q1, b), uv=turned(A.uv(c)), emit=emit)   # and from the other
+            x, y, _, ph = A.cells[c]
+            e = [((x + 2.5) / A.size, 1 - (y + ph - 2.5) / A.height)] * 4
+            G.quad("glow_shop", F.P(u0, q1, a), F.P(u1, q1, a), F.P(u1, q1, b), F.P(u0, q1, b), uv=turned(e), n=F.N)
+            if k % 2 == 0:
+                PT.fbox(G, "metal_alu", F, u - 0.03, u + 0.03, o, q0, a + h * 0.5 - 0.03, a + h * 0.5 + 0.03, faces=("left", "right", "bottom"))
+        top = z + len(keys) * (h + 0.04)
+        PT.fbox(G, "wall_char", F, u0, u1, q0, q1, z - 0.05, top, faces=("top", "bottom"))
+
+    def tenants(self, who, f):
+        """The tenant of a building's floor f over its shops: (its rooms or None, how late it keeps, its trade for a sign)."""
+        let = np.random.default_rng(who * 131 + f)
+        kinds = TENANTS_UP[int(let.choice(len(TENANTS_UP), p=LOW if f < 2 else HIGH))]
+        keep = int(let.choice(8, p=OFFICE_KEEPS))
+        trade = None if kinds is None else kinds[0] if kinds[0] in PANELS else "other"
+        if trade == "office" and let.random() < 0.6:           # (a clinic, a karaoke, a mahjong parlour has windows as an office has)
+            trade = "other"
+        return kinds, keep, trade and f"{trade}{int(let.integers(len(PANELS[trade])))}"
 
     def behind(self, F, Ln):
         """The parts of a wall that a landmark's picture hangs on: [(u0, u1, z0, z1)] in the wall's frame, for each
@@ -1041,10 +1396,11 @@ class Level:
         for a, b in ((u0, d0), (d1, u1)):
             PT.fbox(G, "wall_foot", F, a, b, 0.0, OUT + 0.03, g, z0, TEX["dark"][1], faces=("front", "top", "left", "right"))
             PT.fbox(G, "metal_alu", F, a, b, 0.02, 0.09, z0, z0 + 0.06, faces=("front", "left", "right", "top", "bottom"))
-        (ua, va), (ub, _), _, _ = uv                                   # the shop's floor shows through the leaves' feet
+        (ua, va), (ub, _), (_, vb), _ = uv                             # the shop's floor shows through the leaves' feet
         k = lambda u: ua + (ub - ua) * (u - u0) / (u1 - u0)
+        vf = va - (vb - va) * (z0 - g - 0.03) / (z1 - z0)
         G.quad("glow_shop", F.P(d0, 0.03, g + 0.03), F.P(d1, 0.03, g + 0.03), F.P(d1, 0.03, z0), F.P(d0, 0.03, z0),
-               uv=[(k(d0), va), (k(d1), va), (k(d1), va), (k(d0), va)], n=F.N, emit=(mean, 1.3))
+               uv=[(k(d0), vf), (k(d1), vf), (k(d1), va), (k(d0), va)], n=F.N, emit=(mean, 1.3))
         for x in (d0, d1):                                             # the door frame's jambs, to the ground
             PT.fbox(G, "metal_alu", F, x - 0.035, x + 0.035, 0.02, 0.09, g, z1, faces=("front", "left", "right"))
         PT.fbox(G, "metal_alu", F, d0, d1, 0.0, OUT + 0.05, g, g + 0.03, faces=("front", "top"))                     # the threshold
@@ -1067,18 +1423,26 @@ class Level:
         bw = Ln / nb
         pier = 0.32 if ribbon else 0.75                    # the wall left either side of a bay's window
         holes = []
+        crossing = self.faces_crossing(F, Ln)
+        if crossing:
+            up = self.poster(F, Ln, g, gf, top, hung)
+            hung = [*hung, up] if up else hung
         # the street floor: glass onto the shop between piers, over a stone foot
-        k0 = int(rng.integers(SHOPS))
+        # (every shop the next but two of the eight, counted on along the street and round its corners: no two neighbours alike)
+        rng.integers(8)
+        shop_of = {}
         for j in range(nb):
             u0, u1 = j * bw + 0.3, (j + 1) * bw - 0.3
             z0, z1 = g + 0.38, g + gf - 0.85
             if u1 - u0 < 1.2 or not free(u0 - 0.1, u1 + 0.1, g, z1 + 0.1):
                 continue
             holes.append((u0, u1, g, z1))
-            key = f"shop{(k0 + j // 2) % SHOPS}"
-            (ua, va), (ub, _), (_, vb), _ = A.uv(key)
+            if j // 2 not in shop_of:
+                self.n_shop = getattr(self, "n_shop", -3) + 3
+                shop_of[j // 2] = self.n_shop % SHOPS
+            key = f"shop{shop_of[j // 2]}"
             half = j % 2                                    # a shop's picture runs across two bays
-            uv = [(ua + (ub - ua) * (half + s_) / 2, v_) for s_, v_ in ((0, va), (1, va), (1, vb), (0, vb))]
+            uv = shop_uv(A, key, half / 2, (half + 1) / 2, z0 - g, z1 - g, z1 - g)
             G.quad("glow_shop", F.P(u0, 0.03, z0), F.P(u1, 0.03, z0), F.P(u1, 0.03, z1), F.P(u0, 0.03, z1), uv=uv, n=F.N,
                    emit=(A.mean[key], 1.3))
             door = j % 2 == 1 and u1 - u0 >= 2.3                      # every second bay is the shop's way in
@@ -1099,32 +1463,51 @@ class Level:
             G.quad(wall, F.P(u0, 0.03, z0), F.P(u0, OUT, z0), F.P(u0, OUT, z1), F.P(u0, 0.03, z1), ao=0.7)
             G.quad(wall, F.P(u1, OUT, z0), F.P(u1, 0.03, z0), F.P(u1, 0.03, z1), F.P(u1, OUT, z1), ao=0.7)
         # the floors above: windows in their reveals
-        k1 = int(rng.integers(ROOMS))
+        rng.integers(16)
+        who = sum(ord(ch) for ch in (self.cur or {}).get("osm") or str((self.cur or {}).get("si", 0)))
         wins = []
         for f in range(floors):
             zf = g + gf + f * st
             sill, head = zf + (0.85 if ribbon else 0.95), zf + st - 0.4
+            # (a floor is one tenant's, on every side of the building, and lit or dark as they keep it)
+            kinds, keep, _ = self.tenants(who, f)
+            bay = np.random.default_rng(who * 977 + f * 31 + int(abs(F.a[0] * 7 + F.a[1] * 13)))
             for j in range(nb):
                 u0, u1 = j * bw + pier, (j + 1) * bw - pier
+                kind = kinds[int(bay.integers(len(kinds)))] if kinds else "dark"
+                late = min(7, max(0, keep + int(bay.integers(-1, 2)))) if kind in ("office", "meeting") else keep
                 if u1 - u0 < 0.8 or head - sill < 1.0 or not free(u0 - 0.2, u1 + 0.2, sill - 0.25, head + 0.2):
                     continue
                 holes.append((u0, u1, sill, head))
-                wins.append((u0, u1, sill, head, (k1 + f * 5 + j * 3) % ROOMS))
+                wins.append((u0, u1, sill, head, zf, kind, late))
         holes += [(max(0.0, h[0]), min(Ln, h[1]), max(g, h[2]), min(top + 0.5, h[3])) for h in hung]
         PT.wall(G, wall, F, 0.0, Ln, g, top + 0.5, OUT, rep, holes=holes, sub=3.5)
         d = OUT
-        for (u0, u1, z0, z1, k) in wins:
+        for (u0, u1, z0, z1, zf, k, late) in wins:
             cols = max(1, int(round((u1 - u0) / 1.5)))
-            for ci in range(cols):                          # a room to each 1.5 m of glass
-                a0, a1 = u0 + (u1 - u0) * ci / cols, u0 + (u1 - u0) * (ci + 1) / cols
-                G.quad("win_glass", F.P(a0, 0.02, z0), F.P(a1, 0.02, z0), F.P(a1, 0.02, z1), F.P(a0, 0.02, z1), uv=A.uv(f"room{(k + ci) % ROOMS}"), n=F.N)
-                if ci:
-                    PT.fbox(G, "metal_alu", F, a0 - 0.025, a0 + 0.025, 0.02, 0.07, z0, z1, faces=("front", "left", "right"))
+            # one room to a window, at its own size: a window narrower than the room shows the middle of it
+            uv = A.uv("up_dark")
+            if k != "dark":
+                (ua, va), (ub, _), (_, vb), _ = A.uv(f"up_{k}")
+                sw, tall = min(1.0, (u1 - u0) / UPSTAIRS["opening"][0]), UPSTAIRS["opening"][1]
+                zf = max(zf, z1 - tall + 0.05)              # (never stretched upward: the page tells the windows apart by where the room stands)
+                (s0, s1), (v0, v1) = ((ua + (ub - ua) * (0.5 + q * sw / 2) for q in (-1, 1)), (va + (vb - va) * (z - zf) / tall for z in (z0, z1)))
+                uv = [(s0, v0 - late), (s1, v0 - late), (s1, v1 - late), (s0, v1 - late)]   # (whole turns of the atlas: the window's class)
+            G.quad("win_glass", F.P(u0, 0.02, z0), F.P(u1, 0.02, z0), F.P(u1, 0.02, z1), F.P(u0, 0.02, z1), uv=uv, n=F.N)
+            for ci in range(1, cols):
+                a0 = u0 + (u1 - u0) * ci / cols
+                PT.fbox(G, "metal_alu", F, a0 - 0.025, a0 + 0.025, 0.02, 0.07, z0, z1, faces=("front", "left", "right"))
             # the reveal: sill, jambs, head
-            G.quad(wall, F.P(u0, 0.02, z0), F.P(u1, 0.02, z0), F.P(u1, d, z0), F.P(u0, d, z0), ao=0.75)
-            G.quad(wall, F.P(u1, 0.02, z1), F.P(u0, 0.02, z1), F.P(u0, d, z1), F.P(u1, d, z1), ao=0.65)
-            G.quad(wall, F.P(u0, 0.02, z0), F.P(u0, d, z0), F.P(u0, d, z1), F.P(u0, 0.02, z1), ao=0.72)
-            G.quad(wall, F.P(u1, d, z0), F.P(u1, 0.02, z0), F.P(u1, 0.02, z1), F.P(u1, d, z1), ao=0.72)
+            # in the window's material, with its room and its class: lit by the window for as long as the window is (interior.js)
+            if k == "dark" or wall not in REVEALS:
+                rm, ruv = wall, None
+            else:
+                (ra, qa), _, (rb, qb), _ = A.uv(f"rev_{wall}")
+                rm, ruv = "win_glass", [((ra + rb) / 2 + UPSTAIRS["rooms"].index(k), (qa + qb) / 2 - late)] * 4
+            G.quad(rm, F.P(u0, 0.02, z0), F.P(u1, 0.02, z0), F.P(u1, d, z0), F.P(u0, d, z0), uv=ruv, ao=0.75)
+            G.quad(rm, F.P(u1, 0.02, z1), F.P(u0, 0.02, z1), F.P(u0, d, z1), F.P(u1, d, z1), uv=ruv, ao=0.65)
+            G.quad(rm, F.P(u0, 0.02, z0), F.P(u0, d, z0), F.P(u0, d, z1), F.P(u0, 0.02, z1), uv=ruv, ao=0.72)
+            G.quad(rm, F.P(u1, d, z0), F.P(u1, 0.02, z0), F.P(u1, 0.02, z1), F.P(u1, d, z1), uv=ruv, ao=0.72)
             t = 0.045
             for (m0, m1, y0, y1) in ((u0, u1, z0, z0 + t), (u0, u1, z1 - t, z1), (u0, u0 + t, z0, z1), (u1 - t, u1, z0, z1)):
                 PT.fbox(G, "metal_alu", F, m0, m1, 0.02, 0.065, y0, y1, faces=("front", "left", "right", "top", "bottom"))
@@ -1133,6 +1516,20 @@ class Level:
         # a band over the shops, and the parapet's coping
         if free(0.0, Ln, g + gf - 0.2, g + gf + 0.1):
             PT.fbox(G, wall, F, 0.0, Ln, OUT, OUT + 0.04, g + gf - 0.12, g + gf, rep, faces=("front", "top", "bottom"))
+        # each shop's board over its glass, lit in its own colours
+        for sj, k in shop_of.items():
+            a, b, z0, z1 = sj * 2 * bw + 0.3, min(Ln, (sj * 2 + 2) * bw) - 0.3, g + gf - 0.78, g + gf - 0.16
+            w = min(b - a, (z1 - z0) * FASCIA_PX[0] / FASCIA_PX[1])
+            a, b = (a + b - w) / 2, (a + b + w) / 2
+            if w < 2.4 or not free(a, b, z0, z1):
+                continue
+            PT.fbox(G, "metal_alu", F, a, b, OUT, OUT + 0.14, z0, z1, faces=("left", "right", "top", "bottom"))
+            z0 += (z1 - z0 - w * FASCIA_PX[1] / FASCIA_PX[0]) / 2
+            G.quad("glow_shop", *(F.P(u, OUT + 0.14, z) for u, z in ((a, z0), (b, z0), (b, z0 + w * FASCIA_PX[1] / FASCIA_PX[0]), (a, z0 + w * FASCIA_PX[1] / FASCIA_PX[0]))),
+                   uv=A.uv(f"fascia{k}"), n=F.N, emit=(A.mean[f"fascia{k}"], 1.0))
+        self.boards = bool(shop_of)
+        if crossing:
+            self.crowd_signs(F, Ln, g, gf, floors, st, top, who, hung)
         PT.fbox(G, "metal_alu", F, -0.05, Ln + 0.05, -0.3, OUT + 0.1, top + 0.5, top + 0.62, faces=("front", "left", "right", "top", "bottom"))
         self.hang(F, Ln, g, top, hung)
 
@@ -1149,8 +1546,7 @@ def build(K):
     # noise up as pink, green and blue flecks (issue 326). tint_to now refuses a tint that speckles its picture)
     for mat, key, srgb in (("ground_paver", "paver", (150, 150, 148)), ("ground_bed", "gravel", (146, 147, 142)),
                            ("ground_kerb", "granite", (160, 160, 158)), ("ground_gutter", "conc", (152, 152, 150)),
-                           ("wall_white", "tile", (192, 192, 188)), ("wall_cream", "tile", (190, 180, 164)), ("wall_grey", "clad", (158, 160, 162)),
-                           ("wall_clad", "clad", (176, 180, 184)), ("wall_char", "clad", (62, 64, 68))):
+                           *((w, materials()[w]["tex"], c) for w, c in WALL_TONE.items())):
         M[mat]["tint"] = K.tint_to(key, srgb)
     meta = {"id": ID, "at": list(CENTRE), "r": R, "z": 15.0, "glb": f"hero/{ID}.glb", "bake_gain": 1.0, "cell": 28.0,
             "sky_rays": 20, "sky_reach": 5.0, "sky_strength": 1.0}   # (the sky's light occluded, ray-cast: hero_kit.sky_occlusion)

@@ -638,6 +638,84 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   frame plays, how much of the tune it knows, its rest, the Stop, the bar a cue begins on, and what is left unsaid under a
   voice. Counterexamples: `static.score_cues`, `static.score_voice`, `static.score_after_stop`.
 
+### L113 A hash fed the ground's own numbers
+- **Cause:** noise on the ground hashed its cells with `fract(p * 456.21)`. The crossing is a kilometre from the origin, and in 6 cm
+  cells that is a number of millions, where a float holds quarters: the hash gives four values, in a pattern.
+- **Bit:** the wet ground's grain after dark, a checkerboard on a phone at the crossing, and the mirror's grain on a desktop
+  (`web/sheen.js`, `web/mirror.js`), 22 December 2026. The check of it drew its floor at the origin and passed: L57 again.
+- **Enforced by:** `tools/sheen_check.js` hashes the crossing's own cells and counts the values (counterexample `mem.sheen_grain`).
+  The rule: what is worked out from a place is tried where the place is.
+
+### L114 A figure worked out on two machines, asked to be the same to the digit
+- **Cause:** a check worked the list of lights out again and wanted it equal to the one kept. The maths library picks its code by the
+  processor, sums in another order there, and a figure on the edge of a rounding falls the other way.
+- **Bit:** static `street_emitters` failed on a runner on 22 December 2026 with every file as it was where it passed: 7 of 256 lights a
+  centimetre off. The same versions of the libraries here gave no difference; another processor's code did
+  (`OPENBLAS_CORETYPE=Haswell`), which is how to look for this.
+- **Enforced by:** `street_emitters.py` `same`: within a step of the last digit written. Its counterexample
+  (`static.street_emitters`) still fails.
+
+### L115 A check that could not start, and said only that it failed
+- **Cause:** a target's Python tool imports a package that no step of the workflow installs for that target. Here every package is
+  there, so it is found only when a change first reaches the target on a runner; and the script printed a traceback and no FAIL line.
+- **Bit:** `night`, 22 December 2026: 17 minutes of stills taken and nothing measured. The stills were sound: measured by hand from
+  the run's artifact, all ten views passed.
+- **Enforced by:** static `runner_imports` (`tools/runner_imports.py`; counterexample `static.runner_imports`), and
+  `tools/night_ground.sh` says when nothing was measured.
+
+### L130 Black used for "nothing here" in a picture that is filtered
+- **Cause:** a cut-out keyed on black. A filtered, shrunk or compressed edge is part black, so it is neither clear nor its own
+  colour, and it is drawn as a black rim; and a cell that ends at its neighbour takes in the neighbour once the pixel is wider
+  than the gap between them.
+- **Bit:** what stands at the shops' windows, 22 December 2026, in its first still off the game: every card and carton had a
+  black outline, and a line of the next picture ran along the floor from across the street.
+- **Enforced by:** `tools/shop_rooms_check.js` (before the push, and target `mem`; counterexamples `mem.shop_rooms`,
+  `mem.shop_rooms_show`). The rule: a cut-out in a shared picture has a mask of the distance to its edge, its colours run on past
+  that edge, and a read is kept in from its cell's edge by the pixel's own width.
+
+### L131 A shader that finds the world without the batch's matrix
+- **Cause:** `modelMatrix * transformed` taken for a vertex's place. A mesh merged by `batch.js` has a matrix of its own as well
+  (`batchingMatrix`), so whatever was worked out from the place was worked out from another one. The same omission stood in all
+  three shaders of `web/interior.js`. And L57 again: the blank page drew plain meshes, which the game does not.
+- **Bit:** the shops behind the Scramble's glass, 22 December 2026: every ray from the wrong eye, two shops blank walls and the
+  rest plausible, in 3466bf32, with the check green. Found in the first still taken close to.
+- **Enforced by:** `tools/shop_rooms_check.js` merges its panes with the game's own `OEBatch.merge` (counterexample
+  `mem.shop_rooms_batch`); in `web/interior.js` one function, `worldOf`, gives all three shaders the place.
+
+### L132 Road paint that takes in water
+- **Cause:** one rule for all ground in the rain. Asphalt darkens because water fills its pores; road paint is a skin of plastic
+  with none. It was darkened by the film (`weather.js`), again in a puddle, and halved again at night by the mirror
+  (`mirror.js`), whose reason, "water fills the grain", is the asphalt's alone.
+- **Bit:** the Scramble's crossings all but gone from a wet night on a desktop, before the street's lights were done and after.
+- **Enforced by:** `tools/sheen_check.js`: a white bar keeps over 0.7 of its dry light where asphalt keeps under 0.65, as a level's
+  paint and as the ground's own (counterexamples `mem.wet_paint`, `mem.wet_paint_mirror`). A material says how much of it is
+  paint: `oeDecal`, or `oeSealed` where the shader knows.
+
+### L110 Light added as a colour has no direction, so nothing it falls on has a shape
+- **Cause:** after dark the ground's light came as a colour multiplied by the paving's and added (the lamps' map, the bake):
+  the right amount, from nowhere. The normal map and the roughness answered to the sun alone, so with it went every joint and
+  every gleam, and each new light added the same way made the sheet brighter, not better.
+- **Bit:** Hachiko Square and the crossing at dusk and night, on every tier, until 22 December 2026 (web/sheen.js).
+- **Enforced by:** `tools/sheen_check.js` (before the push when its files change, and in `mem`). Counterexample: `mem.sheen`.
+
+### L111 A thing drawn dim so that it reads must not light at that strength
+- **Cause:** a lit face's picture is held under the tone curve so that its letters read; its light on the street was then
+  worked out from that figure, beside lamps given at their real strength.
+- **Bit:** the screens (`neon.js` `SPILL`), then every shop front and sign of the Scramble's bake, 22 December 2026.
+  And the other way about: a light's real strength in a mirror's image, brighter than the light is drawn: a white burst before
+  QFRONT's windows, and the screens' reflections on wet paving as slabs of violet and cyan (`neon.js`), the same day.
+- **Enforced by:** static `street_emitters` for the list of the lights (`pipeline/street_emitters.py --check`; counterexample
+  `static.street_emitters`); their strength (`night.js` `SHOP_LIGHT`) by eye, on stills.
+
+### L112 A mark read in one list and not in the walk that dresses the rest
+- **Cause:** `web/game/weather.js` wets ground by the mark `userData.paving`, asked only over the landmarks' own materials. A hero level
+  sets the same mark, and its ground came to the general walk over the scene, which did not ask it and wetted it as a wall:
+  two fifths of the gloss, no puddles. Its zebra paint says that the rain wets it (`oeDecal`), and was left dry by the next
+  condition, on depth. On the high tier the mirror drew its own picture over both, so only the lower tiers showed it.
+- **Bit:** the Scramble's paving and paint in the rain, medium and low, until 22 December 2026.
+- **Enforced by:** `tools/sheen_check.js`, which asks `weather.js` `dressOf` how it wets a material of each kind.
+  Counterexample: `mem.sheen_wet`.
+
 ### L92 Two clocks laid on one line, and the drift read as a fault
 - **Cause:** `tools/sound_rec.js` wrote its recording by the sound card's clock and what the story did by the page's, from one
   start. They drift: 0.07 s in four minutes, 0.16 s in nine. A mechanism's own transient is known by standing within
