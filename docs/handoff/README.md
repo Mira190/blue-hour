@@ -30,8 +30,17 @@ One at a time, each checked whole and looked at before the next: they meet in `w
 
 Landing one: merge main into it, `tools/check.sh`, look at its stills on both screens, then a merge commit into `main` whose tree is the
 checked one. `main` runs its own checks for about two hours and publishes by itself. Built data is made again, never merged by hand.
-Lessons are numbered: main ends at L183, `body-physics` holds L184 to L188. The dog's films in `docs/images` (32 MB) must be
-taken out or made small before it lands, and `contracts/parts.json` written again (`python3 tools/seams.py --write`).
+Lessons are numbered: main ends at L183, `body-physics` holds L184 to L188. The dog's films stay off `main` (below), and `contracts/parts.json` written again (`python3 tools/seams.py --write`).
+
+**The dog lands without its films, as the owner decided on 24 December: the code and a few stills only.** Deleting them in a last commit is not
+enough. `who-with-whom` holds fourteen versions of them, 118 MB, and a merge commit would bring every one into `main`'s history for good.
+So this branch lands as one commit, not as a merge:
+
+1. On the branch: `git rm docs/images/dog_chase.mp4 docs/images/dog_minute.mp4 docs/images/dog_round.mp4 docs/images/pup/moves.mp4`, mend what
+   names them (docs/PUP.md, docs/briefs/dog.md, `tools/pup_film.js`), merge main, run the full check.
+2. On a detached `origin/main`: `git merge --squash <the checked commit>`, commit, and compare the two trees: they must be the same.
+3. Before the push, this must print nothing: `git rev-list --objects origin/main..HEAD | grep -E 'dog_.*mp4|pup/.*mp4'`.
+4. The branch stays where it is: it keeps the films and the steps the work went through. Do not merge it, or `akita-puppy`, into `main` afterwards.
 
 # What the owner has decided
 
@@ -47,7 +56,6 @@ taken out or made small before it lands, and `contracts/parts.json` written agai
 
 # What waits for the owner
 
-- Whether the dog's films, 32 MB in `docs/images`, come along to `main`. Once there they stay in its history; the default is to leave them out.
 - Which computer the first dog's toy was slow on.
 - Whether the second host opens on their phone, how long it takes there from opening to Start, and whether the sound pops.
 - In the repository's settings, which only they can change: a rule on `main` against forced pushes and deletion.
