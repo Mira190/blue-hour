@@ -24,7 +24,7 @@ One at a time, each checked whole and looked at before the next: they meet in `w
 | branch | what it is | state | page |
 |---|---|---|---|
 | `street-faces` | the ground, shops, trees and paint by dusk and night | **landed**, 24 December: b89ecd8a | `street-faces.md` |
-| `who-with-whom` | the dog's toy, `?dog=1`: take the glove, be chased, be caught, the photograph | playable at de8e8de6, which holds the other two; not shown to the owner as a link; full check never run | `who-with-whom.md` |
+| `who-with-whom` | the dog's toy, `?dog=1`: take the glove, be chased, be caught, the photograph | playable at c2e75d31, which holds the other two; not shown to the owner as a link; full check never run | `who-with-whom.md` |
 | `body-physics` | people's and the dog's bodies: inertia, contact, falls, feet that stay | at rest; all of it is inside `who-with-whom`, go on there | `body-physics.md` |
 | `akita-puppy` | the puppy's model | done at 63d42b80, model and source both inside `who-with-whom` | `akita-puppy.md` |
 
@@ -34,10 +34,10 @@ Lessons are numbered: main ends at L183, `body-physics` holds L184 to L188. The 
 
 **The dog lands without its films, as the owner decided on 24 December: the code and a few stills only.** Deleting them in a last commit is not
 enough. `who-with-whom` holds fourteen versions of them, 118 MB, and a merge commit would bring every one into `main`'s history for good.
-So this branch lands as one commit, not as a merge:
+The way that keeps them out is one commit and not a merge. AGENTS.md asks for merge commits, so this is an exception and the owner's to allow: they
+have been asked, and until they say so nothing of this branch goes to `main`:
 
-1. On the branch: `git rm docs/images/dog_chase.mp4 docs/images/dog_minute.mp4 docs/images/dog_round.mp4 docs/images/pup/moves.mp4`, mend what
-   names them (docs/PUP.md, docs/briefs/dog.md, `tools/pup_film.js`), merge main, run the full check.
+1. On the branch: the films are out of its tree and what named them is mended (c2e75d31). Merge main, run the full check.
 2. On a detached `origin/main`: `git merge --squash <the checked commit>`, commit, and compare the two trees: they must be the same.
 3. Before the push, this must print nothing: `git rev-list --objects origin/main..HEAD | grep -E 'dog_.*mp4|pup/.*mp4'`.
 4. The branch stays where it is: it keeps the films and the steps the work went through. Do not merge it, or `akita-puppy`, into `main` afterwards.
