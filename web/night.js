@@ -35,7 +35,15 @@ window.OENight = (function () {
   const TRAFFIC = [0.34, 0.24, 0.17, 0.15, 0.18, 0.34, 0.62, 0.9, 1, 0.86, 0.76, 0.74, 0.76, 0.74, 0.76, 0.84, 0.94, 1, 0.96, 0.82, 0.7, 0.62, 0.55, 0.45];
   const VMAX = 4; // the light map stores sqrt(light / VMAX) in 8 bits: fine steps in the dark
   const FACE_DOWN = 0.2; // the share of the street's light a face turned down takes: what the lit street sends back up (GLSL below)
+  const TILE = 128, GAP = 64; // the square of the light map that holds the high signs' light, texels a side, and the dark rows before it (a texel of the sixth mip)
+  const HIGH_SIGN = 42, HIGH_REACH = 90; // what a sign over the shops throws over what it is drawn at, and how far it is counted (m)
+  const SHOP_LIGHT = [10, 22]; // what a lit face throws on the street over what it is drawn at, a sign and a shop front (sheen.js LIGHT: the same)
   const HEAD_STEP = 0.5; // the heads' height map's step (m): 254 steps over sea level, 255 no height (GLSL below)
+
+  // the share of a street's shop fronts lit at an hour (buildings.js SHOP_HOURS, of a street of them: its shares, each over
+  // the few minutes its shutters take); the signs over them are on as long
+  const SHUT = [[20, 0.15], [21, 0.4], [22, 0.2], [23, 0.12]];
+  const shopsOpen = hour => { const h = hour < 5 ? hour + 24 : hour; let k = Math.min(1, Math.max(0.13, h - 7.5)); if (h > 12) for (const [t, s] of SHUT) k -= s * Math.min(1, Math.max(0, (h - t - 0.02) / 0.05)); return k; };
 
   const unpack = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Int16Array(u.buffer); };
   function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x6d2b79f5 >>> 0) / 4294967296); }
@@ -57,6 +65,9 @@ window.OENight = (function () {
   // A hero level takes none of the screens' discs (OE_NO_GLOW, hero.js): its screens light it from where they stand (neon.js,
 // the area lights on a desktop and their pool on a phone), and the discs counted them twice over the Scramble, an even
 // wash that left the paving as pale at 21:00 as at dusk (docs/LOOK.md, "The ground at night")
+// What a shop front gives its street (docs/NIGHT.md): round a hero level that lists its lit faces (game.hero[].lights,
+// pipeline/street_emitters.py) the alpha holds their light instead, on every surface there, with a uniform for the hour, as
+// the shops shut; the screens light that ground from where they stand (neon.js), and their discs there were the same light twice
 // The map is the light on the street, a plan: it has no height. So it fades out over the 25 m above the street lamps'
 // heads (uNightTop: their heads' height, the highest but a few, and 10 m), and a surface or a person high over a lit
 // street does not take its light: on SHIBUYA SKY's roof, 229 m up, whoever stood over the lit street at the tower's
@@ -69,7 +80,7 @@ window.OENight = (function () {
 // 15 to 23 m up over Route 246, glowed with the lamps' orange (uNightHead, the heads' height over each texel). The
 // surface's normal is oeStreetN, set by whoever has one (world.js streetLit) before streetLight is called; unset, the
 // surface is taken for a wall (buildings.js's own sampling, which faces sideways).
-const GLSL = `uniform sampler2D uNightMap; uniform vec4 uNightXf; uniform float uNightOn, uGlowOn, uNightTop; uniform vec3 uGlowCol;
+const GLSL = `uniform sampler2D uNightMap; uniform vec4 uNightXf; uniform float uNightOn, uGlowOn, uNightTop; uniform vec3 uGlowCol, uShopCol; uniform vec4 uShopAt;
 vec3 oeStreetN = vec3(0.0); // the lit surface's normal (world, y up), set by whoever has it (world.js streetLit); zero: a wall's own sampling
 // the share of the street's light a surface takes: the lamps' own below their heads where it faces them (a face turned
 // down takes none), else what the lit street sends back up (a fifth) to whatever does not face up
@@ -89,16 +100,25 @@ float streetFace(vec3 wp, vec2 uv) {
 }
 vec3 streetLight(vec3 wp) {
   if (uNightOn <= 0.0 || wp.y > uNightTop + 25.0) return vec3(0.0);
-  vec2 uv = vec2((wp.x - uNightXf.x) * uNightXf.z, (-wp.z - uNightXf.y) * uNightXf.w);
-  vec4 c = texture2D(uNightMap, uv); vec3 g = texture2D(uNightMap, uv, 6.0).rgb; // the pools and the screens, and the district's glow
+  vec2 uv = vec2((wp.x - uNightXf.x) * uNightXf.z, (-wp.z - uNightXf.y) * uNightXf.w), at = uv, size = vec2(textureSize(uNightMap, 0));
+  if (uShopAt.z > 0.0) at.y = min(uv.y, 1.0) * (1.0 - ${(TILE + GAP).toFixed(1)} / size.y); // (the rows past the city hold the high signs' light: below)
+  vec4 c = texture2D(uNightMap, at); vec3 g = texture2D(uNightMap, at, 6.0).rgb; // the pools and the screens, and the district's glow
+  vec3 spill = uGlowCol * uGlowOn;
 #ifdef OE_NO_GLOW
-  c.a = 0.0;
+  spill = vec3(0.0);
 #endif
-  return (c.rgb * c.rgb + 0.4 * g * g + c.a * c.a * uGlowCol * uGlowOn) * ${VMAX.toFixed(1)} * uNightOn * (1.0 - smoothstep(uNightTop, uNightTop + 25.0, wp.y)) * streetFace(wp, uv);
+  vec3 high = vec3(0.0);
+  if (distance(wp.xz, uShopAt.xy) < uShopAt.z) { // (round a level that lists its lights, the map's alpha is its shop fronts' and low signs', at the share of them open)
+    spill = uShopCol;
+    vec2 q = vec2(wp.x - uShopAt.x, uShopAt.y - wp.z) / (2.0 * uShopAt.z) + 0.5; // (and the signs over them, coming up as the sky goes dark: update)
+    high = textureLod(uNightMap, (vec2(0.5, size.y - ${TILE.toFixed(1)} + 0.5) + q * ${(TILE - 1).toFixed(1)}) / size, 0.0).rgb;
+    high *= high * uShopAt.w;
+  }
+  return (c.rgb * c.rgb + 0.4 * g * g + c.a * c.a * spill + high) * ${VMAX.toFixed(1)} * uNightOn * (1.0 - smoothstep(uNightTop, uNightTop + 25.0, wp.y)) * streetFace(wp, uv);
 }`;
   // the uniforms that GLSL reads; world.js shares them with every material it patches
   const uniforms = () => ({ uNightMap: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uNightHead: { value: (() => { const t = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType); t.needsUpdate = true; return t; })() }, uNightXf: { value: new THREE.Vector4(0, 0, 1, 1) }, uNightOn: { value: 0 }, uNightTop: { value: 1e5 },
-    uGlowOn: { value: 0 }, uGlowCol: { value: new THREE.Vector3(1, 1, 1) } });
+    uGlowOn: { value: 0 }, uGlowCol: { value: new THREE.Vector3(1, 1, 1) }, uShopCol: { value: new THREE.Vector3(1, 1, 1) }, uShopAt: { value: new THREE.Vector4(0, 0, 0, 0) } });
 
   // the edge haze (world.js) on an additive light: fog mixes towards the haze, a light just fades
   const FOG_FRAG = `#include <fog_fragment>
@@ -397,7 +417,33 @@ void main() {
     }
     // where pools overlap (a boulevard's two rows, a bridge, a junction) the light rolls off on a soft
     // knee instead of adding up to a white glare, keeping its colour
-    const px = new Uint8Array(mw * mh * 4), KNEE = 1.6;
+    const KNEE = 1.6;
+    const lit = game && ((D.G && D.G.hero) || []).find(h => h.lights && h.lights.length), low = lit && Math.min(...lit.lights.map(q => q[2])) + 6;
+    // a lit face's light on the flat street at (dx, dy) from it, up over it: a rectangle's form factor (neon.js LEAN's diffuse), nothing behind it
+    const thrown = (l, dx, dy, up) => {
+      const nx = l[3], ny = l[4], w = l[5], side = dx * nx + dy * ny;
+      if (side <= 0 || up <= 0) return 0;
+      const t = Math.max(-w, Math.min(w, -dx * ny + dy * nx)) * 0.75, qx = -ny * t - dx, qy = nx * t - dy, d2 = qx * qx + qy * qy + up * up, A = 4 * w * l[6];
+      return A * side * up / (d2 * (Math.PI * d2 + A));
+    };
+    // The signs over the shops of a level that lists its lit faces (game.hero[].lights): most of the light over a crossing at
+    // night is theirs, and the ground had none of it. Each in its own colour, on a square of its own under the map's last row (GAP,
+    // TILE: over the level alone, coarse, as a light this high is soft), so that it can come up with the dark by itself: the
+    // lamps, the glow and the shops keep their own hours beside it (docs/LOOK.md, "The ground at night")
+    const shopCol = new THREE.Vector3(1, 1, 1), high = lit ? lit.lights.filter(l => l[10] === 0 && l[2] >= low) : [], extra = lit ? GAP + TILE : 0, px = new Uint8Array(mw * (mh + extra) * 4);
+    if (extra) for (let j = 0; j < TILE; j++) for (let i = 0; i < Math.min(TILE, mw); i++) {
+      const dx = (i / (TILE - 1) * 2 - 1) * lit.r, dy = (j / (TILE - 1) * 2 - 1) * lit.r, x = lit.at[0] + dx, y = lit.at[1] + dy, edge = 1 - THREE.MathUtils.smoothstep(Math.hypot(dx, dy), lit.r - 20, lit.r); // (none past the level)
+      if (!edge) continue;
+      const z = footGround ? S.terrainTri(footGround, x, y) : 0, sum = [0, 0, 0];
+      for (const l of high) {
+        const ex = x - l[0], ey = y - l[1], d2 = (ex * ex + ey * ey) / (HIGH_REACH * HIGH_REACH);
+        if (d2 >= 1) continue;
+        const e = thrown(l, ex, ey, l[2] - z) * HIGH_SIGN * (1 - d2 * d2);
+        for (let c = 0; c < 3; c++) sum[c] += l[7 + c] * e;
+      }
+      const L = 0.2126 * sum[0] + 0.7152 * sum[1] + 0.0722 * sum[2], k = L > 1e-6 ? edge * KNEE * (1 - Math.exp(-L / KNEE)) / L : 0, o = ((mh + GAP + j) * mw + i) * 4;
+      for (let c = 0; c < 3; c++) px[o + c] = Math.min(255, Math.round(255 * Math.sqrt(sum[c] * k / VMAX)));
+    }
     for (let i = 0, o = 0; i < acc.length; i += 3, o += 4) {
       const l = 0.2126 * acc[i] + 0.7152 * acc[i + 1] + 0.0722 * acc[i + 2], k = l > 1e-6 ? KNEE * (1 - Math.exp(-l / KNEE)) / l : 1;
       px[o] = Math.min(255, Math.round(255 * Math.sqrt(acc[i] * k / VMAX)));
@@ -429,8 +475,31 @@ void main() {
           px[(j * mw + i) * 4 + 3] = Math.min(255, Math.round(255 * Math.sqrt(l / VMAX)));
         }
       }
-    } else for (let o = 3; o < px.length; o += 4) px[o] = 0;
-    const map = new THREE.DataTexture(px, mw, mh, THREE.RGBAFormat);
+    } else for (let o = 3; o < mw * mh * 4; o += 4) px[o] = 0;
+    // the lit faces of a level that lists them (game.hero[].lights): each one's light on the ground before it, a rectangle's
+    // form factor towards a flat street (neon.js LEAN's diffuse), nothing behind it, at a lit front's own strength (SHOP_LIGHT;
+    // the level's bake has them at the strength they are drawn at, which is a poster's). One level: the alpha holds one
+    // place's shops, their mean colour a uniform. Its shop fronts and the signs at their heads alone: the signs high on the
+    // walls lay an even wash over the whole crossing, as pale at 21:00 as at dusk (docs/LOOK.md, "The ground at night")
+    if (lit) {
+      const F = lit.lights.filter(l => l[10] !== 2 && l[2] < low), [ax, ay] = lit.at, R = lit.r, col = [0, 0, 0];
+      for (const l of F) for (let c = 0; c < 3; c++) col[c] += l[7 + c] * l[5] * l[6] * SHOP_LIGHT[l[10]];
+      const cl = 0.2126 * col[0] + 0.7152 * col[1] + 0.0722 * col[2];
+      shopCol.set(col[0] / cl, col[1] / cl, col[2] / cl);
+      NU.uShopAt.value.set(ax, -ay, R, 0);
+      const i0 = Math.max(0, Math.floor((ax - R - fr.x[0]) / mpp) - 1), i1 = Math.min(mw - 1, Math.ceil((ax + R - fr.x[0]) / mpp) + 1);
+      const j0 = Math.max(0, Math.floor((ay - R - fr.y[0]) / mpp) - 1), j1 = Math.min(mh - 1, Math.ceil((ay + R - fr.y[0]) / mpp) + 1);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const x = fr.x[0] + (i + 0.5) * mpp, y = fr.y[0] + (j + 0.5) * mpp;
+        if (Math.hypot(x - ax, y - ay) > R + 2 * mpp) continue;
+        const z = footGround ? S.terrainTri(footGround, x, y) : 0;
+        let e = 0;
+        for (const l of F) if (Math.hypot(x - l[0], y - l[1]) < 60) e += (0.2126 * l[7] + 0.7152 * l[8] + 0.0722 * l[9]) * SHOP_LIGHT[l[10]] * thrown(l, x - l[0], y - l[1], l[2] - z);
+        e = KNEE * (1 - Math.exp(-e / KNEE));
+        px[(j * mw + i) * 4 + 3] = Math.min(255, Math.round(255 * Math.sqrt(e / VMAX)));
+      }
+    }
+    const map = new THREE.DataTexture(px, mw, mh + extra, THREE.RGBAFormat);
     Object.assign(map, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, needsUpdate: true });
     NU.uNightMap.value = map;
     // The heads' height (HEAD): a cutoff lamp lights nothing above its head but by the street's light coming back up. In
@@ -740,9 +809,9 @@ void main() {
       // the inland water reflects (inland.js glints)
       heads: () => ({ pos: Float32Array.from({ length: 3 * nL }, (_, k) => (k % 3 === 0 ? L.x : k % 3 === 1 ? L.z : L.y)[(k / 3) | 0] * (k % 3 === 2 ? -1 : 1)), colour: L.c, bright: L.b }),
       poles: bases, // x, y, z of the foot of each pole it draws
-      // every lamp that stands, its head and its brightness in the game's own x, y, z: what a body's shadow is thrown from
+      // every lamp that stands, its head and its brightness in the game's own x, y, z, then its colour and how high it hangs: what a body's shadow is thrown from
       // (grounding.js). A mapped lamp where the game stood its post, and none where it stood none
-      standing: () => { const F = api.placed; return L.x.map((x, i) => { const k = 3 * (i - nGen); return i < nGen || !F ? [x, L.y[i], L.z[i], L.b[i]] : k + 2 < F.length ? [F[k], F[k + 1], F[k + 2] + MAPPED[0], L.b[i]] : null; }).filter(l => l && l[3] > 0); },
+      standing: () => { const F = api.placed; return L.x.map((x, i) => { const k = 3 * (i - nGen); return i < nGen || !F ? [x, L.y[i], L.z[i], L.b[i], L.c[i].r, L.c[i].g, L.c[i].b, L.h[i]] : k + 2 < F.length ? [F[k], F[k + 1], F[k + 2] + MAPPED[0], L.b[i], L.c[i].r, L.c[i].g, L.c[i].b, L.h[i]] : null; }).filter(l => l && l[3] > 0); },
       // the mapped lamps where the game has stood their posts (game.js seats them on its ground, out of the walls and
       // the roads, and leaves some out): feet, x, y, z local metres, and each head's turn (three.js rotation.y). Each
       // lamp's point and panel go to the top of its post; the mapped lamps beyond those are put out, so no light hangs
@@ -823,6 +892,10 @@ void main() {
         const hr = ((Wd.U.uHour.value % 24) + 24) % 24, h0 = Math.floor(hr), f = hr - h0;
         traffic.uDensity.value = TRAFFIC[h0] * (1 - f) + TRAFFIC[(h0 + 1) % 24] * f;
         // the screens' light while they play (their hours; 24 is midnight)
+        NU.uShopCol.value.copy(shopCol).multiplyScalar(shopsOpen(hr));
+        // (the signs over the shops light the ground once the twilight has left it: none at the dusk the story is played in, whole from the
+        // sun 13 degrees down, an hour after it sets)
+        NU.uShopAt.value.w = THREE.MathUtils.smoothstep(-Wd.sun.alt, 7, 13);
         if (glowHours) NU.uGlowOn.value = ([hr, hr + 24].some(h => h >= glowHours[0] && h < glowHours[1]) ? 1 : 0) * glowScale;
         panelMat.color.setScalar(PANEL * on);
         const cp = camera.position;
@@ -833,5 +906,5 @@ void main() {
     return api;
   }
 
-  return { create, uniforms, GLSL, ROAD, MAPPED_H: MAPPED[0], FACE_DOWN };
+  return { create, uniforms, GLSL, ROAD, SHOP_LIGHT, shopsOpen, MAPPED_H: MAPPED[0], FACE_DOWN };
 })();
