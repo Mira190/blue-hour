@@ -1418,7 +1418,7 @@ run_mem() {
   # the longest the build stood on a download (and the megabytes before it, said), tools/title_path.js; docs/PERFORMANCE.md "A phone's way
   # to its title". The far land's pictures fetched one after another held the build 4.6 s, and a phone fetched a photograph meant
   # for larger devices, December 2026)
-  if TITLE_MAX=${TITLE_MAX:-55} WAIT_MAX=${TITLE_WAIT:-1.5} timeout 900 $X node tools/title_path.js "$OUT/title_path.json" >"$OUT/title_path.log" 2>&1; then echo "ok   mem    $(head -1 "$OUT/title_path.log" | cut -c1-200); $(grep -o 'stood on a download [^(]*' "$OUT/title_path.log")"; echo "note mem    the title's way: $(sed -n 3p "$OUT/title_path.log" | sed 's/^ *//' | cut -c1-240)"
+  if TITLE_MAX=${TITLE_MAX:-55} WAIT_MAX=${TITLE_WAIT:-1.5} ERRWAIT_MAX=0.1 timeout 900 $X node tools/title_path.js "$OUT/title_path.json" >"$OUT/title_path.log" 2>&1; then echo "ok   mem    $(head -1 "$OUT/title_path.log" | cut -c1-200); $(grep -o 'stood on a download [^(]*' "$OUT/title_path.log")"; echo "note mem    the title's way: $(sed -n 3p "$OUT/title_path.log" | sed 's/^ *//' | cut -c1-240)"
   else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/title_path.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/title_path.log)"; fi
   # (and the title's programs linked ahead: recorded as a deploy records them, then taken by a page loaded as an iPhone,
   # tools/bank_record.js. Waited for once the city stood they were 9 s of an iPhone's 20, November 2026)
