@@ -3,14 +3,17 @@ this one on its own branch; this page says how they fit together, what waits for
 
 # What is live
 
-`main` is at b89ecd8a, pushed on 24 December with the street's faces and light (`street-faces.md`); not yet published:
-`storyp` failed there (run 51468948155) by the harness's own tap, mended on `keen-hamilton-ihlj0b` (L40, `tools/press_aim.js`). Before it, f3e4123e: green (44 checks passed), published on 23 December. New in that one: the title's shader programs are linked while the
+`main` at dc0aefcd, green (43 checks passed), published on 24 December as 0.1.763 with the street's faces and light (`street-faces.md`). Both hosts
+were opened with an emulated phone and show the title; the crossing, the plaza and the western sky were looked at on the live page, on a desktop and a
+phone. One script answered 503 once, minutes after the publishing, and 200 five times after. A step of `storyp` failed on the way by the harness's own
+late tap and is mended at its cause (L40, `tools/press_aim.js`).
+
+Before it, f3e4123e: green (44 checks passed), published on 23 December. New in that one: the title's shader programs are linked while the
 page downloads (`web/bank.js`; docs/PERFORMANCE.md, "The title's programs, linked while the page downloads"), and two checks that
 failed on a right answer are mended (L08, L73). The deploy's step "Record the title's programs" ran for the first time and took nine
 minutes; it may fail without stopping a release, and the page then loads as before.
 
 - Seen on the Pages address with an emulated phone: 81 of 81 programs linked ahead and used, no error.
-- Not seen: the other host, whose guard stops an automatic browser. Its files are the same ones (compared). Somebody has to open it by hand.
 - Not known: what a real phone gains. No load of the new version has been recorded yet; look for `bank_n`, `bank_hit` and `bank_ms` in the
   telemetry's `load` (`tools/jank_report.py`). On a software GPU the title came 4 s sooner (medians of three pairs, 53.1 to 48.8 s).
 
@@ -57,16 +60,15 @@ this exception on 24 December, for this branch only:
 # What waits for the owner
 
 - Which computer the first dog's toy was slow on.
-- Whether the second host opens on their phone, how long it takes there from opening to Start, and whether the sound pops.
+- How long it takes on their phone from opening to Start, and whether the sound pops.
 - In the repository's settings, which only they can change: a rule on `main` against forced pushes and deletion.
 - Defaults in use, never confirmed: the old woman stops just short of the glove; the office speaks of "an old lady" in the first picture;
   the louder mix (+9 dB) was never offered.
 
 # What to do first
 
-1. See that `main` is green on b89ecd8a and published, and look at the live page by dusk and by night. Merge `main` into the dog's branch: both change
-   `game.js`, `index.html` and `world.js`.
-2. The dog's toy: the measure below, a film of a minute on both screens, then the link. Then merge main and land it.
+1. Merge `main` into the dog's branch: both change `game.js`, `index.html` and `world.js`. Then its full check, which has never run.
+2. The dog's toy: the measure below, a film of a minute on both screens, then the link. Then land it, as one commit (above).
 3. Nothing by itself for `body-physics`: it lands with the dog. If the dog waits long, its clips' closing (589e6bdc) mends every walk and run in the
    game and can go first, alone.
 4. The opening again: after the programs, what is left is pictures and buffers sent after the build, the first draw, and the build's own work
