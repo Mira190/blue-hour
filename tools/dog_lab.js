@@ -21,6 +21,7 @@ function stage() {
 async function serve(p, dir) {
   fs.mkdirSync(dir, { recursive: true }); await p.evaluate(() => { window.__scene = 'short'; }); await p.evaluate(stage); fs.writeFileSync(path.join(dir, 'ready'), String(process.pid));
   for (;;) {
+    if (p.isClosed()) process.exit(0); // (stopped: left at it, this one took the next one's requests with no page to play them)
     const ask = path.join(dir, 'go'); if (!fs.existsSync(ask)) { await nap(150); continue; }
     const { name, old } = JSON.parse(fs.readFileSync(ask, 'utf8')); fs.unlinkSync(ask); let say = '';
     try {
@@ -31,10 +32,10 @@ async function serve(p, dir) {
         window.__rdy = 0; n.ready(() => {}).then(() => { window.__rdy = 1; }); }, src);
       for (let i = 0; i < 900 && !await p.evaluate(() => { window.__step(null, false); return window.__rdy; }); i++) await nap(30);
       for (let i = 0; i < 200 && !await p.evaluate(() => { for (let k = 0; k < 6 && !window.__game.dogPlay.photo; k++) window.__step(null, false); return !!window.__game.dogPlay.photo; }); i++);
-      const q = await p.evaluate(() => { const c = window.__game.dogPlay.photo, G = window.__game.dogPlay.state.group; return { url: c && c.toDataURL('image/png'), t: G && G.t, heads: (window.__heads || []).filter(x => x >= 0.5).length, into: window.__into, up: window.__up, necks: window.__necks }; });
+      const q = await p.evaluate(() => { const c = window.__game.dogPlay.photo, G = window.__game.dogPlay.state.group; return { url: c && c.toDataURL('image/png'), t: G && G.t, round: window.__round, flank: (window.__game.dogPlay.hunts.find(h => h.flank && h.ph === 'hold') || {}).flank, heads: (window.__heads || []).filter(x => x >= 0.5).length, into: window.__into, up: window.__up, necks: window.__necks }; });
       if (!q.url || !q.into) throw new Error(`${q.url ? 'nothing measured the photograph' : 'no photograph came'}: ${await p.evaluate(() => { const g = window.__game, d = g.dogPlay, s = d.state; return JSON.stringify({ intro: +d.intro.toFixed(1), t: +s.t.toFixed(1), v: +s.v.toFixed(1), mouth: s.mouth, owner: s.owner, caught: d.caught, lunges: s.lunges, missed: s.missed, hunts: d.hunts.map(h => h.ph), body: !!d.body, at: [g.player.x, g.player.y].map(Math.round), glove: d.glove.position.toArray().map(Math.round) }); })}`);
       fs.writeFileSync(path.join(dir, `${name}.png`), Buffer.from(q.url.split(',')[1], 'base64')); const bad = q.into.L.filter(x => x.cm > 2), top = k => q.necks.reduce((m, n) => Math.max(m, Math.abs(n.o[k])), 0);
-      say = `${name}: taken after ${q.t} s, ${q.heads} heads to be seen; ${bad.length} pairs of ${q.into.n} people over 2 cm in each other${bad.length ? `, the deepest ${bad[0].cm} (${bad[0].a} / ${bad[0].b})` : ''}; ${q.up.length} standing who should be down; heads turned ${top(0)}, nodded ${top(1)}, tilted ${top(2)} deg at most of ${q.necks.length}`;
+      say = `${name}: round ${q.round}, taken after ${q.t} s, ${q.heads} heads to be seen; ${bad.length} pairs of ${q.into.n} people over 2 cm in each other${bad.length ? `, the deepest ${bad[0].cm} (${bad[0].a} / ${bad[0].b})` : ''}; hands ${(q.flank || []).map(x => (x * 100).toFixed(0)).join(' and ')} cm off the line of his back, in him ${q.into.L.filter(x => x.b === 'he').map(x => `${x.cm} cm by ${x.by.split(' ').pop()}`).join(', ') || 'nothing'}; ${q.up.length} standing who should be down; heads turned ${top(0)}, nodded ${top(1)}, tilted ${top(2)} deg at most of ${q.necks.length}`;
     } catch (e) { say = `FAIL ${name}: ${String(e.stack || e).slice(0, 900)}`; }
     fs.writeFileSync(path.join(dir, `${name}.txt`), say + '\n');
   }

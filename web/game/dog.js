@@ -27,7 +27,7 @@ window.OEDog = (function () {
   // and the owner could not see him (22 December 2026; held by tools/dog_seen.js)
   // (his is near, low and wide: the grown dog's drawn in to half kept him his size and lost the street, a road and people cut off at the waist)
   const CAM = { wide: { back: [1.25, 1.25, 1.35], up: [0.8, 0.68, 0.6], fov: [58, 61, 60] }, tall: { back: [1.0, 1.0, 1.18], up: [0.76, 0.66, 0.58], fov: [72, 75, 74] } };
-  const EYE = 0.42, MID = 0.22, AHEAD = 0.45; // (what the lens looks at, his middle, how far before him)
+  const EYE = 0.42, MID = 0.22, AHEAD = 0.45, LEAST = 1.4; // (what the lens looks at, his middle, how far before him; half the picture's height where he stands, m, at the most with the lens back for somebody)
   const CHASE = { near: 1, far: 16, lost: 30, top: 5.7, jog: 2.6, spent: 3.6, wind: 10, start: 0.55 };
   const OWNER = 'R_Business_Female_04_f003';
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * k;
@@ -674,7 +674,7 @@ window.OEDog = (function () {
     }
     // Both hands on him: over the crouch their back goes down until their shoulders are an arm from him, and each arm is bent so that its hand lies on his flank,
     // one by his shoulder and one by his hip. As they leap it comes on, and at the catch it is there
-    const grip = [new THREE.Vector3(), new THREE.Vector3()], hipV = new THREE.Vector3(), neckV = new THREE.Vector3(), shV = new THREE.Vector3(), wrV = new THREE.Vector3(), ahead3 = new THREE.Vector3(), DEEP = 1.05, FLANK = 0.135 /* (m from the line of his back to the side of him: nearer to it their fingers were in him) */, handsOff = [], from3 = new THREE.Vector3(), elV = new THREE.Vector3(), lookV = new THREE.Vector3(), dirV = new THREE.Vector3(), outV = new THREE.Vector3();
+    const grip = [new THREE.Vector3(), new THREE.Vector3()], hipV = new THREE.Vector3(), neckV = new THREE.Vector3(), shV = new THREE.Vector3(), wrV = new THREE.Vector3(), ahead3 = new THREE.Vector3(), DEEP = 1.05, FLANK = 0.135 /* (m from the line of his back to the side of him: nearer to it their fingers were in him) */, NIGH = 0.11 /* (m, the least of it with him aslant) */, handsOff = [], from3 = new THREE.Vector3(), elV = new THREE.Vector3(), lookV = new THREE.Vector3(), dirV = new THREE.Vector3(), outV = new THREE.Vector3();
     // (how long a hand is, wrist to fingertip as it is held: taken for one length, the longest hands of the cast had a finger 3 cm in him. A last joint and 2.5 cm)
     function handOf(b) { let L = b.userData.dogHandL; if (!L) { b.getWorldPosition(from3); L = 0; const q = new THREE.Vector3(); b.traverse(o => { if (o.isBone && o !== b) L = Math.max(L, from3.distanceTo(o.getWorldPosition(q))); }); b.userData.dogHandL = L = clamp(L + 0.025, 0.15, 0.24); (st.handL = st.handL || []).push(+L.toFixed(3)); } return L; }
     function holds(h) {
@@ -682,8 +682,11 @@ window.OEDog = (function () {
       if (h.ph === 'hold') { r.root.position.set(player.x + Math.sin(h.a) * h.d, player.z, -(player.y + Math.cos(h.a) * h.d)); r.root.rotation.y = Math.PI - a; } // (last of all: the crowd keeps its people apart and eases where they are drawn after holding has put them, and they knelt 20 cm from where their arms were reckoned from)
       dog.root.updateMatrixWorld(true); dog.bone('hips').getWorldPosition(hipV); dog.bone('neck').getWorldPosition(neckV); r.root.updateMatrixWorld(true); fx.set(-Math.cos(a), 0, -Math.sin(a)); ax.set(Math.cos(a), 0, Math.sin(a)); ahead3.set(Math.sin(a), 0, -Math.cos(a));
       const right = (neckV.x - hipV.x) * Math.cos(a) + (neckV.z - hipV.z) * Math.sin(a) > 0; // (his shoulder is at their right hand)
-      shV.subVectors(neckV, hipV); shV.y = 0; shV.normalize(); const along = Math.abs(shV.x * Math.sin(a) - shV.z * Math.cos(a)); // (he is across them: one hand by his shoulder, one by his hip. He is towards them or from them: one on each side of him)
-      B.side.forEach((s, i) => { const o = (i ? 1 : -1) * (FLANK + 0.02) * along, k = mix((i === 1) === right ? 0.72 : 0.3, 0.55, along); grip[i].lerpVectors(hipV, neckV, k); grip[i].x += Math.cos(a) * o - Math.sin(a) * FLANK * (1 - along); grip[i].z += Math.sin(a) * o + Math.cos(a) * FLANK * (1 - along); });
+      shV.subVectors(neckV, hipV); shV.y = 0; shV.normalize(); const ends = Math.abs(shV.x * Math.sin(a) - shV.z * Math.cos(a)); // (he is across them: one hand by his shoulder, one by his hip. He is towards them or from them: one on each side of him)
+      // (one or the other, and quickly from one to the other: he is turned to the lens while they hold him, and half way between the two an arm went over his back with its fingers in him)
+      h.ends = ends > (h.ends ? 0.88 : 0.94); h.along = h.along == null ? +h.ends : h.along + (h.ends - h.along) * ease(9, clamp(st.t - h.alongT, 0, 0.1)); h.alongT = st.t; const along = h.along, near = Math.cos(a) * shV.x + Math.sin(a) * shV.z < 0 ? -1 : 1;
+      B.side.forEach((s, i) => { const o = (i ? 1 : -1) * (FLANK + 0.03) * along, k = mix((i === 1) === right ? 0.72 : 0.3, 0.55, along); grip[i].lerpVectors(hipV, neckV, k); grip[i].x += Math.cos(a) * o - Math.sin(a) * FLANK * (1 - along); grip[i].z += Math.sin(a) * o + Math.cos(a) * FLANK * (1 - along);
+        const p = (grip[i].z - hipV.z) * shV.x - (grip[i].x - hipV.x) * shV.z, out = Math.max(0, NIGH - near * p) * near * (1 - along); grip[i].x -= shV.z * out; grip[i].z += shV.x * out; (h.flank = h.flank || [])[i] = p + out; });
       B.side.forEach(s => { { /* (each frame: a figure is dressed as somebody else, of another height, when it is wanted) */ s[0].getWorldPosition(shV); s[1].getWorldPosition(wrV); const L = shV.distanceTo(wrV); s[2].getWorldPosition(shV); s.len = L + shV.distanceTo(wrV) + 0.1; } });
       // (down until both shoulders are an arm from him; as deep as the last frame's, and a step or two from there. It begins as the run was: from the clip's own they stood up straight for a frame)
       B.hips.getWorldPosition(wrV); const d = Math.max(HUNT.down[1] * (1 - w), Math.max(0, wrV.y - player.z - HUNT.down[2]) * w); h.deep = h.deep ?? 1.15; h.short = h.short || 0;
@@ -1034,6 +1037,8 @@ const [a0, out] = AFTER[b.n % AFTER.length], a = a0 - 2.4 * fell, w = wayTo(p.x,
       shotK = end && end.placed ? shotK + (1 - shotK) * ease(2.4, dt) : 0; if (end && end.placed) camYaw = ang(camYaw + ang(end.yaw - camYaw) * ease(3, dt));
       for (const [q, w] of [[SHOT, shotK]]) { back = mix(back, q.back, w); up = mix(up, slim && q.tallUp || q.up, w); eye = mix(eye, slim && q.tallEye || q.eye, w); want = mix(want, slim ? q.tall : q.fov, w); }
       want = mix(want, want * 0.68, aimK); back = mix(back, back * 1.25, aimK); reframe(dt, back, Math.tan(fov * Math.PI / 360) * camera.aspect, sh, ahead); back += off; up += off * 0.12;
+      // (it drops back faster than its angle narrows and comes in slower than it widens: between the two it goes no further than keeps him his size, nor ever nearer than it stands without)
+      if (off > 0.01) back = Math.min(back, Math.max(back - off, Math.sqrt(Math.max(0, (LEAST / Math.tan(fov * Math.PI / 360)) ** 2 - (up - MID) ** 2 - sh * sh))));
       if (!camAt) camAt = new THREE.Vector3(player.x, player.y, player.z);
       const e = ease(13, dt); camAt.x += (player.x - camAt.x) * e; camAt.y += (player.y - camAt.y) * e; camAt.z += (player.z - camAt.z) * ease(7, dt);
       if (Math.hypot(camAt.x - player.x, camAt.y - player.y) > 3) camAt.set(player.x, player.y, player.z);
