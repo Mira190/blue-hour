@@ -34,8 +34,8 @@ Lessons are numbered: main ends at L183, `body-physics` holds L184 to L188. The 
 
 **The dog lands without its films, as the owner decided on 24 December: the code and a few stills only.** Deleting them in a last commit is not
 enough. `who-with-whom` holds fourteen versions of them, 118 MB, and a merge commit would bring every one into `main`'s history for good.
-The way that keeps them out is one commit and not a merge. AGENTS.md asks for merge commits, so this is an exception and the owner's to allow: they
-have been asked, and until they say so nothing of this branch goes to `main`:
+The way that keeps them out is one commit and not a merge. AGENTS.md asks for merge commits; the owner allowed
+this exception on 24 December, for this branch only:
 
 1. On the branch: the films are out of its tree and what named them is mended (c2e75d31). Merge main, run the full check.
 2. On a detached `origin/main`: `git merge --squash <the checked commit>`, commit, and compare the two trees: they must be the same.
