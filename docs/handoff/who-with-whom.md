@@ -42,7 +42,7 @@ real GPU, Safari or an iPhone. The coordinating session has filmed it up to `6e6
 
 | What | How far | What is known | Next |
 |---|---|---|---|
-| Whoever goes for him in the middle of the picture and not hidden, 9 lunges in 10 | 88 % phone, 89 % desktop | On a desktop nearly all the rest are hidden by walkers; on a phone it is half that, half the lens at the end of its swing as somebody lands beside or behind him. `dog_hands` prints each lunge, who hid it and the lens's angles | Walkers further out of the line (`aisle`), those after him as well, who do not make way now |
+| Whoever goes for him in the middle of the picture and not hidden, 9 lunges in 10 | a desktop's 93 % of 90 (met); a phone's 81 % of 73, and 86 % of 223 without the cap on how far the lens drops back (`LEAST`), which is within chance | In the middle alone it is 84 % with the cap, 87 without: most of the rest are walkers in the way, and the lens at the end of its swing as somebody lands beside or behind him. `dog_hands` prints each lunge, who hid it and the lens's angles | Walkers further out of the line (`aisle`), those after him as well, who do not make way now. A looser cap (1.6 m) gained nothing and left him at 12 %, the limit |
 | Caught between walls, the lens is against him | about a second and a half before the picture, in one film of a phone (the shelter by the station), and two people in the photograph | There is no room behind the lens (`lens`, `clearFraction`), and it is brought in to a third of its way | Up over him and not in at him; not looked into |
 | Four others to be seen in the photograph, and her | a phone's fails now and then: 1 of 5, then once she was hidden, in some fifteen | Those in front of the rows stand over the ones behind; a phone's picture is narrow | Look at the row's places in `stage` with the heads that count as hidden |
 | How long a round lasts | medians in range, but 12 s to over a minute | One lunge at the start decides the short ones | Not looked into |
@@ -56,9 +56,9 @@ One browser at a time, each as a job (`tools/job.sh run <name> -- ...`).
 |---|---|---|
 | A frame's work | `TIER=medium SECS=10 xvfb-run -a node tools/dog_cost.js 1440x900`; `TIER=low ... 390x844` | below |
 | A round's frames | `CHASE=round SECS=36 TIER=medium ... dog_cost.js` | `1edf7175`: 20.7 and 16.8 ms, 6 and 1 of 2160 over 50 |
-| How long, and what is seen of a lunge | `ONLY=person N=8 ... tools/dog_hands.js 390x844` or `960x600`, some 15 minutes | `ef10cb51`: phone 18 to over 60 s, median 32; desktop 12 to over 60, median 21; nobody waited over 4.0 s |
+| How long, and what is seen of a lunge | `ONLY=person N=8 ... tools/dog_hands.js 390x844` or `960x600`, some 15 minutes | 24 December: a round is 25 s in the middle on a phone, 26 on a desktop; hands on him in every catch. `ef10cb51`: phone 18 to over 60 s, median 32; desktop 12 to over 60, median 21; nobody waited over 4.0 s |
 | Caught in ten awkward places | `PLACES=10 OUT=dir ... tools/dog_hands.js 390x844` or `640x400` | `1edf7175`'s code: 10 of 10 on both |
-| A round looked at | `STILLS=1 ... tools/dog_seen.js dir 1440x900` or `390x844` | `efb5044`: phone ok in 6 of 6 in a row, desktop in 1 of 1; with the lens back he is 14 to 15 % of a phone's height at the least, 16 of a desktop's |
+| A round looked at | `STILLS=1 ... tools/dog_seen.js dir 1440x900` or `390x844` | `efb5044`: phone ok in 6 of 6 in a row, desktop in 2 of 2; with the lens back he is 14 to 15 % of a phone's height at the least, 16 of a desktop's |
 
 A frame at the median, against the first toy the owner played (`fcea17d6`, in a worktree on another port with `PORT=`), in turn:
 
