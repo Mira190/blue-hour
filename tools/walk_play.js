@@ -1609,6 +1609,35 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const after = await p.evaluate(() => window.__game.player.mode);
         if (walking !== 'push' || after !== 'foot') fail(`stopped (${off.toFixed(2)} m/s), the second button did not walk it and then stand it (${walking}, then ${after})`);
         else ok('stopped, walked beside you, then stood on its stand');
+        // (the parked ones drawn are those the camera has: turned all the way round beside the port, each one in the open in the
+        // middle of the picture is drawn, and none of those behind the lens)
+        const seen = await p.evaluate(async () => {
+          const g = window.__game, B = g.bike(), C = g.camera, V = C.position.clone(), r = { asked: 0, missing: [], behind: 0, back: 0, most: 0 };
+          // (on foot, 13 to 20 m off a port or a stand with nothing between: on a bicycle the lens swings back behind the rider, and
+          // nearer than 9 m of it they are the whole models)
+          g.hold(true); const P = g.player, y0 = g.cam.yaw; let at = null;
+          for (const k of B.test.bikes().filter(k => k.M && !k.full)) { for (let i = 0; i < 48 && !at; i++) { const a = i % 16 / 16 * Math.PI * 2, d = 13 + 3 * Math.floor(i / 16), x = k.x + Math.sin(a) * d, y = k.y + Math.cos(a) * d, f = g.nav.walk(x, y, k.z, true); if (f.ok && Math.abs((f.z ?? k.z) - k.z) < 1.5 && !g.nav.col.pick(x, y, k.z + 1.8, k.x + Math.sin(a) * 1.2, k.y + Math.cos(a) * 1.2, k.z + 0.9)) at = [x, y, f.z ?? k.z]; } if (at) break; }
+          if (at) { Object.assign(P, { x: at[0], y: at[1], z: at[2], speed: 0 }); for (let i = 0; i < 20; i++) g.advance(0.05); await new Promise(q => setTimeout(q, 1500)); } r.at = at;
+          for (let i = 0; i < 12; i++) {
+            g.cam.yaw = y0 + i * Math.PI / 6; for (let j = 0; j < 12; j++) g.advance(0.05);
+            await new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q))); g.frame(0);
+            C.updateMatrixWorld(); let n = 0;
+            for (const k of B.test.bikes()) {
+              if (k.full || !k.M || k.where === 'ridden' || k.where === 'pushed') continue;
+              const on = B.test.drawn(k); if (on) n++;
+              V.setFromMatrixPosition(k.M); V.y += 0.7; const d = V.distanceTo(C.position), c = C.position; V.applyMatrix4(C.matrixWorldInverse);
+              if (V.z > 4) { r.back++; if (on) r.behind++; continue; }
+              if (V.z > -1 || d > 60) continue; V.applyMatrix4(C.projectionMatrix);
+              if (Math.abs(V.x) > 0.8 || Math.abs(V.y) > 0.8 || g.nav.col.pick(c.x, -c.z, c.y, k.x + (c.x - k.x) / d * 1.2, k.y + (-c.z - k.y) / d * 1.2, k.z + 0.9)) continue;
+              r.asked++; if (!on) r.missing.push([k.kind, +k.x.toFixed(1), +k.y.toFixed(1), +d.toFixed(1)]);
+            }
+            r.most = Math.max(r.most, n);
+          }
+          g.cam.yaw = y0; g.hold(false); return r; });
+        if (!seen.asked || !seen.back) fail(`the parked bicycles, looked at all the way round: none to judge (${JSON.stringify(seen)})`);
+        else if (seen.missing.length) fail(`parked bicycles in the open are not drawn: ${seen.missing.length} of ${seen.asked} (${JSON.stringify(seen.missing.slice(0, 4))})`);
+        else if (seen.behind) fail(`parked bicycles behind the lens are drawn: ${seen.behind} of ${seen.back}`);
+        else ok(`the parked bicycles in the picture are drawn (${seen.asked} asked, ${seen.most} at once) and none of the ${seen.back} behind the lens`);
       }
     }
     if (process.env.WALK_ONLY === 'car') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk car: all passed'); process.exit(errors.length ? 1 : 0); }
