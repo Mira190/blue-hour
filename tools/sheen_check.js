@@ -5,7 +5,7 @@
 //   - a wet floor whose gleam is not brighter and narrower than the dry one's;
 //   - a joint's two sides lit alike by a low light (no relief);
 //   - anything at all by day, from a light behind a wall, or from a front that faces away;
-//   - a phone's places given to lights out of its frame;
+//   - a phone's places given to lights out of its frame, or a wet street's streaks dropped to save what a dry one can spare;
 //   - a signal's red or a braking car's lamps left out, or left behind;
 //   - a level's paving or its paint wetted as a wall is, or left dry (weather.js dressOf);
 //   - a white bar darkened by the rain as the asphalt round it is, by the film, in a puddle or under the mirror at night (L132);
@@ -81,6 +81,18 @@ const HTML = `<!doctype html><meta charset="utf-8"><body><script type="importmap
     G.update(cam, 0.1, { night: 1, hour: 19 }); return G.slots.filter(s => s.e && Math.abs(s.e.x) < 9).length;
   });
   check(kept === 5, `a phone's tall frame has the lights before it among its own (${kept} of 5)`);
+  // a phone's dry street has fewer lit than its places, its wet one all of them, and medium's as many on both
+  const lit = await p.evaluate(() => {
+    const shop = (x, y) => [x, y, 1.9, 0, -1, 2, 1.6, 0.6, 0.6, 0.6, 1], W = OEWeather.U.uOeWet, out = {};
+    const cam = new THREE.PerspectiveCamera(55, 390 / 844, 0.1, 500); cam.position.set(0, 1.65, 0); cam.lookAt(0, 1, -12); cam.updateMatrixWorld(true);
+    for (const tier of ['low', 'medium']) {
+      OESheen.setTier(tier); const G = OESheen.create({ levels: [{ at: [0, 0], r: 500, lights: Array.from({ length: 16 }, (_, i) => shop(-3 + 2 * (i % 4), 20 + 5 * (i >> 2))) }] });
+      out[tier] = [0, 1, 0].map(w => { W.value = w; for (let i = 0; i < 30; i++) G.update(cam, 0.1, { night: 1, hour: 19 }); return OESheen.uniforms.uSheenC.value.filter(c => c.w > 0).length; });
+    }
+    W.value = 0; return { ...out, count: OESheen.COUNT };
+  });
+  check(lit.low[1] === lit.count.low && lit.low[0] < lit.low[1] && lit.low[0] >= 5 && lit.low[2] === lit.low[0], `a phone's wet street keeps every light, and its dry one no more than are seen (dry, wet, dry again: ${lit.low})`);
+  check(lit.medium.every(n => n === lit.count.medium), `medium has all of its own on both (${lit.medium})`);
   // a signal's red and a braking car's lamps are among them, and go as they do
   const red = await p.evaluate(() => {
     OESheen.setTier('low'); const cam = new THREE.PerspectiveCamera(55, 1.6, 0.1, 500); cam.position.set(0, 1.65, 0); cam.lookAt(0, 1, -12); cam.updateMatrixWorld(true);

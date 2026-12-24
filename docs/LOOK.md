@@ -1317,7 +1317,7 @@ list was made of what light does there in a photograph, and what in the code dra
 | Tatarchuk, "Artist-Directable Real-Time Rain Rendering in City Environments" (SIGGRAPH 2006 course) | a wet street's lights as stretched images | a paper | Not adopted as such: a GGX lobe seen low stretches by itself |
 
 **What it does.** The ground's shader is given the twelve lights that matter most to the ground in view (ten on medium, eight
-on low, where one well aside is passed over first), each with its place, size and colour: the lamps, the lit faces the level lists and, on a phone, the screens. Each puts
+on low, five of them on a dry street), each with its place, size and colour: the lamps, the lit faces the level lists and, on a phone, the screens. Each puts
 there its reflection by the surface's own roughness, which the rain lowers, so the same term is a sheen on a dry street and a
 streak on a wet one; and the light already there is moved to the faces of the stone that look at it. A light counts by its
 strength over its distance squared, if its image can fall in the frame (the lens's own width: a phone's tall one is 27 degrees), and only if the camera sees it; it comes and goes over half a
@@ -1328,6 +1328,14 @@ in, and in full it doubled the ground's light at 21:00 (`tools/night_ground.sh` 
 A reflection is never brighter than its light as it is drawn (`AS_DRAWN`): taken at the strength a front throws, a window's
 gleam on dry paving seen low was a white burst many times the window. On a wet street it is an image: at a share of that strength (`WET`),
 and broken by the stone's grain except in a puddle, which is smooth.
+
+**What it costs a phone** (24 December 2026). By the light: on the low tier the gleam was 12 to 15 % of a frame at 21:00, and
+each light a like share of it. Two things halve that. What every light has in common (the eye's ray, the mirrored ray, the
+eye's half of the lobe) is worked out once, in the world's axes, and not again by each: the same picture for a quarter less, on
+every tier. And a phone's dry street lights five of its eight places (`DRY`). Dry, every light's lobe is wide and reaches every
+pixel, so it costs the most and shows the least: beside eight, walking, the picture is within 1 of 255 by the mean. Wet, all eight
+stay: one light fewer is a streak gone from the plaza, and most pixels pass most lights over. The three come and go as any
+other light does, over half a second, as the street begins to wet.
 
 **The rain on a level's own paving.** The Scramble's paving was wetted as a wall is, two fifths of the gloss and no puddles, and
 its zebra paint not at all: `weather.js` asked for the mark of paving over the landmarks' materials only. The mirror hid it on the
@@ -1345,7 +1353,7 @@ Their strengths are estimates on the lamps' scale.
 
 Held by `tools/sheen_check.js`, seconds on a page with no map: a gleam on the way to a lamp and not beside it, a wet one
 brighter and less than half as wide, the joints lit unevenly, and nothing by day, from behind a wall, from the back of a front
-or after the shops shut.
+or after the shops shut. A phone's wet street keeps all its lights (counterexample `mem.sheen_dry`).
 
 ## The blue hour's west
 
