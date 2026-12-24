@@ -3,8 +3,8 @@ this one on its own branch; this page says how they fit together, what waits for
 
 # What is live
 
-`main` is at b89ecd8a, pushed on 24 December with the street's faces and light (`street-faces.md`); its own checks and the publishing were under way
-when this was written. Before it, f3e4123e: green (44 checks passed), published on 23 December. New in that one: the title's shader programs are linked while the
+`main` is at b89ecd8a, pushed on 24 December with the street's faces and light (`street-faces.md`); not yet published:
+`storyp` failed there (run 51468948155) by the harness's own tap, mended on `keen-hamilton-ihlj0b` (L40, `tools/press_aim.js`). Before it, f3e4123e: green (44 checks passed), published on 23 December. New in that one: the title's shader programs are linked while the
 page downloads (`web/bank.js`; docs/PERFORMANCE.md, "The title's programs, linked while the page downloads"), and two checks that
 failed on a right answer are mended (L08, L73). The deploy's step "Record the title's programs" ran for the first time and took nine
 minutes; it may fail without stopping a release, and the page then loads as before.
@@ -16,19 +16,21 @@ minutes; it may fail without stopping a release, and the page then loads as befo
 
 # The branches, in the order they should land
 
+(Branch names here are without their prefix.)
+
 One at a time, each checked whole and looked at before the next: they meet in `web/game/game.js`, `web/index.html` and `web/world.js`.
-(`claude/who-with-whom` holds the body physics and the puppy; the browser checks have never played any of the three.)
+(`who-with-whom` holds the body physics and the puppy; the browser checks have never played any of the three.)
 
 | branch | what it is | state | page |
 |---|---|---|---|
-| `claude/street-faces` | the ground, shops, trees and paint by dusk and night | **landed**, 24 December: b89ecd8a | `street-faces.md` |
-| `claude/who-with-whom` | the dog's toy, `?dog=1`: take the glove, be chased, be caught, the photograph | playable at de8e8de6, which holds the other two; not shown to the owner as a link; full check never run | `who-with-whom.md` |
-| `claude/body-physics` | people's and the dog's bodies: inertia, contact, falls, feet that stay | at rest; all of it is inside `claude/who-with-whom`, go on there | `body-physics.md` |
-| `claude/akita-puppy` | the puppy's model | done at 63d42b80, model and source both inside `claude/who-with-whom` | `akita-puppy.md` |
+| `street-faces` | the ground, shops, trees and paint by dusk and night | **landed**, 24 December: b89ecd8a | `street-faces.md` |
+| `who-with-whom` | the dog's toy, `?dog=1`: take the glove, be chased, be caught, the photograph | playable at de8e8de6, which holds the other two; not shown to the owner as a link; full check never run | `who-with-whom.md` |
+| `body-physics` | people's and the dog's bodies: inertia, contact, falls, feet that stay | at rest; all of it is inside `who-with-whom`, go on there | `body-physics.md` |
+| `akita-puppy` | the puppy's model | done at 63d42b80, model and source both inside `who-with-whom` | `akita-puppy.md` |
 
 Landing one: merge main into it, `tools/check.sh`, look at its stills on both screens, then a merge commit into `main` whose tree is the
 checked one. `main` runs its own checks for about two hours and publishes by itself. Built data is made again, never merged by hand.
-Lessons are numbered: main ends at L183, `claude/body-physics` holds L184 to L188. The dog's films in `docs/images` (32 MB) must be
+Lessons are numbered: main ends at L183, `body-physics` holds L184 to L188. The dog's films in `docs/images` (32 MB) must be
 taken out or made small before it lands, and `contracts/parts.json` written again (`python3 tools/seams.py --write`).
 
 # What the owner has decided
@@ -57,7 +59,7 @@ taken out or made small before it lands, and `contracts/parts.json` written agai
 1. See that `main` is green on b89ecd8a and published, and look at the live page by dusk and by night. Merge `main` into the dog's branch: both change
    `game.js`, `index.html` and `world.js`.
 2. The dog's toy: the measure below, a film of a minute on both screens, then the link. Then merge main and land it.
-3. Nothing by itself for `claude/body-physics`: it lands with the dog. If the dog waits long, its clips' closing (589e6bdc) mends every walk and run in the
+3. Nothing by itself for `body-physics`: it lands with the dog. If the dog waits long, its clips' closing (589e6bdc) mends every walk and run in the
    game and can go first, alone.
 4. The opening again: after the programs, what is left is pictures and buffers sent after the build, the first draw, and the build's own work
    (issues 121 and 275).

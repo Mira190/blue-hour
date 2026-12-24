@@ -346,6 +346,14 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   element's box outside it; a raw press that is not at an element says why on its line (`// press: ...`): a tap anywhere
   on the title, a drag across the scene, and story_play's own judged taps, where a tap not on top is that check's
   failure. Static `prompt_tap` reads presses through the module too.
+- **Again, 24 December 2026:** on top where it is pressed was asked, and then the press was made at that place, some
+  tenths of a second later. In between a talk's last line ended and its answers came up: the tap meant for the words came down on
+  *The roll and the file*, and the story stood under the roll (main's storyp, run 51468948155, on a change that had no part in it; made
+  to happen at will by a tap 0.7 s late). It had been met twice before in the same step and mended there, once by pressing the roll's close
+  again and once by marking the answer. A press is now aimed at the thing: the page keeps what was looked at, and takes back a press that
+  comes down late on something else (`__aimAt`, tools/press.js). One made within 0.3 s is let through, as a hand's would be: the game has
+  to stand that.
+- **Enforced by:** `tools/press_aim.js`, first thing in `storyp`; counterexample `storyp.press_place`.
 
 ### L41 A wrapper of a shared hook takes it from the one before
 - **Cause:** three.js's `Material.prototype.onBeforeCompile` is one property. glcare.js's guard made it an accessor that fits

@@ -1037,6 +1037,8 @@ run_storyp() {
   # (first what is brought into view on the roll against its row stuck to the foot: the row's buttons on two lines at
   # 390 px stood 140 px, over the room of 112 the sheet kept, and Set beside's tap went to the bar; tools/sheet_foot.js, seconds)
   if ! timeout 400 $X node tools/sheet_foot.js >"$OUT/sheet_foot.log" 2>&1; then printf 'FAIL %-6s %s   (see %s)\n' storyp "$(grep '^FAIL' "$OUT/sheet_foot.log" | head -1 | cut -c1-220)" "$OUT/sheet_foot.log"; return 0; fi
+  # (and a press reaches what it was aimed at, however late it comes down: tools/press_aim.js, seconds)
+  if ! timeout 200 $X node tools/press_aim.js >"$OUT/press_aim.log" 2>&1; then printf 'FAIL %-6s %s   (see %s)\n' storyp "$(grep '^FAIL' "$OUT/press_aim.log" | head -1 | cut -c1-220)" "$OUT/press_aim.log"; return 0; fi
   if CHROME_LOG="$OUT/storyp-chrome.log" TOUCH=1 PHONE=1 TIER=low STILLS=${STILLS:-0} DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 60)} LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/storyp" 390x844 >"$log" 2>&1; then
     printf 'ok   %-6s the episode played by touch on a phone'"'"'s page, %s; %s\n' storyp "$(grep -o '^touch: [0-9]* taps' "$log" | tail -1 | cut -c8-)" "$(grep -o 'played in [0-9]* s' "$log" | tail -1)"
   else printf 'FAIL %-6s %s   (see %s; STILLS=1 tools/check.sh storyp for its pictures)\n' storyp "$(why "$log")" "$log"; fi

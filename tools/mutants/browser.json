@@ -2454,6 +2454,21 @@
   ]
  },
  {
+  "name": "storyp.press_place",
+  "check": "storyp",
+  "why": "a press made at a place and not on a thing: late on a slow page, a tap on a talk's words comes down on the answer that came up there, and the roll opens over the story (main's storyp, run 51468948155)",
+  "edits": [
+   {
+    "file": "tools/press.js",
+    "old": "eat = true; aim.missed = `",
+    "new": "aim.missed_ = `"
+   }
+  ],
+  "timeout": 120,
+  "run": "xvfb-run -a node tools/press_aim.js",
+  "expect": "was taken by: The roll"
+ },
+ {
   "name": "storyp.sheet_foot",
   "check": "storyp",
   "why": "a sheet's room under what is brought into view kept at a fixed 112 px, not its stuck bar's height: the roll's row on two lines at 390 px stood 140 px and the second print's Set beside, scrolled into view, stood under Read the log (storyp, December 2026)",
