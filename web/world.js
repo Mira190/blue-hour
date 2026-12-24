@@ -95,7 +95,7 @@ window.OEWorld = (function () {
           let t = 0;
           const { done, value } = await Promise.race([reader.read(), new Promise((_, no) => { t = setTimeout(() => no(new Error(`${u}: the download stalled`)), STALL_MS); })]).finally(() => clearTimeout(t));
           if (done) break;
-          parts.push(value); n += value.length; got += value.length; report();
+          parts.push(value); n += value.length; got += value.length; report(); if (window.OEBoot && OEBoot.moved) OEBoot.moved();
         }
       } catch (e) { got -= n; try { reader.cancel().catch(() => {}); } catch (e2) { /* already closed */ } throw e; } // (its bytes off the count: they are downloaded again)
       return { blob: new Blob(parts), n };

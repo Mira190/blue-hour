@@ -703,6 +703,30 @@
   ]
  },
  {
+  "name": "launch.plate_is_life",
+  "check": "launch",
+  "why": "any rejection before the first frame, and then 30 s of the same words on the plate, ended a load that was going on: a phone on a slow line was told the game could not start (index.html watch, December 2026)",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "    return stamp() + '|' + m + '|' + r + '|' + gpu + '|' + came;",
+    "new": "    return stamp();"
+   }
+  ]
+ },
+ {
+  "name": "launch.bytes_no_life",
+  "check": "launch",
+  "why": "a model that takes longer to come than the still minute counted as a load at rest: only whole files were signs of life",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "len += c.value.length; came++; return step();",
+    "new": "len += c.value.length; return step();"
+   }
+  ]
+ },
+ {
   "name": "launch.list_english",
   "check": "launch",
   "why": "the map's list that did not arrive said in English alone, outside the loader's failure: not counted, no role of alert (index.html's boot, December 2026)",
@@ -4204,6 +4228,29 @@
   ]
  },
  {
+  "name": "walk.bike_roof",
+  "check": "walk",
+  "part": "walk4",
+  "why": "the bicycles drawn into the rain's cover map as roofs: every one of the map's, 286,000 triangles in 64 draws, over a phone's budget after the last card (24 December 2026)",
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "expect": "holds the bicycles as roofs: [0-9]+ of",
+  "edits": [
+   {
+    "file": "web/game/bike.js",
+    "old": "    if (window.OEPeople && OEPeople.uncovered) OEPeople.uncovered.push(root);\n",
+    "new": ""
+   }
+  ],
+  "env": {
+   "WALK_PART": "3",
+   "WALK_ONLY": "car",
+   "STILLS": "0",
+   "DRAW": "20"
+  }
+ },
+ {
   "name": "mem.sheen_dry",
   "check": "mem",
   "why": "a phone's dry count kept in the rain: the plaza's streaks gone from its wet paving to save what a dry street can spare",
@@ -4218,5 +4265,51 @@
     "new": "WET_FROM = 2.0"
    }
   ]
+ },
+ {
+  "name": "walk.bike_all_drawn",
+  "why": "every bicycle of the map drawn wherever you look: 286,000 triangles of a phone's every frame on the walk",
+  "expect": "behind the lens are drawn: [0-9]+ of",
+  "edits": [
+   {
+    "file": "web/game/bike.js",
+    "old": "          if (s.count >= 0 && (!cone",
+    "new": "          if (s.count < -1 && (!cone"
+   }
+  ],
+  "check": "walk",
+  "part": "walk4",
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "env": {
+   "WALK_PART": "3",
+   "WALK_ONLY": "car",
+   "STILLS": "0",
+   "DRAW": "20"
+  }
+ },
+ {
+  "name": "walk.bike_not_drawn",
+  "why": "a parked bicycle in the picture left out: the sets asked with half of them never shown",
+  "expect": "in the open are not drawn: [0-9]+ of",
+  "edits": [
+   {
+    "file": "web/game/bike.js",
+    "old": "const M = s.at[i]; if (!M || M === ZERO) continue;",
+    "new": "const M = s.at[i]; if (!M || M === ZERO || i % 2) continue;"
+   }
+  ],
+  "check": "walk",
+  "part": "walk4",
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "env": {
+   "WALK_PART": "3",
+   "WALK_ONLY": "car",
+   "STILLS": "0",
+   "DRAW": "20"
+  }
  }
 ]

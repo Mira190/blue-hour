@@ -1614,6 +1614,7 @@
      "dispose",
      "gate",
      "hold",
+     "seen",
      "seenNext",
      "shadow",
      "ungate"

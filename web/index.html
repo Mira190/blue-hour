@@ -52,6 +52,9 @@
     get failed() { return failed; },
     // the first frame is drawn (game.js): from here an error is the game's to deal with, not the loader's
     done: function () { done = true; boot.doneAt = Date.now(); if (failed) { failed = false; var L = doc.getElementById('g-loader'); if (L) L.className = L.className.replace(/(^|\s)(err|no-reload)(?=\s|$)/g, ''); } } };
+  // (bytes of a file still on its way: signs of life for the still minute below; called by whoever reads a body in parts)
+  var came = 0;
+  boot.moved = function () { came++; };
   window.OEV = function (u) { return u; };
 
   // a browser that cannot run the page: the modules need import maps and top-level await, and every browser with
@@ -213,7 +216,7 @@
         var t; return Promise.race([rd.read(), new Promise(function (ok, no) { t = setTimeout(function () { no(new Error('stalled')); }, STALL); })]).then(function (c) {
           clearTimeout(t);
           if (c.done) { var all = new Uint8Array(len), o = 0; for (var i = 0; i < parts.length; i++) { all.set(parts[i], o); o += parts[i].length; } return { buf: all.buffer, type: type }; }
-          parts.push(c.value); len += c.value.length; return step();
+          parts.push(c.value); len += c.value.length; came++; return step();
         }, function (err) { clearTimeout(t); try { rd.cancel(); } catch (x) { /* closed */ } throw new Error(r.url.replace(root, '').replace(/\?.*/, '') + ': the download ' + (err && err.message === 'stalled' ? 'stalled' : 'broke off')); });
       };
       return step();
@@ -247,15 +250,12 @@
   };
 
   // ---- a start that fails says so
+  // (an error or a rejection before the first frame need not have stopped the load: a picture given up on a slow phone
+  // rejects too. Nor does a plate that keeps its words mean a load at rest: so an error only halves the still minute below)
   var stamp = function () { var b = doc.getElementById('g-load-bar'), m = doc.getElementById('g-load-msg'); return (b ? b.style.width : '') + '|' + (m ? m.textContent : ''); };
   var watch = function (msg) {
     if (seen || done || failed) return;
-    seen = { msg: msg, at: stamp() };
-    var t = setInterval(function () {
-      if (done || failed) { clearInterval(t); return; }
-      var now = stamp();
-      if (now === seen.at) { clearInterval(t); fail('error', seen.msg); } else seen.at = now;
-    }, (window.OE_NET || {}).still_ms || 30000);
+    seen = { msg: msg, at: Date.now() };
   };
   addEventListener('error', function (e) {
     if (done || failed) return;
@@ -271,8 +271,9 @@
   addEventListener('unhandledrejection', function (e) { if (!done && !failed) watch(e.reason && (e.reason.message || String(e.reason)) || 'rejection'); });
   // ---- a load that stops moving says so (docs/PERFORMANCE.md "The loader tells the truth"). Without an error the page could
   // stand on its plate for good: a promise nobody answers, a GPU that never finishes. Its signs of life are counted: the
-  // bar and its line, a step marked (performance marks), a file come in (resource timing), and the GPU's work (a program
-  // linked, a picture or a buffer sent: WebGL's calls, counted until the first frame). Nothing of these for a minute and
+  // bar and its line, a step marked (performance marks), a file come in (resource timing) or part of one (boot.moved: on a
+  // slow line one model takes longer than the wait), and the GPU's work (a program linked, a picture or a buffer sent:
+  // WebGL's calls, counted until the first frame). Nothing of these for a minute and
   // the loader offers its Reload, the load going on under it (a first frame after takes the offer back: boot.done).
   var gpu = 0, P2 = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype, wrapped = [];
   if (P2) ['linkProgram', 'texImage2D', 'texSubImage2D', 'compressedTexImage2D', 'texStorage2D', 'bufferData', 'bufferSubData'].forEach(function (k) {
@@ -282,20 +283,22 @@
   });
   var life = function () {
     var m = 0, r = 0;
-    try { m = performance.getEntriesByType('mark').length; r = performance.getEntriesByType('resource').length; } catch (e) { /* no timing */ }
-    return stamp() + '|' + m + '|' + r + '|' + gpu;
+    try { m = performance.getEntriesByType('mark').length; performance.getEntriesByType('resource').forEach(function (e) { if (e.name.indexOf(root) === 0) r++; }); } // (the site's own: a count sent to the telemetry is no sign of the load)
+    catch (e) { /* no timing */ }
+    return stamp() + '|' + m + '|' + r + '|' + gpu + '|' + came;
   };
-  var lastLife = '', lastAt = Date.now(), still = function () { return (window.OE_NET || {}).still_load_ms || 60000; };
+  var lastLife = '', lastAt = Date.now(), tick = lastAt, still = function () { var N = window.OE_NET || {}; return seen ? N.still_ms || 30000 : N.still_load_ms || 60000; };
   var beat = setInterval(function () {
     if (done || failed) {
       clearInterval(beat);
       if (done && P2) for (var i = 0; i < wrapped.length; i++) P2[wrapped[i][0]] = wrapped[i][1]; // (the counting off once the frame is up)
       return;
     }
-    var now = life();
-    if (now !== lastLife) { lastLife = now; lastAt = Date.now(); return; }
+    var now = life(), late = Date.now() - tick > 5000; tick = Date.now(); // (a look that comes late: the page was at work in between, building or linking)
+    if (now !== lastLife || late) { lastLife = now; lastAt = Date.now(); return; }
     if (doc.hidden) { lastAt = Date.now(); return; } // (a tab put away is throttled: its stillness is not the load's)
-    if (Date.now() - lastAt > still()) { clearInterval(beat); fail('stall', 'nothing moved for ' + Math.round((Date.now() - lastAt) / 1000) + ' s at: ' + (doc.getElementById('g-load-msg') || {}).textContent); }
+    var from = seen ? Math.max(lastAt, seen.at) : lastAt;
+    if (Date.now() - from > still()) { clearInterval(beat); if (seen) fail('error', seen.msg); else fail('stall', 'nothing moved for ' + Math.round((Date.now() - lastAt) / 1000) + ' s at: ' + (doc.getElementById('g-load-msg') || {}).textContent); }
   }, 2000);
 })();
 </script>

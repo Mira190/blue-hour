@@ -53,7 +53,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   await p.waitForFunction(() => { const g = window.__game; return g.vlib.carsFull && g.myCar() && g.pursuit() && g.bike(); }, null, { timeout: 600000, polling: 1000 });
   // (the page's own helpers, kept on window for each step below)
   // (shorter trips than the walk's, for the check's time: the rules are the same)
-  await p.evaluate(s => { window.STEP = s; const T = window.__game.pursuit().TAIL; T.trip[0] = 200; T.trip[1] = 380; }, +(process.env.STEP || 0.2));
+  await p.evaluate(s => { window.STEP = s; const T = window.__game.pursuit().TAIL; T.trip[0] = 200; T.trip[1] = 380; window.__trip = [380, 700]; }, +(process.env.STEP || 0.2));
   await p.evaluate(() => {
     const g = window.__game;
     const P0 = { x: g.player.x, y: g.player.y, z: g.player.z, h: g.player.h };
@@ -175,13 +175,17 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     let at = null;
     await pp('home'); // (from the walk's start, where the traffic is: a tail that ended out of the hero level left the next case 800 m from any taxi)
     let noway = 0;
+    // (the check's own short trip first, and for a taxi with none of that length one of up to 700 m: on a phone's district 131 of
+    // 196 taxis had a way of 200 to 380 m, 6 of 14 at the worst moment, against 183 with one of the game's own trips, and the
+    // same six fastest, none with a short way, were tried in each of a case's three goes: run 51531994172, 24 December)
+    const offered = () => p.evaluate(() => { const S = window.__game.pursuit(); for (const far of window.__trip) { S.TAIL.trip[1] = far; if (S.offer()) return true; } S.TAIL.trip[1] = window.__trip[0]; return false; });
     await p.evaluate(() => { window.__noway = []; });
     // (none at all, in 300 tries: the traffic let on for 20 s, as the walk's own does, and looked for again; a desktop runner's
     // let-go case found none behind which to set your car once, 11 December)
     for (let k = 0, none = 0; k < 6; k++) {
       at = await pp('behindTaxi', 30);
       if (!at) { if (++none > 2) break; await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 80; i++) g.advance(0.25); }); k--; continue; }
-      if (await p.evaluate(() => window.__game.pursuit().offer())) break;
+      if (await offered()) break; // (its trip kept as it was offered: answered, the way is looked for again)
       at = null; noway++; await p.evaluate(() => window.__noway.push(window.__lastTaxi));
     }
     if (!at) return { why: `no taxi of the traffic ${noway ? `with a way of the trip's length (${noway} set behind, none with one)` : 'to set your car behind'}`, st: await p.evaluate(() => window.__taxiWhy) };

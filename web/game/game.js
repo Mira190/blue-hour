@@ -5203,6 +5203,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     mirrorTick();
     if (window.OEVis) { const sy = Wd.sunDir.y; OEVis.cot = sy > 0.03 ? Math.sqrt(1 - sy * sy) / sy : 0; } // (how far a shadow reaches, for the crowd's and the cars' culling)
     if (window.OEVis) OEVis.at(camera); // what cannot be seen from here is left out (visibility.js)
+    if (bike) bike.cull(camera);
     groundBodies();
     // (a phone: the roofs' kit, the stair huts, tanks and plant on them, only from a camera above the street. From the
     // street it is behind the parapets, and its instanced meshes, each over a cell of the map, were never out of view:
