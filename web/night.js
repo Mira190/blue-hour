@@ -849,7 +849,7 @@ void main() {
       // the street lights' light on the ground at (x, y), local metres, once they are all on: the
       // luminance streetLight() gives there (the pools, the district's glow from the coarse mip, and
       // the screens' light if they play at that hour). For checks: a person standing there at night
-      lightAt(x, y, hour = 21, parts = false) { // (parts: {pool, district, screens, spill} apart, the spill round a waiting person within the pool)
+      lightAt(x, y, hour = 21, parts = false) { // (parts: {pool, district, screens, signs, spill} apart, the spill round a waiting person within the pool)
         const fx = (x - fr.x[0]) / mpp - 0.5, fy = (y - fr.y[0]) / mpp - 0.5;
         const lum = (A, w, h, i, j) => {
           i = Math.max(0, Math.min(w - 1, i)); j = Math.max(0, Math.min(h - 1, j));
@@ -868,12 +868,22 @@ void main() {
         const m = k => n ? (k / n / 255) ** 2 : 0, district = 0.2126 * m(r) + 0.7152 * m(g) + 0.0722 * m(b);
         let screens = 0;
         if (gp && glowHours && [hour, hour + 24].some(h => h >= glowHours[0] && h < glowHours[1])) screens = lum(gp, gw, gh, Math.round((x - fr.x[0]) / (mw * mpp / gw) - 0.5), Math.round((y - fr.y[0]) / (mh * mpp / gh) - 0.5));
+        // (round a level that lists its lights the shader takes, for the screens, the shop fronts' and low signs' light from the map's
+        // alpha at the share of them open, and the high signs' from their square under the last row, whole by the hours asked here.
+        // Without them the street at 21:00 read as its lamps alone, and three people under lit shops as standing in the dark)
+        const at = NU.uShopAt.value, lx = x - at.x, ly = y + at.y; let signs = 0;
+        if (at.z > 0 && Math.hypot(lx, ly) < at.z) {
+          const a = (i, j) => (px[(Math.max(0, Math.min(mh - 1, j)) * mw + Math.max(0, Math.min(mw - 1, i))) * 4 + 3] / 255) ** 2;
+          screens = ((1 - u) * (1 - v) * a(i0, j0) + u * (1 - v) * a(i0 + 1, j0) + (1 - u) * v * a(i0, j0 + 1) + u * v * a(i0 + 1, j0 + 1))
+            * shopsOpen(hour) * (0.2126 * shopCol.x + 0.7152 * shopCol.y + 0.0722 * shopCol.z);
+          signs = lum(px, mw, mh + extra, Math.round((lx / (2 * at.z) + 0.5) * (TILE - 1)), mh + GAP + Math.round((ly / (2 * at.z) + 0.5) * (TILE - 1)));
+        }
         if (parts) {
           let sp = 0;
           for (const [gx, gy, R, hex, k] of spill) { const q = R / 2.2, d2 = ((x - gx) ** 2 + (y - gy) ** 2) / (q * q), c = lampColour(hex); if (d2 < 13) sp += Math.exp(-0.5 * d2) * k * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b); }
-          return { pool: pool * VMAX, district: 0.4 * district * VMAX, screens: screens * VMAX, spill: sp };
+          return { pool: pool * VMAX, district: 0.4 * district * VMAX, screens: screens * VMAX, signs: signs * VMAX, spill: sp };
         }
-        return (pool + 0.4 * district + screens) * VMAX;
+        return (pool + 0.4 * district + screens + signs) * VMAX;
       },
       skyglow: st.skyglow ? OEWorld.lin(st.skyglow) : null,
       // how far on the street lights are: they come on as the sun sets
