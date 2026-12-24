@@ -411,7 +411,10 @@ The same guard gives every fetch of the page's own an end (no answer in 20 s is 
 tried twice more, after 0.8 and 2.4 s; `world.js` does the same for a pack whose download stalls or breaks off),
 turns the loader to its error state with Reload when a start fails before the first frame, tells a browser without
 import maps that it cannot run the page, and copies the storage keys of before the split (`oe-*`, `oe3d-*`) to the
-page's own (`bh-*`) once. A harness shortens the waits with `window.OE_NET = { head_ms, stall_ms, retry_ms, still_ms }`.
+page's own (`bh-*`) once. An error or a
+rejection before the first frame ends the start only once the load is at rest too: nothing for 30 s of the signs of life
+in docs/PERFORMANCE.md, "The loader tells the truth", a part of a file come in among them (a minute without an error).
+A harness shortens the waits with `window.OE_NET = { head_ms, stall_ms, retry_ms, still_ms, still_load_ms }`.
 
 A harness that sets a case at a frame by hand (`bh-story-late` with no `v`: `tools/story_play.js` `FROM=n`, the ride,
 the guide) is taken up as before: under automation a case with no shape is the harness's. A player's case with no

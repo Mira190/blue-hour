@@ -4096,10 +4096,15 @@ immutable (`vercel.json`), where it kept it a day: a visit after the first day a
   on, and the first frame fills it.
 - **A load that stops.** The guard ended in its error state only after an error. A load that stood still without one
   (a promise nobody answered, a GPU that never finished) stood on its plate for good. The guard now counts the load's
-  signs of life: the bar and its line, a step marked, a file come in, and the GPU's work (a program linked, a picture or
+  signs of life: the bar and its line, a step marked, a file come in or a part of one, and the GPU's work (a program linked, a picture or
   a buffer sent; WebGL's calls, counted until the first frame). With none of these for a minute, the loader offers its
   Reload while the load goes on under it. A first frame after that takes the offer back (`boot.done`). The telemetry has it as
   `boot_fail` `why: stall`. `tools/launch_check.js start` holds it (a file the set-up waits on, never answered).
+- **An error is not a stop.** After any error or rejection the guard once looked at the plate's words alone, and 30 s of
+  the same words ended the start, over a load that was going on: a phone on a slow line was told the game could not start
+  at 290 s, 244 s after a request that had been asked for again. Now an error only shortens the wait to 30 s, for the same
+  signs of life; a look that comes late counts as one, since the page was at work. `launch_check.js start` holds it with a
+  model that takes 40 s to come.
 
 ### An iPhone's title: a level's pictures one at a time
 
