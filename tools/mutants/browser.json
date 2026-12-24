@@ -3977,5 +3977,51 @@
    "STILLS": "0",
    "DRAW": "20"
   }
+ },
+ {
+  "name": "walk.bike_all_drawn",
+  "why": "every bicycle of the map drawn wherever you look: 286,000 triangles of a phone's every frame on the walk",
+  "expect": "behind the lens are drawn: [0-9]+ of",
+  "edits": [
+   {
+    "file": "web/game/bike.js",
+    "old": "          if (s.count >= 0 && (!cone",
+    "new": "          if (s.count < -1 && (!cone"
+   }
+  ],
+  "check": "walk",
+  "part": "walk4",
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "env": {
+   "WALK_PART": "3",
+   "WALK_ONLY": "car",
+   "STILLS": "0",
+   "DRAW": "20"
+  }
+ },
+ {
+  "name": "walk.bike_not_drawn",
+  "why": "a parked bicycle in the picture left out: the sets asked with half of them never shown",
+  "expect": "in the open are not drawn: [0-9]+ of",
+  "edits": [
+   {
+    "file": "web/game/bike.js",
+    "old": "const M = s.at[i]; if (!M || M === ZERO) continue;",
+    "new": "const M = s.at[i]; if (!M || M === ZERO || i % 2) continue;"
+   }
+  ],
+  "check": "walk",
+  "part": "walk4",
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "env": {
+   "WALK_PART": "3",
+   "WALK_ONLY": "car",
+   "STILLS": "0",
+   "DRAW": "20"
+  }
  }
 ]
