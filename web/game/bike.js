@@ -46,6 +46,9 @@ window.OEBike = (function () {
     const data = g.data || {};
     const root = new THREE.Group(); root.name = 'bikes'; root.visible = false;
     g.world.add(root);
+    // (no roof to the rain's map of what is under cover, any more than a car is: people.js uncovered. Drawn into it, every
+    // bicycle of the map was 286,000 triangles in 64 draws of a phone's 192-pixel map, and a ridden one left a dry patch)
+    if (window.OEPeople && OEPeople.uncovered) OEPeople.uncovered.push(root);
     let lib = null, loading = false;      // the glb's scene and its parts by name
     const bikes = [];                     // every bicycle: { kind, x, y, z, h, dock, bay, where: 'dock'|'stand'|'parked'|'ridden'|'pushed', locked, full, inst }
     const docks = [];                     // the ports laid out: { d, x, y, z, h, bays: [{ x, y, z, h, bike }], sign }

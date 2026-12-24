@@ -3954,5 +3954,28 @@
     "new": "float oeSt = 1.0 - 0.0 * "
    }
   ]
+ },
+ {
+  "name": "walk.bike_roof",
+  "check": "walk",
+  "part": "walk4",
+  "why": "the bicycles drawn into the rain's cover map as roofs: every one of the map's, 286,000 triangles in 64 draws, over a phone's budget after the last card (24 December 2026)",
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "expect": "holds the bicycles as roofs: [0-9]+ of",
+  "edits": [
+   {
+    "file": "web/game/bike.js",
+    "old": "    if (window.OEPeople && OEPeople.uncovered) OEPeople.uncovered.push(root);\n",
+    "new": ""
+   }
+  ],
+  "env": {
+   "WALK_PART": "3",
+   "WALK_ONLY": "car",
+   "STILLS": "0",
+   "DRAW": "20"
+  }
  }
 ]

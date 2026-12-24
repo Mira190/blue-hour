@@ -1588,6 +1588,16 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           return { mode: g.player.mode, v: g.bike().state.v, run: br, went: Math.hypot(k.x - x0, k.y - y0) }; });
         if (on.mode !== 'bike' || !(on.went > Math.min(6, on.run - 1))) fail(`E (or a tap) beside a share cycle: not riding it (${JSON.stringify(on)})`);
         else ok(`a share cycle taken from its port, ridden ${on.went.toFixed(1)} m (${on.v.toFixed(1)} m/s)`);
+        // (the rain's cover map drawn afresh here, beside the port: no bicycle is a roof. All of the map's were drawn into it)
+        const roof = await p.evaluate(() => {
+          const g = window.__game, r = g.atmos.composer.renderer, was = r.renderBufferDirect, root = g.world.getObjectByName('bikes'), D = window.__draw, d = D && [D.on, D.dry]; let bikes = 0, all = 0;
+          r.renderBufferDirect = function (camera, scene, geometry, material, object, group) { all++; for (let o = object; o; o = o.parent) if (o === root) bikes++; return was.call(this, camera, scene, geometry, material, object, group); };
+          if (D) { D.on = true; D.dry = false; }
+          try { g.weather.cover.draw(performance.now() / 1000, true); } finally { r.renderBufferDirect = was; if (D) [D.on, D.dry] = d; }
+          return { shown: !!root && root.visible, all, bikes }; });
+        if (!roof.shown || !roof.all) fail(`the rain's cover map beside a port: nothing to judge (${JSON.stringify(roof)})`);
+        else if (roof.bikes) fail(`the rain's cover map holds the bicycles as roofs: ${roof.bikes} of its ${roof.all} draws`);
+        else ok(`the rain's cover map leaves the bicycles out (${roof.all} draws, none of them theirs)`);
         await p.evaluate(() => window.__game.hold(false)); await p.waitForTimeout(1500);
         await shot('7d-bike');
         const off = await p.evaluate(() => { const g = window.__game; g.hold(true); g.keys.add('KeyS'); for (let i = 0; i < 80; i++) g.advance(0.05); g.keys.delete('KeyS'); g.hold(false); return g.bike().state.v; });
