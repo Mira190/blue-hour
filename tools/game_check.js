@@ -1574,20 +1574,25 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     let went = 0, px = o.drv.st.x, py = o.drv.st.y;
     r.offLog = []; // (CHAIN=1: the drive-off a second at a time, printed when it fails)
     const tick = () => { g.advance(1); const t = o.drv.st; went += Math.hypot(t.x - px, t.y - py); px = t.x; py = t.y; if (window.__chain) { const A = g.cars, b = t.block, bi = b && A.C.indexOf(b); r.offLog.push(`v ${t.v.toFixed(1)} went ${went.toFixed(0)} ${t.why || ''}${t.passNo ? ` [not round: ${t.passNo}]` : ''}${b ? ` block ${bi >= 0 ? 'car ' + bi + ` ${b.why} v ${(+b.v || 0).toFixed(1)}${b.heldBy ? ' by ' + b.heldBy : ''}${b.youBy ? ` (${b.youBy})` : ''}${b.mv ? ' in j' + b.mv.j.id : ''}${b.front ? ' front ' + (A.C.indexOf(b.front) >= 0 ? 'car ' + A.C.indexOf(b.front) + ' ' + b.front.why : 'yours') : ''}` : b.id || 'other'}` : ''}`); } };
-    for (let i = 0; i < 20; i++) tick();
+    // (asked each second, not only when the twenty are up: a queue that stood through them at the scramble's red and had just moved off
+    // then was given none of the time below, and the taxi behind it had gone 3 m and 12 m: the nightly, run 51554166558)
+    const atScr = () => !!((o.drv.st.lineAt && o.drv.st.lineAt.j.scramble) || scrQueue(o.drv.st));
+    let stood = 0;
+    for (let i = 0; i < 20; i++) { tick(); if (o.drv.st.v < 0.5 && atScr()) stood++; }
+    r.stood = stood;
     // (or in a queue whose head waits at the line of a junction crossed with the scramble just after it, as the hail counts
     // it: from Dogenzaka's foot the cars at 802 wait on the Scramble's arm 1, 1.4 m on, and the taxi behind them went 3 m in
     // 20 s, issue 328 item 8)
     // (held at a scramble's red through its walk: a walk of its own that nothing cuts short, so at worst the other
     // road's turn, the walk, the all reds round them and the wait for the last walkers, some 70 s, more)
     const scrSeq = []; // (the scramble's phases as it waits, for a failure's report)
-    for (r.walkWait = 0; went < 20 && r.walkWait < 70 && ((o.drv.st.lineAt && o.drv.st.lineAt.j.scramble) || scrQueue(o.drv.st)); r.walkWait++) { tick(); const a = o.drv.st.lineAt, j = a && a.j; if (j) { const k = `${j.ph}${j.st}`; if (scrSeq.last !== k) { scrSeq.last = k; scrSeq.push(`${r.walkWait}:${k}${j.busy ? `(busy ${j.busy})` : ''}`); } if (!r.scrAt) r.scrAt = `junction ${j.id} arm ${a.i} (phase ${a.phase})`; } }
+    for (r.walkWait = 0; went < 20 && r.walkWait < 70 && atScr(); r.walkWait++) { tick(); const a = o.drv.st.lineAt, j = a && a.j; if (j) { const k = `${j.ph}${j.st}`; if (scrSeq.last !== k) { scrSeq.last = k; scrSeq.push(`${r.walkWait}:${k}${j.busy ? `(busy ${j.busy})` : ''}`); } if (!r.scrAt) r.scrAt = `junction ${j.id} arm ${a.i} (phase ${a.phase})`; } }
     if (scrSeq.length) r.scrSeq = scrSeq.join(' ');
     // (and under way again after it, on the same way or a new one round a jam, whose line it hasn't come to yet:
     // a few seconds to be off, as it is)
     // (behind your car at the kerb, the queue ahead must first move off far enough to leave room to pull in past it: up to
     // 12 s more as the cars ahead go)
-    if (r.walkWait) for (let k = 0; went < 20 && k < 12; k++) { tick(); r.walkWait++; }
+    if (r.walkWait || stood) for (let k = 0; went < 20 && k < 12; k++) { tick(); r.walkWait++; }
     r.drove = went; r.turned = o.turned || 0;
     if (r.drove < 20) { // what holds it up: the nearest cars ahead of it, yours among them
       const t = o.drv.st, player = g.player, fx = Math.sin(t.h), fy = Math.cos(t.h), mc = g.myCar && g.myCar(), ahead = [];
@@ -1667,7 +1672,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     check(taxi.you == null || taxi.you > 0, `in the back, your head is under the roof (${taxi.you == null ? 'not measured' : `${taxi.you.toFixed(2)} m`})`);
     check(taxi.driver == null || taxi.driver > 0, `the driver's head is under the roof (${taxi.driver == null ? 'not measured' : `${taxi.driver.toFixed(2)} m`}${taxi.driver > 0 ? '' : `: ${taxi.driverWhy}`})`);
     if (!(taxi.drove > 20) && taxi.offLog && taxi.offLog.length) console.log('  ' + taxi.offLog.join('\n  '));
-    check(taxi.drove > 20, `drives off for ${taxi.dest || 'nowhere'} (${(+taxi.drove || 0).toFixed(0)} m in 20 s${taxi.walkWait ? ` and ${taxi.walkWait} s of a scramble's walk` : ''})${taxi.why ? `: ${taxi.why}` : ''}${taxi.drove > 20 || !taxi.scrSeq ? '' : `; at ${taxi.scrAt}, its phases as it waited: ${taxi.scrSeq}`}`);
+    check(taxi.drove > 20, `drives off for ${taxi.dest || 'nowhere'} (${(+taxi.drove || 0).toFixed(0)} m in 20 s${taxi.walkWait ? ` and ${taxi.walkWait} s of a scramble's walk` : ''}${taxi.stood ? `, ${taxi.stood} s of the 20 stood at its red` : ''})${taxi.why ? `: ${taxi.why}` : ''}${taxi.drove > 20 || !taxi.scrSeq ? '' : `; at ${taxi.scrAt}, its phases as it waited: ${taxi.scrSeq}`}`);
     check(!taxi.cutOff || !taxi.cutOff.length, `every place the taxi driver offers has a kerb a road from the taxi reaches${taxi.cutOff && taxi.cutOff.length ? ` (not ${taxi.cutOff.join(', ')})` : ''}`);
     const bk = taxi.back;
     check(!bk || (bk.out && bk.same && bk.on && /where you were going/.test(bk.first)), `out on the way, a hand up: back into the same taxi, on to where you were going${bk ? ` (out ${!!bk.out}, the same taxi ${!!bk.same}, offered first "${bk.first || '–'}", on to ${bk.dest || '–'}: ${bk.on ? 'driving' : 'not driving'})` : ' (not driving: not tried)'}`);

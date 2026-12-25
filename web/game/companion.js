@@ -12,6 +12,7 @@
 //   dog.met()                     he has been met (a film showed him coming to the player): he leads at once, without greeting
 //   dog.leave([x, y], done)       runs off there, fading, and is taken away
 //   dog.heel()                    walks at the player's side, a pace behind, until it is sent somewhere
+//   dog.drive({ x, y, z, h, v, look, clip })  held by the hand of whoever plays him (dog.js): put there each frame, his clip by his speed
 //   dog.aboard(on)                in with the player (a story's helicopter): not seen, and at their heels again once out
 //   dog.hold(clip)                that clip held over the one its speed chooses (null: let go), as a cat over her dish
 //   dog.tick(dt)                  every frame (its own time: a stopped world's guide still moves)
@@ -96,7 +97,11 @@ window.OECompanion = (function () {
   // between them where there is room and round the edge of the crowd where there is not. Pushing off each one in turn
   // got him nowhere in a crowd shoulder to shoulder, and after a second he went through their coats
   const GRID = 0.35, BODY = 0.5, ROOM = 1.15, SPAN = 26;
-  function create({ url, world, W, ground, player, people = null, route = null, slide = null, stand = null, edge = null, wall = null, held = null, speeds = { walk: 0.95, trot: 2.3, run: 6 }, height = 1, lean = false, eye = null, warm = null }) {
+  // (played, dog.js, he is told from dark coats at dusk by the light at his outline, the street's own amber from over him, and a tone more of his own)
+  // (rim: how strong; asked of whoever makes him, not as this file loads, when nobody has said yet what he is for)
+  const rimOf = k => (k > 0 ? `\n\t{ float rF = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); vec3 rU = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); totalEmissiveRadiance += diffuseColor.rgb * ${(0.22 * k).toFixed(3)} + vec3(1.0, 0.8, 0.56) * (rF * rF * rF * (0.35 + 0.65 * clamp(dot(normalize(normal), rU) * 0.5 + 0.5, 0.0, 1.0)) * ${(0.5 * k).toFixed(3)}); }` : '');
+  function create({ url, world, W, ground, player, people = null, route = null, slide = null, stand = null, edge = null, wall = null, held = null, speeds = { walk: 0.95, trot: 2.3, run: 6 }, height = 1, lean = false, eye = null, warm = null, rim = 0, gaits = [1.5, 3.6], eyes = 0.8 }) { // (gaits: a walk under the first m/s, a trot under the second; eyes: how high his are, m)
+    const RIM = rimOf(rim), lift = { value: 0 }, dim = { value: 1 }; // (lift: light on him alone and no other's, for as long as someone eases it: dog.js, out of the opening)
     const RUN = speeds.run || speeds.trot * 2.6;
     const root = new THREE.Group(); root.rotation.order = 'YXZ'; // (turned about the vertical alone, as a person's root: people.js)
     (root.userData || (root.userData = {})).whole = true; // (drawn whole or not at all: world.js gate, issue 241)
@@ -120,10 +125,11 @@ window.OECompanion = (function () {
         if (o.isBone && o.name === 'head') head = o;
         if (o.isBone && o.name === 'neck') neck = o;
         if (!o.isMesh) return;
-        o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false;
+        o.castShadow = !(rim && /^Guard/.test(o.name)); o.receiveShadow = false; o.frustumCulled = false;
+        o.material.userData.noPeek = true; // (he is who the lens looks past things at: lens.js peek)
         // (it carries a little light of its own, as whoever moves in a stopped world does: a dark coat on a wet night
         // street is not lost among the people standing in it)
-        o.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.3;'); };
+        o.material.onBeforeCompile = sh => { sh.uniforms.uOeLift = lift; sh.uniforms.uOeDim = dim; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uOeLift, uOeDim;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tdiffuseColor.rgb *= uOeDim; totalEmissiveRadiance += diffuseColor.rgb * (0.3 + vec3(1.0, 0.88, 0.78) * uOeLift);' + RIM); };
         if (/whisker/i.test(o.material.name || '')) thin(o);
         mats.push(o.material);
       });
@@ -673,6 +679,32 @@ window.OECompanion = (function () {
       }
       if (lift > 0.004) { root.position.y += Math.min(lift, 0.15); root.updateMatrixWorld(true); }
     }
+    // Played (drive), a paw that is down stays where it is. He turns about his middle, 11 rad/s on the spot, and his clips know no turn: every planted paw went
+    // round with him, 5 to 15 cm a step (tools/foot_slip.js). As people.js holdFeet: the points of a paw that are down in this frame and
+    // were in the last say how far it was carried, and its leg is bent back by that much; one left LAG behind is lifted and put down under him
+    const LAG = 0.07, HOP = 0.09; let paws = null, pawsLaid = false;
+    function pawsOf() {
+      const by = new Map(); for (const [o, q, on] of soles) { let m = on[0]; for (const e of on) if (e[1] > m[1]) m = e; const b = o.skeleton.bones[m[0]]; if (!by.has(b)) by.set(b, []); by.get(b).push([q, o.skeleton.boneInverses[m[0]]]); }
+      return [...by].filter(([b, P]) => P.length > 3 && b.parent && b.parent.isBone && b.parent.parent.isBone && /^(foot|paw)/i.test(b.name)).map(([b, P]) => {
+        const keep = new Set(); for (const f of [p => p.x, p => -p.x, p => p.z, p => -p.z, p => -p.y]) keep.add(P.reduce((m, e) => (f(e[0]) > f(m[0]) ? e : m)));
+        const pts = [...keep].map(([q, inv]) => q.clone().applyMatrix4(inv)), n = pts.length, leg = [b.parent.parent, b.parent, b];
+        return { leg, pts, on: new Uint8Array(n), at: new Float32Array(n * 3), dx: new Float32Array(n), dz: new Float32Array(n), o: new THREE.Vector3(), hop: 0, laid: false, raw: leg.map(() => new THREE.Quaternion()), set: leg.map(() => new THREE.Quaternion()) }; });
+    }
+    function pawsBack() { if (!pawsLaid) return; pawsLaid = false; for (const w of paws) if (w.laid) { w.laid = false; w.leg.forEach((b, i) => { if (b.quaternion.equals(w.set[i])) b.quaternion.copy(w.raw[i]); }); } }
+    function holdPaws(dt) {
+      if (!soles.length || !window.OEPeople || !OEPeople.legTo) return; paws = paws || pawsOf();
+      for (const w of paws) {
+        const n = w.pts.length, b = w.leg[2]; let lo = 1e9, both = 0, dx = 0, dz = 0;
+        for (let k = 0; k < n; k++) { SV.copy(w.pts[k]).applyMatrix4(b.matrixWorld); const e = k * 3; w.dx[k] = SV.x - w.at[e]; w.dz[k] = SV.z - w.at[e + 2]; w.at[e] = SV.x; w.at[e + 1] = SV.y; w.at[e + 2] = SV.z; if (SV.y < lo) lo = SV.y; }
+        for (let k = 0; k < n; k++) { const on = w.at[k * 3 + 1] < lo + 0.008 && lo < s.z + 0.014 ? 1 : 0; if (on && w.on[k]) { both++; dx += w.dx[k]; dz += w.dz[k]; } w.on[k] = on; }
+        if (dt > 0) {
+          if (both && w.hop <= 0) { dx /= both; dz /= both; if (dx * dx + dz * dz > 0.09) w.o.set(0, 0, 0); else { w.o.x -= dx; w.o.z -= dz; if (w.o.lengthSq() > LAG * LAG) w.hop = HOP; } }
+          else { w.o.multiplyScalar(Math.exp(-dt / 0.03)); w.hop = Math.max(0, w.hop - dt); }
+        }
+        const up = w.hop > 0 ? 0.022 * Math.sin(Math.PI * w.hop / HOP) : 0; if (w.o.lengthSq() < 1e-7 && !up) continue;
+        w.leg.forEach((q, i) => w.raw[i].copy(q.quaternion)); b.getWorldPosition(SV).add(w.o); SV.y += up; OEPeople.legTo(w.leg[0], w.leg[1], b, SV); w.leg.forEach((q, i) => w.set[i].copy(q.quaternion)); w.laid = pawsLaid = true;
+      }
+    }
     function catchUp() {
       const h = player.h || 0, sn = Math.sin(h), cs = Math.cos(h);
       let bx = player.x, by = player.y;
@@ -713,10 +745,10 @@ window.OECompanion = (function () {
         return;
       }
       if (s.rode) { s.rode = false; if (s.to) replan(); }
-      if (((player.mode && player.mode !== 'foot') || s.aboard) && s.state !== 'leave') { s.off = true; s.fade = Math.max(0, s.fade - dt / 0.5); shade(s.fade); root.visible = s.ready && s.fade > 0; ring.material.opacity = 0; return; }
+      if (((player.mode && player.mode !== 'foot') || s.aboard) && s.state !== 'leave' && s.state !== 'drive') { s.off = true; s.fade = Math.max(0, s.fade - dt / 0.5); shade(s.fade); root.visible = s.ready && s.fade > 0; ring.material.opacity = 0; return; }
       if (s.off) { s.off = false; root.visible = s.ready; catchUp(); }
       if (s.state !== 'leave' && s.fade < 1) { s.fade = Math.min(1, s.fade + dt / 0.7); shade(s.fade); }
-      if (s.state !== 'leave' && s.state !== 'go' && s.state !== 'sit' && dist(px, py) > CATCH) catchUp();
+      if (s.state !== 'leave' && s.state !== 'go' && s.state !== 'sit' && s.state !== 'drive' && dist(px, py) > CATCH) catchUp();
       const dp = dist(px, py), ps = player.mode === 'foot' ? Math.max(0, player.speed || 0) : 0, gap = AHEAD + 0.35 * ps, far = Math.max(FAR, gap + 4);
       let lookAt = null;
       if (s.state === 'greet') { // to the player first: a guide is met before it is followed
@@ -826,6 +858,8 @@ window.OECompanion = (function () {
         const w = through(s.to[0], s.to[1]);
         move(w[0], w[1], s.goV || speeds.trot, dt);
         if (dist(s.to[0], s.to[1]) < 0.15 || (s.held > 2 && dist(s.to[0], s.to[1]) < 1.2)) { s.state = 'sit'; s.t = 0; s.det = null; } // (or as near as a post or a rail lets him)
+      } else if (s.state === 'drive') { // (played: where and how fast he goes is the player's, dog.js)
+        s.speed = s.dv; lookAt = s.look;
       } else if (s.state === 'stand') { // (on his feet where he was put, looking at you)
         s.speed = 0; lookAt = [px, py, player.z + 1.5];
       } else if (s.state === 'sit') {
@@ -842,6 +876,7 @@ window.OECompanion = (function () {
         shade(s.fade);
         if (left < 0.3 || s.fade <= 0) { s.state = 'away'; root.visible = false; if (s.done) { const d = s.done; s.done = null; d(); } return; }
       }
+      if (s.state !== 'drive') { // (played, he is the player, and his steps are held off the walls as they are taken)
       keepOff(dt);
       // (held by a wall and further into the player than he began: his own step or turn did it, and it is not taken)
       if (s.jam && (s.x !== x0 || s.y !== y0 || s.h !== h0)) { const g1 = offPlayer(); if (g1 < -TOUCH && g1 < gap0) { s.x = x0; s.y = y0; s.h = h0; s.speed = 0; } }
@@ -850,13 +885,14 @@ window.OECompanion = (function () {
       // while you stood at it to aim at frame 4's Stop, issue 157)
       { const wx = s.x, wy = s.y, wh = s.h, g0 = offPlayer(); wallsOff(dt); if (offPlayer() < Math.min(-TOUCH, g0)) { s.x = wx; s.y = wy; s.h = wh; if (s.wallT) { s.wallT = 1; wallsOff(0); } } }
       s.z = ground(s.x, s.y, s.z);
+      }
       root.position.copy(W(s.x, s.y, s.z));
       root.rotation.y = s.h; // (the model looks along +x; the map's y is the scene's -z)
       const leading = s.state === 'greet' || s.state === 'lead' || s.state === 'wait' || s.state === 'fetch';
       ring.material.opacity += ((leading ? 0.7 + 0.2 * Math.sin(s.t * 3) : 0) - ring.material.opacity) * Math.min(1, dt * 3);
       if (!mixer) return;
       // (a clip held by whoever made it, over the one its speed would choose: the cat crouched to her dish, stray.js hold)
-      const clip = s.hold && acts[s.hold] ? s.hold : s.state === 'sit' && s.t > 0.15 ? 'sit' : s.speed < 0.15 ? 'idle' : s.speed < 1.5 ? 'walk' : s.speed < 3.6 || !acts.run ? 'trot' : 'run';
+      const clip = s.hold && acts[s.hold] ? s.hold : s.state === 'sit' && s.t > 0.15 ? 'sit' : s.speed < 0.15 ? 'idle' : s.speed < gaits[0] ? 'walk' : s.speed < gaits[1] || !acts.run ? 'trot' : 'run';
       play(clip, clip === 'sit' || cur === 'sit' ? 0.45 : 0.22);
       if (acts.walk) acts.walk.timeScale = Math.max(0.6, Math.min(1.7, s.speed / speeds.walk));
       if (acts.trot) acts.trot.timeScale = Math.max(0.7, Math.min(1.5, s.speed / speeds.trot));
@@ -865,14 +901,16 @@ window.OECompanion = (function () {
       // does not key the head, or a frame with no time in it, leaves the bones where they were, and a turn added to a
       // turn every frame winds the head round)
       for (const b of [neck, head]) if (b && b.userData.over && b.quaternion.equals(b.userData.over)) b.quaternion.copy(b.userData.raw);
+      pawsBack();
       mixer.update(dt);
       onSoles();
+      if (s.state === 'drive') holdPaws(dt);
       for (const b of [neck, head]) if (b) b.userData.raw = (b.userData.raw || new THREE.Quaternion()).copy(b.quaternion);
       // the head turns to what it is watching, over the clip's own pose
       const hy0 = s.hy || 0, hp0 = s.hp || 0;
       if (head && lookAt) {
         let yaw = Math.atan2(lookAt[1] - s.y, lookAt[0] - s.x) - s.h; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
-        const up = Math.atan2((lookAt[2] ?? s.z + 0.8) - (s.z + 0.8), Math.max(1, dist(lookAt[0], lookAt[1])));
+        const up = Math.atan2((lookAt[2] ?? s.z + eyes) - (s.z + eyes), Math.max(1, dist(lookAt[0], lookAt[1])));
         s.hy = (s.hy || 0) + (Math.max(-1.25, Math.min(1.25, yaw)) - (s.hy || 0)) * Math.min(1, dt * 5);
         s.hp = (s.hp || 0) + (Math.max(-0.3, Math.min(0.21, up)) - (s.hp || 0)) * Math.min(1, dt * 4);
       } else { s.hy = (s.hy || 0) * Math.max(0, 1 - dt * 4); s.hp = (s.hp || 0) * Math.max(0, 1 - dt * 4); }
@@ -903,6 +941,7 @@ window.OECompanion = (function () {
       bone.quaternion.premultiply(q0).premultiply(q1).premultiply(q0.invert());
     }
     const api = {
+      lift(k) { lift.value = k; }, dim(k) { dim.value = k; }, // (dim: his coat takes so much less of the light, near a flash)
       // his faded programs compiled ahead (fn: a synchronous gather of the root's programs, game.js compileFor0): his coat
       // is blended while he fades in (shade), a program of its own, two for a double-sided part, and they were linked in the
       // frame he first came, the Stop's on a phone (issue 118). False while his model is still loading
@@ -922,6 +961,15 @@ window.OECompanion = (function () {
         return best;
       },
       lead(to, reach = 3, done = null) { s.to = to; s.reach = reach; s.done = done; s.held = 0; s.standAt = null; s.standT = 0; s.pass = null; s.wideSd = 0; s.state = s.greeted ? 'lead' : 'greet'; s.t = 0; replan(); return api; },
+      drive(o) { if (s.state !== 'drive') { s.state = 'drive'; s.to = null; s.path = null; s.fade = 1; shade(1); root.visible = s.ready; } s.x = o.x; s.y = o.y; s.z = o.z; s.h = o.h; s.dv = o.v; s.look = o.look || null; s.hold = o.clip || null; return api; },
+      get headBone() { return head; }, bone: n => bones.find(b => b.name === n) || null,
+      // a clip of bones no gait keys (his jaw, his tongue, his lids) over whatever he does: on 1 to hold it, 0 to let it go, 'once' to play it through
+      over(name, on, fade = 0.12) {
+        const a = acts[name]; if (!a) return api;
+        if (on === 'once') { a.reset().setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = false; a.setEffectiveWeight(1).play(); a.held = false; }
+        else if (!!on !== !!a.held) { a.held = !!on; if (on) a.reset().setEffectiveWeight(1).fadeIn(fade).play(); else a.fadeOut(fade); }
+        return api;
+      },
       heel() { s.to = null; s.path = null; s.done = null; s.state = 'heel'; s.t = 0; s.heelSide = null; return api; },
       aboard(on) { s.aboard = !!on; return api; }, // (gone in with the player where nothing shows the seat: a story's helicopter; out at their heels after them)
       go(to, look = null, speed = 0) { s.to = to; s.look = look; s.goV = speed; s.state = 'go'; s.t = 0; s.det = null; return api; },

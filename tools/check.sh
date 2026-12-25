@@ -190,8 +190,9 @@ mkdir -p "$OUT"
 # (the commit plays every static check but those named here, each over about a second on a session's machine, or, as bake and
 # budget, answered by a play: a list of the quick ones was kept by hand, and a third of the rules that take a tenth of a second
 # were not on it: cjkfloor, reach's kin, i18n, voice, each met on the runners instead. A new check is at the commit unless it is
-# put here: docs/LESSONS.md L71. tools/check.sh --times prints what each takes)
-LATER="passes firstdrive float guide_knot roadground vis press roadwidth crowd_bends decks titles levels minify lobby reach signclear roadplan guide_spin stop_gap ground night seams footways air_courses type_floor railclear hero_albedo platforms walktalk signs steps flight flight_frames railgauge pack_decode heroground governor rings busways apron_kit herosolid parts bake bakeplan budget"
+# put here: docs/LESSONS.md L71. tools/check.sh --times prints what each takes. seams takes four seconds and is at the commit
+# all the same: beside the others it is one more, and a seam widened unasked went two commits unseen)
+LATER="passes firstdrive float guide_knot roadground vis press roadwidth crowd_bends decks titles levels minify lobby reach signclear roadplan guide_spin stop_gap ground night footways air_courses type_floor railclear hero_albedo platforms walktalk signs steps flight flight_frames railgauge pack_decode heroground governor rings busways apron_kit herosolid parts bake bakeplan budget"
 SOUND_JS="snd_probe_check snd_guard_check el_stall_check audio_shed_check audio_graph_check reverb_check tune_levels music_check"
 SOUND_FILES='^web/game/(audio|music|radio|overture)\.js$|^web/film-score\.js$|^web/assets/(story/late|radio)/|^tools/(snd_|el_stall|audio_|reverb_|tune_levels|score_|music_|coda_|load_cue)'
 [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ -z "$(git config core.hooksPath)" ] && git config core.hooksPath tools/hooks   # (the commit's rules: tools/hooks)
@@ -208,6 +209,7 @@ blank_screens() {   # the screens the last plays wrote down, laid out as the she
 QUIET_FILES='^web/quiet\.js$|^web/index\.html$|^tools/idle_writes\.js$'   # (a write that changes nothing is not made: two seconds)
 DRAW_FILES='^tools/draw_skip'   # (a picture on a page that skips its draws: three seconds)
 CAST_FILES='^web/game/people\.js$|^web/assets/people/|^tools/(cast_check|hold_check|hold_depth)\.js$'   # (whom the crowd is dealt as, ten seconds; and every arm out of every body and bag through every clip, forty: L82)
+POSE_FILES='^web/game/(people|perform)\.js$|^tools/posture_(play\.js|stage\.html)$'   # (how a person looks round and bends, on an empty stage: ten seconds, L184)
 STREET_FILES='^web/game/(actors|cars|junctions|nav|pilot|autopilot|rides|trips|people|collision|route)\.js$|^cities/[a-z]+/(road|bus)_|^tools/(still_|side_step|box_lanes|bus_lane_hold|lane_strand|lanes_on|pole_lanes)'   # (the street on its own, three at a time: tools/still_page.js)
 STREET_JS="side_step box_lanes bus_lane_hold lane_strand lanes_on pole_lanes"
 street_unit() {   # one of them, on the server at PORT: the same street every time
@@ -229,6 +231,7 @@ preflight() {
   grep -qE "$ROOMS_FILES" "$OUT/preflight-files.txt" && js="$js shop_rooms_check"
   grep -qE "$SHEEN_FILES" "$OUT/preflight-files.txt" && js="$js sheen_check"
   grep -qE "$CAST_FILES" "$OUT/preflight-files.txt" && js="$js cast_check hold_check"
+  grep -qE "$POSE_FILES" "$OUT/preflight-files.txt" && js="$js posture_play"
   grep -qE "$DRAW_FILES" "$OUT/preflight-files.txt" && js="$js draw_skip_check"
   grep -qE "$QUIET_FILES" "$OUT/preflight-files.txt" && js="$js idle_writes"
   grep -qE "$SCREEN_FILES" "$OUT/preflight-files.txt" && screens=1
@@ -421,6 +424,8 @@ statics() {   # every static check, the longest first
     st minify minify - '^FAIL|Error' node tools/minify_site.js unit   # (a deploy's scripts: less, and the same words)
     st storage storage - '^FAIL|Error' node tools/storage_keys_check.js   # (a storage key in web/ is the page's own)
     st poseover poseover - '^FAIL|Error' python3 tools/pose_over_check.py   # (a turn laid over a pose is put back first)
+    st backbone backbone - '^FAIL|Error' python3 tools/back_bone.py   # (nobody is bent at the bone their legs hang from: L184)
+    st pup pup - '^FAIL|Error' python3 tools/pup_contract.py   # (the puppy's bones, clips and budget)
     wait
 }
 # main's passes, for the checks this clone has no pass of (tools/check_cache.py passes): asked for once a run, and gone without when the remote does not answer
@@ -601,11 +606,13 @@ else
       # (what hangs in the stopped air, never filling a camera's frame however near it comes: tools/stop_near.js)
       web/game/stopfx.js|tools/stop_near.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       # (a far tower's night: a lit body banded by floor, tools/far_bands.js; the page's own checks besides)
+      web/game/body.js|tools/body_play.js|tools/body_stage.html|tools/bodies_room.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
+      tools/clip_close.js|tools/posture_play.js|tools/posture_stage.html) static=1; add look ;;
       web/game/edges.js|tools/edges_unit.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       web/farcity.js|tools/far_bands.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       # (the trains' saloons lit after dark against their cars' steel: tools/saloon_window.sh, a few minutes of a runner's)
       web/game/trains.js|tools/saloon_window.sh|tools/saloon_window.js|tools/saloon_halt.js|tools/views/shibuya-saloon.json) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
-      web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold ;;   # (the arms out of the body over the clips)
+      web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold look ;;   # (the arms out of the body over the clips)
       # (the far copies against the whole people: how the crowd's far copies are built, the weather that wets both, and the
       # street's light on both, night.js: soffit-light's facing parted them at night and no hold ran, December 2026)
       web/game/weather.js|web/night.js|tools/far_tone.js|tools/crowd_colour.js|pipeline/crowd_cast.py|pipeline/crowd_cast.mjs) static=1; [ "${f#web}" != "$f" ] && page; add hold; [ "$f" = web/night.js ] && add night ;;
@@ -1590,10 +1597,20 @@ run_look() {   # the models, pictures and sounds changed, loaded as the page loa
     if timeout 300 $X node tools/stop_near.js $sz >"$OUT/stop_near_$sz.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/stop_near_$sz.log" | sed 's/^ok   //')"
     else echo "FAIL look   $(grep '^FAIL' "$OUT/stop_near_$sz.log" | head -1 | cut -c1-200)   (see $OUT/stop_near_$sz.log)"; fi
   done
+  # (and every cycle closes: a walk or a run whose last pose is a frame short of its first jumps once a cycle, tools/clip_close.js; two seconds)
+  if timeout 120 $X node tools/clip_close.js >"$OUT/clip_close.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/clip_close.log" | sed 's/^ok   //' | cut -c1-110)"
+  else echo "FAIL look   $(grep '^FAIL' "$OUT/clip_close.log" | head -1 | cut -c1-200)   (see $OUT/clip_close.log)"; fi
   # (and a bubble said in the world kept out of the screen's own words and buttons: a visitor's line lay over the walk's menu on a
   # phone, walk2, December 2026; seconds)
   if timeout 120 node tools/edges_unit.js >"$OUT/edges_unit.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/edges_unit.log" | sed 's/^ok   //')"
   else echo "FAIL look   $(grep '^FAIL' "$OUT/edges_unit.log" | head -1 | cut -c1-200)   (see $OUT/edges_unit.log)"; fi
+  # (and a body that falls: on the ground and not in it or over it, into a kerb, a post, a car, people and the puppy, and what a push gives
+  # taken by the other, tools/body_play.js; a quarter of a minute)
+  if timeout 180 $X node tools/body_play.js stage >"$OUT/body.log" 2>&1; then echo "ok   look   $(grep '^ok the cost' "$OUT/body.log" | cut -c4-90)"
+  else echo "FAIL look   $(grep '^FAIL' "$OUT/body.log" | head -1 | cut -c1-200)   (see $OUT/body.log)"; fi
+  # (and how somebody turns to look and bends: a neck within what a neck can do, the feet and the knees where a body has them, tools/posture_play.js; seconds)
+  if timeout 180 $X node tools/posture_play.js >"$OUT/posture.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/posture.log"): $(grep -c '^ok R_' "$OUT/posture.log") people look and bend as bodies do"
+  else echo "FAIL look   $(grep '^FAIL' "$OUT/posture.log" | head -1 | cut -c1-200)   (see $OUT/posture.log)"; fi
   # (and a far tower at night a lit body banded by floor, never a checkerboard of pixel squares, from the helicopter's
   # height on a desktop and a phone: every far tower read as one grey-blue mosaic, December 2026; issue 281; seconds)
   for sz in 1440x900 390x844; do

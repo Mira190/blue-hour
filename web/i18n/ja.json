@@ -3316,5 +3316,11 @@
   "dyn.stage.song.chika.2": "きみのひかりが",
   "dyn.stage.song.chika.3": "ぼくにとどいた",
   "dyn.stage.song.chika.4": "さあいっしょに",
-  "dyn.stage.song.chika.5": "ひかれほたる"
+  "dyn.stage.song.chika.5": "ひかれほたる",
+  "dog.missed": "{n}回かわした",
+  "dog.missed_one": "1回かわした",
+  "dog.missed_none": "最初の一回でつかまった",
+  "dog.where": "東京 渋谷スクランブル交差点",
+  "dog.save": "写真を保存",
+  "dog.again": "もう一度"
 }

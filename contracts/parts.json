@@ -22,8 +22,12 @@
    "for": "The story's engine: episodes, frames, the Stop, the dialogue and its log, the goals, the things of 1964, the walk's talk and the city's voice on it (its screens' channel, its news, the phone's feed).",
    "files": [
     "web/game/story.js",
+    "web/game/dog.js",
+    "web/game/dogbus.js",
+    "web/game/dogtown.js",
     "web/game/dogfirst.js",
     "web/game/dogfirst_worker.js",
+    "web/game/body.js",
     "web/game/walkwire.js",
     "web/game/log.js",
     "web/game/goals.js",
@@ -58,7 +62,20 @@
     "guide"
    ],
    "offers": {
-    "OEDogFirst": [],
+    "OEBody": [],
+    "OEDog": [
+     "create"
+    ],
+    "OEDogBus": [],
+    "OEDogFirst": [
+     "out",
+     "stop",
+     "x",
+     "y"
+    ],
+    "OEDogTown": [
+     "trim"
+    ],
     "OEFares": [
      "fare"
     ],
@@ -504,12 +521,15 @@
     "OEPeople": [
      "crowdRenderer",
      "exposure",
+     "legTo",
      "load",
      "oldCamera",
+     "opts",
      "person",
      "randomLook",
      "setLight",
      "setStyle",
+     "stance",
      "uncovered"
     ]
    }
@@ -1620,7 +1640,9 @@
      "uploadBuffers",
      "uploadFrom",
      "uploadRest",
+     "uploadRush",
      "uploadSliced",
+     "uploadStats",
      "uploadUrgent",
      "warmPasses"
     ]

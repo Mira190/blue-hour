@@ -787,7 +787,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   // ponytail: one distance for every lens; a long lens that fills the frame at 400 m would want it by the zoom)
   const SEEN_STREET = 420;
   const SEEN_NEAR = 30;  // nearer than this the camera has only to turn (m)
-  function crowd(world, net, U, n, radius, makeRenderer, { benches: BN = null, ground = null, wall = null, posts: PO = null, clear = null, eye = null, shut = null, sight = wall, solidR = null } = {}) {
+  function crowd(world, net, U, n, radius, makeRenderer, { benches: BN = null, ground = null, wall = null, posts: PO = null, clear = null, eye = null, shut = null, sight = wall, solidR = null, thin = 0, plazaShare = 0 } = {}) { // (plazaShare: how much of the crowd is a scramble's own, where the map's share of it is too little; thin: a scramble's crowd farther than this from the player steps every other frame, every fourth out of the picture; 0: all of it every frame)
     const P = [], tmp = {}, ahead = {}, wallAt = [null, {}, {}, {}];
     for (let i = 0; i < n; i++) P.push({ line: -1, s: 0, dir: 1, speed: 1.1 + rnd() * 0.6, phase: rnd() * 6.28, side: 0.6 + rnd() * 1.2, spread: rnd() * 2 - 1, lat: null, dodge: 0, v: 0, vx: 0, vy: 0,
       pause: 0, x: 0, y: 0, z: 0, h: 0, scale: 0.92 + rnd() * 0.16, state: 'walk', mode: 'ground', seat: null, t: 0, rest: rnd() * 30,
@@ -915,7 +915,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return false;
     }
     let opened = false, stepNo = 0; // (stepNo: the update under way, for the neighbours' hash) // (has the crowd taken its first step: update)
-    const api = { R, P, active: n, want: null, benches: BN, cars: null, sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, bodies: null,
+    const api = { R, P, active: n, want: null, benches: BN, cars: null, sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, rows, bodies: null,
       // which footways are shut (shutLine), every line's at once: the set-up bakes the list (game.js bakeIn 'shut'), since
       // walking each line against the walls laid the fine cells of every footway in the crowd's reach before the title, and
       // shutFrom hands a baked list in before the crowd is placed
@@ -1268,7 +1268,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       ko.r = -1;
       if (player) { const r = player.r || 0.15, d = Math.hypot(q.x - player.x, q.y - player.y) - r; if (d < bd) { bd = d; ko.x = player.x; ko.y = player.y; ko.r = r; } }
       for (let j = 0; j < K.length; j++) {
-        const k = K[j], m = bd + k.r + 1.5;
+        const k = K[j], m = bd + k.r + 1.5; if (k.soft) continue; // (soft: a dog at a run, dog.js: nobody is put out of his way at once, they hop out of it, startled below, and he goes round them)
         if (Math.abs(k.ax - q.x) > m || Math.abs(k.ay - q.y) > m) continue;
         keepPt(k, q.x, q.y);
         const d = Math.hypot(kp.x - q.x, kp.y - q.y) - k.r;
@@ -1278,7 +1278,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     function keepRoom(x, y, best) { // the room from (x, y) to the nearest of them past its own (distance less r), up to best
       for (let j = 0; j < K.length; j++) {
-        const k = K[j], m = best + k.r + 1.5;
+        const k = K[j], m = best + k.r + 1.5; if (k.soft) continue;
         if (Math.abs(k.ax - x) > m || Math.abs(k.ay - y) > m) continue;
         keepPt(k, x, y);
         const e = Math.hypot(kp.x - x, kp.y - y) - k.r;
@@ -1587,7 +1587,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       for (const pz of api.plazas || []) {
         const G = gatesOf(pz);
         if (!G.length) continue;
-        const want = near.includes(pz) ? Math.min(G.reduce((a, h) => a + h.len * 0.32, 0), Math.round(api.active * PLAZA_SHARE * (pz.weight || 1) / W)) : 0; // (no more than its crosswalks can carry)
+        const want = near.includes(pz) ? Math.min(G.reduce((a, h) => a + h.len * (plazaShare ? 0.6 : 0.32), 0), Math.round(api.active * (plazaShare || PLAZA_SHARE) * (pz.weight || 1) / W)) : 0; // (no more than its crosswalks can carry)
         let have = 0;
         for (let i = 0; i < api.active; i++) if (P[i].pz === pz) have++;
         // (more than its share: with the player gone, back to the footways at once, out of sight; else
@@ -1624,6 +1624,21 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // the crowd on the footways and a scramble's own trade places at its kerbs: one walking up to it
     // joins those waiting there (they cross the scramble's way, free of the footways' single file),
     // and one of them, on the far side, walks off along the footway it stands by
+    // The kerbs of scramble pz filled at once, `n` waiting in all, the emptier kerb first: for a cut or behind the loader, since they are put there. Who: those
+    // walking alone more than `off` metres from it, the furthest first (?dog=1: the rows round the Scramble are what is seen from its middle, and with the
+    // crowd kept to 70 m nobody was far enough out of sight to be sent there by plazas, above)
+    function rows(pz, n, off = 38) {
+      const G = pz && gatesOf(pz); if (!G || !G.length) return 0; let have = 0, put = 0; for (let i = 0; i < api.active; i++) if (P[i].pz === pz && /wait|stroll/.test(P[i].ph)) have++;
+      const far = P.slice(0, api.active).filter(q => !q.pz && !q.off && q.state === 'walk' && q.lead < 0 && !(q.mates && q.mates.length) && (q.line < 0 || Math.hypot(q.x - pz.x, q.y - pz.y) > off)).sort((a, b) => Math.hypot(b.x - pz.x, b.y - pz.y) - Math.hypot(a.x - pz.x, a.y - pz.y)), shut1 = new Set();
+      for (const q of far) {
+        if (have + put >= n) break; let g = null; for (const h of G) if (!shut1.has(h) && (!g || h.n / h.len < g.n / g.len)) g = h; if (!g) break;
+        const was = [q.line, q.x, q.y, q.z]; release(q); q.pz = pz; q.state = 'scr'; q.mode = 'ground'; q.line = Math.max(0, q.line); q.g = null; q.pause = 0; q.x = g.x; q.y = g.y;
+        const ok = toGate(q, g); if (ok) { q.x = q.T.x; q.y = q.T.y; } if (!ok || carDepth(q.x, q.y) > 0) { shut1.add(g); uncount(q); q.pz = q.g = null; q.state = 'walk'; [q.line, q.x, q.y, q.z] = was; continue; }
+        q.z = g.z; q.rx = null; q.v = q.vx = q.vy = 0; q.ph = 'wait'; q.h = Math.atan2(-g.ox, -g.oy); gather(q.x, q.y, q, true, q.z); put++;
+      }
+      return have + put;
+    }
+    let joined = -1; // (api.oneJoins: one a frame. A place at a kerb is up to eighty tried against everybody, and as the walk went green a dozen asked in one frame, 65 ms)
     function toPlaza(p, j, reach = 9) {
       const pz = j.plaza, G = pz && pz.gates;
       if (!G || !G.length || !api.plazas || !api.plazas.includes(pz)) return false;
@@ -2215,12 +2230,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       if (player) { const ex = q.x - player.x, ey = q.y - player.y, e = Math.hypot(ex, ey); if (e < 1.1 && e > 1e-4) { const f = (1.1 - e) / e * 2.5; fx += ex * f; fy += ey * f; } }
       // (and out of the way of those not of the crowd, as of the player: issue 65)
+      let startled = false; // (a dog coming at a run: a hop aside, quicker than a walk)
       for (let j = 0; j < K.length; j++) {
         const k = K[j], m = 1.1 + k.r + 1;
         if (Math.abs(k.ax - q.x) > m || Math.abs(k.ay - q.y) > m) continue;
         keepPt(k, q.x, q.y);
         const ex = q.x - kp.x, ey = q.y - kp.y, e = Math.hypot(ex, ey), rr = 1.1 + k.r;
-        if (e < rr) { if (e < 1e-4) { fx += 1; continue; } const f = (rr - e) / e * 2.5; fx += ex * f; fy += ey * f; }
+        if (e < rr) { if (k.soft) startled = true; if (e < 1e-4) { fx += 1; continue; } const f = (rr - e) / e * 2.5; fx += ex * f; fy += ey * f; }
       }
       // (and, on the move, out of the lens's way: issue 82; those stood waiting, only of a lens come to rest: issue 129)
       if (LN && (LN.still > 0.5 || !((q.ph === 'wait' || q.lst) && sp === 0)) && Math.abs(LN.ax - q.x) < 5 && Math.abs(LN.ay - q.y) < 5) {
@@ -2248,10 +2264,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       vx += fx; vy += fy;
       // (waiting: a nudge under a slow step is stood through, not shuffled to; a real push still moves them)
       if ((q.ph === 'wait' || q.lst) && sp === 0 && Math.hypot(vx, vy) < 0.35) vx = vy = 0;
-      const m = Math.hypot(vx, vy), top = Math.max(sp, 0.6) * 1.15;
+      const m = Math.hypot(vx, vy), top = startled ? 2.6 : Math.max(sp, 0.6) * 1.15;
       if (m > top) { vx *= top / m; vy *= top / m; }
       // eased, as a body speeds up and turns
-      const k = Math.min(1, dt * 5);
+      const k = Math.min(1, dt * (startled ? 11 : 5));
       q.vx += (vx - q.vx) * k; q.vy += (vy - q.vy) * k;
       // never a step into a car (one edging out of the box): stand, and let it by
       // (held up a while against a car caught in the box, with others round it: close along its side to get by)
@@ -2566,7 +2582,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (i >= api.active) { R.hide(i); retire(p); p.off = false; continue; }
         if (p.off) { if (api.want != null && i >= api.want) { R.hide(i); continue; } p.off = false; }
         if (p.lead >= 0) groupSync(p); // (a mate: where its leader is, on a footway or at a scramble, and as it is)
-        if (p.pz) { if (p.pause > 0) p.pause -= dt; plazaStep(i, p, dt, player); p.mode = 'ground'; gait(p, dt); R.place(i, p, p.moving); continue; }
+        if (p.pz) {
+          let w = dt;
+          if (thin) {
+            const d = Math.max(Math.abs(p.x - cx), Math.abs(p.y - cy)), k = p.inPic === false ? (d > thin ? 4 : d > OUT_M ? 2 : 1) : p.ph === 'wait' && d > 5 || d > thin * 4 ? 5 : d > thin * 2 ? 3 : d > thin ? 2 : 1; /* (stood at a kerb: nothing to work out until he is by them) */
+            if (k > 1 && (frame + i) % k) { if (p.ph === 'cross') p.pz.busy = (p.pz.busy || 0) + 1; R.place(i, p, p.moving); continue; } // (still out on the road, for the signals)
+            w = Math.min(0.1, k * dt);
+          }
+          if (p.pause > 0) p.pause -= w; plazaStep(i, p, w, player); p.mode = 'ground'; gait(p, w); R.place(i, p, p.moving); continue;
+        }
         if (p.line < 0 || Math.hypot(p.x - cx, p.y - cy) > radius * 1.15) respawn(p, cx, cy, p.line < 0 && (t < 1 || fresh) ? 0 : radius * 0.6);
         if (p.line < 0) { R.hide(i); continue; }
         if (p.pause > 0) p.pause -= dt;
@@ -2581,14 +2605,14 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           if (umbNear || bodyTurn) canopyAcross(i, p, umbNear ? dt : dt * 8, bodyTurn);
         }
         if (p.state === 'walk') { // farther off, a longer step every few frames does
-          const d = Math.max(Math.abs(p.x - cx), Math.abs(p.y - cy)), k = d < NEAR ? 1 : d < FAR ? 2 : 4;
+          const d = Math.max(Math.abs(p.x - cx), Math.abs(p.y - cy)), k = thin ? (d < thin ? 1 : d < thin * 2 ? 2 : d < thin * 4 ? 3 : 5) : d < NEAR ? 1 : d < FAR ? 2 : 4;
           // (and one the renderer did not draw last frame, p.inPic: behind the camera, behind the street's wall, past the
           // far figures' reach. Two thirds of a desktop's 1,560 walkers are not in the picture at the Scramble's kerb, and
           // each took the whole step, its neighbours and its steering, sixty times a second: issue 130. Out of the picture
           // they step OUT_S apart, twice that past NEAR, each with the time it was owed, no two on the same beat. Within
           // OUT_M of the crowd's centre every frame all the same: whoever turns round sees them at once. One drawn steps
           // exactly as before)
-          if (p.inPic === false && d > OUT_M && p.lat != null) {
+          if (p.inPic === false && d > (thin ? 6 : OUT_M) && p.lat != null) {
             p.owed = (p.owed || 0) + dt;
             if (p.owed >= (d < NEAR ? OUT_S : 2 * OUT_S) * (p.beat || (p.beat = 0.85 + 0.3 * h01(i, 5)))) { const w = Math.min(0.2, p.owed); p.owed = 0; walk(i, w, player, pvx, pvy); gait(p, w); }
           } else {
@@ -2643,7 +2667,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const g = p.reg.goal, dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy);
       gather(p.x, p.y, p, (frame + i) % 6 < 2 || !p.cars, p.z);
       let st = d < 0.08 ? 0 : Math.min(d, p.speed * (g.pace || 0.9) * dt);
-      if (st > 0 && d > 0.3 && (p.yield || 0) < 3 && crowded(p.x + dx / d * st, p.y + dy / d * st, p, CLOSE) && !crowded(p.x, p.y, p, CLOSE)) { st = 0; p.yield = (p.yield || 0) + dt; }
+      if (st > 0 && !p.reg.push && d > 0.3 && (p.yield || 0) < 3 && crowded(p.x + dx / d * st, p.y + dy / d * st, p, CLOSE) && !crowded(p.x, p.y, p, CLOSE)) { st = 0; p.yield = (p.yield || 0) + dt; } // (push: on through them, and they step out of it, game.js crowdKeep)
       else if (st > 0) p.yield = 0;
       if (st > 0) {
         const x = p.x + dx / d * st, y = p.y + dy / d * st;
@@ -2671,6 +2695,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const q = keep ? near : best || far;
       if (!q) return null;
       if (q.lead >= 0 || q.mates) partGroup(q);
+      if (keep) q.was = { pz: q.pz || null, g: q.g || null, T: q.T ? { x: q.T.x, y: q.T.y } : null, line: q.line }; // (resume: back to what they were at)
       if (q.pz) { uncount(q); q.pz = q.g = null; }
       q.stop = null; q.stopFace = null; q.arrived = 0; q.pause = 0; q.kerbNext = null; q.kerbBack = false; q.fx = q.gx = q.av = null; q.moving = false; q.lat = null;
       q.state = 'reg'; q.mode = 'ground'; q.reg = reg;
@@ -2681,6 +2706,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return q;
     };
     api.dismiss = q => { if (q && q.state === 'reg') { q.state = 'walk'; q.reg = null; q.line = -1; if (q.look0) { q.look = q.look0; q.look0 = null; } } };
+    // let go of again where they stand, and on with what they were at: one of a scramble's to the kerb they were making for, a walker back to
+    // their footway. (dismiss sends them elsewhere, which is seen when they are in sight)
+    api.resume = q => {
+      if (!q || q.state !== 'reg') return; const w = q.was; if (!w) { api.dismiss(q); return; }
+      q.reg = null; q.was = null; if (q.look0) { q.look = q.look0; q.look0 = null; }
+      if (w.pz && w.g && w.T && q.T) { q.pz = w.pz; q.g = w.g; q.T.x = w.T.x; q.T.y = w.T.y; q.state = 'scr'; q.ph = 'cross'; q.jam = q.stuck = 0; q.line = Math.max(0, w.line); }
+      else if (w.line >= 0) { q.line = w.line; q.s = Math.max(0, Math.min(net.L[q.line].len, q.s)); backTo(q); q.state = 'leave'; }
+      else { q.state = 'walk'; q.line = -1; }
+    };
     api.seen = seen;
     // turn round where it stands: the way along the line and the offset across it both flip, so the
     // walker stays on the spot (and drifts over to its own side as it walks on) rather than jump
@@ -2915,10 +2949,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // (at a scramble, only with the time to reach the far kerb before the traffic moves)
       let atKerb = false;
       // (out in a scramble's road when its walk is over: off it with its own crowd, to the nearest kerb they wait at)
-      if (X) for (const x of X) if (x.at && Math.abs(x.s - p.s) < x.kerb - 0.3 && !api.crossings.walk(x.a) && toPlaza(p, x.at, 30)) return;
+      if (X) for (const x of X) if (x.at && Math.abs(x.s - p.s) < x.kerb - 0.3 && !api.crossings.walk(x.a) && joined !== frame && toPlaza(p, x.at, 30)) { if (api.oneJoins) joined = frame; return; }
       if (X && !X.some(x => Math.abs(x.s - p.s) < x.kerb - 0.3)) for (const x of X) { // (not while out in a road: over a median, it crosses the other half too)
         const d = (x.s - p.s) * p.dir;
-        if (x.at && d > x.kerb - 0.4 && d < x.kerb + 1.5 && toPlaza(p, x.at)) return; // (to the scramble's own crowd)
+        if (x.at && d > x.kerb - 0.4 && d < x.kerb + 1.5 && joined !== frame && toPlaza(p, x.at)) { if (api.oneJoins) joined = frame; return; } // (to the scramble's own crowd)
         if (d > x.kerb - 0.4 && d < x.kerb + 3 && (!api.crossings.walk(x.a) || (x.scramble && api.crossings.walkLeft(x.a) < (d + x.kerb) / (p.speed * 0.65)))
           && !(G && G.line === p.line && api.crossings.walk(x.a) && Math.abs(x.s - G.s) < x.kerb)) { // (not while its leader is already out across it)
           atKerb = true; api.crossings.call(x.a); cap = Math.min(cap, Math.max(0, (d - x.kerb) * 1.5));

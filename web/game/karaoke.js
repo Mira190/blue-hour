@@ -311,7 +311,7 @@ window.OEKaraoke = (function () {
         const B = {}; for (const n of ['Bip01 Pelvis', 'Bip01 Spine', 'Bip01 Spine1', 'Bip01 Spine2', 'Bip01 Neck', 'Bip01 Head', 'Bip01 R UpperArm', 'Bip01 R Forearm', 'Bip01 R Hand', 'Bip01 L UpperArm', 'Bip01 L Forearm', 'Bip01 L Hand', 'Bip01 L Thigh', 'Bip01 L Calf', 'Bip01 L Foot', 'Bip01 R Thigh', 'Bip01 R Calf', 'Bip01 R Foot']) B[n.slice(6).replace(/ /g, '')] = bone(n);
         const base = new Map(); me.traverse(b => { if (b.isBone) base.set(b, b.quaternion.clone()); });
         const fingers = []; me.traverse(b => { if (b.isBone && /R_Finger[1-4]$/.test(b.name)) fingers.push(b); });
-        room.me = { holder, me, B, base, fingers, ok: !!(B.RHand && B.RForearm && B.RUpperArm && B.Head) };
+        room.me = { holder, me, B, base, fingers, stance: window.OEPeople && OEPeople.stance ? OEPeople.stance(me) : null, ok: !!(B.RHand && B.RForearm && B.RUpperArm && B.Head) };
       } catch (e) { console.warn('The karaoke box could not dress you:', e); }
     }
     // a bone turned so that the way to its child points along dir (world): whatever the rig's axes are
@@ -343,7 +343,7 @@ window.OEKaraoke = (function () {
     // it (absolute, never added to the frame before: AGENTS.md, "A pose laid over an animation is taken off")
     function pose(t, beat, sing, shake) {
       const F = room.me; if (!F) return;
-      for (const [b, q] of F.base) b.quaternion.copy(q);
+      if (F.stance) F.stance.off(); for (const [b, q] of F.base) b.quaternion.copy(q);
       const h = F.holder, B = F.B;
       h.position.set(SING.x, 0, SING.z); h.rotation.y = Math.PI + SING.face; // (the figure's front is its +z: turned to the screen, and a little to the room)
       h.updateWorldMatrix(true, true);
@@ -358,7 +358,7 @@ window.OEKaraoke = (function () {
       }
       // the sway: the body's weight from one foot to the other on the bar, a nod of the head on the beat
       const sw = Math.sin(beat * Math.PI / 2) * (0.04 + 0.05 * sing), nod = Math.pow(Math.max(0, Math.cos((beat % 1) * Math.PI * 2)), 6) * (0.04 + 0.05 * sing);
-      if (B.Spine) { B.Spine.updateWorldMatrix(true, false); q1.setFromAxisAngle(fwd, sw); B.Spine.getWorldQuaternion(q2); B.Spine.parent.getWorldQuaternion(q3); B.Spine.quaternion.copy(q3.invert().multiply(q1).multiply(q2)); }
+      if (F.stance) { F.stance.bend(fwd, sw); F.holder.updateWorldMatrix(true, true); } // (from the hips, on both feet: perform.js dance)
       if (B.Head) { B.Head.updateWorldMatrix(true, false); q1.setFromAxisAngle(right, -nod + 0.05); B.Head.getWorldQuaternion(q2); B.Head.parent.getWorldQuaternion(q3); B.Head.quaternion.copy(q3.invert().multiply(q1).multiply(q2)); }
       // the mic held to the mouth: the right hand brought to a point before the chin, the elbow down and out
       B.Head.updateWorldMatrix(true, false);
