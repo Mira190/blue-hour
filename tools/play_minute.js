@@ -30,11 +30,14 @@ const NET = (process.env.NET || 'fast4g') === 'none' ? null : { latency: 165, do
 const PHONE_MS = +(process.env.PHONE_MS || 484);
 const BENCH = () => { const t0 = performance.now(); const a = new Float64Array(100000); let s = 0; for (let r = 0; r < 12; r++) { for (let i = 0; i < a.length; i++) a[i] = Math.sin(i * 0.001 + r) * 1e3; a.sort(); s += a[100]; } const o = {}; o.s = s; return performance.now() - t0; };
 async function bench(b) { const p = await b.newPage(); const t = []; for (let i = 0; i < 6; i++) t.push(await p.evaluate(BENCH)); await p.close(); return t.slice(1).sort((x, y) => x - y)[2]; }
+const asked = new Map(); // (what the server was asked for, and whether it sent it whole)
 function host() { // (web/ as a host serves it: text gzipped)
   const ROOT = path.join(__dirname, '..', 'web'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
     '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.ktx2': 'image/ktx2', '.wasm': 'application/wasm' };
   const gz = new Map();
   const sv = http.createServer((q, r) => {
+    asked.set(q.url, false); r.on('finish', () => asked.set(q.url, true));
+    if (process.env.BREAK === 'stall' && q.url === '/world.js') return; // (the counterexample: a script that never comes)
     let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]));
     if (!f.startsWith(ROOT)) { r.writeHead(403); r.end(); return; }
     try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); } catch (e) { r.writeHead(404); r.end(); return; }
@@ -79,7 +82,21 @@ function host() { // (web/ as a host serves it: text gzipped)
   p.on('pageerror', e => errors.push(String(e).slice(0, 200)));
   if (NET) { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: NET.latency, downloadThroughput: NET.down / 8, uploadThroughput: NET.up / 8 }); }
   if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
-  await p.goto(`http://localhost:${PORT}/?lang=en`, { waitUntil: 'domcontentloaded', timeout: 300000 });
+  // (a page that never opens says what it waited for: once on main, 25 December 2026, five minutes and only "Timeout". What was asked
+  // for and never came, whether this tool's server answered it, and whether the page's own thread still answers)
+  const air = new Map(), said = [], t00 = Date.now();
+  const onAsk = q => air.set(q, Date.now()), onEnd = q => air.delete(q), onFail = q => { air.delete(q); said.push(`${q.url().split('/').slice(3).join('/')} ${(q.failure() || {}).errorText}`); };
+  p.on('request', onAsk); p.on('requestfinished', onEnd); p.on('requestfailed', onFail);
+  try { await p.goto(`http://localhost:${PORT}/?lang=en`, { waitUntil: 'domcontentloaded', timeout: +(process.env.OPEN_MAX || 300) * 1000 }); }
+  catch (e) {
+    const st = await Promise.race([p.evaluate(() => `${document.readyState}, ${document.scripts.length} scripts, ${Math.round(performance.now() / 1000)} s old`).catch(x => String(x).slice(0, 120)), new Promise(r => setTimeout(() => r('its thread gave no answer in 15 s'), 15000))]);
+    const srv = u => { const a = asked.get(u); return a == null ? 'the server was never asked' : a ? 'the server sent it' : 'the server never finished it'; };
+    console.log(`FAIL play_minute: the page did not open in ${Math.round((Date.now() - t00) / 1000)} s: ${st}; ${asked.size} asked of the server; waiting for ${[...air].slice(0, 3).map(([q, t]) => { const u = '/' + q.url().split('/').slice(3).join('/'); return `${u.slice(0, 60)} (${Math.round((Date.now() - t) / 1000)} s, ${sv ? srv(u) : 'a server of another'})`; }).join(', ') || 'nothing'}`);
+    for (const [q, t] of air) console.log(`  in the air ${Math.round((Date.now() - t) / 1000)} s: ${q.url()}`);
+    for (const s of said.concat(errors)) console.log('  ' + s);
+    console.log(String(e)); process.exit(1);
+  }
+  p.off('request', onAsk); p.off('requestfinished', onEnd); p.off('requestfailed', onFail);
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return t && !t.hidden; }, null, { timeout: 1800000, polling: 500 });
   await p.waitForTimeout(WAIT * 1000);
   // the title by taps, a screen at a time, as tools/story_play.js goes through it on a phone: the press, the menu's story, its
