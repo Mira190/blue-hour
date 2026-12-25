@@ -6873,8 +6873,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // a few frames after the swing begins, where no look ahead sees it before (the swing begun beside it), is still met in
     // front of it, eased, and the snap below is left for what even that cannot reach. At its floor rate of a fixed share a
     // frame it fell behind, and the snap moved the lens 2 to 5 m in a frame (issue 328)
-    let coasting = false;
+    let easing = false; // (this frame's move is made here: what follows must not turn it round where it arrives, a stop dead from 38 m/s)
     if (!air && !jumped && pullAhead < cam.pull) {
+      easing = true;
       // (the speed from which it can still stop there a frame at a time: by v^2 = 2as alone it arrived at 0.9 m a frame and stopped dead)
       const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = a * dt * (Math.sqrt(0.25 + 2 * need / (a * dt * dt)) - 0.5);
       // (nor slowing faster than it can, when the place it was going to moves out as it comes: a little further in, then out)
@@ -6883,11 +6884,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     } else if (!air && !jumped && cam.pullV > PULL_ACC * dt) {
       // (and where what it was coming in from is gone from the way ahead, a corner swung past, it slows as it sped up, a frame or two
       // further in, and only then eases out: stopped at once it was a jolt of a metre, tools/chase_jolt.js)
-      cam.pullV -= PULL_ACC * dt; coasting = true;
+      cam.pullV -= PULL_ACC * dt; easing = true;
       cam.pull = Math.max(Math.min(cam.pull, close ? 0.06 / dist : 0.15), cam.pull - cam.pullV * dt / dist);
     } else if (!air) cam.pullV = 0;
     if (jumped) { /* (set above) */ } else if ((air || wallIn) && pull < cam.pull) cam.pull = pull;
-    else if (!air && (coasting || pullAhead < cam.pull)) { /* (moved above) */ }
+    else if (!air && easing) { /* (moved above) */ }
     else {
       const was = cam.pull;
       cam.pull += pullAhead < cam.pull ? -Math.min(cam.pull - pullAhead, Math.max(dt * (air ? 3 : 2), (cam.pull - pullAhead) * dt * 4)) : Math.min(pullAhead - cam.pull, dt * 0.8);
