@@ -6899,9 +6899,18 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // third of a second on may be past it already, clear again)
       const y0 = cam.yaw;
       let fa = 1, hurry = 0;
+      // (and only where you can go: on foot your way ahead is walked as your body walks, stopped by walls and sliding along them. Carried
+      // straight on through the wall you walk up to, you stood behind it, and it came between you and the lens, which came in 4 m for
+      // a wall you only stop at, and out again: 10 of 12 false alarms on plain walks)
+      let goX = player.x, goY = player.y;
       for (const k of [0.1, 0.2, 0.3, 0.4]) {
         cam.yaw = y0 + Math.max(-0.6, Math.min(0.6, turn * k)); orbit(Math.max(0, cam.lift + rise * k), aheadP);
-        const mk = going ? k : 0; aheadT.set(camTarget.x + lvx * mk, camTarget.y + lvy * mk, camTarget.z + lvz * mk); aheadP.x += lvx * mk; aheadP.y += lvy * mk; aheadP.z += lvz * mk;
+        let gx = 0, gy = 0, gz = 0;
+        if (going) {
+          gx = lvx * k; gy = lvy * k; gz = lvz * k;
+          if (close) { const q = nav.slide(goX, goY, player.z, lvx * 0.1, -lvz * 0.1); goX = q.x; goY = q.y; gx = goX - player.x; gz = player.y - goY; }
+        }
+        aheadT.set(camTarget.x + gx, camTarget.y + gy, camTarget.z + gz); aheadP.x += gx; aheadP.y += gy; aheadP.z += gz;
         // (what the snaps below ask too: the walls, and on foot every solid on the line, wallCut and solidCut)
         const fk = Math.min(clear(aheadT, aheadP), wallCut(aheadT, aheadP), close ? solidCut(aheadT, aheadP) : 1);
         fa = Math.min(fa, fk);
