@@ -143,10 +143,12 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     m.customProgramCacheKey = () => 'person-vinyl';
     return m;
   }
-  const stdMat = hex => MAT[hex] || (MAT[hex] = hex === 'clear' ? vinylMaterial()
-    : new THREE.MeshStandardMaterial({ color: lin(hex), roughness: 0.75, metalness: 0, side: THREE.DoubleSide }));
+  // (somebody's, as they are: a phone stayed in the air when the hand that held it was faded before the lens, lens.js)
+  const theirs = m => { m.userData.person = true; return m; };
+  const stdMat = hex => MAT[hex] || (MAT[hex] = theirs(hex === 'clear' ? vinylMaterial()
+    : new THREE.MeshStandardMaterial({ color: lin(hex), roughness: 0.75, metalness: 0, side: THREE.DoubleSide })));
   // (the earphones' plastics: glossier than the clothes' stdMat)
-  const budMat = (hex, rough) => MAT[`bud${hex}`] || (MAT[`bud${hex}`] = new THREE.MeshStandardMaterial({ color: lin(hex), roughness: rough, metalness: 0 }));
+  const budMat = (hex, rough) => MAT[`bud${hex}`] || (MAT[`bud${hex}`] = theirs(new THREE.MeshStandardMaterial({ color: lin(hex), roughness: rough, metalness: 0 })));
   // an open umbrella's canopy: eight panels over a cone, open underneath (the apex up)
   // (a metre across, as a convenience store's 60 cm umbrella is open: UMB_R; UMB_H from its rim to its tip)
   const UMB_R = 0.5, UMB_H = 0.22;
@@ -349,7 +351,7 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     phone_read: { bone: 'WristR', hand: 'WristR', build: (M, a, g, look, real, ref) => {
       const at = ref.Head.pos.clone().add(V3(...UMB_GRIP)), eye = ref.Head.pos.clone().add(V3(0, 0.09, 0.09));
       const m = M(geo('phone_read', () => { const q = new THREE.BoxGeometry(0.071, 0.146, 0.008), n = q.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set(i >= 16 && i < 20 ? [0.62, 0.7, 0.82] : [0.012, 0.012, 0.014], 3 * i); q.setAttribute('color', new THREE.BufferAttribute(c, 3)); return q; }), '#16181c', at.add(V3(0.01, 0.045, 0.01)));
-      m.material = MAT.phoneLit || (MAT.phoneLit = new THREE.MeshBasicMaterial({ vertexColors: true }));
+      m.material = MAT.phoneLit || (MAT.phoneLit = theirs(new THREE.MeshBasicMaterial({ vertexColors: true })));
       m.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(eye, m.position, V3(0, 1, 0))); // (its +z, the screen, to the eyes)
       m.castShadow = false;
       return [m];
@@ -484,7 +486,7 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     // they are a dictionary from the start, one shape however many names come. As plain objects each name was a new
     // shape, and the renderer's begin, which asks lib.tpl for the loaded stand-ins, was thrown out of its optimised code
     // 51 times a minute on a desktop's walk: tools/deopt_survey.js, issue 220)
-    const lib = { info, clips: { M: aM.animations, W: aW.animations }, lod: {}, far: {}, tpl: Object.create(null), loading: Object.create(null), warming: Object.create(null), hurried: Object.create(null) };
+    const lib = { info, clips: { M: close(aM.animations), W: close(aW.animations) }, lod: {}, far: {}, tpl: Object.create(null), loading: Object.create(null), warming: Object.create(null), hurried: Object.create(null) };
     // (lib.setWarm(fn): the game's warm-up, given once its loader has compiled what the first frame shows; lib.warmed
     // resolves with it, for an NPC's character that came before it to wait on: below, ready)
     // (warmLater: the game says it will give one; a page that never does, tools/people_lineup.js, shows them as they come)
@@ -678,7 +680,7 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     // idle, and the man of the walk's incident slid at 4.5 m/s stood upright, as if on a board nobody could see. A file
     // that does not come leaves the walk and the gestures as they were)
     const clipsOf = sex => lib.loading[`clips:${sex}`] || (lib.loading[`clips:${sex}`] = Promise.all([get(NP.clips[sex].file),
-      NP.field && NP.field[sex] ? get(NP.field[sex].file).catch(() => null) : null]).then(([g, f]) => (f ? g.animations.concat(f.animations.filter(a => a.name === 'Run')) : g.animations)));
+      NP.field && NP.field[sex] ? get(NP.field[sex].file).catch(() => null) : null]).then(([g, f]) => close(f ? g.animations.concat(f.animations.filter(a => a.name === 'Run')) : g.animations)));
     const speedsOf = sex => Object.assign({}, NP.field && NP.field[sex] ? NP.field[sex].ground_speed : null, NP.clips[sex].ground_speed);
     // (the NPCs' clips of a sex, for a gesture the main characters' own file lacks: the walk's can from a machine, drunk
     // with the NPCs' Drink on the same skeleton, rig.borrow; sex 'f' or 'm')
@@ -768,7 +770,7 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
       }
       if (!h) return plain(name);
       return lib.loading[name] || (lib.loading[name] = get(fresh(name, h.file), hear(name)).then(g =>
-        ready(name, { scene: g.scene, textured: true, clips: g.animations, speeds: h.ground_speed, bones: H.bones || {} })));
+        ready(name, { scene: g.scene, textured: true, clips: close(g.animations), speeds: h.ground_speed, bones: H.bones || {} })));
     };
     return lib;
   }
@@ -923,6 +925,7 @@ float oeCastIsSkin(vec4 c) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${CAST_END}`);
   }
   function litMaterial(m) {
+    if (m && m.userData) m.userData.person = true; // (a person's, and all they wear and carry: lens.js fades them as one. Here, since the key below is one for all of them)
     if (!streetLit || !m || !m.isMeshStandardMaterial || m.userData.streetLit) return;
     const own = m.onBeforeCompile, patch = streetLit, key = m.customProgramCacheKey;
     m.onBeforeCompile = (sh, r) => { if (own) own.call(m, sh, r); patch(sh); castPatch(sh); };
@@ -1399,6 +1402,98 @@ ${PAT_GLSL}`)
       s.dispose();
     });
   }
+  // A cycle as it came from the capture stops a frame short of its own beginning: gone round, the pose jumped a whole frame at once, and with it
+  // the planted foot, 19 cm at a run and 8 at a walk, once a cycle, of everybody in the street (tools/foot_slip.js). It is given that frame, the first
+  // pose again one key on from the last: pace and stride are what the clip had, and only its length was short. Found by what the keys do and
+  // not by name (tools/clip_close.js): from the last pose to the first is a jump one can see (OPEN_DEG: a turn as the files are packed is out by a
+  // degree by itself), and no more than a frame of it moves there. A cycle that closes has no jump; what goes one way (down on their heels) has a far greater one
+  const OPEN_DEG = 2, A_FRAME = [0.3, 2.5];
+  function close(clips) {
+    for (const c of clips) {
+      let jump = 0, all = 0, frame = 0, step = 0; const deg = (v, a, b) => { let d = 0; for (let i = 0; i < 4; i++) d += v[a + i] * v[b + i]; return 2 * Math.acos(Math.min(1, Math.abs(d))) * 57.2958; };
+      for (const t of c.tracks) { const v = t.values, k = t.times.length, e = (k - 1) * 4; if (t.getValueSize() !== 4 || k < 3 || c.duration - t.times[k - 1] > 1e-3) continue; const j = deg(v, 0, e); jump = Math.max(jump, j); all += j; frame += (deg(v, 0, 4) + deg(v, e - 4, e)) / 2; step = t.times[k - 1] - t.times[k - 2]; }
+      if (jump < OPEN_DEG || all < frame * A_FRAME[0] || all > frame * A_FRAME[1]) continue;
+      const end = c.duration + step;
+      for (const t of c.tracks) { const n = t.getValueSize(), k = t.times.length; if (k < 3 || c.duration - t.times[k - 1] > 1e-3) continue; const T = new t.times.constructor(k + 1), V = new t.values.constructor(t.values.length + n); T.set(t.times); T[k] = end; V.set(t.values); V.set(t.values.subarray(0, n), t.values.length); t.times = T; t.values = V; }
+      c.resetDuration();
+    }
+    return clips;
+  }
+  // a leg of two bones bent so that its foot's joint is at `to` (the scene's), the knee going the way it went and the foot turned as it was:
+  // whoever lays it over a clip keeps the three turns and puts them back before the clip is asked for the next (people.js legsBack, companion.js)
+  const L = []; function legTo(ul, ll, ft, to, pole) { // (pole: the way the joint between is to point, where what it is now does not say it)
+    if (!L.length) { for (let i = 0; i < 7; i++) L.push(new THREE.Vector3()); for (let i = 0; i < 4; i++) L.push(new THREE.Quaternion()); }
+    const [H, K, A, w, k, a1, b1, q, p, t, was] = L; ul.getWorldPosition(H); ll.getWorldPosition(K); ft.getWorldPosition(A); ft.getWorldQuaternion(was);
+    const a = H.distanceTo(K), b = K.distanceTo(A), D = Math.min((a + b) * 0.998, Math.max(Math.abs(a - b) + 0.02 * (a + b), w.subVectors(to, H).length())); w.normalize(); a1.subVectors(K, H).normalize(); b1.subVectors(A, K).normalize();
+    if (pole) k.copy(pole); else k.subVectors(K, H); k.addScaledVector(w, -k.dot(w)); if (k.lengthSq() < 1e-8) return false; k.normalize();
+    const x = (a * a - b * b + D * D) / (2 * D), y = Math.sqrt(Math.max(0, a * a - x * x)); K.copy(w).multiplyScalar(x).addScaledVector(k, y); A.copy(w).multiplyScalar(D).sub(K).normalize(); K.normalize(); // (the thigh's way, and the shin's)
+    const by = (o, r) => { o.parent.getWorldQuaternion(p); t.copy(p).invert().multiply(r).multiply(p); o.quaternion.premultiply(t); o.updateWorldMatrix(false, true); };
+    by(ul, q.setFromUnitVectors(a1, K)); b1.applyQuaternion(q); by(ll, q.setFromUnitVectors(b1, A)); ll.getWorldQuaternion(p); ft.quaternion.copy(p.invert().multiply(was)); ft.updateWorldMatrix(false, true); return true;
+  }
+  // ---- how a body turns to look and how it bends (docs/BODY.md, Looking and bending). rad; a neck's and a back's own, short of what hurts:
+  // a head turns 50 degrees on a chest and nods 40 down and 45 up, half of it in the neck; the chest gives 25 more on the hips; a back rounds 40
+  const TURN = { yaw: 0.87, down: 0.7, up: 0.78, roll: 0.26, chest: 0.44, back: 0.7, hip: 1.9, neck: 0.45 };
+  const bound = (x, a, b) => { const m = (a + b) / 2, h = (b - a) / 2, u = (x - m) / h; return Math.abs(u) < 0.7 ? x : m + h * Math.sign(u) * (0.7 + 0.3 * Math.tanh((Math.abs(u) - 0.7) / 0.3)); }; // (slowing as it comes to its end, as a joint does)
+  function posture(rig, model, bone, alias) {
+    const T = THREE, B = n => bone[alias(n)] || bone['Bip01_' + n] || null, b = {}; for (const n of ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'L_Foot', 'R_Foot', 'L_UpperArm', 'R_UpperArm', 'L_Forearm', 'R_Forearm', 'L_Hand', 'R_Hand', 'LEye', 'REye']) b[n] = B(n);
+    let mesh = null; model.traverse(o => { if (o.isSkinnedMesh && (!mesh || o.skeleton.bones.length > mesh.skeleton.bones.length)) mesh = o; });
+    if (!mesh || !b.Head || !b.Neck || !b.Spine2) return null;
+    // (each bone's turn as the figure stands in its bind pose, facing +z: what a bone is turned by since is the body's own turn there)
+    const V = () => new T.Vector3(), Q = () => new T.Quaternion(), off = {}, bindAt = {}; for (const n of ['Head', 'Spine2']) { const i = mesh.skeleton.bones.indexOf(b[n]); if (i < 0) return null; const p = V(), q = Q(); mesh.skeleton.boneInverses[i].clone().invert().decompose(p, q, V()); off[n] = q.invert(); bindAt[n] = p; }
+    const q0 = Q(), q1 = Q(), q2 = Q(), q3 = Q(), H = Q(), C = Q(), v0 = V(), v1 = V(), v2 = V(), v3 = V(), e = new T.Euler(0, 0, 0, 'YXZ'), up = new T.Vector3(0, 1, 0), m = new T.Matrix4();
+    const size = () => model.matrixWorld.getMaxScaleOnAxis() || 1; // (the bones' own is a hundredth: theirs are centimetres)
+    const laid = [], looks = [], state = { yaw: 0, nod: 0, tilt: 0, chest: 0, miss: 0 };
+    const kept = [new Map(), new Map()]; // (here and not on the bone: a copy of the body takes a bone's userData with it, as plain numbers)
+    const keep = (L, o) => { const M = kept[L === laid ? 0 : 1]; let K = M.get(o); if (!K) M.set(o, K = { q: Q(), p: V(), on: false }); if (K.on) return; K.on = true; /* (bent twice in a frame, it goes back to where it was before the first) */ K.q.copy(o.quaternion); K.p.copy(o.position); L.push(o, K); };
+    const back = L => { while (L.length) { const K = L.pop(), o = L.pop(); o.quaternion.copy(K.q); o.position.copy(K.p); K.on = false; } };
+    const facing = (n, out) => b[n].getWorldQuaternion(out).multiply(off[n]);
+    const by = (o, q, L) => { keep(L, o); o.parent.getWorldQuaternion(q3); o.quaternion.premultiply(q3).premultiply(q).premultiply(q3.invert()).normalize(); }; // (turned by q in the world. Nothing here brings the bones below up to date: each is asked for its place by getWorld*, which works out its own way up, and whoever reads them all does it once)
+    // to look at a point: the chest gives a share of a turn the neck would have to strain for, then the neck and the head go the rest of the way, held to what they
+    // can do on that chest and as upright as it lets them. w: how much of it. chest false: the arms are at something, and it stays
+    const last = { at: V(), w: 0, chest: true }; function look(at, w, chest = true) {
+      back(looks); last.at.copy(at); last.w = w; last.chest = chest; if (!(w > 0.01)) return; model.updateWorldMatrix(true, false);
+      const want = () => { facing('Head', H); b.Head.getWorldPosition(v0); const s = size(); v1.set(0, 0.08 * s, 0.08 * s).applyQuaternion(H).add(v0); v2.subVectors(at, v1); if (v2.lengthSq() < 0.01) v2.subVectors(at, v0); v2.normalize(); facing('Spine2', C); return v3.copy(v2).applyQuaternion(q0.copy(C).invert()); };
+      want(); let yaw = Math.atan2(v3.x, v3.z); const flat = Math.hypot(v3.x, v3.z), far = Math.abs(yaw) * Math.min(1, flat / 0.35); w *= 1 - Math.min(1, Math.max(0, (far - 2) / 0.6)); // (what is behind them is not looked for over a shoulder, and from one side of it to the other nothing jumps)
+      state.chest = 0; if (chest && b.Spine1 && Math.abs(yaw) > 0.3) { const a = TURN.chest * Math.tanh((Math.abs(yaw) - 0.3) * 0.55 / TURN.chest) * Math.sign(yaw) * w * Math.min(1, flat / 0.35); state.chest = a; v0.copy(up).applyQuaternion(C); for (const n of ['Spine1', 'Spine2']) by(b[n], q1.setFromAxisAngle(v0, a / 2), looks); want(); }
+      { const nod = -Math.asin(Math.max(-1, Math.min(1, v3.y))), a = Math.abs(nod) > 0.45 && chest && b.Spine1 ? Math.sign(nod) * Math.min(0.3, (Math.abs(nod) - 0.45) * 0.6) * w : 0; if (a) { v0.set(1, 0, 0).applyQuaternion(C); for (const n of ['Spine1', 'Spine2']) by(b[n], q1.setFromAxisAngle(v0, a / 2), looks); want(); } } // (and rounds a little to what is at their feet, or straightens to what is over them)
+      m.lookAt(v2, v0.set(0, 0, 0), Math.abs(v2.y) > 0.97 ? v1.set(0, 0, 1).applyQuaternion(C) : up); q1.setFromRotationMatrix(m); // (its +z to the point, upright)
+      e.setFromQuaternion(q0.copy(C).invert().multiply(q1)); yaw = Math.abs(e.x) > 1.45 ? 0 : e.y; e.set(bound(e.x, -TURN.up, TURN.down), bound(yaw, -TURN.yaw, TURN.yaw), bound(e.z, -TURN.roll, TURN.roll)); q1.setFromEuler(e).premultiply(C);
+      q1.copy(q2.copy(H).slerp(q1, w)); const d = q1.multiply(q0.copy(H).invert()), n = Q().slerp(d, TURN.neck); const head = d.clone().multiply(H).multiply(q0.copy(off.Head).invert()); // (the turn from the clip's head to that one)
+      by(b.Neck, n, looks); keep(looks, b.Head); b.Head.quaternion.copy(b.Neck.getWorldQuaternion(q3).invert().multiply(head)).normalize();
+      // (the eyes the last of it, 20 degrees and no more; not where face.js has them)
+      if (rig.ownEyes && b.LEye && b.REye) { facing('Head', H); v1.set(0, 0, 1).applyQuaternion(H); q1.setFromUnitVectors(v1, v2); const a = 2 * Math.acos(Math.min(1, Math.abs(q1.w))); if (a > 1e-3) { q1.copy(q2.identity().slerp(q1, w * Math.min(1, 0.35 / a))); for (const n of ['LEye', 'REye']) by(b[n], q1.clone(), looks); } }
+    }
+    // to bend by a about a level axis of the world: the hips hinge and the back rounds, up to what it can, on legs that stay under them; the hips go back as the
+    // chest goes forward, so that the weight is over the feet, and the knees give for it. (The thighs hang from the lowest bone of the back in this skeleton, not from
+    // the pelvis: turned there, a bend swung the legs out behind and lifted the feet)
+    const feet = [V(), V()], thigh = [Q(), Q()];
+    function bend(axis, a, sink = 0) { // (sink: how far the knees let the hips down besides, m)
+      if (Math.abs(a) < 1e-3 || !b.Pelvis || !b.Spine1 || !b.L_Thigh || !b.R_Foot) return; model.updateWorldMatrix(true, false);
+      const spine = Math.sign(a) * Math.min(Math.abs(a) * 0.4, TURN.back), hip = Math.max(-0.25, Math.min(TURN.hip, a - spine)); b.L_Foot.getWorldPosition(feet[0]); b.R_Foot.getWorldPosition(feet[1]); b.L_Thigh.getWorldQuaternion(thigh[0]); b.R_Thigh.getWorldQuaternion(thigh[1]);
+      for (const n of ['L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'L_Foot', 'R_Foot']) keep(laid, b[n]);
+      by(b.Pelvis, q0.setFromAxisAngle(axis, hip), laid); for (const n of ['Spine1', 'Spine2']) by(b[n], q0.setFromAxisAngle(axis, spine / 2), laid);
+      const s = size(), go = Math.sin(Math.max(-0.6, Math.min(1.6, a))) * 0.16, x = Math.sign(go) * Math.max(0, Math.abs(go) - 0.02); v0.set(0, 1, 0).applyQuaternion(q0.setFromAxisAngle(axis, Math.PI / 2)).setY(0).normalize().multiplyScalar(-x * s); v0.y = -(0.03 + 0.05 * Math.abs(x) / 0.2) * Math.min(1, Math.abs(a)) * s - sink * s;
+      b.Pelvis.getWorldPosition(v1).add(v0); b.Pelvis.position.copy(b.Pelvis.parent.worldToLocal(v1));
+v2.set(0, 0, 1).applyQuaternion(model.getWorldQuaternion(q2)); // (the knees point ahead)
+      ['L', 'R'].forEach((d, i) => { const t = b[d + '_Thigh']; t.quaternion.copy(t.parent.getWorldQuaternion(q0).invert().multiply(thigh[i])); legTo(t, b[d + '_Calf'], b[d + '_Foot'], feet[i], v2); });
+    }
+    const arms = (axis, upper, fore) => { for (const [ns, a] of [[['L_UpperArm', 'R_UpperArm'], upper], [['L_Forearm', 'R_Forearm'], fore]]) if (a) for (const n of ns) if (b[n]) by(b[n], q0.setFromAxisAngle(axis, a), laid); };
+    // (hands on their own knees: the palm over the thigh, a hand's length short of the kneecap, the elbows out. w: how much of the way)
+    function onKnees(w) { for (const d of ['L', 'R']) { const u = b[d + '_UpperArm'], f = b[d + '_Forearm'], h = b[d + '_Hand'], k = b[d + '_Calf'], t = b[d + '_Thigh']; if (!u || !f || !h) continue; const s = size(); k.getWorldPosition(v0); t.getWorldPosition(v1); v0.lerp(v1, 0.16); model.getWorldQuaternion(q0); v0.addScaledVector(v2.set(0, 0.35, 1).normalize().applyQuaternion(q0), 0.095 * s); h.getWorldPosition(v3).lerp(v0, w); legTo(u, f, h, v3.clone(), v2.set(d === 'L' ? 0.8 : -0.8, 0.1, -0.6).applyQuaternion(q0)); } }
+    // (how the head stands on the chest now: for whoever measures it)
+    const read = () => { model.updateWorldMatrix(true, true); facing('Head', H); facing('Spine2', C); e.setFromQuaternion(q0.copy(C).invert().multiply(H)); state.yaw = e.y; state.nod = e.x; state.tilt = e.z; return state; };
+    const pose = fn => { const l = looks.length > 0; back(looks); fn(); if (l) look(last.at, last.w, last.chest); }; // (whatever is laid on the clip goes under the look, and the look is worked out again on it)
+    return { look, pose, bend, arms, onKnees, read, lookOff: () => back(looks), off: () => { back(looks); back(laid); }, get looking() { return looks.length > 0; }, bones: b, face: out => facing('Head', out) };
+  }
+  // the points of a character's soles that hold them to the ground, each in its bone's own frame: the ends and the sides of the underside of
+  // the foot and of the toes. Read once a character
+  function soleOf(T, model) {
+    if (T.sole !== undefined) return T.sole; const by = [[], []], v = new THREE.Vector3(), m = new THREE.Matrix4();
+    model.traverse(o => { if (!o.isSkinnedMesh) return; const A = o.geometry.attributes, B = o.skeleton.bones, bones = B.map(b => /([LR])[ _](Foot|Toe0)$/.exec(b.name)); if (!A.skinIndex) return;
+      for (let i = 0; i < A.position.count; i++) { let k = 0, w = -1; for (let j = 0; j < 4; j++) { const x = A.skinWeight.getComponent(i, j); if (x > w) { w = x; k = A.skinIndex.getComponent(i, j); } } const n = bones[k]; if (!n) continue; v.fromBufferAttribute(A.position, i).applyMatrix4(o.bindMatrix); by[n[1] === 'L' ? 0 : 1].push({ toe: n[2] === 'Toe0', x: v.x, y: v.y, z: v.z, v: v.clone().applyMatrix4(m.copy(o.skeleton.boneInverses[k])) }); } });
+    T.sole = by.map(P => { const lo = P.reduce((q, p) => Math.min(q, p.y), Infinity), keep = new Set(); for (const toe of [false, true]) { const S = P.filter(p => p.toe === toe && p.y < lo + 0.025); if (S.length) for (const f of [p => p.z, p => -p.z, p => p.x, p => -p.x]) keep.add(S.reduce((a, b) => (f(b) > f(a) ? b : a))); } return [...keep].map(p => ({ toe: p.toe, v: p.v, x: 0, z: 0 })); });
+    if (T.sole.some(S => S.length < 3)) T.sole = null; return T.sole;
+  }
   function person(lib, look) {
     if (!up) {
       up = new THREE.Vector3(0, 1, 0); tv = new THREE.Vector3(); tq = new THREE.Quaternion(); tq2 = new THREE.Quaternion(); hp = new THREE.Vector3();
@@ -1432,7 +1527,7 @@ ${PAT_GLSL}`)
     root.add(model);
     const mixer = new THREE.AnimationMixer(model), act = {};
     for (const c of T.clips || lib.clips[T.pack]) act[c.name] = mixer.clipAction(c);
-    let cur = null, cycles = 0, lastT = 0, waveUntil = -Infinity, lookW = 0, talked = false, convoT = -Infinity, glanceUntil = -Infinity, glanceNext = null;
+    const lookAt = new THREE.Vector3(); let cur = null, cycles = 0, lastT = 0, waveUntil = -Infinity, lookW = 0, talked = false, convoT = -Infinity, glanceUntil = -Infinity, glanceNext = null;
     // (when a waiting person looks round: a sequence of their own, the same each time the page is played)
     let gs = [...String(look.character || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     const grnd = () => ((gs = (gs * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -1664,7 +1759,7 @@ ${PAT_GLSL}`)
       a.reset();
       // (what one waits doing begins at a moment of its own: a kerb's crowd that stopped together at the red light moved
       // together, every head turning at once)
-      if (!once && name === idleClip()) a.time = idleAt * a.getClip().duration;
+      if (!once && name === idleClip() && !/(In|Out)$/.test(name)) a.time = idleAt * a.getClip().duration;
       a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
       a.clampWhenFinished = once;
       a.setEffectiveTimeScale(1).setEffectiveWeight(1).play();
@@ -1798,6 +1893,10 @@ ${PAT_GLSL}`)
       model.traverse(o => { if (o.isSkinnedMesh && o.skeleton && o.geometry.attributes.skinIndex && o.skeleton.bones.some(b => /Bip01_Spine2$/.test(b.name))) body.push(o); });
       const o = body.sort((a, b) => b.geometry.attributes.position.count - a.geometry.attributes.position.count)[0];
       if (!o || !reaches) return null;
+      // (what is read off the vertices is the same for every copy of a figure, and took 20 ms of the frame somebody was first drawn whole in: read once.
+      // OPT.oneBody, the dog's toy: whichever head they wear, which is a ring or two of the neck)
+      const read = T.clears || (T.clears = new Map()), rk = OPT.oneBody ? o.geometry.id : body.map(m => m.geometry.id).join(), got = read.get(rk);
+      if (got) return clearOf(o, got.S.map(s => ({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, r: s.r, votes: s.votes, cx: s.cx, cz: s.cz, w: s.w, F: f64(new THREE.Matrix4()), I: f64(new THREE.Matrix4()), k: 1, at: -1 })), got.arm.map(A => ({ f: A.f.map(x => ({ b: x.b, p: x.p })), h: A.h.map(x => ({ b: x.b, p: x.p })) })), got);
       const bones = o.skeleton.bones;
       // the geometry's own axes: up, forward and to the right of the figure as it was bound (the bind matrix turns them to the model's)
       const bi = new THREE.Matrix4().copy(o.bindMatrix).invert(), m0 = new THREE.Vector3().setFromMatrixColumn(o.bindMatrix, 0).length();
@@ -1878,6 +1977,10 @@ ${PAT_GLSL}`)
         return out;
       };
       const arm = [{ f: pick(pts.Lf, 10), h: pick(pts.Lh, 14) }, { f: pick(pts.Rf, 10), h: pick(pts.Rh, 14) }];
+      const all = { S, arm, h0, sl, upG, rtG, fwG }; read.set(rk, all); return clearOf(o, S, arm, all);
+    }
+    function clearOf(o, S, arm, { h0, sl, upG, rtG, fwG }) {
+      const bones = o.skeleton.bones, n = S.length;
       for (const A of arm) { A.m = new Map(); for (const x of A.f.concat(A.h)) if (!A.m.has(x.b)) A.m.set(x.b, new THREE.Matrix4()); }
       const owners = [...new Set(S.flatMap(s => (s.w || []).map(([b]) => b)))];
       // the nodes whose places the measure reads, each after its parent: from under the root to the spine and the arms
@@ -1978,6 +2081,7 @@ ${PAT_GLSL}`)
       p.copy(cx2.add(t).multiplyScalar(e)).add(cv);
       want.copy(p).applyQuaternion(cRq);
     };
+    rig.measure = () => { if (clr === undefined) clr = clearBuild(); }; // (ahead of the frame they are first drawn in)
     function armsClear(dt) {
       if (clr === undefined) clr = clearBuild();
       if (!clr) return;
@@ -2132,8 +2236,33 @@ ${PAT_GLSL}`)
     // ... and the head turned to look at something: the turn is laid over the clip's pose and taken off before the mixer
     // runs. Laid over the head as the last frame left it, it was added again every frame the mixer wrote nothing (time held
     // in a Stop, or a clip that does not key the head: Aoi's Present), and the head went round and round (tools/head_spin.js)
-    const headQ = new THREE.Quaternion(); let headLaid = false;
-    const headBack = () => { if (headLaid) { head.quaternion.copy(headQ); headLaid = false; } };
+    const headQ = new THREE.Quaternion(); let headLaid = false; const stance = posture(rig, model, bone, alias); rig.stance = stance; // (posed by others too, dog.js: whatever they lay over the clip comes off here)
+    const headBack = () => { if (headLaid) { head.quaternion.copy(headQ); headLaid = false; } if (stance) stance.off(); };
+    // ---- a foot that is down stays where it is (within HOLD_M of the lens: lib.eye). A clip walks straight on at one pace: as a body turns, or goes over
+    // from one clip to another, its planted foot was carried round with it, 21 to 32 cm a step (tools/foot_slip.js). So the few points of each
+    // sole that are down in this frame and were in the last say how far the clip has moved them, and the leg is bent back by that much, the foot turned as
+    // the clip has it: it rolls and it pivots, and does not slide. Up again, it swings back to the clip's own place; and where a foot is
+    // left too far behind (one who stands and turns), it is lifted and put down there
+    const HOLD_M = 8, LEFT = 0.17, STEP_S = 0.18; let held = false;
+    const legsBack = () => { if (!held) return; held = false; for (const l of legs) { if (l.uq && l.ul.quaternion.equals(l.uS)) l.ul.quaternion.copy(l.uq); if (l.uq && l.ll.quaternion.equals(l.lS)) l.ll.quaternion.copy(l.lq); if (l.uq && l.ft.quaternion.equals(l.fS)) l.ft.quaternion.copy(l.fq); } };
+    function holdFeet(dt) {
+      const eye = lib.eye; if (!eye || !legs[0].hangs || !legs[1].hangs) return;
+      if (root.position.distanceToSquared(eye.position) > HOLD_M * HOLD_M) { for (const l of legs) if (l.on) { l.on.fill(0); l.o.set(0, 0, 0); l.st = 0; } return; }
+      const P = soleOf(T, model); if (!P) return; const floor = root.position.y;
+      for (let i = 0; i < 2; i++) {
+        const l = legs[i], S = P[i], n = S.length; if (!l.o) { l.o = new THREE.Vector3(); l.on = new Uint8Array(n); l.at = new Float32Array(n * 3); l.st = 0; l.toe = l.ft.children.find(c => c.isBone) || l.ft; for (const k of ['uq', 'lq', 'fq', 'uS', 'lS', 'fS']) l[k] = new THREE.Quaternion(); }
+        l.ul.updateWorldMatrix(true, true); let lo = 1e9, dx = 0, dz = 0, both = 0;
+        for (let k = 0; k < n; k++) { sa.copy(S[k].v).applyMatrix4((S[k].toe ? l.toe : l.ft).matrixWorld); const e = k * 3; S[k].x = sa.x - l.at[e]; S[k].z = sa.z - l.at[e + 2]; l.at[e] = sa.x; l.at[e + 1] = sa.y; l.at[e + 2] = sa.z; if (sa.y < lo) lo = sa.y; }
+        for (let k = 0; k < n; k++) { const on = l.at[k * 3 + 1] < lo + 0.012 && lo < floor + 0.02 ? 1 : 0; if (on && l.on[k]) { both++; dx += S[k].x; dz += S[k].z; } l.on[k] = on; }
+        if (dt > 0) {
+          if (both && l.st <= 0) { dx /= both; dz /= both; if (dx * dx + dz * dz > 0.16) l.o.set(0, 0, 0); else { l.o.x -= dx; l.o.z -= dz; if (l.o.lengthSq() > LEFT * LEFT) l.st = STEP_S; } } // (over 0.4 m in a frame: put somewhere else)
+          else { l.o.multiplyScalar(Math.exp(-dt / (l.st > 0 ? 0.05 : 0.07))); l.st = Math.max(0, l.st - dt); }
+        }
+        const up = l.st > 0 ? 0.045 * Math.sin(Math.PI * l.st / STEP_S) : 0; if (l.o.lengthSq() < 1e-6 && !up) continue;
+        held = true; l.uq.copy(l.ul.quaternion); l.lq.copy(l.ll.quaternion); l.fq.copy(l.ft.quaternion);
+        l.ft.getWorldPosition(r1).add(l.o); r1.y += up; legTo(l.ul, l.ll, l.ft, r1); l.uS.copy(l.ul.quaternion); l.lS.copy(l.ll.quaternion); l.fS.copy(l.ft.quaternion);
+      }
+    }
     const bend = b => { const q = (b.userData.clipQ = b.userData.clipQ || new THREE.Quaternion()).copy(b.quaternion); bent.push([b, q]); };
     function seat() {
       if (!seated) return;
@@ -2237,13 +2366,14 @@ ${PAT_GLSL}`)
         if (can && dt > 0 && t >= glanceNext && t >= glanceUntil) { glanceUntil = t + act.LookAround.getClip().duration * 0.92; glanceNext = glanceUntil + 9 + 14 * grnd(); play('LookAround', 0.6, true); }
         else if (!(can && t < glanceUntil)) { glanceUntil = -Infinity; play(base, cur === act.LookAround ? 0.6 : 0.3); }
       }
-      else if (speed < 2.1) play('Walk', 0.25).setEffectiveTimeScale(Math.max(0.5, Math.min(1.7, speed / (speeds.Walk * s))));
+      else if (speed < (cur && cur === act.Run ? 1.9 : 2.3)) play('Walk', 0.25).setEffectiveTimeScale(Math.max(0.5, Math.min(1.9, speed / (speeds.Walk * s)))); // (a margin between the two: at one pace for both, somebody at it went over and back every few steps, and a foot slides while two clips are drawn)
       else if (act.Sprint && speed > 7) play('Sprint', 0.2).setEffectiveTimeScale(Math.max(0.7, Math.min(1.6, speed / (speeds.Sprint * s))));
       else play('Run', 0.2).setEffectiveTimeScale(Math.max(0.6, Math.min(2.4, speed / (speeds.Run * s)))); // up to the 8.5 m/s sprint (game.js GAIT)
       if (mode !== 'sit') feetBack();
+      headBack();
       armBack();
       bendBack();
-      headBack();
+      legsBack();
       mixer.update(dt);
       if (mode === 'sit') { rig.seatT = t; seat(); }
       else if (rig.hold && reaches) {
@@ -2261,20 +2391,13 @@ ${PAT_GLSL}`)
       rig.phase = (cycles + tt) * Math.PI * 2;
       // turn the head towards whatever is worth looking at
       lookW += ((rig.lookTarget && speed < 2.1 ? 1 : 0) - lookW) * Math.min(1, dt * 4);
-      if (head && lookW > 0.01) {
-        root.updateMatrixWorld(true);
-        head.getWorldPosition(hp);
-        const tgt = rig.lookTarget || hp;
-        tv.subVectors(tgt, hp);
-        headQ.copy(head.quaternion); headLaid = true;
-        const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(root.getWorldQuaternion(tq2));
-        let yaw = Math.atan2(tv.x, tv.z) - Math.atan2(fwd.x, fwd.z);
-        yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
-        yaw = Math.max(-1.1, Math.min(1.1, yaw)) * lookW;
-        head.getWorldQuaternion(tq);
-        tq.premultiply(tq2.setFromAxisAngle(up, yaw));
-        head.parent.getWorldQuaternion(tq2).invert();
-        head.quaternion.copy(tq2.multiply(tq));
+      rig.lookW = lookW; if (head && lookW > 0.01) {
+        if (rig.lookTarget) lookAt.copy(rig.lookTarget);
+        if (stance) stance.look(lookAt, lookW, mode === 'ground' && !rig.hold);
+        else if (rig.lookTarget) { // (our own old figures: no neck and no chest to share it)
+          root.updateMatrixWorld(true); head.getWorldPosition(hp); tv.subVectors(lookAt, hp); headQ.copy(head.quaternion); headLaid = true; const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(root.getWorldQuaternion(tq2)), yaw = Math.atan2(tv.x, tv.z) - Math.atan2(fwd.x, fwd.z);
+          head.getWorldQuaternion(tq); tq.premultiply(tq2.setFromAxisAngle(up, Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(yaw), Math.cos(yaw)))) * lookW)); head.parent.getWorldQuaternion(tq2).invert(); head.quaternion.copy(tq2.multiply(tq));
+        }
       }
       // (reading: the head bowed to the phone, unless something is worth looking up at; off again with headBack)
       if (head && reads && lookW < 0.99 && mode !== 'sit') {
@@ -2286,6 +2409,7 @@ ${PAT_GLSL}`)
         head.parent.getWorldQuaternion(tq2).invert();
         head.quaternion.copy(tq2.multiply(tq));
       }
+      if (mode === 'ground' || mode === 'talk' || mode === 'listen') holdFeet(dt);
     };
     return rig;
   }
@@ -2606,7 +2730,7 @@ transformed = crowdPose(transformed, false);`);
     mesh.setMatrixAt(0, new THREE.Matrix4());
     mesh.customDepthMaterial = depth;
     mesh.frustumCulled = false;
-    mesh.userData.person = true;
+    mesh.userData.person = mesh.material.userData.person = true; // (the material too: lens.js fades a person whole by it)
     return mesh;
   }
   farFigure.dresses = () => DRESS.length;
@@ -2623,7 +2747,8 @@ transformed = crowdPose(transformed, false);`);
   // real: the textured Rocketbox characters (the NPCs' cast, build_people.py --npcs) the nearest walkers are drawn
   // as, each the sex of their far figure, instead of the far crowd's own character close up: at eye level a
   // passer-by is a person, with the scanned face, hair and clothes the NPCs have (none: the far crowd's own)
-  function crowdRenderer(world, lib, U, P, { near = 14, nearR = 32, style = null, camera = null, real = null, realHeight = null, stillNear = 0, coarseM = 60, farM = Infinity, headPx = 30, headStill = 16, bigCap = 0, stillCap = 0, inPlay = null } = {}) {
+  function crowdRenderer(world, lib, U, P, { near = 14, nearR = 32, style = null, camera = null, real = null, realHeight = null, stillNear = 0, coarseM = 60, farM = Infinity, headPx = 30, headStill = 16, bigCap = 0, stillCap = 0, inPlay = null, thrift = false } = {}) {
+    if (camera && camera.isPerspectiveCamera) lib.eye = camera; // (whose feet are near enough to be seen to slide: holdFeet)
     { const m = /[?&]crowdnear=(\d+)/.exec(location.search); if (m) near = +m[1]; } // (to look at the far copies close up: tools/game_shot.js QUERY=?crowdnear=0)
     // a real person's height: the Japanese adult's mean (MHLW National Health and Nutrition Survey 2019: women
     // 1.58 m, men 1.71 m; a city may say otherwise in game.crowd.height) with the far figure's own spread
@@ -2755,7 +2880,7 @@ transformed = crowdPose(transformed, false);`);
       const pw = ((ph ^ (ph >>> 13)) >>> 0) % 100;
       if (pw < 50) p.look.clip = pw < 22 ? 'LookAround' : 'Idle_Neutral';
       // (one in seven reads a phone, standing or walking, till the rain gives the hand an umbrella: READS)
-      p.reads = u01(i, 27) < READS; if (p.reads) p.look.acc = (p.look.acc || []).concat('phone_read');
+      p.reads = !window.OEDog && u01(i, 27) < READS; /* (not by the dog's lens: it is gone by at arm's length, and what is held fades by where the hand is, not by where they stand, so that a phone was left in the air) */ if (p.reads) p.look.acc = (p.look.acc || []).concat('phone_read');
       const gs = lib.info.ground_speed[lib.info.characters[p.look.character].pack].Walk;
       p.speed = gs * p.look.scale * (0.95 + rnd() * 0.25);
       // (the clothes they wear, far and near: DRESS. Dealt round each cast member's walkers in turn, from a start of
@@ -2802,7 +2927,7 @@ transformed = crowdPose(transformed, false);`);
           for (const [a, key] of [['iSkin', 'skin'], ['iHair', 'hair'], ['iTop', 'top'], ['iLegs', 'legs']]) { const c = lin(p.look[key]); geo.attributes[a].setXYZ(k, c.r, c.g, c.b); }
         });
         mesh.userData.noRefl = true; // (out of the sea's reflection: water.js)
-        mesh.userData.person = true; // (people, as the near walkers are: the weather wets them as it wets a person, weather.js dress)
+        mesh.userData.person = mesh.material.userData.person = true; // (people, as the near walkers are: the weather wets them as it wets a person, weather.js dress)
         mesh.onAfterRender = () => { mesh.userData.drawn = true; };
         world.add(mesh);
         meshes.push(mesh);
@@ -2945,7 +3070,7 @@ transformed = crowdPose(transformed, false);`);
     const free = {}, active = new Map();
     let dtNow = 0, tNow = 0, frameNo = 0, ended = false, m0 = null;
     const NO_WARM = /[?&]crowdwarm=0\b/.test(location.search); // (as before the warm: drawn as soon as made, to set beside, tools/crowd_colour.js)
-    const api = { nearCap: null, coarseM: null, coarseNow: 0, dropPool: () => { for (const k in free) free[k].length = 0; } }; // (dropPool: a harness's, the next near people made new, tools/crowd_colour.js)
+    const api = { thrift: thrift, nearCap: null, atLeast: 0, /* (as many whole as this, for a group that poses: dog.js) */ coarseM: null, coarseNow: 0, dropPool: () => { for (const k in free) free[k].length = 0; } }; // (dropPool: a harness's, the next near people made new, tools/crowd_colour.js)
     let lastBegin = null, stillMade = -1; // (stillMade: how many people made in this still frame, still(); -1 in play)
     const lastPick = { nNear: 0, culling: false, zoom: 1, want: 0, unloaded: 0, capped: 0, big: 0 }, pickI = [], pickD = new Float64Array(P.length), pickKeep = new Set(), byPick = (a, b) => pickD[a] - pickD[b];
     let umbAny = false, umbUp = 0, easeK = 1;
@@ -3041,9 +3166,10 @@ transformed = crowdPose(transformed, false);`);
           }
         }
         if (key >= 0 && was) key = Math.max(0, key - KEEP_M);
+        if (p.wanted) key = -1e3; // (somebody about to do what only a whole person can: dog.js. Before anybody else, and no more of them for it)
         pickD[i] = key; want.push(i);
       }
-      const nNear = Math.min(count ? Math.max(count, Math.min(nBig, stillCap || count)) : Math.max(Math.round(near * Math.min(1.5, zoom)), Math.min(nBig, bigCap || 0)), api.nearCap ?? Infinity); // (nearCap: a harness's, the near drawn as their far copies to set beside, tools/crowd_colour.js)
+      const nNear = Math.min(count ? Math.max(count, Math.min(nBig, stillCap || count)) : Math.max(Math.round(near * Math.min(1.5, zoom)), Math.min(nBig, bigCap || 0), api.atLeast || 0), api.nearCap ?? Infinity); // (nearCap: a harness's, the near drawn as their far copies to set beside, tools/crowd_colour.js)
       ball.radius = 30;
       want.sort(byPick);
       const keep = pickKeep; keep.clear();
@@ -3074,6 +3200,7 @@ transformed = crowdPose(transformed, false);`);
         const F = free[name], fk = F && F.length ? (W ? Math.max(0, F.findIndex(x => x.headOf === W.head)) : F.length - 1) : -1;
         const pooled = fk >= 0 ? F.splice(fk, 1)[0] : null, r = pooled || person(lib, Object.assign({}, look));
         r.setLook(Object.assign({ pattern: null, pattern2: null, acc: null, clip: null }, look)); // (clip: a person taken from the pool keeps none of the last one's phone)
+        r.wornBy = null; r.mixer.timeScale = 1; // (dog.js wear: whatever clip was asked of it is gone)
         if (rn) r.dress(p.dress);
         const reheaded = !!(W && r.wear && r.wear(W));
         r.standFor = rn && name !== rn ? rn : null;
@@ -3091,6 +3218,7 @@ transformed = crowdPose(transformed, false);`);
           Promise.all(r.root.children.map(c => lib.warm(c))).then(warm, warm);
         }
         if (!r.cold) world.add(r.root);
+        if (api.thrift) ballOf(r, p);
         r.sync = true; // (taken over from their far copy: place() sets the walk to the copy's stride)
         active.set(i, r);
       }
@@ -3103,6 +3231,12 @@ transformed = crowdPose(transformed, false);`);
       if (p.rx == null || Math.abs(p.x - p.rx) + Math.abs(p.y - p.ry) > 2 || Math.abs(p.z - p.rz) > 1) { p.rx = p.x; p.ry = p.y; p.rz = p.z; return; }
       const k = easeK;
       p.rx += (p.x - p.rx) * k; p.ry += (p.y - p.ry) * k; p.rz += (p.z - p.rz) * k;
+    }
+    // (a skinned part is drawn whether it is in the picture or not: its own ball is found by walking every vertex. Given one of 2.2 m round the middle of
+    // whoever wears it, however they reach or fall, the renderer leaves out for each camera, the shadows' as well, those it does not see)
+    function ballOf(r, p) {
+      r.root.position.set(p.x, p.z || 0, -p.y); r.root.updateMatrixWorld(true);
+      r.root.traverse(o => { if (!o.isSkinnedMesh || o.frustumCulled) return; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(p.x, (p.z || 0) + 0.9, -p.y), 2.2).applyMatrix4(m4.copy(o.matrixWorld).invert()); o.frustumCulled = true; });
     }
     function place(i, p, moving) {
       const r0 = active.get(i), r = r0 && !r0.cold ? r0 : null; // (one still being warmed is drawn as their far copy: begin)
@@ -3130,15 +3264,20 @@ transformed = crowdPose(transformed, false);`);
         r.root.position.set(p.rx, p.rz, -p.ry);
         r.root.rotation.y = Math.PI - p.h;
         if (p.wave) { p.wave = false; r.wave(tNow); }
+        r.out = culling && !frustum.intersectsSphere(ball.set(at.set(p.rx, p.rz + 0.9, -p.ry), 1.6)); ball.radius = 30;
         // (how often its arms are kept out of its body, by how tall it stands on the screen: every frame from 300 pixels up,
         // every second from 150, every third below, where a centimetre is under a pixel; issue 130)
         if (camera && camera.isPerspectiveCamera) { const V = camera.matrixWorldInverse.elements, depth = -(V[2] * p.rx + V[6] * (p.rz + 1) - V[10] * p.ry + V[14]), tall = 1.7 * p.look.scale * viewH * camera.projectionMatrix.elements[5] / 2 / Math.max(0.5, depth); r.clearEvery = tall >= 300 ? 1 : tall >= 150 ? 2 : 3; } // (its depth along the view, not its distance: one at the screen's side stands taller than its distance says)
         const pace = moving ? Math.max(0.2, p.av ?? p.v ?? p.speed) : 0, how = p.mode === 'sit' ? 'sit' : 'ground';
         // (the first frame drawn whole after the far copy: the walk set to the copy's stride, the same foot forward, so the
         // swap is not a hitch in the walk; the copy's angle as its shader had it in the last frame, CROWD_POSE)
-        if (r.sync) { r.sync = false; if (moving && p.animF != null && r.walkAt) { r.animate(0, pace, how, tNow); r.walkAt(U.uTime.value * p.animF + p.animO); } }
-        r.lookTarget = p.eye || null; // (turned to something the street has seen: a car taken, taken.js)
-        r.animate(dtNow, pace, how, tNow);
+        const fresh = r.sync; if (r.sync) { r.sync = false; if (moving && p.animF != null && r.walkAt) { r.animate(0, pace, how, tNow); r.walkAt(U.uTime.value * p.animF + p.animO); } }
+        r.ownEyes = true; r.lookTarget = p.eye || null; // (turned to something the street has seen: a car taken, taken.js)
+        // (api.thrift, the dog's toy: a pose for one out of the picture every fourth frame, for one under 150 pixels tall every second, the time between
+        // given to it whole. Never for one lent, who is posed by whoever has them)
+        r.owed = (r.owed || 0) + dtNow; const every = !api.thrift || p.state === 'reg' || !(dtNow > 0) ? 1 : r.out ? 4 : r.clearEvery === 3 ? 2 : 1;
+        if (every > 1 && !fresh && (frameNo + i) % every) return;
+        r.animate(r.owed, pace, how, tNow); r.owed = 0;
         return;
       }
       p.wave = false; p.whole = false;
@@ -3316,5 +3455,7 @@ transformed = crowdPose(transformed, false);`);
     return api;
   }
 
-  return { load, person, randomLook, pickCharacter, crowdRenderer, farFigure, colours, setStyle, setLight, uncovered, exposure, oldCamera, opts: OPT }; // (oldCamera: the camera of 1964, its materials shared by every copy hung on a rig, warmed ahead: game.js)
+  // (for a copy of a body with no rig of its own, the stage's and the song room's: the same bends, taken off by off())
+  const stance = model => { const bone = {}; model.traverse(o => { if (o.isBone) bone[o.name.replace(/ /g, '_')] = o; }); return posture({}, model, bone, n => n); };
+  return { load, close, legTo, stance, person, randomLook, pickCharacter, crowdRenderer, farFigure, colours, setStyle, setLight, uncovered, exposure, oldCamera, opts: OPT }; // (oldCamera: the camera of 1964, its materials shared by every copy hung on a rig, warmed ahead: game.js)
 })();

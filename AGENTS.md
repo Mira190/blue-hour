@@ -74,6 +74,7 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
   coordinate unless the thing is truly unique.
 - Add a check that fails on that class of fault, with a counterexample in `tools/mutants/` seen to fail (L08), at the
   earliest layer that can see it: commit, push, runner (docs/LEARNING.md, "Shift left").
+- A picture the owner sends back: the eight steps of docs/LEARNING.md 10. The number and the still, both, each time.
 - Report the cause, everywhere it reached, what is fixed, and what is not checked.
 
 # The bar
@@ -125,5 +126,6 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
 
 - What is built is never edited by hand or hand-merged: packs, split models, `web/data/shibuya/d/`, bakes. Change the
   source and build again; `python pipeline/pack.py` packs what is stale (L24).
+- Before a model of a living thing is begun or changed: docs/ANIMALS.md, in its order (photographs and numbers, the face, the coat, the clips).
 - docs/PIPELINE.md has every build and the order of the passes. Read it before a step that writes `buildings.json`,
   `game.json` or a shared model.

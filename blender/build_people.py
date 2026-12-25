@@ -141,6 +141,13 @@ NPC_CLIPS = {"Idle": ("idle_neutral_01", "static"), "Idle_Neutral": ("idle_neutr
 NPC_BASE = ["Idle", "Idle_Neutral", "Walk", "Wave", "Talk", "Listen", "Nod"]
 # what the visitor you play at a reef or alpine site needs beyond those (web/reef/people.js): the fast run
 FIELD_CLIPS = {"Run": ("run_fast_01", "xy")}
+# down on their heels to the dog (web/game/dog.js, docs/DOG.md), in a small file per sex of their own (R_clips_dog_f.glb,
+# R_clips_dog_m.glb: --dog), loaded where he is played and nowhere else: down, held, a hand out to him, up. By sex: the
+# men's way down and up carries its root motion
+DOG_CLIPS = {"f": {"CrouchIn": ("crouch_in", "static"), "Crouch": ("crouch_idle", "static"), "CrouchPet": ("crouch_gestic", "static"), "CrouchOut": ("crouch_out", "static")},
+             "m": {"CrouchIn": ("crouch_in", "xy"), "Crouch": ("crouch_idle", "static"), "CrouchPet": ("crouch_gestic", "static"), "CrouchOut": ("crouch_out", "xy")}}
+DOG_AVATAR = {"f": "Adults/Female_Adult_01", "m": "Adults/Male_Adult_01"}
+LOOPS |= {"Crouch", "CrouchPet"}
 LOOPS |= set(NPC_CLIPS) - {"Wave", "Nod"}   # what an NPC does while it waits goes round and round
 # hair tags: the colour the hair takes, in sRGB; and the brows' (BROW): an old face's brows go grey later and thinner
 # than its hair, and are never white against the skin. The lashes keep their own colour. Sumiko at 84 had white brows
@@ -2442,6 +2449,18 @@ def retouch(cid, arm, mesh, head, tags):
             raise SystemExit(f"{cid}: no tag {tag} (HAIR, CLOTH, PATTERN, TOP, SUIT, ACCESSORY, bare or plain)")
 
 
+def build_dog_clips():
+    """The clips of people with the dog, a file a sex, bound by bone name to every model of it."""
+    out = os.path.join(ROOT, "web", "assets", "people")
+    for sex, clips in DOG_CLIPS.items():
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        rig = load_avatar(f"R_clips_dog_{sex}", {"avatar": DOG_AVATAR[sex]})
+        animate(rig, sex, clips)
+        for t in rig.animation_data.nla_tracks:
+            print(f"  {sex} {t.name}: {t.strips[0].frame_end:.0f} frames")
+        export(rig, os.path.join(out, f"R_clips_dog_{sex}.glb"), mesh=False, shared=True)
+
+
 def build_npcs(only=None, clips=True):
     """Every NPC the cities name, and the clips for each sex; people.json's "npcs"."""
     listing = [os.path.relpath(p, os.path.dirname(RB)).replace(os.sep, "/")
@@ -2541,9 +2560,13 @@ def main():
     ap.add_argument("--only", nargs="*", help="character ids")
     ap.add_argument("--preview", action="store_true", help="Cycles stills of Idle and Walk -> docs/images/people/")
     ap.add_argument("--no-export", action="store_true", help="build (and preview) without writing the GLB")
+    ap.add_argument("--dog", action="store_true", help="only the clips of people with the dog (R_clips_dog_f.glb, R_clips_dog_m.glb)")
     ap.add_argument("--npcs", action="store_true", help="the NPCs the cities name (R_*), and their clips, instead")
     ap.add_argument("--no-clips", action="store_true", help="with --npcs: leave the clip files as they are")
     args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
+    if args.dog:
+        build_dog_clips()
+        return
     if args.npcs:
         return build_npcs(args.only, clips=not args.no_clips)
     path = os.path.join(ROOT, "web", "assets", "people", "people.json")

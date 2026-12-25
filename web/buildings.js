@@ -300,7 +300,7 @@ window.OEBuildings = (function () {
           dummy.position.set(x, y, z); dummy.rotation.set(0, a, 0); dummy.scale.set(sx, sy, sz); dummy.updateMatrix();
           im.setMatrixAt(i, dummy.matrix); im.setColorAt(i, c);
         });
-        im.castShadow = kd.shadow; im.receiveShadow = !mark && !mat; im.name = 'roof-kit';
+        im.castShadow = kd.shadow; im.receiveShadow = !mark && !mat; im.name = 'roof-kit'; if (window.OEDog) im.visible = false; /* (on the roofs: nobody down there sees it) */
         props.add(im);
       };
       for (const [kind, kd] of Object.entries(kinds).map(([k, v]) => [+k, v])) {
