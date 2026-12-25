@@ -5336,6 +5336,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the wheels at its rate, to less lock the faster it goes, and back to the middle when let go (cars.js drive). A
   // controller's stick and the touch stick are already as far as the thumb pushes them, and pass by this.
   const PULL_ACC = 360; // (m/s²: the chase camera's pull-in on the street gains at most 0.4 m/frame each frame at 30 a second, under tools/game_check.js's 0.6 m jolt)
+  // (and towards a wall only foreseen, with nothing yet between, at the steady speed that is there by the time it is, this at least:
+  // rushed in at from rest, those that never came, a corner or a post passed by on a plain walk, threw the lens in over a metre a
+  // frame. Held to this speed alone it was late for those that did: 21 of 40 corners jolted, where 5 do)
+  const FORESEEN_V = 7;
   // Your soles on the floor. A clip poses the feet as its maker left them over the root, and a Rocketbox walk or idle
   // takes a sole 2 to 5 cm under it (the toe rolled through, a heel set down): standing on its own floor, the body showed
   // a foot in the ground at frame 1's Stop and frame 3's approach (the clip probe, which measures the soles' skin). After
@@ -6866,7 +6870,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // again, hidden and shown, as if the model had a hole in it: the owner's report, November 2026)
     // And it looks half a second ahead along the helicopter's way, so that it is usually already coming in, eased, when
     // the tower comes between (a lens that only met the wall when it was there jumped 15 to 20 m in one frame)
-    let pullAhead = pull, gain = PULL_ACC;
+    let pullAhead = pull, gain = PULL_ACC, inBy = 0;
     if (air && !jumped) {
       const T = 0.5, ax = heli.st.vx * T, ay = heli.st.vy * T, az = (heli.st.vz || 0) * T;
       aheadT.set(camTarget.x + ax, camTarget.y + az, camTarget.z - ay); aheadP.set(camPos.x + ax, camPos.y + az, camPos.z - ay); aheadM.set(heliMid.x + ax, heliMid.y + az, heliMid.z - ay);
@@ -6901,7 +6905,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         // (what the snaps below ask too: the walls, and on foot every solid on the line, wallCut and solidCut)
         const fk = Math.min(clear(aheadT, aheadP), wallCut(aheadT, aheadP), close ? solidCut(aheadT, aheadP) : 1);
         fa = Math.min(fa, fk);
-        if (fk < 1) hurry = Math.max(hurry, 4 * Math.max(0, cam.pull - fk + 0.04) * dist / (k * k)); // (from rest to rest over that far in that long)
+        if (fk < 1) hurry = Math.max(hurry, 4 * Math.max(0, cam.pull - fk + 0.04) * dist / (k * k)), inBy = Math.max(inBy, 1.2 * Math.max(0, cam.pull - fk + 0.04) * dist / k); // (from rest to rest over that far in that long; and the steady speed that is there by then)
       }
       // (no faster than it must to be in by then: a post or a kerb's step foreseen for a moment on a straight walk threw the lens in
       // over a metre a frame, and out again, with nothing ever between)
@@ -6920,7 +6924,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // (the speed from which it can still stop there a frame at a time: by v^2 = 2as alone it arrived at 0.9 m a frame and stopped dead)
       const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = a * dt * (Math.sqrt(0.25 + 2 * need / (a * dt * dt)) - 0.5);
       // (nor slowing faster than it can, when the place it was going to moves out as it comes: a little further in, then out)
-      cam.pullV = Math.max(Math.min(vMax, (cam.pullV || 0) + gain * dt), (cam.pullV || 0) - a * dt);
+      cam.pullV = Math.max(Math.min(vMax, pull < cam.pull ? Infinity : Math.max(FORESEEN_V, inBy), (cam.pullV || 0) + gain * dt), (cam.pullV || 0) - a * dt);
       cam.pull = Math.min(1, Math.max(Math.min(pullAhead, close ? 0.06 / dist : 0.15), cam.pull - cam.pullV * dt / dist)); // (its speed may still be outward for a frame)
     } else if (!air && !jumped && cam.pullV > PULL_ACC * dt) {
       // (and where what it was coming in from is gone from the way ahead, a corner swung past, it slows as it sped up, a frame or two

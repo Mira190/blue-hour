@@ -1628,7 +1628,10 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     g.skipRide();
     g.advance(6);
     r.arrived = o.phase === 'arrived';
+    // (what it was doing then: late, held by someone on its last metres, or there with no room to step out)
+    { const t = o.drv.st, b = t.block; r.skipWhy = `after 6 s ${o.phase}${o.hold ? ', held' : ''}, ${(t.end - t.s).toFixed(1)} m short, v ${t.v.toFixed(1)}, ${t.why || 'nothing in its way'}${b ? ` behind ${b.walker ? 'a walker' : b.line != null ? `car ${g.cars.C.indexOf(b)} ${b.why || ''}` : 'something'}` : ''}${g.cine.active ? ', the view still on its way' : ''}`; }
     g.leaveRide();
+    { const T = document.getElementById('g-toasts').lastElementChild; r.skipWhy += `; getting out: ${g.player.mode === 'foot' ? 'out' : `still in, told "${((T && T.textContent) || '').trim()}"`}`; }
     g.advance(1);
     r.out = g.player.mode === 'foot';
     // a ride on the phone: on its way at once, on the phone's map, here within half a minute
@@ -1676,7 +1679,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     check(!taxi.cutOff || !taxi.cutOff.length, `every place the taxi driver offers has a kerb a road from the taxi reaches${taxi.cutOff && taxi.cutOff.length ? ` (not ${taxi.cutOff.join(', ')})` : ''}`);
     const bk = taxi.back;
     check(!bk || (bk.out && bk.same && bk.on && /where you were going/.test(bk.first)), `out on the way, a hand up: back into the same taxi, on to where you were going${bk ? ` (out ${!!bk.out}, the same taxi ${!!bk.same}, offered first "${bk.first || '–'}", on to ${bk.dest || '–'}: ${bk.on ? 'driving' : 'not driving'})` : ' (not driving: not tried)'}`);
-    check(taxi.arrived && taxi.out, 'skips the trip to the kerb there, and you get out');
+    check(taxi.arrived && taxi.out, `skips the trip to the kerb there, and you get out${taxi.arrived && taxi.out ? '' : ` (${taxi.skipWhy})`}`);
     check(taxi.ordered, `orders a ride on the phone${taxi.ordered ? '' : ` (${taxi.orderWhy})`}`);
     check(taxi.ordered && taxi.phoneMap, 'the phone shows the ride on its map, on the way');
     const rideOk = taxi.ordered && taxi.rideHere && taxi.rideT <= 30 && Math.abs(taxi.rideT - taxi.eta0) < 8; // (the traffic in your sight and its lights make it vary)
