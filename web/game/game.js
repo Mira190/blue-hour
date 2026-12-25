@@ -6792,6 +6792,14 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // went through the kitchen's wall and looked down at the street from outside the building)
     const camHome = !!(home && home.room) || !!(secrets && secrets.narrow); // (and in a lane two metres wide, secrets.js: an eave half a metre deep passed for thin)
     const solidCut = (a, b) => { const f = nav.clearFraction(a, b); return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && !camHome && thin(a, b) ? 1 : f, wallCut(a, b), ceilCut(a, b)); };
+    // (what the lens is put in front of at once: the line itself blocked, or no room at the lens. The probe is a ball of 25 cm, for the
+    // lens to stand clear of what it is beside; brushing a slab's edge a metre from your head it hides nothing, and is eased in from
+    // as anything foreseen is. Snapped to, it threw the lens 5.8 m in for the one frame of a walk that brushed it)
+    const snapCut = (a, b) => {
+      const f = solidCut(a, b), L = a.distanceTo(b);
+      if (f >= 1 || (1 - f) * L <= 0.5 || camHome) return f;
+      return nav.clearFraction(a, b, 0.02) < 1 || nav.clearFraction(sa.lerpVectors(a, b, 1 - 0.5 / L), b) < 1 ? f : Math.min(wallCut(a, b), ceilCut(a, b));
+    };
     const clear = player.mode === 'lift' ? () => 1 : (a, b) => { const f = nav.clearFraction(a, b), g = leafy.length ? leaves(a, b) : 1; return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && !air && !camHome && thin(a, b) ? 1 : f, g, wallCut(a, b), ceilCut(a, b)); };
     const orbit = (lift, out) => { const pitch = Math.min(1.35, cam.pitch + lift), cp = Math.cos(pitch); return out.set(camTarget.x - Math.sin(cam.yaw) * cp * dist, camTarget.y + Math.sin(pitch) * dist, camTarget.z + Math.cos(cam.yaw) * cp * dist); };
     // (and on foot, low among the people since issue 71, over whoever stands in the line from the lens to your head: the
@@ -6864,7 +6872,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // stand this frame, past a building's wall, a ceiling or a level's wall on the line from your head (not leaves, nor a post
     // or a column looked past), it is in front of it in this frame. Under the canopies south-west of the Scramble a turn on the
     // spot put the lens 2.6 m behind a building cell's wall for 7 frames, the pull-in easing in at 0.79: issue 217)
-    const wallIn = pull < 1 && (wallCut(camTarget, camPos) < 0.97 || (!air && pull < cam.pull && solidCut(camTarget, camProbe.lerpVectors(camTarget, camPos, cam.pull)) < 0.97));
+    const wallIn = pull < 1 && (wallCut(camTarget, camPos) < 0.97 || (!air && pull < cam.pull && snapCut(camTarget, camProbe.lerpVectors(camTarget, camPos, cam.pull)) < 0.97));
     // (in the air a tower comes between in a frame: the lens is in front of it in that frame, and eases back out after it.
     // Eased in as on the street, at 170 km/h the helicopter went behind a tower's corner for a few frames and came out
     // again, hidden and shown, as if the model had a hole in it: the owner's report, November 2026)
@@ -6968,7 +6976,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // lens a few decimetres behind the station passage's walls for up to 10 frames of a turn on the spot. On the line it is on,
     // in front of whatever solid stands there, in this frame: issue 217. By distance, not a share of the line: 3% of a 5.5 m arm
     // left the lens 0.10 m behind the free passage's wall after frame 6's set-down)
-    if (close && !jumped) { const fs = solidCut(camTarget, camPos), fl = camTarget.distanceTo(camPos); if ((1 - fs) * fl > 0.03) {
+    if (close && !jumped) { const fs = snapCut(camTarget, camPos), fl = camTarget.distanceTo(camPos); if ((1 - fs) * fl > 0.03) {
       // (and the pull and the offset are left there, so that it eases out again: let go at once it went in for one frame of a swing and out in the next)
       const cut = Math.max(0.06 / Math.max(0.06, fl), fs - 0.04);
       camPos.lerpVectors(camTarget, camPos, cut); camOff.multiplyScalar(cut); cam.pull *= cut; cam.offPull = cam.pull; cam.pullV = 0;
