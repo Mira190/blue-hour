@@ -868,7 +868,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // (at a talk he may still be on his way: met at the kerb in the first Stop, he leads you 33 m to Sumiko and a player who
       // walks straight there is at her before him; he goes on and sits by them. So at a talk the distance is read again for
       // up to 20 s of the play while he comes, and fails only if he never comes within 15 m: run 473, 16.3 m at the talk)
-      if (G && G.made && s.beat === 'talk' && G.d >= 15) {
+      // (and as you look for whoever is still moving: you may be at them before he is. At frame 6 the player stood by the old
+      // man 2.5 s into the Stop with him 16.5 m behind, and he was there at the talk 3 s later: main's storyl, 25 December 2026)
+      if (G && G.made && (s.beat === 'talk' || s.beat === 'seek') && G.d >= 15) {
         // (twenty seconds of the game's clock, not the wall's: on a runner at a talk's still the wall's twenty were 0.7 of the
         // game's, he stood where he was at every look, 16.7 m, and the check failed a guide who had no time to walk: budgetm1,
         // run 50725983835. Up to four minutes of the wall for them; how much of the game's he had is in the failure)
