@@ -2969,8 +2969,8 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "    if (!air && !jumped && pullAhead < cam.pull) {\n      const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = Math.sqrt(2 * a * need);",
-    "new": "    if (false) {\n      const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = Math.sqrt(2 * a * need);"
+    "old": "    if (!air && !jumped && pullAhead < cam.pull) {",
+    "new": "    if (false) {"
    }
   ]
  },

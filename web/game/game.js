@@ -5336,6 +5336,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the wheels at its rate, to less lock the faster it goes, and back to the middle when let go (cars.js drive). A
   // controller's stick and the touch stick are already as far as the thumb pushes them, and pass by this.
   const PULL_ACC = 360; // (m/s²: the chase camera's pull-in on the street gains at most 0.4 m/frame each frame at 30 a second, under tools/game_check.js's 0.6 m jolt)
+  // (and towards a wall only foreseen, with nothing yet between, at the steady speed that is there by the time it is, this at least:
+  // rushed in at from rest, those that never came, a corner or a post passed by on a plain walk, threw the lens in over a metre a
+  // frame. Held to this speed alone it was late for those that did: 21 of 40 corners jolted, where 5 do)
+  const FORESEEN_V = 7;
   // Your soles on the floor. A clip poses the feet as its maker left them over the root, and a Rocketbox walk or idle
   // takes a sole 2 to 5 cm under it (the toe rolled through, a heel set down): standing on its own floor, the body showed
   // a foot in the ground at frame 1's Stop and frame 3's approach (the clip probe, which measures the soles' skin). After
@@ -6866,7 +6870,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // again, hidden and shown, as if the model had a hole in it: the owner's report, November 2026)
     // And it looks half a second ahead along the helicopter's way, so that it is usually already coming in, eased, when
     // the tower comes between (a lens that only met the wall when it was there jumped 15 to 20 m in one frame)
-    let pullAhead = pull;
+    let pullAhead = pull, gain = PULL_ACC, inBy = 0;
     if (air && !jumped) {
       const T = 0.5, ax = heli.st.vx * T, ay = heli.st.vy * T, az = (heli.st.vz || 0) * T;
       aheadT.set(camTarget.x + ax, camTarget.y + az, camTarget.z - ay); aheadP.set(camPos.x + ax, camPos.y + az, camPos.z - ay); aheadM.set(heliMid.x + ax, heliMid.y + az, heliMid.z - ay);
@@ -6894,13 +6898,18 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // (at four points of the way ahead, not one: a corner stands in the line for a moment of a swing, and the lens a
       // third of a second on may be past it already, clear again)
       const y0 = cam.yaw;
-      let fa = 1;
+      let fa = 1, hurry = 0;
       for (const k of [0.1, 0.2, 0.3, 0.4]) {
         cam.yaw = y0 + Math.max(-0.6, Math.min(0.6, turn * k)); orbit(Math.max(0, cam.lift + rise * k), aheadP);
         const mk = going ? k : 0; aheadT.set(camTarget.x + lvx * mk, camTarget.y + lvy * mk, camTarget.z + lvz * mk); aheadP.x += lvx * mk; aheadP.y += lvy * mk; aheadP.z += lvz * mk;
         // (what the snaps below ask too: the walls, and on foot every solid on the line, wallCut and solidCut)
-        fa = Math.min(fa, clear(aheadT, aheadP), wallCut(aheadT, aheadP), close ? solidCut(aheadT, aheadP) : 1);
+        const fk = Math.min(clear(aheadT, aheadP), wallCut(aheadT, aheadP), close ? solidCut(aheadT, aheadP) : 1);
+        fa = Math.min(fa, fk);
+        if (fk < 1) hurry = Math.max(hurry, 4 * Math.max(0, cam.pull - fk + 0.04) * dist / (k * k)), inBy = Math.max(inBy, 1.2 * Math.max(0, cam.pull - fk + 0.04) * dist / k); // (from rest to rest over that far in that long; and the steady speed that is there by then)
       }
+      // (no faster than it must to be in by then: a post or a kerb's step foreseen for a moment on a straight walk threw the lens in
+      // over a metre a frame, and out again, with nothing ever between)
+      if (pull >= cam.pull) gain = Math.min(PULL_ACC, Math.max(40, hurry));
       cam.yaw = y0;
       if (fa < 1) pullAhead = Math.min(pullAhead, Math.max(close ? 0.06 / dist : 0.15, fa - 0.04));
     }
@@ -6909,14 +6918,27 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // a few frames after the swing begins, where no look ahead sees it before (the swing begun beside it), is still met in
     // front of it, eased, and the snap below is left for what even that cannot reach. At its floor rate of a fixed share a
     // frame it fell behind, and the snap moved the lens 2 to 5 m in a frame (issue 328)
+    let easing = false; // (this frame's move is made here: what follows must not turn it round where it arrives, a stop dead from 38 m/s)
     if (!air && !jumped && pullAhead < cam.pull) {
-      const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = Math.sqrt(2 * a * need);
-      cam.pullV = Math.min(vMax, (cam.pullV || 0) + a * dt);
-      cam.pull = Math.max(pullAhead, cam.pull - cam.pullV * dt / dist);
+      easing = true;
+      // (the speed from which it can still stop there a frame at a time: by v^2 = 2as alone it arrived at 0.9 m a frame and stopped dead)
+      const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = a * dt * (Math.sqrt(0.25 + 2 * need / (a * dt * dt)) - 0.5);
+      // (nor slowing faster than it can, when the place it was going to moves out as it comes: a little further in, then out)
+      cam.pullV = Math.max(Math.min(vMax, pull < cam.pull ? Infinity : Math.max(FORESEEN_V, inBy), (cam.pullV || 0) + gain * dt), (cam.pullV || 0) - a * dt);
+      cam.pull = Math.min(1, Math.max(Math.min(pullAhead, close ? 0.06 / dist : 0.15), cam.pull - cam.pullV * dt / dist)); // (its speed may still be outward for a frame)
+    } else if (!air && !jumped && cam.pullV > PULL_ACC * dt) {
+      // (and where what it was coming in from is gone from the way ahead, a corner swung past, it slows as it sped up, a frame or two
+      // further in, and only then eases out: stopped at once it was a jolt of a metre, tools/chase_jolt.js)
+      cam.pullV -= PULL_ACC * dt; easing = true;
+      cam.pull = Math.max(Math.min(cam.pull, close ? 0.06 / dist : 0.15), cam.pull - cam.pullV * dt / dist);
     } else if (!air) cam.pullV = 0;
     if (jumped) { /* (set above) */ } else if ((air || wallIn) && pull < cam.pull) cam.pull = pull;
-    else if (!air && pullAhead < cam.pull) { /* (moved above) */ }
-    else cam.pull += pullAhead < cam.pull ? -Math.min(cam.pull - pullAhead, Math.max(dt * (air ? 3 : 2), (cam.pull - pullAhead) * dt * 4)) : Math.min(pullAhead - cam.pull, dt * 0.8);
+    else if (!air && easing) { /* (moved above) */ }
+    else {
+      const was = cam.pull;
+      cam.pull += pullAhead < cam.pull ? -Math.min(cam.pull - pullAhead, Math.max(dt * (air ? 3 : 2), (cam.pull - pullAhead) * dt * 4)) : Math.min(pullAhead - cam.pull, dt * 0.8);
+      if (!air && dt > 0) cam.pullV = Math.min(0, (was - cam.pull) * dist / dt); // (easing out: a wall met now turns it round from that speed)
+    }
     if (cam.pull < 1) camPos.lerpVectors(camTarget, camPos, cam.pull);
     // pulled in that close by a wall, it may be over a car: then it looks down over the roof
     for (const q of near) if (OECars.pushOut(camPos.x, -camPos.z, q.z + 0.5, 0.35, [q]).hit) camPos.y = Math.max(camPos.y, q.z + q.top + 0.45);
@@ -6925,6 +6947,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // swing round, the lift and the pull-in are eased
     camWant.subVectors(camPos, camTarget);
     if (jumped || camSmooth.distanceTo(camPos) > 60 || camOff.distanceTo(camWant) > 60) camOff.copy(camWant);
+    // (on foot the pull-in, eased already, is not eased again here: the lens hung a metre or two behind it, till the wall came between and
+    // it was put in front of it at once, 1.33 m in a frame, the nightly's swing round walls, run 51554166558. The offset goes in and
+    // out with the pull, and only the swing and the lift are eased)
+    if (close && cam.offPull > 0) camOff.multiplyScalar(cam.pull / cam.offPull);
+    cam.offPull = close ? cam.pull : 0;
     camOff.lerp(camWant, close ? 1 - Math.exp(-dt * 10) : veh ? 1 - Math.exp(-dt * 16) : air ? 1 - Math.exp(-dt * 7) : 1);
     if ((air || wallIn) && cam.pull < 1 && camOff.lengthSq() > camWant.lengthSq()) camOff.setLength(camWant.length()); // (and its easing never holds it out past the wall)
     camPos.addVectors(camTarget, camOff);
@@ -6932,7 +6959,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // lens a few decimetres behind the station passage's walls for up to 10 frames of a turn on the spot. On the line it is on,
     // in front of whatever solid stands there, in this frame: issue 217. By distance, not a share of the line: 3% of a 5.5 m arm
     // left the lens 0.10 m behind the free passage's wall after frame 6's set-down)
-    if (close && !jumped) { const fs = solidCut(camTarget, camPos), fl = camTarget.distanceTo(camPos); if ((1 - fs) * fl > 0.03) camPos.lerpVectors(camTarget, camPos, Math.max(0.06 / Math.max(0.06, camTarget.distanceTo(camPos)), fs - 0.04)); }
+    if (close && !jumped) { const fs = solidCut(camTarget, camPos), fl = camTarget.distanceTo(camPos); if ((1 - fs) * fl > 0.03) {
+      // (and the pull and the offset are left there, so that it eases out again: let go at once it went in for one frame of a swing and out in the next)
+      const cut = Math.max(0.06 / Math.max(0.06, fl), fs - 0.04);
+      camPos.lerpVectors(camTarget, camPos, cut); camOff.multiplyScalar(cut); cam.pull *= cut; cam.offPull = cam.pull; cam.pullV = 0;
+    } }
     camSmooth.copy(camPos);
     // the floor under the camera: the ground (or the water; under a slab, the floor) at once, steps and
     // decks below the player's head eased in, so walking onto a stair or a deck lifts the view smoothly
