@@ -7643,6 +7643,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let glAsked = 0, glTold = false, glTrace = null, glTraceN = 0, glFirst = false;
   function glCheck(now) {
     const gl = renderer.getContext();
+    glDrawn++;
     if (glLoad) { // a load traced from its first call: what it and the first frame refused
       const found = glLoad.stop(), calls = glLoad.calls; glLoad = null;
       glSay(found.length ? `WebGL refused, in the load and the first frame: ${glNames(found)}; ${glState()}` : `WebGL refused nothing in a traced load (${calls} calls); ${glState()}`);
@@ -7673,19 +7674,23 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (glFirst, which traces the next load here) goes with the fence, not with the frame it is answered in)
     if (gl.fenceSync && (framesDrawn === 0 || now - glAsked < 60000)) {
       if (glFence) gl.deleteSync(glFence);
-      glFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      if (framesDrawn === 0) { glFenceFirst = true; glAsked = now; } // (its three seconds to come back in: set again behind every frame, a GPU a frame behind never answered it. Kept over a fence set again, until the error is asked: what the load raised is still in it)
+      glFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); glFenceAt = glDrawn;
+      if (framesDrawn === 0) { glFenceFirst = true; glAsked = now; } // (kept over a fence set again, until the error is asked: what the load raised is still in it)
       return;
     }
     glAsked = now;
     glError(gl, gl.getError(), glFenceFirst || framesDrawn === 0); glFenceFirst = false;
   }
-  let glFence = null, glFenceFirst = false;
+  let glFence = null, glFenceFirst = false, glFenceAt = 0, glDrawn = 0; // (glDrawn: the frames drawn; glFenceAt: the one the fence was set behind)
   function glEarly() {
     if (!glFence) return;
     const gl = renderer.getContext();
     if (gl.getSyncParameter(glFence, gl.SYNC_STATUS) !== gl.SIGNALED) return;
     gl.deleteSync(glFence); glFence = null;
+    // (the fence says what was sent before it is done, and getError waits for what was sent after it too: another frame drawn since,
+    // or shaders compiling. Asked then it held a phone's title 2.5 s, the first frame's fence kept while the next was drawn behind
+    // it, 330 draws and a compile: main's mem, 25 December 2026. Not asked: glCheck sets the fence again behind a later frame)
+    if (glDrawn !== glFenceAt || (OEWorld.compiling && OEWorld.compiling())) return;
     glAsked = performance.now();
     glError(gl, gl.getError(), glFenceFirst); glFenceFirst = false;
   }
