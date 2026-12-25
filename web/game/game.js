@@ -6792,13 +6792,13 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // went through the kitchen's wall and looked down at the street from outside the building)
     const camHome = !!(home && home.room) || !!(secrets && secrets.narrow); // (and in a lane two metres wide, secrets.js: an eave half a metre deep passed for thin)
     const solidCut = (a, b) => { const f = nav.clearFraction(a, b); return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && !camHome && thin(a, b) ? 1 : f, wallCut(a, b), ceilCut(a, b)); };
-    // (what the lens is put in front of at once: the line itself blocked, or no room at the lens. The probe is a ball of 25 cm, for the
-    // lens to stand clear of what it is beside; brushing a slab's edge a metre from your head it hides nothing, and is eased in from
-    // as anything foreseen is. Snapped to, it threw the lens 5.8 m in for the one frame of a walk that brushed it)
+    // (what the lens is put in front of at once: the line itself blocked, or no room at the lens, within 1.5 m of it as for a post. The
+    // probe is a ball of 25 cm, for the lens to stand clear of what it is beside; brushing a slab's edge a metre from your head it hides
+    // nothing, and is eased in from as anything foreseen is. Snapped to, it threw the lens 5.8 m in for the one frame that brushed it)
     const snapCut = (a, b) => {
       const f = solidCut(a, b), L = a.distanceTo(b);
-      if (f >= 1 || (1 - f) * L <= 0.5 || camHome) return f;
-      return nav.clearFraction(a, b, 0.02) < 1 || nav.clearFraction(sa.lerpVectors(a, b, 1 - 0.5 / L), b) < 1 ? f : Math.min(wallCut(a, b), ceilCut(a, b));
+      if (f >= 1 || (1 - f) * L <= 1.5 || camHome) return f;
+      return nav.clearFraction(a, b, 0.02) < 1 || nav.clearFraction(sa.lerpVectors(a, b, 1 - 1.5 / L), b) < 1 ? f : Math.min(wallCut(a, b), ceilCut(a, b));
     };
     const clear = player.mode === 'lift' ? () => 1 : (a, b) => { const f = nav.clearFraction(a, b), g = leafy.length ? leaves(a, b) : 1; return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && !air && !camHome && thin(a, b) ? 1 : f, g, wallCut(a, b), ceilCut(a, b)); };
     const orbit = (lift, out) => { const pitch = Math.min(1.35, cam.pitch + lift), cp = Math.cos(pitch); return out.set(camTarget.x - Math.sin(cam.yaw) * cp * dist, camTarget.y + Math.sin(pitch) * dist, camTarget.z + Math.cos(cam.yaw) * cp * dist); };
