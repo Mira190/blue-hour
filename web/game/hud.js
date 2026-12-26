@@ -476,6 +476,10 @@ window.OEHud = (function () {
   // laid at the goal's foot ran its first line against the slip's (the coordinator's review of issue 318, December 2026).
   // What stands there is observed as it comes, the slip made after the first notice
   const TOP = ['#g-story-goal', '#g-walk-where', '#g-story-slip'];
+  // And the sheets that hide the corner while they are up (story.css: visibility, by the sheet's own class): one closing
+  // brings the goal back with nothing of the goal's own changed, and a notice said under the log stood over the goal
+  // once the log was closed (main's run 51871138051, story)
+  const SHEETS = ['#g-story-log', '#g-story-album', '#g-story-fail', '#g-story-spend', '#g-story-mov', '#g-story-end', '#g-menu', '#g-book', '#g-fit', '#g-credits', '#g-title'];
   let underObs = null; const underSeen = new Set();
   function under() {
     const box = $('#g-toasts'), st = $('#game-stage');
@@ -489,9 +493,10 @@ window.OEHud = (function () {
     if (h > 0) st.style.setProperty('--goal-foot', `${Math.round(h)}px`); else st.style.removeProperty('--goal-foot'); // (the same foot, for what stands under the corner's words: the lesson on a short screen, story.css)
     if (typeof ResizeObserver === 'undefined') return;
     if (!underObs) underObs = new ResizeObserver(() => under());
+    for (const q of SHEETS) { const e = st.querySelector(q); if (e && !underSeen.has(e)) { underSeen.add(e); new MutationObserver(() => under()).observe(e, { attributes: true, attributeFilter: ['class', 'hidden'] }); } }
     for (const q of TOP) { const e = st.querySelector(q); if (e && !underSeen.has(e)) { underSeen.add(e); underObs.observe(e); new MutationObserver(() => under()).observe(e, { attributes: true, attributeFilter: ['class'] }); for (const ev of ['transitionend', 'animationend']) e.addEventListener(ev, () => under()); } } // (and as a fade ends: neither its size nor its class changes then)
   }
-  { const t = setInterval(() => { under(); if (underSeen.size) clearInterval(t); }, 1000); } // (the foot measured before any notice too, once the corner's words exist: the lesson stands under it; then the observers keep it)
+  { const t = setInterval(() => { under(); if (TOP.some(q => { const e = document.querySelector(q); return e && underSeen.has(e); })) clearInterval(t); }, 1000); } // (the foot measured before any notice too, once the corner's words exist: the lesson stands under it; then the observers keep it)
   // One lane for a notice on a phone, found on the screen as it stands (walk2 at 360x740, December 2026): a lane kept by
   // rules alone, under the corner's foot or over the prompt by a fixed room, met the corner at the wheel, where the
   // corner, the radio's card, the prompt and the thumbs leave a notice little room, and a notice put over the prompt

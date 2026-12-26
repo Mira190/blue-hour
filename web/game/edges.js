@@ -74,7 +74,10 @@ window.OEEdges = (function () {
     const words = screen().map(o => o.r);
     // (every box read first, then every attribute set: a write between two reads made the next read lay the page out again,
     // and layout was half a phone's main thread in its first minute)
-    const hits = [...labels].map(el => { const b = el.getBoundingClientRect(); return b.width > 0 && words.some(r => r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4); });
+    // (a label is its box and its words: the way's mark has its words set outside its box, under it or beside it, and "Frame
+    // this" lay across Raise the camera on a phone with the mark itself 10 px clear: main's run 51871138051, budget1)
+    const over = b => b.width > 0 && words.some(r => r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4);
+    const hits = [...labels].map(el => over(el.getBoundingClientRect()) || [...el.children].some(k => k.textContent.trim() && over(k.getBoundingClientRect())));
     labels.forEach((el, i) => { if (hits[i] !== el.hasAttribute('data-yield')) el.toggleAttribute('data-yield', hits[i]); });
   }
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(sweep);

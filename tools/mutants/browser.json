@@ -4343,5 +4343,39 @@
     "new": "run 51551475353)\n"
    }
   ]
+ },
+ {
+  "name": "budget.words_under_log",
+  "check": "budget",
+  "part": "budget1",
+  "why": "a notice said while the log hides the goal, placed as if there were none, and nothing measured again as the log closes: \"Four frames. Nothing on the street looks down on that place\" over the goal at 800x500 (main's run 51871138051, story)",
+  "serve": true,
+  "timeout": 120,
+  "run": "node tools/words_clear_unit.js",
+  "expect": "stands over the goal once the log is closed",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "for (const q of SHEETS) {",
+    "new": "for (const q of []) {"
+   }
+  ]
+ },
+ {
+  "name": "budget.words_of_mark",
+  "check": "budget",
+  "part": "budget1",
+  "why": "a label's own box read alone, its words set outside it: \"Frame this\" over Raise the camera on a phone (main's run 51871138051, budget1)",
+  "serve": true,
+  "timeout": 120,
+  "run": "node tools/words_clear_unit.js",
+  "expect": "have not given way",
+  "edits": [
+   {
+    "file": "web/game/edges.js",
+    "old": "over(el.getBoundingClientRect()) || [...el.children].some(k => k.textContent.trim() && over(k.getBoundingClientRect()))",
+    "new": "over(el.getBoundingClientRect())"
+   }
+  ]
  }
 ]
