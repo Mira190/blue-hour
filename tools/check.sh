@@ -408,6 +408,7 @@ statics() {   # every static check, the longest first
     st press press - '^FAIL|Error' python3 tools/press_check.py   # (a harness presses at an element through tools/press.js, once it is on top: docs/LESSONS.md L40)
     st glsync glsync - '^FAIL|Error' python3 tools/glsync_check.py   # (no question put to GL that waits on a frame's path: each listed where it may wait, with why)
     st beatsync beatsync - '^FAIL|Error' node tools/beat_count_unit.js   # (the beats' count of what waits on GL: a read behind its fence passes, a read that waits does not)
+    st lateprint late_print - '^FAIL|Error' node tools/late_print_unit.js   # (a photograph late is kept, however slow the GPU: readLater on a clock run forward)
     st defer defer - '^FAIL|Error' python3 tools/defer_check.py   # (a commit checked once on the runners: a branch pushed at it defers to the run going or passed)
     st steps steps - '^FAIL|Error' python3 tools/steps_check.py   # (every step under a limit timed against it, and each target's runner speed, for the margins ledger)
     st runnerpy runner_imports - '^FAIL|Error' python3 tools/runner_imports.py   # (a tool with no package on its runner measures nothing, L115)

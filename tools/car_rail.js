@@ -131,11 +131,17 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
         const h = Math.atan2(l.pts[3 * k + 3] - l.pts[3 * k - 3], l.pts[3 * k + 4] - l.pts[3 * k - 2]), fl = g.nav.floorAt(qx, qy, l.pts[3 * k + 2] + 1);
         if (fl && !spots.some(q => Math.hypot(q[0] - qx, q[1] - qy) < 30)) spots.push([qx, qy, fl.z, h]);
       }
-      if (spots.length >= 8) break;
+      if (spots.length >= 14) break;
     }
     // (four with a rail's end, nav.addFences; four with a wall's, a landmark's solid: a thin rail a landmark draws, the
     // Scramble's subway entrance's guard, which the walls' push holds, not the rails')
-    spots.forEach(([x, y, z, h], i) => {
+    // (on a stretch with no traffic within 11 m, waited for up to 20 s of the game, or the next stretch: set down on a car stopped
+    // there, yours was put 3 m along, out of it and past the wall's end, ride2 of run 52017690684)
+    const busy = (x, y) => g.cars.live.some(c => c.line >= 0 && Math.hypot(c.x - x, c.y - y) < 11);
+    spots.forEach(([x, y, z, h]) => {
+      const i = out.length; if (i >= 8) return;
+      for (let k = 0; k < 600 && busy(x, y); k++) g.frame(1 / 30);
+      if (busy(x, y)) return;
       const s = i % 2 ? -1 : 1, fx = Math.sin(h), fy = Math.cos(h), u = (C.half - C.hw) / 2, w = s * (C.hw - 0.17), kind = i < 4 ? 'rail' : 'wall';
       const px = x + fx * u + fy * w, py = y + fy * u - fx * w;
       if (g.player.mode === 'car') g.exitCar();

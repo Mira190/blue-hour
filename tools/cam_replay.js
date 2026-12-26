@@ -13,7 +13,7 @@ const { startPlay } = require('./start_play');
 const { jumps } = require('./cam_jumps');
 const fs = require('fs');
 const path = require('path');
-const LIMIT = { jumps: 16, metres: 11, hidden: 5, drop: 0.3 };
+const LIMIT = { jumps: 16, metres: 11, hidden: 5, drop: 0.3, inYou: 15 };
 const ROOT = path.join(__dirname, '..');
 const read = (v, f) => fs.readFileSync(process.env[v] || path.join(ROOT, f), 'utf8');
 const walks = JSON.parse(fs.readFileSync(path.join(__dirname, 'cam_fixture/walks.json'))).map(w => {
@@ -73,6 +73,26 @@ const HOOK = '  const eye = new THREE.Vector3();\n  function cabinView';
   });
   say(n <= LIMIT.jumps && m <= LIMIT.metres, `the chase camera over ${walks.length} walks once taken: ${n} jumps, ${m.toFixed(1)} m in all (at most ${LIMIT.jumps} and ${LIMIT.metres}; 44 and 41 before it was mended)`);
   say(hidden <= LIMIT.hidden, `the player behind a wall in ${hidden} of its ${frames} frames (at most ${LIMIT.hidden})`);
+  // walked through frame 3's way (377.92, -1032.04) on 16 headings, the view held at 12 bearings, at a walk and a run: slowing from
+  // what it had come in for, the arm ran on two metres and set the lens in your head (budgetm1 of run 52017690684)
+  const dive = await p.evaluate(() => {
+    const g = window.__game;
+    let t = 2e5, n = 0, near = 0;
+    for (let h = 0; h < 16; h++) for (let w = 0; w < 12; w++) for (const v of [1.5, 4.5]) {
+      const hd = h * Math.PI / 8;
+      g.cam.snap = true; g.cam.trace = {};
+      for (let i = 0; i < 50; i++) {
+        const s = (i - 28) / 30 * v, x = 377.92 + Math.sin(hd) * s, y = -1032.04 + Math.cos(hd) * s, q = g.nav.walk(x, y, 15.8, true), z = q && q.ok ? q.z : 15.25;
+        Object.assign(g.player, { x, y, z, speed: v, h: hd });
+        Object.assign(g.cam, { yaw: w * Math.PI / 6, pitch: 0.42, dist: 5.5, yawTo: null });
+        t += 1 / 30; g.cam.lastInput = t;
+        const [c] = window.__rigOnly(1 / 30, t);
+        n++; if (Math.hypot(c[0] - x, c[1] - z - 1.55, c[2] + y) < 0.6) near++;
+      }
+    }
+    return { n, near };
+  });
+  say(dive.near <= LIMIT.inYou, `the lens within 0.6 m of your head in ${dive.near} of ${dive.n} frames of a narrow way (at most ${LIMIT.inYou}; 26 where it ran on, slowing)`);
   await b.close();
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', String(e).slice(0, 300)); process.exit(1); });

@@ -547,7 +547,7 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "if (s === gl.TIMEOUT_EXPIRED && ++polls < 3000) {",
+    "old": "if (s === gl.TIMEOUT_EXPIRED && ++polls < 4200) {",
     "new": "if (s === gl.TIMEOUT_EXPIRED && performance.now() - polls < 50000) {"
    }
   ]
@@ -1532,6 +1532,18 @@
     "file": ".github/workflows/checks.yml",
     "old": "        if: matrix.target == 'night'\n",
     "new": "        if: matrix.target == 'nights'\n"
+   }
+  ]
+ },
+ {
+  "name": "static.late_print",
+  "check": "static/late_print",
+  "why": "3000 looks at the fence were 48 s where the page is idle and only the GPU slow: the office's picture thrown away (budgetm1 on main, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "setTimeout(poll, polls < 3000 ? 16 : 1000); return; }",
+    "new": "setTimeout(poll, polls < 3000 ? 16 : 0); return; }"
    }
   ]
  }

@@ -2372,10 +2372,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const poll = () => {
         if (gl.isContextLost()) { res(null); return; }
         const s = gl.clientWaitSync(sync, 0, 0);
-        // (a limit only on a fence that never comes, counted in looks at it and not in seconds: a minute or so of a page that runs,
-        // however long on one that draws a frame in eight seconds. By the wall's clock, ten seconds and then fifty, such a page's
-        // first photograph was thrown away as it was being drawn. A picture late is kept; a context lost ends the wait above)
-        if (s === gl.TIMEOUT_EXPIRED && ++polls < 3000) { setTimeout(poll, 16); return; }
+        // (a limit only on a fence that never comes: a minute of looks, then a look a second for twenty more. By the wall's clock, ten
+        // seconds and then fifty, a page that draws a frame in eight seconds threw its first photograph away as it was being drawn;
+        // and 3000 looks alone are 48 s where the page is idle and only the GPU slow, a frame in 17 s: the office's picture, budgetm1 of
+        // run 52017690684. A picture late is kept; a context lost ends the wait above)
+        if (s === gl.TIMEOUT_EXPIRED && ++polls < 4200) { setTimeout(poll, polls < 3000 ? 16 : 1000); return; }
         gl.deleteSync(sync);
         if (s === gl.TIMEOUT_EXPIRED || s === gl.WAIT_FAILED) { gl.deleteBuffer(buf); res(null); return; }
         const px = new Uint8Array(w * h * 4);
@@ -5340,6 +5341,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // rushed in at from rest, those that never came, a corner or a post passed by on a plain walk, threw the lens in over a metre a
   // frame. Held to this speed alone it was late for those that did: 21 of 40 corners jolted, where 5 do)
   const TURN_ACC = 120; // (m/s²: how it slows, and turns out again, once what it was coming in from is gone: nothing is in the way, and it need not be quick)
+  const ARM_CLEAR = 1.2; // (m: running on, slowing, the arm comes no nearer you than this)
   const FORESEEN_V = 7;
   // Your soles on the floor. A clip poses the feet as its maker left them over the root, and a Rocketbox walk or idle
   // takes a sole 2 to 5 cm under it (the toe rolled through, a heel set down): standing on its own floor, the body showed
@@ -6974,7 +6976,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     } else if (!air && !jumped && cam.pullV > TURN_ACC * dt) {
       // (and where what it was coming in from is gone from the way ahead, a corner swung past, it slows as it sped up, a frame or two
       // further in, and only then eases out: stopped at once it was a jolt of a metre, tools/chase_jolt.js)
-      cam.pullV -= TURN_ACC * dt; easing = true;
+      // (as much harder as stops it short of you: at 120 m/s² alone it ran on two metres from 23 m/s, into your head, budgetm1 of run 52017690684)
+      const room = cam.pull * dist - ARM_CLEAR;
+      cam.pullV = room > 0.02 ? Math.max(0, cam.pullV - Math.max(TURN_ACC, cam.pullV * cam.pullV / (2 * room)) * dt) : 0; easing = true;
       cam.pull = Math.max(Math.min(cam.pull, close ? 0.06 / dist : 0.15), cam.pull - cam.pullV * dt / dist);
     } else if (!air && cam.pullV > 0) cam.pullV = 0; // (on its way out it keeps its speed)
     if (jumped) { /* (set above) */ } else if ((air || wallIn) && pull < cam.pull) cam.pull = pull;

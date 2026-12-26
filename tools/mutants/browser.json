@@ -4430,5 +4430,21 @@
     "new": "      return f;"
    }
   ]
+ },
+ {
+  "name": "game.cam_runs_on",
+  "check": "mem",
+  "why": "the arm slowed at one rate however near you it is: from 23 m/s it ran on two metres, into your head (budgetm1 on main, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/cam_replay.js",
+  "expect": "FAIL the lens within 0.6 m of your head",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "Math.max(0, cam.pullV - Math.max(TURN_ACC, cam.pullV * cam.pullV / (2 * room)) * dt) : 0; easing = true;",
+    "new": "cam.pullV - TURN_ACC * dt : cam.pullV - TURN_ACC * dt; easing = true;"
+   }
+  ]
  }
 ]
