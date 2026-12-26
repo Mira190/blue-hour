@@ -1717,12 +1717,13 @@ window.OENav = (function () {
     }
     // how far along the segment a -> b (three.js world coordinates) the camera probe gets
     // before touching a building, a landmark or a deck's slab: a fraction 0..1, or 1 when clear
-    function clearFraction(a, b) {
+    // (r: the probe's radius, the lens's own unless a thinner line is asked)
+    function clearFraction(a, b, r = PROBE) {
       // (from inside a room, setRooms, through its building's prism to its own walls)
       const inR = roomFloors.length && roomAt(a.x, -a.z, a.y, -2.6, 0.3), skip = inR ? roomSkip : undefined;
-      let f = Math.min(col.sweepSphere(a.x, -a.z, a.y, b.x, -b.z, b.y, PROBE, skip), camTris.length ? camHit(a.x, -a.z, a.y, b.x, -b.z, b.y) : 1);
-      if (roomCol) f = Math.min(f, roomCol.sweepSphere(a.x, -a.z, a.y, b.x, -b.z, b.y, PROBE));
-      if (camCol) f = Math.min(f, camCol.sweepSphere(a.x, -a.z, a.y, b.x, -b.z, b.y, PROBE));
+      let f = Math.min(col.sweepSphere(a.x, -a.z, a.y, b.x, -b.z, b.y, r, skip), camTris.length ? camHit(a.x, -a.z, a.y, b.x, -b.z, b.y) : 1);
+      if (roomCol) f = Math.min(f, roomCol.sweepSphere(a.x, -a.z, a.y, b.x, -b.z, b.y, r));
+      if (camCol) f = Math.min(f, camCol.sweepSphere(a.x, -a.z, a.y, b.x, -b.z, b.y, r));
       if (!decks.length && !upperSlabs.length) return f;
       // a deck's slab, and the body of a slab over a city's fine walking level (a patch's "upper": from its
       // soffit, clear_m over the floor, to its top), which a gap in the meshes drawn round it (a
@@ -1731,7 +1732,7 @@ window.OENav = (function () {
       for (let i = 1; i <= n; i++) {
         const t = f * i / n, x = a.x + (b.x - a.x) * t, y = -(a.z + (b.z - a.z) * t), z = a.y + (b.y - a.y) * t;
         let hit = false;
-        if (decks.length) decksAt(x, y, (h, d) => { if (z > h - d.th - PROBE && z < h + PROBE) hit = true; });
+        if (decks.length) decksAt(x, y, (h, d) => { if (z > h - d.th - r && z < h + r) hit = true; });
         if (!hit && upperSlabs.length) hit = inSlab(x, y, z);
         if (hit) return f * (i - 1) / n;
       }
