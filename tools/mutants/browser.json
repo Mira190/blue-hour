@@ -4377,5 +4377,58 @@
     "new": "over(el.getBoundingClientRect())"
    }
   ]
+ },
+ {
+  "name": "game.cam_glide_drop",
+  "check": "mem",
+  "why": "the arrival's height over the pavement let go in one frame: a drop of 0.8 m at the start of every walk",
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/cam_replay.js",
+  "expect": "FAIL the arrival's glide",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "Math.min(camera.position.distanceTo(shot.look), camera.position.distanceTo(head()))",
+    "new": "camera.position.distanceTo(shot.look)"
+   },
+   {
+    "file": "web/game/game.js",
+    "old": " * Math.min(1, (off - 25) / 15);",
+    "new": ";"
+   }
+  ]
+ },
+ {
+  "name": "game.cam_post_unseen",
+  "check": "mem",
+  "why": "a post or a trunk not looked ahead for: met at the lens, and the camera thrown in, the most of its jumps",
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/cam_replay.js",
+  "expect": "FAIL the chase camera over",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "fa = Math.min(fa, fw, postAtLens(aheadT, aheadP));",
+    "new": "fa = Math.min(fa, fw);"
+   }
+  ]
+ },
+ {
+  "name": "game.cam_snap_brush",
+  "check": "mem",
+  "why": "the camera thrown in for an edge its 25 cm ball brushes, though it hides nothing",
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/cam_replay.js",
+  "expect": "FAIL the chase camera over",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "      if (f >= 1 || (1 - f) * L <= LENS_ROOM || camHome) return f;",
+    "new": "      return f;"
+   }
+  ]
  }
 ]

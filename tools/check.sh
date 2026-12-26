@@ -633,6 +633,7 @@ else
       web/game/nav.js|web/game/navcells.js) static=1; page; add guide ride finds ;;   # (the walkers' world, and the rails a car is held out of: nav.pushFence; and its floor on what each tier draws, tools/tier_ground.js in finds)
       tools/tier_ground.js) static=1; add finds ;;
       tools/keep_arrays.js) static=1; add finds walk ;;   # (a phone's arrays kept to be read: the calico's play, the walk's seated, the tiers' ground)
+      tools/cam_replay.js|tools/cam_fixture/*) static=1; add mem ;;   # (the chase camera over walks once taken)
       web/game/decks.js) static=1; page; add ride ;;   # (the bridges and ramps a car climbs and is held out of: tools/deck_drive.js)
       # (and the phone's walk for the crowd: there it found what the desktop's did not, a walker pacing on line 2334, #236,
       # and a head in a neighbour's canopy, #238, and a fix to the crowd on the fast tier was not played against it)
@@ -1397,6 +1398,9 @@ run_mem() {
   # 2026 found a black column across the middle third of the view. Three pages and a drive: 900 s was short on a runner)
   if timeout 1800 $X node tools/peek_check.js >"$OUT/peek.log" 2>&1; then echo "ok   mem    $(grep -c '^ok' "$OUT/peek.log") screens see a post near the lens past: $(grep -o '[0-9.]* of its own' "$OUT/peek.log" | paste -sd ',' -)"
   else echo "FAIL mem    $(grep '^FAIL' "$OUT/peek.log" | head -2 | cut -c6-200 | paste -sd ';' -)   (see $OUT/peek.log)"; fi
+  # (the chase camera's rig over walks once taken, the same at every run: its jumps counted, and the arrival's glide; a minute)
+  if timeout 1200 $X node tools/cam_replay.js >"$OUT/cam_replay.log" 2>&1; then echo "ok   mem    $(grep -o 'the chase camera over .*' "$OUT/cam_replay.log")"
+  else echo "FAIL mem    $(grep '^FAIL' "$OUT/cam_replay.log" | head -2 | cut -c6-200 | paste -sd ';' -)   (see $OUT/cam_replay.log)"; fi
   # (every material a train can show compiled by the trains' warm-up before it is drawn: the open doorways were compiled in
   # the frame a 1000 series first opened its doors in view, 2 to 3 s; web/game/trains.js, docs/RAIL.md)
   if timeout 600 $X node tools/train_warm.js >"$OUT/train_warm.log" 2>&1; then echo "ok   mem    $(grep -o '^PASS.*' "$OUT/train_warm.log" | cut -c6-)"
