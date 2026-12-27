@@ -212,7 +212,8 @@
     0.44,
     0.68
    ]
-  }
+  },
+  "js": "if (g.crowdAuto) g.crowdAuto(false); g.crowd.want = g.crowd.active = 0; g.advance(0.2);"
  },
  {
   "at": [
@@ -244,7 +245,8 @@
     0.44,
     0.68
    ]
-  }
+  },
+  "js": "if (g.crowdAuto) g.crowdAuto(false); g.crowd.want = g.crowd.active = 0; g.advance(0.2);"
  },
  {
   "at": [
@@ -276,7 +278,8 @@
     0.44,
     0.68
    ]
-  }
+  },
+  "js": "if (g.crowdAuto) g.crowdAuto(false); g.crowd.want = g.crowd.active = 0; g.advance(0.2);"
  },
  {
   "at": [
@@ -308,7 +311,8 @@
     0.44,
     0.68
    ]
-  }
+  },
+  "js": "if (g.crowdAuto) g.crowdAuto(false); g.crowd.want = g.crowd.active = 0; g.advance(0.2);"
  },
  {
   "at": [
@@ -337,7 +341,8 @@
     0.135,
     0.26
    ]
-  }
+  },
+  "js": "if (g.crowdAuto) g.crowdAuto(false); g.crowd.want = g.crowd.active = 0; g.advance(0.2);"
  },
  {
   "at": [
@@ -365,7 +370,8 @@
     0.135,
     0.26
    ]
-  }
+  },
+  "js": "if (g.crowdAuto) g.crowdAuto(false); g.crowd.want = g.crowd.active = 0; g.advance(0.2);"
  },
  {
   "at": [
@@ -393,7 +399,8 @@
     0.135,
     0.26
    ]
-  }
+  },
+  "js": "if (g.crowdAuto) g.crowdAuto(false); g.crowd.want = g.crowd.active = 0; g.advance(0.2);"
  },
  {
   "cam": [
