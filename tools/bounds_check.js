@@ -82,13 +82,20 @@ const [,, out = '/tmp/bounds-check', size = '1440x900', hour = 'blue'] = process
       g.advance(0.2);
       const T = [];
       let maxS = -1e9, dead = 0, deadAt = [], prevV = 0, x0 = P.x, y0 = P.y, reached = false, backIn = null;
+      // (the traffic out of the way, as for the car below: a walker runs into a car stopped on an open street and stands at once, which
+      // is not the edge's doing: 1 of 11 walks at the south edge, 27 December 2026)
+      const clear = () => g.cars.clearLane && g.cars.clearLane(sd.x - sd.rx * 45, sd.y - sd.ry * 45, sd.x + sd.rx * 20, sd.y + sd.ry * 20, 14);
+      clear();
       g.keys.add('KeyW');
       for (let i = 0; i < 120; i++) { // 24 s, a step 0.2 s, the camera's ease run too (g.frame)
         const px = P.x, py = P.y;
+        clear();
         for (let k = 0; k < 6; k++) g.frame(1 / 30);
         g.advance(0);
         const v = Math.hypot(P.x - px, P.y - py) / 0.2, s = B.sd(P.x, P.y).s;
-        if (prevV > 2.5 && v < 0.3 && s > -12) { /* (in the edge's band: a wall met further in is the game's own walk) */ dead++; deadAt.push([i, +s.toFixed(1), B.stats.turned, g.crowd && g.crowd.nearest ? g.crowd.nearest(P.x, P.y, 0.7) : -2]); }
+        // (nor a wall that stands there, run into: 1 of 45 walks; the edge itself is no wall to nav.slide)
+        const wall = [-0.6, 0, 0.6].some(d => g.nav.slide(P.x, P.y, P.z, Math.sin(P.h + d) * 0.4, Math.cos(P.h + d) * 0.4).hit);
+        if (prevV > 2.5 && v < 0.3 && s > -12 && !wall) { /* (in the edge's band: a wall met further in is the game's own walk) */ dead++; deadAt.push([i, +s.toFixed(1), B.stats.turned, g.crowd && g.crowd.nearest ? g.crowd.nearest(P.x, P.y, 0.7) : -2]); }
         prevV = v; maxS = Math.max(maxS, s);
         if (s > -7) reached = true;
         if (reached && backIn === null && s < Math.min(-4, maxS - 4)) backIn = i * 0.2; /* (four metres back in from the nearest) */

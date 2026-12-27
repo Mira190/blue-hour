@@ -1561,6 +1561,22 @@
   "expect": "FAIL 801 3>2, its count across lost"
  },
  {
+  "name": "air.edge_stops_dead",
+  "check": "air",
+  "why": "the edge as a wall: a runner stopped dead at it; still seen now that a wall that stands there and a car stopped on the street are not counted as the edge's (December 2026)",
+  "serve": true,
+  "timeout": 1500,
+  "run": "ONLY=foot xvfb-run -a node tools/bounds_check.js /tmp/bounds-mutant 1440x900",
+  "expect": "stopped dead",
+  "edits": [
+   {
+    "file": "web/game/bounds.js",
+    "old": "      if (dn > 0) { dx -= r.nx * dn * f;",
+    "new": "      if (dn > 0 && r.s > -6.8) { p.speed = 0; return { fwd: 0, side: 0 }; }\n      if (dn > 0) { dx -= r.nx * dn * f;"
+   }
+  ]
+ },
+ {
   "name": "air.bounds_keep",
   "check": "air",
   "why": "the places the rides, the autopilot and the map offer not kept inside the planned area's ground: a destination past its edge, where the street stops being built (bounds_check, issue 325, December 2026)",
@@ -2028,6 +2044,22 @@
     "file": "web/game/rides.js",
     "old": "stay: OECars.forGood(c), line",
     "new": "stay: c.why === 'parked' || c.stuck > 10, line"
+   }
+  ]
+ },
+ {
+  "name": "roads.foot_stop_slide",
+  "check": "roads",
+  "why": "the way slid along a wall was kept by the world's clock, which the Stop holds: a press near that way went off along the wall for as long as it held, and pinned a walker in a corner of the area's edge (December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 xvfb-run -a node tools/foot_round.js",
+  "expect": "degrees off the way pressed",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    footT += dt;",
+    "new": "    footT = clockT;"
    }
   ]
  },

@@ -5730,7 +5730,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // on foot, m/s: a stroll, the default run (Kagami's run clip is cut at 5.4 to 5.8 m/s, so it plays
   // near its own pace and the feet keep to the ground) and a sprint while Shift is held
   const GAIT = { walk: 1.4, run: 6, sprint: 8.5 };
+  let footT = 0; // (the walk's own time, s: the world's clock stands still in the Stop, where you walk on)
   function walkStep(dt, fwd, side) {
+    footT += dt;
     if (player.auto && player.auto.t > 0.2 && Math.hypot(fwd, side) > 0.3) { const a = player.auto; player.auto = null; if (a.cancel) a.cancel(); } // moving off cancels it
     if (player.auto) { // walking up to a door
       const a = player.auto, dx = a.x - player.x, dy = a.y - player.y, d = Math.hypot(dx, dy);
@@ -5758,7 +5760,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       let dir = cam.yaw + Math.atan2(side, fwd);
       // (pressed on slantwise into a wall or a glass, the body turns to the way the wall lets it go, as a person does: faced
       // into it while the feet slid along, the hand on that side swung into it. For as long as the way pressed is the same)
-      if (player.along && clockT < player.along.until && Math.abs(angDiff(dir, player.along.dir)) < 0.3) dir = player.along.h;
+      if (player.along && footT < player.along.until && Math.abs(angDiff(dir, player.along.dir)) < 0.3) dir = player.along.h;
       player.h += angDiff(dir, player.h) * Math.min(1, dt * 10);
     }
     // move as Unreal's CharacterMovementComponent does: sweep the capsule and slide along the
@@ -5838,7 +5840,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (!R.sd) { R.t = (player.x - x0) * Math.sin(dir) + (player.y - y0) * Math.cos(dir) < 0.3 * target * dt ? R.t + dt : 0;
           if (R.t > 0.5) { R.sd = (player.x - on.x) * Math.cos(dir) - (player.y - on.y) * Math.sin(dir) >= 0 ? 1 : -1; R.x = player.x; R.y = player.y; } }
         else if ((R.ct += dt) > 0.8) { if (Math.hypot(player.x - R.x, player.y - R.y) < 0.3) R.sd = -R.sd; R.ct = 0; R.x = player.x; R.y = player.y; }
-        if (R.sd) player.along = { h: dir + R.sd * Math.PI / 2, dir, until: clockT + 0.25 };
+        if (R.sd) player.along = { h: dir + R.sd * Math.PI / 2, dir, until: footT + 0.25 };
       } }
     // and so are people: a step into someone stops at their shoulder (a step away from someone you already stand
     // against is let go). In the Stop above all, where nobody can make way
@@ -5874,7 +5876,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (m > 0.05 && player.ground) { // (a wall slantwise across the way pressed: a short step that way slides off it, and the way it slides is the way faced)
       const dir = cam.yaw + Math.atan2(side, fwd), q = nav.slide(player.x, player.y, player.z, Math.sin(dir) * 0.15, Math.cos(dir) * 0.15);
       const dx = q.x - player.x, dy = q.y - player.y, went = Math.atan2(dx, dy);
-      if (q.hit && Math.hypot(dx, dy) > 0.02 && Math.abs(angDiff(went, dir)) > 0.1) player.along = { h: went, dir, until: clockT + 0.25 };
+      if (q.hit && Math.hypot(dx, dy) > 0.02 && Math.abs(angDiff(went, dir)) > 0.1) player.along = { h: went, dir, until: footT + 0.25 };
     }
     // an escalator (a surface with moving_ms) carries whoever stands on its moving stretch along its axis; the
     // steps take you through whatever stands beside them (a well's rim, the floor you come up through). Where its
