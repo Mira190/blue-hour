@@ -4537,3 +4537,21 @@ The lists are made at the deploy and never committed: in the repository they wou
 material, on every branch. The Pages deploy records them; Vercel, whose build has no browser, takes them from there.
 `tools/check.sh mem` records one and loads with it as an iPhone (counterexample `mem.bank_units`). The telemetry's `bank_hit` and
 `bank_miss` say what a real device took.
+
+## A load in a tab put away (27 December 2026)
+
+The one load of a current build by a real Windows machine (32 threads, an RTX 4060; 24 December) spent 28 s between `decoded` and
+`built`, twice this container's four threads. Nothing was painted for its first 4.6 s and the last input came 28 s in: a tab opened
+behind and come back to fits every figure, though the event does not say so. The build and the warm-up give way after every slice
+with a timer, and Chrome wakes a hidden page's timers once a second. In a real background tab (headed Chrome, its throttling on):
+
+| | built | buffers sent | first frame |
+|---|---|---|---|
+| in view | 13.4 s | 25.7 s | 28.7 s |
+| behind, before | 24.0 s | not in 90 s | 12 s after coming back |
+| behind, now | 15.5 s | 20.2 s | 1.8 s after coming back |
+
+`web/turn.js` is the clock the load's pauses are taken on: `setTimeout` while the page is in view, a worker's timer while it is
+hidden, which a browser does not hold back. It ends with the loader, so a game put away rests as before. The check is
+`tools/turn_unit.js` (static `turn`), with the pauses it reads by name; one added to the load belongs on `OETurn.after`.
+The `load` event now says how long the page was out of sight (`away_ms`) and when each part of the build began.

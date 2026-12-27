@@ -52,7 +52,7 @@
       if (over) return;
       for (let i = 0; i < flying.length;) { if (!flying[i].p || gl.getProgramParameter(flying[i].p, par.COMPLETION_STATUS_KHR)) flying.splice(i, 1); else break; }
       while (queue.length && flying.length < FLIGHT) { const q = queue.shift(); if (!q.gone) { make(q); flying.push(q); } }
-      if (queue.length || flying.length) setTimeout(step, POLL_MS); else n.done_ms = Math.round(performance.now());
+      if (queue.length || flying.length) OETurn.after(step, POLL_MS); else n.done_ms = Math.round(performance.now());
     };
     step();
   }

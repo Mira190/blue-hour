@@ -1546,5 +1546,29 @@
     "new": "setTimeout(poll, polls < 3000 ? 16 : 0); return; }"
    }
   ]
+ },
+ {
+  "name": "static.turn",
+  "check": "static/turn",
+  "why": "a load in a tab put away took one step a second: the title not up after 90 s, and on as soon as the player came back (December 2026)",
+  "edits": [
+   {
+    "file": "web/turn.js",
+    "old": "if (over || !document.hidden) return setTimeout(f, ms);",
+    "new": "if (over || document.hidden) return setTimeout(f, ms);"
+   }
+  ]
+ },
+ {
+  "name": "static.turn_left",
+  "check": "static/turn",
+  "why": "one pause of the load left on the page's own timer is a second after each of its slices in a tab put away",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "const idle = () => new Promise(r => after(r, 0));",
+    "new": "const idle = () => new Promise(r => setTimeout(r, 0));"
+   }
+  ]
  }
 ]

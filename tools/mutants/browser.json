@@ -1628,8 +1628,8 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "  loadMsg(OEI18n.t('game.load.junctions'), 0.85); await painted();",
-    "new": "  loadMsg(OEI18n.t('game.load.junctions'), 0.85); await painted(); for (let k = 0; k < 600; k++) { const a = new Float64Array(100000); for (let i = 0; i < a.length; i++) a[i] = Math.sin(i * 0.001 + k); a.sort(); }"
+    "old": "loadMsg(OEI18n.t('game.load.junctions'), 0.85); await painted();",
+    "new": "loadMsg(OEI18n.t('game.load.junctions'), 0.85); await painted(); for (let k = 0; k < 600; k++) { const a = new Float64Array(100000); for (let i = 0; i < a.length; i++) a[i] = Math.sin(i * 0.001 + k); a.sort(); }"
    }
   ],
   "timeout": 1500,

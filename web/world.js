@@ -14,11 +14,12 @@ window.OEWorld = (function () {
   let TWILIGHT_HORIZON = null; // (made at its first use: THREE is not there when this file loads)
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const idle = () => new Promise(r => setTimeout(r, 0));
+  const after = (f, ms) => OETurn.after(f, ms); // (setTimeout, and not once a second while a load goes on in a tab put away: turn.js)
+  const idle = () => new Promise(r => after(r, 0));
   // a yield the loader's plate is painted in: the next frame (or 50 ms, a tab put away draws none), then a task. idle()
   // alone gave the page no frame, and on a phone the plate stood at one line and one bar for 6 s of the build while its
   // steps ran (tools/plate_watch.js; the players' loads closed in that stage, docs/PLAYERS.md "load closed")
-  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 50); });
+  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; after(r, 0); } }; requestAnimationFrame(go); after(go, 50); });
   // the loader's words in the player's language (web/i18n: world.load.*, world.stage.*), English where a key is not there
   const tr = (k, p, en) => { try { const s = window.OEI18n && OEI18n.t(k, p); return s && s !== k ? s : en; } catch (e) { return en; } };
   // The map round the player on a desktop's game (issue 20; docs/PERFORMANCE.md, "A desktop's map round the player"):
@@ -3123,7 +3124,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     if (!p || known.has(p)) return true;
     if (!p.isReady) { known.add(p); return true; }
     asking.add(p);
-    if (!polling) polling = setTimeout(poll, POLL_MS);
+    if (!polling) polling = after(poll, POLL_MS);
     return false;
   }
   function poll() {
@@ -3145,7 +3146,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     }
     t0 = s0;
     pollStats.ms += performance.now() - t0;
-    if (asking.size) polling = setTimeout(poll, POLL_MS);
+    if (asking.size) polling = after(poll, POLL_MS);
   }
   // clip: the clipping planes it is drawn with (a mirror's), which also pick the variant. behind: it
   // compiles while the scene is on screen (behind the title), a short slice a frame, so frames keep coming.
@@ -3226,7 +3227,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         finally { unbind(was); lit(); }
         slices++; longest = Math.max(longest, performance.now() - s0);
         if (progress) try { progress(0.5 * Math.min(1, i / Math.max(1, n))); } catch (e) { /* the caller's */ } // (how far the slices have come, the first half of the loader's bar for it: game.js warmTo)
-        if (i < n) await (behind ? new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) : inFlight() >= flight ? new Promise(r => setTimeout(r, 10)) : idle());
+        if (i < n) await (behind ? new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) : inFlight() >= flight ? new Promise(r => after(r, 10)) : idle());
       }
       // then wait for the GPU to finish them (KHR_parallel_shader_compile), as compileAsync does
       const all = new Set(mats);
@@ -3234,7 +3235,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         const check = () => {
           for (const m of mats) { const p = props.get(m).currentProgram; if (gone(p) || ready(p)) mats.delete(m); }
           if (progress) try { progress(0.5 + 0.45 * (1 - mats.size / Math.max(1, all.size))); } catch (e) { /* the caller's */ } // (the GPU's share of it: on a phone the longest part, seconds with the bar still)
-          if (mats.size) setTimeout(check, POLL_MS); else done();
+          if (mats.size) after(check, POLL_MS); else done();
         };
         check();
       });
@@ -3496,7 +3497,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // copy close up, a clip held and the guide stuck. share(): the game's word, readShare)
   let reading = 0, onScreen = false, readAfter = 0, share = () => true;
   const readShare = f => { share = f; };
-  const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
+  const sleep = ms => new Promise(r => after(r, Math.max(0, ms)));
   // (a turn waited for in steps of 100 ms at most, each asking the game again: a warm-up resting behind the title when the
   // player taps comes out at once, not when its rest is over)
   const turn = async () => { while (share() && performance.now() < readAfter) await sleep(Math.min(100, readAfter - performance.now())); };
@@ -3505,7 +3506,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   function readSoon(p) {
     if (firstDone.has(p) || toRead.has(p)) return;
     toRead.add(p);
-    if (!reading) reading = setTimeout(readNow, 0);
+    if (!reading) reading = after(readNow, 0);
   }
   function readNow() {
     reading = 0;
@@ -3518,7 +3519,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       if (performance.now() - t0 > FIRST_MS) break;
     }
     rested(t0); // (a mesh on the screen waits for these: they go first, and the warm-up's reads rest after them)
-    if (toRead.size) reading = setTimeout(readNow, 0);
+    if (toRead.size) reading = after(readNow, 0);
   }
   // A post pass's material whose program is made but not yet read (its first use), for the post stack to leave out of this
   // frame as the gate leaves out a mesh: the read is queued in a task of its own, and the pass comes in the frame after it.
@@ -3560,7 +3561,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       }
       left = wait;
       if (!left.length || performance.now() > until) break;
-      await new Promise(r => setTimeout(r, POLL_MS));
+      await new Promise(r => after(r, POLL_MS));
       t0 = performance.now();
     }
   }
@@ -3975,11 +3976,11 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       const poll = () => {
         let st;
         try { st = gl.isContextLost() ? gl.WAIT_FAILED : gl.clientWaitSync(sync, 0, 0); } catch (e) { st = gl.WAIT_FAILED; }
-        if (st === gl.TIMEOUT_EXPIRED) { setTimeout(poll, 4); return; }
+        if (st === gl.TIMEOUT_EXPIRED) { after(poll, 4); return; }
         try { gl.deleteSync(sync); } catch (e) { /* a lost context */ }
         done();
       };
-      setTimeout(poll, 0);
+      after(poll, 0);
     });
   }
 

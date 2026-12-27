@@ -1694,6 +1694,7 @@
    "files": [
     "web/quality.js",
     "web/glcare.js",
+    "web/turn.js",
     "web/bank.js",
     "web/lifeline.js",
     "web/telemetry.js",
@@ -1707,6 +1708,10 @@
     "gl"
    ],
    "offers": {
+    "OETurn": [
+     "after",
+     "end"
+    ],
     "OEBank": [
      "end"
     ],

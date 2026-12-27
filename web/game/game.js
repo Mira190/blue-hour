@@ -14,9 +14,9 @@ window.OpenEarthGame = async function game(cityId) {
   const fmtSec = s => (s === Infinity ? '–' : `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`);
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const GULL = '<svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M0.7 4.2Q2.8 0.6 5 3.7Q7.2 0.6 9.3 4.2" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>'; // a gull in flight, for labels
-  const idle = () => new Promise(r => setTimeout(r, 0));
+  const idle = () => new Promise(r => OETurn.after(r, 0)); // (turn.js)
   // (a yield the loader's plate is painted in: the next frame, or 50 ms in a tab put away, then a task: world.js painted)
-  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 50); });
+  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; OETurn.after(r, 0); } }; requestAnimationFrame(go); OETurn.after(go, 50); });
   await OEI18n.ready; // (the words of the page in the player's language, web/i18n.js)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -78,6 +78,7 @@ window.OpenEarthGame = async function game(cityId) {
   const cueOut = (fade = 5) => { if (cue) { const ms = cue.stop(fade); if (!A.tunes && ms > 0) A.musicGoneAt = performance.now() + ms; cue = false; } else if (cue === null) cue = false; };
   const loadMsg = OEWorld.loadLine('g-'); // (index.html #g-load-msg, #g-load-bar and #g-load-stage)
   // a step of the load, by name, for the telemetry's note of where a page that died was (telemetry.js prev_stage)
+  const builtTo = name => { try { performance.mark(`oe:at-${name}`, { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } }; // (the build's parts, for the load's times: telemetry.js STAGES)
   const loadStep = name => { try { performance.mark('oe:step', { detail: { view: 'game', city: cityId, step: name } }); } catch (e) { /* no User Timing */ } };
   let D;
   try {
@@ -562,7 +563,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   for (const m of Wd.groundMeshes) m.material.userData.oeSealed = 'oePaintK'; // (for the mirror's patch, mirror.js)
   for (const m of Wd.groundMeshes) m.material.customProgramCacheKey = () => `ground|${weather && !weather.armed ? 'dry' : 'wet'}`;
   if (weather) weather.onArm(() => { for (const m of Wd.groundMeshes) m.material.needsUpdate = true; });
-  loadMsg(OEI18n.t('game.load.surface'), 0.78);
+  builtTo('surface'); loadMsg(OEI18n.t('game.load.surface'), 0.78);
   await idle();
   const T = D.T = Tfine;
   const fineTiles = scene.ground.map(() => null);
@@ -1482,7 +1483,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     ? OEBounds.create({ data: G.bounds, toast: s => H.toast(s), floor: (x, y, z) => { const f = nav.floorAt(x, y, z + 1.5); return f ? f.z : null; }, reg: ((G.vehicles || {}).helicopter || {}).registration, clock: () => clockT }) : null;
   if (bounds) { bounds.closeRoads(roadNet); bounds.mark(G.paths); }
 
-  loadMsg(OEI18n.t('game.load.footways'), 0.84);
+  builtTo('footways'); loadMsg(OEI18n.t('game.load.footways'), 0.84);
   await idle();
   // (the crowd's lines cut where a walker would touch a wall, not where a line would: a walker's radius, and a tenth more for
   // the half metre between two of the points tried, within which a corner passes unseen. Cut at 0.1 m every 1.5 m, the lines
@@ -1680,7 +1681,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the side of the road the city keeps to: game.keep, its trams', or the country's rule
   const KEEP = G.keep || (/^(Australia|Japan|United Kingdom|Ireland|New Zealand|Singapore|Malaysia|Indonesia|Thailand|India|South Africa)$/.test(CITY.country)
     || /^(Hong Kong|Macau)/.test(CITY.name) ? 'left' : 'right');
-  loadMsg(OEI18n.t('game.load.junctions'), 0.85); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
+  builtTo('junctions'); loadMsg(OEI18n.t('game.load.junctions'), 0.85); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
   // the junctions and their rules (junctions.js): the mapped signals, stop and give-way signs, and the signal heads
   const junctions = OEJunctions.create(roadNet, { signals: G.props.traffic_signals || null, stops: G.props.stop || [], giveWay: G.props.give_way || [], keep: KEEP, lane: OECars.LANE,
     midCrossings: { signals: G.props.crossing_signals, zebra: G.props.crossing_zebra },
@@ -2075,7 +2076,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // where you stand to board at each wharf: by its terminal, or the nearest place on foot to it where
   // the terminal is mapped out on the water
   for (const w of G.wharves) { const p = nav.stand(w.terminal[0], w.terminal[1], 2, { rMax: 90, room: 100 }); w.landing = p ? [p.x, p.y] : w.terminal.slice(); }
-  loadMsg(OEI18n.t('game.load.trains'), 0.86); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
+  builtTo('trains'); loadMsg(OEI18n.t('game.load.trains'), 0.86); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
   // a main line's trains past its station, where the city has them (trains.js): heard from the camera
   const trains = G.trains && window.OETrains && !TOY ? OETrains.create(world, G, { hour: () => clock.min / 60, listener: () => ({ x: camera.position.x, y: -camera.position.z, z: camera.position.y, under: sndPlace === 'deck' }), warm: obj => firstFramed.then(() => warmFor(obj)), lazy: !!QC.lean }) : null; // (a train's cars after the first frame: none runs on the title's first frames; on a phone their model once the game can be played, afterPlayable)
   // the railway a walker rides (trains.js ride: its stations, the trains standing at them, boarding, the next stop and
@@ -2226,7 +2227,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the people a place keeps (visitors.js, issues 112 and 171): a few anonymous people where the place puts them, at the
   // glass and on the benches of SHIBUYA SKY's roof, on Hachiko's wall beside the free place; each drawn as one of the
   // crowd's own loaded cast (no model or texture of their own), made only when the camera comes near, fewer on a phone
-  loadMsg(OEI18n.t('game.load.people'), 0.87); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
+  builtTo('people'); loadMsg(OEI18n.t('game.load.people'), 0.87); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
   let visitCast = null;
   const visitors = window.OEVisitors && G.visitors && lib ? OEVisitors.create({ data: G.visitors, make: look => makeRig(look), world, W, posts, few: touch || QC.name === 'low',
     cast: (sex, k, at) => { // (of the crowd's own cast, and never the body of one of the map's named people near the place: Taro's twin at the glass beside him. Not all of them: a phone's cast is eight, and with the story's people taken out it held two women)
@@ -2759,7 +2760,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // talk in the story's box and camera, and what they ask under the hour in the walk's corner
   // What a mark over the picture may do (marks.js, docs/MARKS.md): not over the player's body, nor anyone drawn in front
   // of its point, nor through a wall, a deck or a floor; and only within its reach. Every world-space mark asks it
-  loadMsg(OEI18n.t('game.load.story'), 0.88); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
+  builtTo('story'); loadMsg(OEI18n.t('game.load.story'), 0.88); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
   const marks = OEMarks.create({ camera, W, size: () => [stageW, stageH],
     // (the player's figure: on foot her body, 1.8 m with her hair and 0.3 m round at the shoulders; in her car the car's;
     // not drawn, or in the air, none)
@@ -4785,7 +4786,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // come from the story's last card (its Walk Shibuya, story ctx free): no card to press, the walk sets out
     { let sp = null; try { sp = walkUi ? JSON.parse(sessionStorage.getItem('bh-walk-auto') || 'null') : null; sessionStorage.removeItem('bh-walk-auto'); } catch (e) { sp = null; }
       if (sp && !playing && !resumeAt) { stage.classList.add('story-auto'); walkAuto = true; walkNoFilm = !sp.film; setTimeout(() => walkUi.auto(sp), 0); } } // (sp.film: a harness's, tools/walk_open.js)
-    const loaderOut = () => { if (window.OEBank) OEBank.end(); /* (what the title did not ask for of the programs linked ahead: bank.js) */ $('#g-loader').classList.add('out'); setTimeout(() => { $('#g-loader').hidden = true; OEPlate.stop($('#g-loader')); if (window.OEDogFirst) OEDogFirst.stop(); }, reduced ? 0 : 700); };
+    const loaderOut = () => { OETurn.end(); if (window.OEBank) OEBank.end(); /* (what the title did not ask for of the programs linked ahead: bank.js) */ $('#g-loader').classList.add('out'); setTimeout(() => { $('#g-loader').hidden = true; OEPlate.stop($('#g-loader')); if (window.OEDogFirst) OEDogFirst.stop(); }, reduced ? 0 : 700); };
     if (window.OEBoot) OEBoot.done(); // (the first frame is behind the loader: what fails from here is the game's to say, not the loader's)
     if (dogPlay) dogPlay.ready(m => loadMsg(m, 0.995)).catch(e => { console.error('dog: behind the loader', e); dogPlay.state.upMs = 1; }).then(() => { const F = window.OEDogFirst, r = dogPlay.dog && dogPlay.dog.root; return F && r ? F.out({ at: camera.position.clone().sub(r.position).toArray(), q: camera.quaternion.toArray(), fov: camera.fov, turn: r.rotation.y }) : 0; }).then(loaderOut); else loaderOut(); // (the toy: the loader stands till he is in the picture and all the first minute draws is on the GPU)
     // the helicopter's model while the title is up, if it waits within reach of the start (it is left out of the
