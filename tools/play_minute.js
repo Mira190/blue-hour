@@ -140,6 +140,13 @@ function host() { // (web/ as a host serves it: text gzipped)
     f.busy += dt;
     (f.S || (f.S = [])).push([n, S[i][1], dt]);
   }
+  // (the profiler can lose its samples for seconds together, and the time to its next one is then all billed to the frame that one
+  // falls in: 468 long frames here on 27 December 2026, the worst 10 s, 113 of them busier than they were long, 719 of 1205 with
+  // nothing in them; the same minute played again had 35. A frame cannot be busier than it is long: past one in a hundred so, the
+  // minute was not weighed, and it says so, exit 3, for check.sh to play it once more)
+  if (process.env.BREAK === 'lost') for (let i = 0; i + 9 < frames.length; i += 10) for (let k = 0; k < 9; k++) { frames[i + 9].busy += frames[i + k].busy; frames[i + k].busy = 0; }
+  const over = frames.filter(f => f.busy > f.wall * 1.2 + 20).length;
+  if (over > frames.length / 100) { console.log(`FAIL play_minute: not weighed, the profiler lost its samples: ${over} of ${frames.length} frames busier than they were long`); process.exit(3); }
   const inF = (f, t) => t >= f.a && t < f.z;
   // (HITCH=k: a long frame is one busier than k times the minute's own median frame, and over 100 ms: a hitch above the steady
   // frame, which holds from one machine to another where a fixed figure did not: a runner's steady frame is heavier than a

@@ -88,7 +88,11 @@ async function run(p, place) {
         if (L > 0.6) {
           const sd = new T.Vector3(d.z, 0, -d.x).normalize(), cut = (a, b) => g.nav.clearFraction(a, b) * L < L - 0.1;
           // (the camera's own rule for a post it looks past, game.js thin: a line 0.45 m to the side at your head and 0.6 m at the lens)
-          if (cut(eye, c) && [1, -1].some(k => cut(eye.clone().addScaledVector(sd, 0.45 * k), c.clone().addScaledVector(sd, 0.6 * k)))) {
+          // (and hidden, not brushed: the probe is a ball of 25 cm, and an edge it touches with the line itself clear covers nothing of you,
+          // which the camera passes on purpose, game.js snapCut. In 33 such frames of 65,000 through the passage, head, shoulders and hips
+          // were all in sight: ride1 of run 52044019297 failed on two of them, 27 December 2026)
+          const thin = (1 - g.nav.clearFraction(eye, c, 0.02)) * L > 0.1;
+          if (thin && cut(eye, c) && [1, -1].some(k => cut(eye.clone().addScaledVector(sd, 0.45 * k), c.clone().addScaledVector(sd, 0.6 * k)))) {
             frames.push(1);
             bad.push({ phase, x: +pl.x.toFixed(1), y: +pl.y.toFixed(1), z: +pl.z.toFixed(2), cam: c.toArray().map(v => +v.toFixed(2)), pull: +(g.cam.pull ?? 1).toFixed(2), why: `behind a wall: ${(L - g.nav.clearFraction(eye, c) * L).toFixed(2)} m of the line past it` });
           }

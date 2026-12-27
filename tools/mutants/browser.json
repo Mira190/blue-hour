@@ -4446,5 +4446,42 @@
     "new": "cam.pullV - TURN_ACC * dt : cam.pullV - TURN_ACC * dt; easing = true;"
    }
   ]
+ },
+ {
+  "name": "ride.passage_wall",
+  "check": "ride",
+  "part": "ride1",
+  "why": "no wall stops the lens: the walk through the station's passage must still see it behind one, now that an edge brushed with you in sight is passed (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "      const f = nav.clearFraction(a, b), L = a.distanceTo(b);\n      if (!(f < 0.97",
+    "new": "      const f = 1, L = a.distanceTo(b);\n      if (!(f < 0.97"
+   },
+   {
+    "file": "web/game/game.js",
+    "old": "    const wallCut = (a, b) => {\n      if (air) return 1;",
+    "new": "    const wallCut = (a, b) => {\n      return 1;"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "PLACE=passage SCAN=0 xvfb-run -a node tools/cam_ceiling.js",
+  "expect": "behind a wall"
+ },
+ {
+  "name": "mem.samples_lost",
+  "check": "mem",
+  "why": "a minute whose profile lost its samples was judged by what was left: 468 long frames where the same minute has 35 (December 2026)",
+  "edits": [
+   {
+    "file": "tools/play_minute.js",
+    "old": "if (process.env.BREAK === 'lost')",
+    "new": "if (true)"
+   }
+  ],
+  "timeout": 1500,
+  "run": "SECONDS=10 HITCH=2 LONG_MAX=90 xvfb-run -a node tools/play_minute.js",
+  "expect": "the profiler lost its samples"
  }
 ]
