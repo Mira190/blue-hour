@@ -52,7 +52,8 @@ const [,, out = '/tmp/finder-line', size = '1440x900'] = process.argv;
     const r = await p.evaluate(() => window.__read()); await whole(p, () => p.screenshot({ path: `${out}/${name}.png` })); console.log(name, JSON.stringify(r)); return r; };
   const far = await at('1-far', L * 0.8, L * 0.75), near = await at('2-near', L * 0.22, L * 0.28), on = await at('3-in-line', 0.3, 0.2);
   // (the words come for a player who has stood ten seconds, not before)
-  { const says = () => p.evaluate(() => +getComputedStyle(document.querySelector('#g-story-finder .rf small')).opacity);
+  { // (read once their fade is over: 0.6 s of it, on a runner whose frames are long, was still under way 0.9 s on, 0.47 of 0.5, main's run 52101163879)
+    const says = async () => { await p.waitForFunction(() => !document.querySelector('#g-story-finder .rf small').getAnimations().length, null, { timeout: 60000, polling: 100 }); return p.evaluate(() => +getComputedStyle(document.querySelector('#g-story-finder .rf small')).opacity); };
     await p.evaluate(([x, y]) => window.__put(x, y), [T.stand[0] - fx * L * 0.8 + fy * L * 0.75, T.stand[1] - fy * L * 0.8 - fx * L * 0.75]); await frames(5); await p.waitForTimeout(900);
     const at0 = await says(); await p.evaluate(() => { window.__game.story.state.lineStill = 9.9; }); await frames(12); await p.waitForTimeout(900); const at10 = await says();
     console.log(`the words: ${at0} as the player comes to a stop, ${at10} after ten seconds still`);

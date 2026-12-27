@@ -6984,7 +6984,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       cam.pullV = room > 0.02 ? Math.max(0, cam.pullV - Math.max(TURN_ACC, cam.pullV * cam.pullV / (2 * room)) * dt) : 0; easing = true;
       cam.pull = Math.max(Math.min(cam.pull, close ? 0.06 / dist : 0.15), cam.pull - cam.pullV * dt / dist);
     } else if (!air && cam.pullV > 0) cam.pullV = 0; // (on its way out it keeps its speed)
-    if (jumped) { /* (set above) */ } else if ((air || wallIn) && pull < cam.pull) cam.pull = pull;
+    if (jumped) { /* (set above) */ } else if ((air || wallIn) && pull < cam.pull) cam.pull = air ? pull : Math.min(cam.pull, pull + 0.03); // (in front of the wall in this frame, and the margin the arm keeps, 4% of it, eased over the next: taken in the one frame it was 0.2 m more of a jolt, 0.72 m at a corner of a swing)
     else if (!air && easing) { /* (moved above) */ }
     else {
       const was = cam.pull;

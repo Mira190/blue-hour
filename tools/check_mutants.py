@@ -15,7 +15,7 @@ applies it, runs the check, and wants a failure.
                                                     check's (all its entries). --static: the checks that open no browser
                                                     (a few minutes); --browser: the targets that do (hours: on the runners,
                                                     .github/workflows/mutants.yml, a runner each)
-    python3 tools/check_mutants.py --plan           the browser entries' names as JSON, one runner each (the workflow)
+    python3 tools/check_mutants.py --plan [name...]  the browser entries' names as JSON, a runner each, the short ones sharing (the workflow)
 
 An entry: {"name", "check" (a static check's name from tools/check.sh's st lines, or a target), "why" (the bug it stands
 for, one line), "edits": [{"file", "old", "new" or "new_rot13"}] and/or "env": {...}, "run" (a command, when the check's own is not to
@@ -144,6 +144,8 @@ def listed():
     for c in ['static/' + k for k in st] + ts:
         if c not in have:
             bad.append(f'{c}: no counterexample (tools/mutants/*.json): nothing shows the check can fail')
+    if len(plan()) > MATRIX_MAX:
+        bad.append(f'the weekly run is {len(plan())} runners and a matrix takes {MATRIX_MAX}: none of them would play (shards)')
     for b in bad:
         print(f'FAIL mutants {b}')
     if not bad:
@@ -268,6 +270,33 @@ def procs():
     return [q for q in out if re.match(r'(\S*/)?node ', q[1])]
 
 
+MATRIX_MAX = 256   # (the jobs GitHub takes in one matrix: over it the run ends after its plan with nothing played, and says no more than "failure")
+PACK_S, SHORT_S, NAME_MAX = 3600, 900, 200   # (NAME_MAX: a runner's name is its job's and its artifact's)
+
+
+def shards(reg):
+    """the browser entries as the workflow's runners, names joined with a +: one with a harness of its own and a quarter of an
+    hour at most shares a runner with others like it, an hour of their longest together; the rest have one each"""
+    out, short = [], []
+    for e in reg:
+        t = e.get('timeout')
+        (short if e.get('run') and t and t <= SHORT_S else out).append((e['name'], t))
+    out, box, left = [n for n, _ in out], [], PACK_S
+    for n, t in sorted(short, key=lambda q: q[1]):
+        if box and (t > left or len('+'.join(box + [n])) > NAME_MAX):
+            out.append('+'.join(box))
+            box, left = [], PACK_S
+        box.append(n)
+        left -= t
+    return out + (['+'.join(box)] if box else [])
+
+
+def plan(only=()):
+    st = static_checks()
+    want = lambda n: not only or n in only or n.split('.')[0] in only
+    return (['static'] if want('static') else []) + shards([e for e in registry() if kind_of(e, st) == 'browser' and want(e['name'])])
+
+
 def self_test():
     P = [(1, 'node tools/story_play.js out 1440x900', '/r'), (2, 'node tools/story_play.js out', '/elsewhere'), (3, 'python3 -m http.server', '/r'), (4, 'node -e 1', '/r')]
     got = [q.split()[0] for q in busy(P, '/r')]
@@ -327,8 +356,7 @@ def main(a):
     if a[0] == '--listed':
         return listed()
     if a[0] == '--plan':
-        st = static_checks()
-        print(json.dumps(['static'] + [e['name'] for e in registry() if kind_of(e, st) == 'browser']))
+        print(json.dumps(plan(a[1:])))
         return 0
     if a[0] == 'run':
         rest, kind, out = a[1:], None, None

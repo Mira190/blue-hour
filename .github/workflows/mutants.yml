@@ -41,8 +41,7 @@ jobs:
           # (a push to mutants/only-<entry>+<entry> runs just those: the way to try a counterexample or two on a branch)
           case "$GITHUB_REF_NAME" in mutants/only-*) ONLY=$(echo "${GITHUB_REF_NAME#mutants/only-}" | tr '+' ' ') ;; esac
           python3 tools/check_mutants.py --listed
-          all=$(python3 tools/check_mutants.py --plan)
-          if [ -n "$ONLY" ]; then all=$(python3 -c 'import json,sys; a=json.loads(sys.argv[1]); o=sys.argv[2].split(); print(json.dumps([x for x in a if x in o or x.split(".")[0] in o]))' "$all" "$ONLY"); fi
+          all=$(python3 tools/check_mutants.py --plan $ONLY) # (the short ones share a runner, joined with a +: a matrix takes 256 jobs)
           echo "$all"
           echo "shards=$all" >>"$GITHUB_OUTPUT"
 
@@ -86,7 +85,7 @@ jobs:
         run: |
           export NODE_PATH=$(npm root -g) CHECK_JOBS=1 CHECK_OUT="$RUNNER_TEMP/check"
           if [ "$ENTRY" = static ]; then python3 tools/check_mutants.py run --static --out "$RUNNER_TEMP/mutants.json"
-          else python3 tools/check_mutants.py run "$ENTRY" --out "$RUNNER_TEMP/mutants.json"; fi
+          else python3 tools/check_mutants.py run ${ENTRY//+/ } --out "$RUNNER_TEMP/mutants.json"; fi
       - name: Verdict
         if: always()
         run: |
