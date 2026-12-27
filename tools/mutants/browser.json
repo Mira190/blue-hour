@@ -4291,6 +4291,29 @@
   ]
  },
  {
+  "name": "walk.bike_no_push",
+  "check": "walk",
+  "part": "walk4",
+  "why": "a share cycle whose pedals push nothing: on it, and not riding. The ride is played with nobody in its way (it stops for a passer-by, 5.4 m of 15 on a runner, 27 December 2026), and must still tell this",
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "expect": "beside a share cycle: not riding it",
+  "edits": [
+   {
+    "file": "web/game/bike.js",
+    "old": "      const drive = Pw / (MASS * Math.max(1.2, v));\n",
+    "new": "      const drive = 0 * Pw / (MASS * Math.max(1.2, v));\n"
+   }
+  ],
+  "env": {
+   "WALK_PART": "3",
+   "WALK_ONLY": "car",
+   "STILLS": "0",
+   "DRAW": "20"
+  }
+ },
+ {
   "name": "walk.bike_roof",
   "check": "walk",
   "part": "walk4",

@@ -1584,7 +1584,9 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; let r = 0; for (; r < 30; r += 0.5) if (!g.nav.walk(k.x + Math.sin(a) * r, k.y + Math.cos(a) * r, k.z, true).ok) break; if (r > br) { br = r; bh = a; } }
           g.bike().test.place(k.x, k.y, bh); g.cam.yaw = bh;
           const x0 = k.x, y0 = k.y;
-          g.keys.add('KeyW'); for (let i = 0; i < 60; i++) g.advance(0.05); g.keys.delete('KeyW');
+          // (nobody in the way: it stops for a passer-by, as it should, and rode 5.4 m of 15 for one on the runner, December 2026)
+          const clear = () => { for (const q of g.crowd.P) if (q.line >= 0 && Math.hypot(q.x - k.x, q.y - k.y) < 6) q.line = -1; };
+          g.keys.add('KeyW'); for (let i = 0; i < 60; i++) { clear(); g.advance(0.05); } g.keys.delete('KeyW');
           return { mode: g.player.mode, v: g.bike().state.v, run: br, went: Math.hypot(k.x - x0, k.y - y0) }; });
         if (on.mode !== 'bike' || !(on.went > Math.min(6, on.run - 1))) fail(`E (or a tap) beside a share cycle: not riding it (${JSON.stringify(on)})`);
         else ok(`a share cycle taken from its port, ridden ${on.went.toFixed(1)} m (${on.v.toFixed(1)} m/s)`);
