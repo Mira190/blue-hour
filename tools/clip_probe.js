@@ -363,7 +363,7 @@ function pageSide(NEAR, HOLD) {
         if (deep > HOLD.note) note('hold', name.replace(/^walker \d+ /, 'walker '), part.replace('_', ' '), deep, ctx, root.position.x, -root.position.z, root.position.y, why);
         // (the head and its hair in the chest or the back, at the skin, less the model's own pose: tools/hold_depth.js head)
         const h = window.__holdDepth.head && window.__holdDepth.head(root);
-        if (h && h.head > HOLD.note) note('head', name.replace(/^walker \d+ /, 'walker '), 'head in own chest', h.head, ctx, root.position.x, -root.position.z, root.position.y);
+        for (const [k, b] of [['head', 'head in own chest'], ['back', 'hair in own back']]) if (h && h[k] > HOLD.note) note('head', name.replace(/^walker \d+ /, 'walker '), b, h[k], ctx, root.position.x, -root.position.z, root.position.y);
       }
     }
     seatsOf(ctx);
@@ -471,14 +471,14 @@ const PAW = 0.05, PAW_N = 30;
 // (issue 157, the rest of it. The guide in a wall: he stood 11 cm in the roof's east glass for ten frames as you stood at it to
 // aim, his push out undone each frame because it would put him in you, until wallsOff's half second moved him (now at
 // once, companion.js tick). Past WALL2 for more than WALL2_N frames fails: the frame he is put there and the next.
-// A head in its own chest, at the skin (tools/hold_depth.js head, less the model's own pose): past HEAD for three
+// A head in its own chest, at the skin (tools/hold_depth.js head, less the model's own pose): past H.HEAD for three
 // readings fails (Taro bent over his camera, 1.4 cm). Seated: the head through a vehicle's roof past ROOF for SEAT_N
 // readings a second apart fails (it was 9 cm through the helicopter's roof before heliSit). The seat's other readings
 // print and do not fail: at the wheel and at the stick, stills from both doors, ahead and beside (tools/clip_people.js
 // seats) show the thighs on the cushion, the feet on the floor and the hands on the wheel or in the lap, where the rays read
 // thighs 15 to 17 cm, calves 13 to 14 and the feet 9 to 10 under the floor: a cushion and a footwell modelled as solid
 // boxes and shells, met by the rays from either side.)
-const WALL2 = 0.05, WALL2_N = 4, HEAD = 0.04, ROOF = 0.03, SEAT_N = 2;
+const WALL2 = 0.05, WALL2_N = 4, ROOF = 0.03, SEAT_N = 2;
 // (and the one you play, a foot past YOU_SUNK under the floor on any frame: walking up a rise the height eased after the
 // floor and the feet trailed 3 to 4 cm into it for a frame or two, game.js walkStep, now held to the floor less 2 cm)
 const YOU_SUNK = 0.03;
@@ -487,7 +487,7 @@ const fails = c => (c.kind === 'bodies' && (c.b !== 'guide' || c.n >= 3)) || ((c
   || (c.kind === 'sunk' && c.a !== 'guide' && c.n > STAND_N && c.depth > STAND) || (c.kind === 'wall' && /^guide/.test(c.a) && c.n > WALL_N && c.depth > 0.1)
   || (c.kind === 'sunk' && c.a === 'guide' && c.n > PAW_N && c.depth > PAW)
   || (c.kind === 'wall' && /^guide/.test(c.a) && c.n > WALL2_N && c.depth > WALL2)
-  || (c.kind === 'head' && c.n >= 3 && c.depth > HEAD)
+  || (c.kind === 'head' && c.n >= 3 && c.depth > (/back/.test(c.b) ? H.BACK : H.HEAD))
   || (c.kind === 'seat' && /roof/.test(c.b) && c.n >= SEAT_N && c.depth > ROOF)
   || (c.kind === 'sunk' && c.a === 'you' && c.depth > YOU_SUNK);
 

@@ -183,11 +183,18 @@ function pageSide() {
       r.headRest = r.meshes.map(m => Float32Array.from(m.head, i => { skin(m, i, p); return at(p.x, p.y, p.z); }));
     }
     const at = shape(r, 'chestTri', false);
-    let deep = 0, where = null;
-    r.meshes.forEach((m, k) => m.head.forEach((i, j) => { skin(m, i, p); const d = at(p.x, p.y, p.z) - r.headRest[k][j]; if (d > deep) { deep = d; where = [p.x, p.y, p.z]; } }));
-    return { head: +deep.toFixed(3), where };
+    // (before the body and behind it apart: a chin in a chest shows, and the end of a ponytail in the back of a shirt does
+    // not. One whose hair lies there runs with 4.2 cm of it in her shirt once a stride: run 52168144509, December 2026)
+    const deep = [0, 0], M = root.matrixWorld.elements;
+    r.meshes.forEach((m, k) => m.head.forEach((i, j) => {
+      skin(m, i, p); const d = at(p.x, p.y, p.z) - r.headRest[k][j]; if (!(d > Math.min(deep[0], deep[1]))) return;
+      const s = (p.x - M[12]) * M[8] + (p.y - M[13]) * M[9] + (p.z - M[14]) * M[10] < 0 ? 1 : 0; if (d > deep[s]) deep[s] = d;
+    }));
+    return { head: +deep[0].toFixed(3), back: +deep[1].toFixed(3) };
   }
   window.__holdDepth = { measure, head };
 }
 
-module.exports = { pageSide, script: `(${pageSide.toString()})()`, LIMIT, ALLOW, limitOf };
+// (m: the head's skin and hair in its own chest, and in its own back; the back's is tools/clip_people.js HAIR)
+const HEAD = 0.04, BACK = 0.06;
+module.exports = { HEAD, BACK, pageSide, script: `(${pageSide.toString()})()`, LIMIT, ALLOW, limitOf };

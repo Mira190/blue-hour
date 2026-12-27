@@ -3627,6 +3627,38 @@
   ]
  },
  {
+  "name": "hold.chin",
+  "check": "hold",
+  "why": "a head nodded into its own chest over every clip: the face is held to 4 cm, whatever the hair behind is allowed",
+  "serve": true,
+  "timeout": 200,
+  "run": "CHARS=R_Business_Male_06,R_Female_Adult_11 CLIPS=Walk,Talk xvfb-run -a node tools/hold_check.js",
+  "expect": "head in its own chest",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "if (mode !== 'sit' && mode !== 'air' && OPT.clearArms) armsClear(dt);",
+    "new": "if (mode !== 'sit' && mode !== 'air' && OPT.clearArms) armsClear(dt); if (head) head.rotateZ(1.4);"
+   }
+  ]
+ },
+ {
+  "name": "hold.hair_back",
+  "check": "hold",
+  "why": "a head thrown back, a ponytail through the back of the shirt: 11 cm, where a run's own 4 is let be (run 52168144509, 27 December 2026)",
+  "serve": true,
+  "timeout": 200,
+  "run": "CHARS=R_Female_Adult_01_f013_khaki CLIPS=Walk,Talk xvfb-run -a node tools/hold_check.js",
+  "expect": "hair in its own back",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "if (mode !== 'sit' && mode !== 'air' && OPT.clearArms) armsClear(dt);",
+    "new": "if (mode !== 'sit' && mode !== 'air' && OPT.clearArms) armsClear(dt); if (head) head.rotateZ(-0.7);"
+   }
+  ]
+ },
+ {
   "name": "hold.bag",
   "check": "hold",
   "why": "a bag's corners taken for the body again: arms pushed off a pack nowhere near them, with a jerk (L82)",

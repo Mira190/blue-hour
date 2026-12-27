@@ -54,7 +54,7 @@ function serve() {
         rig.setLook({ clip: GAIT[clip] ? 'Idle' : clip });
         const sex = (OEPeopleInfo.npcs.characters[look.character] || {}).sex, pace = clip === 'Walk' ? OEPeopleInfo.npcs.clips[sex].ground_speed.Walk * (look.scale || 1) : GAIT[clip] || 0;
         const dur = act.getClip().duration, mode = 'ground', dt = 1 / 30; // (Talk as what one waits doing: 'talk' would wave first)
-        const worst = {}, alone = {}, wr = { on: [], off: [] };
+        const worst = {}, alone = {}, head = {}, wr = { on: [], off: [] };
         const wrists = () => { const o = []; rig.root.traverse(b => { if (b.isBone && /_[RL]_Hand$/.test(b.name)) o.push(b.getWorldPosition(v).clone()); }); return o; };
         const keep = (into, m, t) => { if (m) for (const n in m) if (!into[n] || m[n] > into[n][0]) into[n] = [m[n], +t.toFixed(2)]; };
         // the clip alone, then as the page poses it: each from the clip's start, a second in to let the fade from the last
@@ -66,13 +66,14 @@ function serve() {
             rig.animate(dt, pace, mode, 100);
             (on ? wr.on : wr.off).push(wrists());
             if (k % EVERY === 0) keep(on ? worst : alone, window.__holdDepth.measure(rig.root), k * dt);
+            if (on && k % EVERY === 0) keep(head, window.__holdDepth.head(rig.root), k * dt); // (the head in its own chest, the hair in its own back)
           }
         }
         let moved = 0;
         wr.on.forEach((w, k) => w.forEach((p, i) => { moved = Math.max(moved, p.distanceTo(wr.off[k][i])); }));
         // how hard the wrists change their pace from one frame to the next (a jerk of the correction shows here)
         const kick = W => { let m = 0; for (let k = 1; k < W.length - 1; k++) for (let i = 0; i < W[k].length; i++) m = Math.max(m, W[k + 1][i].clone().add(W[k - 1][i]).sub(W[k][i]).sub(W[k][i]).length()); return m; };
-        rows.push({ character: look.character, clip, dur: +dur.toFixed(2), worst, alone, moved: +moved.toFixed(3), kick: +kick(wr.on).toFixed(4), kick0: +kick(wr.off).toFixed(4) });
+        rows.push({ character: look.character, clip, dur: +dur.toFixed(2), worst, alone, head, moved: +moved.toFixed(3), kick: +kick(wr.on).toFixed(4), kick0: +kick(wr.off).toFixed(4) });
         await new Promise(r => setTimeout(r, 0));
       }
     }
@@ -87,13 +88,14 @@ function serve() {
     for (const r of R.filter(x => x.clip === clip)) {
       if (r.missing) continue;
       const over = Object.keys(r.worst).filter(n => r.worst[n][0] > H.limitOf(r.character)), jerk = r.kick > Math.max(KICK, r.kick0 + KICK0);
-      if (over.length || jerk) bad++;
+      const bent = [['head', H.HEAD, 'head in its own chest'], ['back', H.BACK, 'hair in its own back']].filter(([k, m]) => r.head[k] && r.head[k][0] > m).map(([k, , w]) => ` ${w} ${r.head[k][0]} m @ ${r.head[k][1]} s`).join('');
+      if (over.length || jerk || bent) bad++;
       const was = Array.from(Object.values(r.alone).map(x => x[0])).reduce((m, v) => Math.max(m, v), -Infinity);
-      console.log(`${over.length || jerk ? 'FAIL' : '  ok'} ${r.character.padEnd(34)} ${['R_forearm', 'R_hand', 'L_forearm', 'L_hand', 'held'].map(n => f(r.worst, n)).join(' ')} (${was.toFixed(3)})  ${r.moved.toFixed(3)}  ${r.kick.toFixed(4)}/${r.kick0.toFixed(4)}${jerk ? ' a jerk' : ''}`);
+      console.log(`${over.length || jerk || bent ? 'FAIL' : '  ok'} ${r.character.padEnd(34)} ${['R_forearm', 'R_hand', 'L_forearm', 'L_hand', 'held'].map(n => f(r.worst, n)).join(' ')} (${was.toFixed(3)})  ${r.moved.toFixed(3)}  ${r.kick.toFixed(4)}/${r.kick0.toFixed(4)}${jerk ? ' a jerk' : ''}${bent}`);
     }
   }
   if (out) fs.writeFileSync(out, JSON.stringify(R, null, 1));
   const n = R.filter(r => !r.missing), asMade = n.filter(r => Array.from(Object.values(r.alone).map(x => x[0])).reduce((m, v) => Math.max(m, v), -Infinity) > H.LIMIT).length;
-  console.log(`\nhold: ${n.length} avatar-clips measured; as the clips were made ${asMade} had a limb or a held thing over ${H.LIMIT} m inside the torso, as the page poses them ${bad} (or a jerk)`);
+  console.log(`\nhold: ${n.length} avatar-clips measured; as the clips were made ${asMade} had a limb or a held thing over ${H.LIMIT} m inside the torso, as the page poses them ${bad} (or a jerk, or a head in its own chest); hair in a back ${n.reduce((m, r) => Math.max(m, (r.head.back || [0])[0]), 0).toFixed(3)} m at most, a head in a chest ${n.reduce((m, r) => Math.max(m, (r.head.head || [0])[0]), 0).toFixed(3)}`);
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
