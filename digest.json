@@ -1,0 +1,68 @@
+{
+ "made": "2026-12-28 14:45 UTC",
+ "items": [
+  {
+   "rank": 1,
+   "kind": "ledger blind",
+   "what": "1849 of 1849 failed shards' logs were not read",
+   "evidence": "GitHub answered: the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway; the causes below are of the others",
+   "where": "tools/mine_failures.py"
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "pursuit is flaky",
+   "evidence": "7 flakes in 363 runs (1.9 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "roads is flaky",
+   "evidence": "9 flakes in 579 runs (1.6 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "ride2 is flaky",
+   "evidence": "14 flakes in 915 runs (1.5 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "walk4 is flaky",
+   "evidence": "17 flakes in 1226 runs (1.4 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 6,
+   "kind": "players",
+   "what": "phone: the funnel's largest drop is from began the story to frame 2",
+   "evidence": "19 to 6 visitors (68 % lost), over the 30 days to 2026-12-11",
+   "where": "docs/PLAYERS.md"
+  },
+  {
+   "rank": 6,
+   "kind": "players",
+   "what": "desktop: the funnel's largest drop is from began the story to frame 2",
+   "evidence": "12 to 2 visitors (83 % lost), over the 30 days to 2026-12-11",
+   "where": "docs/PLAYERS.md"
+  },
+  {
+   "rank": 7,
+   "kind": "players fail",
+   "what": "phone: load closed",
+   "evidence": "9 visitors, 16 events",
+   "where": "docs/PLAYERS.md, \"What fails them\""
+  },
+  {
+   "rank": 7,
+   "kind": "players fail",
+   "what": "desktop: load closed",
+   "evidence": "7 visitors, 15 events",
+   "where": "docs/PLAYERS.md, \"What fails them\""
+  }
+ ]
+}
