@@ -20,7 +20,7 @@
 window.OEMirror = (function () {
   // a puddle mask, 0..1, in world xz metres: the weather's where it has one (game/weather.js)
   const NOISE = `
-float oeMirH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float oeMirH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float oeMirN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(oeMirH(i), oeMirH(i + vec2(1, 0)), f.x), mix(oeMirH(i + vec2(0, 1)), oeMirH(i + vec2(1, 1)), f.x), f.y); }`;
   const PUDDLE = `
@@ -69,6 +69,8 @@ float oePuddle(vec2 xz) { float n = oeMirN(xz * 0.11) * 0.6 + oeMirN(xz * 0.37) 
     const patched = new WeakSet(), mats = [];
     const puddle = PUDDLE; // (the weather's own oePuddle where its patch is in the shader: game/weather.js)
 
+    // how much of a pixel is road paint: a decal all of it, the ground's own shader by its word (game.js)
+    const sealed = m => (m.userData.oeDecal ? '1.0' : m.userData.oeSealed || '0.0');
     // a material takes the mirror: its own patch first, then the reflection into the outgoing light
     function patch(mat) {
       if (!rt || !mat || patched.has(mat) || !mat.isMeshStandardMaterial) return; // (below the high tier the shaders stay as they were)
@@ -120,13 +122,14 @@ ${/oePuddle\s*\(/.test(sh.fragmentShader) ? '' : puddle}`)
     outgoingLight *= 1.0 - 0.45 * oeUp * uWetM * uMirrorDark;   // (darkened here only where no weather does it)
     // after dark a wet street is near black between its lights (water fills the grain that scattered the light back),
     // and what it shows is the lights' images: the lit ground is held down so that they are what reads
-    outgoingLight *= 1.0 - 0.5 * oeUp * uWetM * uMirrorNight * uMirrorOn;
+    // (road paint has no such grain, and stays the lightest thing on the street: weather.js sealed, L132)
+    outgoingLight *= 1.0 - mix(0.5, 0.1, ${sealed(mat)}) * oeUp * uWetM * uMirrorNight * uMirrorOn;
     outgoingLight = mix(outgoingLight, oeM, oeK * oeIn * uMirrorOn);
     if (uMirrorShow > 0.5) outgoingLight = oeM * oeIn * uMirrorOn; // (?mirror=show: the picture alone, to look at what the street is given)
   }
 #include <opaque_fragment>`);
       };
-      mat.customProgramCacheKey = () => `${key ? key.call(mat) : ''}|mirror`;
+      mat.customProgramCacheKey = () => `${key ? key.call(mat) : ''}|mirror${sealed(mat)}`;
       mat.needsUpdate = true;
     }
 

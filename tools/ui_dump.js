@@ -5,8 +5,20 @@
 // story_play.js and walk_play.js call it at each still when UI_DUMP=dir is set.
 const fs = require('fs');
 const path = require('path');
+// (written down in a frame, after the page's own work in it, once its notices have stood through two more. A notice is put by a
+// timer and what gives way to it is moved in the next frame, before anything is painted: read between the two, the screen
+// held a notice across the story's chip that nobody was shown, its fades at 0 ms, budget3 on main, December 2026. L181)
 async function dump(page, file, extra = {}) {
-  const d = await page.evaluate(() => {
+  const d = await page.evaluate(async () => {
+    const notices = () => { const b = document.getElementById('g-toasts'); return b ? b.innerHTML : ''; };
+    const taken = {};
+    await new Promise(done => { let was = notices(), stood = 0, left = 120;
+      const slow = setTimeout(() => { left = 0; look(); }, 300000); // (a page that draws no frame at all is written down as it is)
+      const look = () => { if (taken.d !== undefined) return; const n = notices(); stood = n === was ? stood + 1 : 0; was = n;
+        if (stood >= 2 || --left <= 0) { clearTimeout(slow); taken.d = read(); done(); } else requestAnimationFrame(look); };
+      requestAnimationFrame(look); });
+    return taken.d;
+    function read() {
     const stage = document.getElementById('game-stage');
     if (!stage) return null;
     // (an element named by its place under the stage: child indexes, the same after the HTML is laid in again)
@@ -17,6 +29,7 @@ async function dump(page, file, extra = {}) {
     // (the canvas's place among the stage's children, so the overlays go back on the same side of it)
     return { html: kids.map(e => (e.id === 'game-gl' ? null : e.outerHTML)), stage: stage.className, stageStyle: stage.getAttribute('style') || '', root: document.documentElement.className,
       body: document.body.className, anims, scrolled, vw: innerWidth, vh: innerHeight, kept: keep.length };
+    }
   });
   if (!d) return;
   fs.mkdirSync(path.dirname(file), { recursive: true });

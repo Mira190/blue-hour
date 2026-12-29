@@ -87,8 +87,8 @@ jobs:
           export NODE_PATH=$(npm root -g) OUT="$RUNNER_TEMP/nightly" PORT=8800
           curl -sf -o /dev/null http://localhost:8800/ || { python3 -m http.server 8800 --directory web >"$OUT/serve-stray.log" 2>&1 & sleep 3; }
           t0=$(date +%s)
-          SEED=random REPEAT=3 TRACE=1 timeout 3000 xvfb-run -a node tools/stray_clear.js >"$OUT/stray-random.log" 2>&1 || true
-          n=$(grep -c '^ok   arm\|^FAIL arm' "$OUT/stray-random.log"); f=$(grep -c '^FAIL arm' "$OUT/stray-random.log")
+          SEED=random REPEAT=3 LIMIT=2400 TRACE=1 timeout 3000 xvfb-run -a node tools/stray_clear.js >"$OUT/stray-random.log" 2>&1 || true
+          n=$(grep -c '^ok   arm\|^FAIL arm' "$OUT/stray-random.log"); f=$(grep -c '^FAIL arm' "$OUT/stray-random.log" || true)  # (grep -c ends 1 at none: a night with no failure stopped here, red)
           why=$(grep '^FAIL arm' "$OUT/stray-random.log" | head -3 | cut -c1-160 | tr '|' '/' | paste -sd ';' -)
           v=ok; [ "$n" -gt 0 ] && [ $(( f * 100 )) -le $(( n * 2 )) ] || v=FAIL
           echo "$v strays in the world's traffic: $f of $n failed ($(( ($(date +%s) - t0) / 60 )) min) $why"

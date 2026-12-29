@@ -87,10 +87,10 @@ window.OEPerform = (function () {
       const base = new Map(); me.traverse(b => { if (b.isBone) base.set(b, b.quaternion.clone()); });
       const p0 = B.Pelvis ? B.Pelvis.position.clone() : null;
       const fingers = { R: [], L: [] }; me.traverse(b => { if (b.isBone) { const m = /([RL])_Finger[1-4]$/.exec(b.name) || /([RL]) Finger[1-4]$/.exec(b.name); if (m) fingers[m[1]].push(b); } });
-      return { holder, me, B, base, p0, fingers, src, ok: !!(B.RHand && B.RForearm && B.RUpperArm && B.LHand && B.Head) };
+      return { holder, me, B, base, p0, fingers, src, stance: window.OEPeople && OEPeople.stance ? OEPeople.stance(me) : null, ok: !!(B.RHand && B.RForearm && B.RUpperArm && B.LHand && B.Head) };
     } catch (e) { console.warn('perform: the figure could not be copied', e); return null; }
   }
-  function restore(F) { for (const [b, q] of F.base) b.quaternion.copy(q); if (F.p0 && F.B.Pelvis) F.B.Pelvis.position.copy(F.p0); }
+  function restore(F) { if (F.stance) F.stance.off(); for (const [b, q] of F.base) b.quaternion.copy(q); if (F.p0 && F.B.Pelvis) F.B.Pelvis.position.copy(F.p0); }
   let q1, q2, q3, a1, a2, a3; // (made on first use: three.js is not there when this script loads, index.html)
   const tmp = () => { if (!q1) { q1 = new THREE.Quaternion(); q2 = new THREE.Quaternion(); q3 = new THREE.Quaternion(); a1 = new THREE.Vector3(); a2 = new THREE.Vector3(); a3 = new THREE.Vector3(); } };
   function aim(b, child, dir) {
@@ -282,8 +282,8 @@ window.OEPerform = (function () {
     F.holder.position.addScaledVector(fr.right, P.step * 0.09 * energy);
     F.holder.updateWorldMatrix(true, true);
     stand(F, fr, -P.step * energy, bounce * 4);
-    turn(B.Spine, fr.fwd, -P.step * 0.06 * energy);
-    if (P.bow) turn(B.Spine, fr.right, 0.55);
+    // (from the hips, on the feet `stand` has put down: the thighs hang from B.Spine and went with it, docs/BODY.md)
+    if (F.stance) { F.stance.bend(fr.fwd, -P.step * 0.06 * energy); if (P.bow) F.stance.bend(fr.right.clone().negate(), 0.55); F.holder.updateWorldMatrix(true, true); }
     turn(B.Head, fr.right, -0.06 + Math.sin(beat * Math.PI) * 0.03 * energy);
     const chest = F.holder.position.clone().addScaledVector(fr.up, CH - bounce);
     const place = p => chest.clone().addScaledVector(fr.right, p[0]).addScaledVector(fr.up, p[1]).addScaledVector(fr.fwd, p[2]);

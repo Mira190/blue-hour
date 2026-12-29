@@ -172,7 +172,12 @@ const [,, out = '/tmp/pad-check', size = '1440x900'] = process.argv;
     const s = await st();
     if (s.dlg && s.choices) {
       await snap('10-question-pad');
-      for (let k = 0; k <= s.want; k++) await press('DOWN'); // (the first press puts the hand on the first answer)
+      // (from where the hand is: the first press puts it on the first answer, unless the A that passed the line before came as the
+      // question did, which puts it there as well. Counted from none, that A left the d-pad an
+      // answer too far: touch on main, 27 December 2026, and seen here as it happened, the line a letter short of whole when A went down)
+      const hand = await p.evaluate(() => { const b = document.activeElement; return b && b.closest('#gd-choices') ? +b.dataset.k : -1; });
+      const n = await p.evaluate(() => document.querySelectorAll('#gd-choices button').length);
+      for (let k = hand < 0 ? s.want + 1 : (s.want - hand + n) % n; k > 0; k--) await press('DOWN');
       const f = await p.evaluate(() => { const b = document.activeElement; return b && b.closest('#gd-choices') ? +b.dataset.k : -1; });
       if (f !== s.want) fail(`the d-pad is on answer ${f + 1}, not ${s.want + 1}`);
       await snap('11-question-chosen-pad');

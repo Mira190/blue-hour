@@ -73,7 +73,7 @@ const watch = () => {
     const made = await press(p, p.locator('#g-story-menu').filter({ visible: true }).first(), { touch, timeout: 1000 * (+process.env.PRESS_S || 60) }).then(() => 'made', e => `not made: ${String(e.message || e).slice(0, 160)}`);
     const pressedAt = Date.now();
     const tops = await p.evaluate(() => { clearInterval(window.__topT); return window.__top; });
-    const opened = await p.waitForFunction(() => { const m = document.getElementById('g-menu'); if (!m || m.hidden) return false; const r = m.getBoundingClientRect(); return r.width > 0 && r.height > 0; }, null, { timeout: 10000 }).then(() => true, () => false);
+    const opened = (await require('./world_wait').frameWait(p, () => { const m = document.getElementById('g-menu'); if (!m || m.hidden) return false; const r = m.getBoundingClientRect(); return r.width > 0 && r.height > 0; })).met;
     await p.waitForTimeout(3000); // (and whether it stays open)
     const r = await p.evaluate(n => ({ log: window.__pp.slice(n), now: (() => { const m = document.getElementById('g-menu'); return m ? { hidden: m.hidden, w: Math.round(m.getBoundingClientRect().width) } : null; })() }), before);
     const shut = r.log.some(q => q[1] === 'shut'), clicks = r.log.filter(q => q[1] === 'click').length;

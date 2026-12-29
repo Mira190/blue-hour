@@ -206,7 +206,9 @@ vec2 oeRipple(vec2 xz, float camD) {
   // patch a MeshStandardMaterial's shader to get wet. o.gloss: a GLSL expression (0..1) for what
   // turns glossy when wet (paving and asphalt, not grass); o.puddles: where water may stand (on
   // the flat only); o.porous: how much darker it gets; o.water: a pond or the sea, which only takes
-  // the ripples. Under cover (the occlusion map) it stays dry. Chains onto whatever it already does.
+  // the ripples; o.sealed: a GLSL expression (0..1) for what is road paint, a skin of plastic that takes no water in: rain
+  // darkens asphalt because it fills its pores, and a white bar stays white under it (L132). Under cover (the occlusion map)
+  // it stays dry. Chains onto whatever it already does.
   function patch(sh, o = {}) {
     Object.assign(sh.uniforms, U);
     if (sh.vertexShader.indexOf('vOeW') < 0) {
@@ -231,7 +233,7 @@ vec2 oeRipple(vec2 xz, float camD) {
     sh.fragmentShader = sh.fragmentShader.replace(/\nfloat oePuddle\(vec2 xz\) \{[^\n]*\}/, '').replace('#include <common>', `#include <common>
 varying vec3 vOeW; varying vec3 vOeN;${window.OEGLCare && OEGLCare.fit.off('trail') ? '\n#define OE_NO_TRAIL' : ''}
 ${GLSL}`);
-    const porous = (o.porous ?? 0.4).toFixed(3), puddles = o.puddles || '0.0', gloss = o.gloss || '1.0', tread = o.tread || '0.0';
+    const porous = (o.porous ?? 0.4).toFixed(3), puddles = o.puddles || '0.0', gloss = o.gloss || '1.0', tread = o.tread || '0.0', sealed = o.sealed;
     // (no puddles where none can stand, the people's clothes and skin: their noise and the ripples are left out of
     // the shader, not multiplied by nothing, which a compiler cannot fold away)
     const pools = !/^\s*0(\.0*)?\s*$/.test(puddles);
@@ -249,11 +251,11 @@ if (uOeWet + uOeSnow > 0.001) {
   // a wall takes the rain in streaks down it, and less of it than what faces the sky
   oeWet = uOeWet * oeOpen * mix(0.22 + 0.3 * oeN(vec2(dot(vOeW.xz, vec2(0.83, 0.56)) * 0.9, vOeW.y * 0.07)), 1.0, oeUp);
   oeGl = clamp(${gloss}, 0.0, 1.0) * oeWet;
-  diffuseColor.rgb *= mix(1.0, 1.0 - ${porous}, oeWet);
+  diffuseColor.rgb *= mix(1.0, 1.0 - ${sealed ? `mix(${porous}, 0.12, ${sealed})` : porous}, oeWet);
   roughnessFactor = mix(roughnessFactor, min(roughnessFactor, mix(0.42, 0.2, max(uOeGlint, uOeLit))), oeGl); // (uOeGlint: the sun out on a street still wet, its film at its smoothest; uOeLit: after dark, when what it mirrors is lamps, signs and screens, each a streak down the street, not a grey sky)
 ${pools ? `  if (uOeWet > 0.001) { // (dry: no noise to work out)
     oePd = oePuddle(vOeW.xz) * clamp(${puddles}, 0.0, 1.0) * oeFlat * oeOpen;
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.45, oePd);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * ${sealed ? `mix(0.45, 0.8, ${sealed})` : '0.45'}, oePd);
     roughnessFactor = mix(roughnessFactor, 0.06, oePd);
   }` : ''}
   oeSn = oeSnowOn(vOeW, oeNw, oeOpen, clamp(${tread}, 0.0, 1.0))${o.card ? ' * 0.62' : o.person ? ' * 0.7' : ''}; // (a far tree's card: frosted, not buried; a person: a dusting on the shoulders and the hair, which they shake off)
@@ -291,6 +293,23 @@ roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.1), smoothstep(0.0
 #endif`);
     }
     return sh;
+  }
+  const PAVED = { puddles: '0.6', porous: 0.35, tread: '0.85' }; // ground that is walked and driven on
+  const PAINT = { ...PAVED, sealed: '1.0' };                      // and the paint on it
+  // how the rain takes a material on a mesh, as [patch()'s options, a key], or null where it leaves it dry: glass and
+  // what else is seen through (but paint on the ground, which is marked for it: streets.js oeDecal), and what gives light
+  function dressOf(m, o) {
+    if (((m.transparent || m.depthWrite === false) && !m.userData.oeDecal) || m.side === THREE.BackSide || m.emissiveIntensity > 1.2 || m.transmission > 0) return null;
+    // (paving wherever it comes from: a hero level's ground is not in the landmarks' list, and was wetted as a wall is, two
+    // fifths as glossy and with no puddle on it: the Scramble itself was the driest street of a wet night, L112)
+    if (m.userData.oeDecal) return [PAINT, 'paint'];
+    if (m.userData.paving) return [PAVED, 'paved'];
+    // (a person: the near walkers, skinned, and the crowd's far copies and dolls, instanced, which people.js marks. Told
+    // apart by isSkinnedMesh alone, a far copy was wetted as paving is, twice as dark again and glossier, and every
+    // walker went darker in the same hue as they went away in the rain: tools/far_tone.js)
+    if (o.isSkinnedMesh || o.userData.person) return [{ porous: 0.12, gloss: '0.15', person: true }, 'person'];
+    const card = /-far$/.test(o.name || '') && o.isInstancedMesh && m.alphaTest > 0; // (a far tree's card)
+    return [{ porous: 0.26, gloss: '0.4', card }, card ? 'card' : 'dress'];
   }
   // chain a patch onto a material's own onBeforeCompile, and give it its own program key
   function wrap(mat, o, key) {
@@ -552,7 +571,7 @@ void main() {
       armed = true;
       if (Wd.lmMats) for (const [k, m] of Object.entries(Wd.lmMats)) {
         if (/pond|water|pool|moat/i.test(k)) wrap(m, { water: true }, k);
-        else if (m.userData.paving || /pav|plaza|flagstone|^sk_stone|gravel|path/i.test(k)) wrap(m, { puddles: '0.6', porous: 0.35, tread: '0.85' }, k); // (walked and driven on: its snow wears to slush)
+        else if (m.userData.paving || /pav|plaza|flagstone|^sk_stone|gravel|path/i.test(k)) wrap(m, PAVED, k); // (walked and driven on: its snow wears to slush)
       }
       if (Wd.waterMat) wrap(Wd.waterMat, { water: true }, 'waterMat');
       armSea();
@@ -608,12 +627,9 @@ void main() {
         if (!o.isMesh || o.userData.oeNoOcc || o === Wd.sky || (Wd.sea && o === Wd.sea.mesh)) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
           if (!m || !m.isMeshStandardMaterial || m.userData.oeWeather || m.userData.oeDry || m.userData.oeStaged) continue;
-          if ((m.transparent && !m.userData.oeDecal) || m.depthWrite === false || m.side === THREE.BackSide || m.emissiveIntensity > 1.2 || m.transmission > 0) { m.userData.oeDry = true; continue; }
-          const card = /-far$/.test(o.name || '') && o.isInstancedMesh && m.alphaTest > 0; // (a far tree's card)
-          // (a person: the near walkers, skinned, and the crowd's far copies and dolls, instanced, which people.js marks. Told
-          // apart by isSkinnedMesh alone, a far copy was wetted as paving is, twice as dark again and glossier, and every
-          // walker went darker in the same hue as they went away in the rain: tools/far_tone.js)
-          const [opts, key] = o.isSkinnedMesh || o.userData.person ? [{ porous: 0.12, gloss: '0.15', person: true }, 'person'] : [{ porous: 0.26, gloss: '0.4', card }, card ? 'card' : 'dress'];
+          const how = dressOf(m, o);
+          if (!how) { m.userData.oeDry = true; continue; }
+          const [opts, key] = how;
           if (staged) stageWrap(m, opts, key, o); else wrap(m, opts, key);
           n++;
         }
@@ -1531,5 +1547,5 @@ void main() {
     return api;
   }
 
-  return { create, patch, wrap, season, tempAt, wetChance, U, S, onChange, describe, gustAt, fromNow, nowUrl, GLSL, KINDS, NAMES };
+  return { create, patch, wrap, dressOf, season, tempAt, wetChance, U, S, onChange, describe, gustAt, fromNow, nowUrl, GLSL, KINDS, NAMES };
 })();

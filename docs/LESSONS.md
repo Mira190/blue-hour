@@ -134,6 +134,10 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **What the live check then found (11 December):** from the pavement a car took a rail's lower bar into its bonnet at
   0.40 m: `nav.pushFence` pushed a body only from a walker's knee (0.4 m) up. A car's body now starts at its underside
   (`cars.js` BODY_LOW, 0.15 m); car_rail 125 drives, none through.
+- **And its opposite:** a check that takes one of two right answers fails on the other, at the one place that gives it. `ride_pass` asked
+  whether a driver slowed for you beside its nose, by the speed it may pass at; where the lane bends towards you the driver stands and
+  waits for you, and has no such speed (ride1 on main, 23 December 2026). Eight seeds showed nothing; the same question put every 0.3 s
+  along the rest of the ride found the place at once. Before writing a check, list every right answer the rule can give.
 
 ### L09 A check whose input can be absent passes on nothing
 - **Cause:** static `budget` checks only the plays kept in this clone (`.git/oe-budget`). A fresh clone or a runner has
@@ -342,6 +346,14 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   element's box outside it; a raw press that is not at an element says why on its line (`// press: ...`): a tap anywhere
   on the title, a drag across the scene, and story_play's own judged taps, where a tap not on top is that check's
   failure. Static `prompt_tap` reads presses through the module too.
+- **Again, 24 December 2026:** on top where it is pressed was asked, and then the press was made at that place, some
+  tenths of a second later. In between a talk's last line ended and its answers came up: the tap meant for the words came down on
+  *The roll and the file*, and the story stood under the roll (main's storyp, run 51468948155, on a change that had no part in it; made
+  to happen at will by a tap 0.7 s late). It had been met twice before in the same step and mended there, once by pressing the roll's close
+  again and once by marking the answer. A press is now aimed at the thing: the page keeps what was looked at, and takes back a press that
+  comes down late on something else (`__aimAt`, tools/press.js). One made within 0.3 s is let through, as a hand's would be: the game has
+  to stand that.
+- **Enforced by:** `tools/press_aim.js`, first thing in `storyp`; counterexample `storyp.press_place`.
 
 ### L41 A wrapper of a shared hook takes it from the one before
 - **Cause:** three.js's `Material.prototype.onBeforeCompile` is one property. glcare.js's guard made it an accessor that fits
@@ -539,6 +551,37 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   blank page carries one of each kind of thing the part meets in the game (opaque, see-through, both depths, a slope), and one
   still in the game follows it, looked at where the material changes.
 
+### L140 A rule made for someone slow throws people when someone fast is given it
+- **Cause:** whoever the crowd keeps clear of is kept clear of half a second ahead too, and one of the crowd found inside
+  that room is put out of it at once (`actors.js` keepIn), the last guard after it hiding or sending away whoever is left.
+  At the guide's walk that is a step; for a dog run at 7 m/s by the player it put people aside at up to 15 m/s.
+- **Bit:** `web/game/dog.js`, 22 December 2026, before it was shown.
+- **Enforced by:** `tools/dog_play.js` (nobody by him faster than 3.2 m/s), run by hand while the toy is behind its switch.
+
+### L141 A route that meets nobody passes for getting through the crowd
+- **Cause:** a harness ran a set path through the crossing's middle and reported no contact and no hold-up; the path lay
+  where few people were, and the run passed with the steering under test taken out.
+- **Bit:** `tools/dog_play.js`, 22 December 2026: 2.7 s of 30 within a metre of anybody.
+- **Enforced by:** `tools/dog_play.js` runs straight at the thickest of the people near, and fails when too little of the
+  run was by anybody. With the steering taken out: 1.4 s of 30 against a leg, 0.1 with it.
+
+### L142 Stood still, by where he was and not by what he did
+- **Cause:** whether the dog stood was read from how far he had come in a frame. In a crowd its legs push him aside a hand's
+  breadth, and over a sixtieth of a second that is more than 1 m/s: he never stood, so he was never caught. Every film and check
+  went by thirtieths, where the same push was under the limit.
+- **Bit:** `web/game/dog.js`, 22 December 2026, found by the cost tool, which goes by sixtieths, before it was played.
+- **Enforced by:** `CHASE=round tools/dog_cost.js` fails when the round ends without its photograph; run by hand while the toy
+  is behind its switch. The rule: read a will from the will (his own pace), and play a check at a player's frame rate as well.
+
+### L143 A lens turned by two, and nobody saw the second
+- **Cause:** the dog's lens has its own way of coming round, and it was held still while somebody leapt at him. The picture went on
+  turning, at 0.9 rad/s: the walk's own camera, which comes round behind whoever walks, was still at work on the same angle. Whoever
+  leapt was carried out of the side of the picture, and the choice of who and the framing were blamed for it. Taken out, it
+  uncovered a second fault it had been hiding: past 2.3 rad the dog's lens did not follow at all.
+- **Bit:** `web/game/game.js`, 23 December 2026: seen in the angle printed every eighth of a second, not in any still.
+- **Enforced by:** `ONLY=person tools/dog_hands.js` fails when fewer than nine lunges in ten are in the middle of the picture; run by
+  hand. The rule: before a lens is tuned, print its angle while nothing should turn it.
+
 ### L58 A count of what the machine did, asked to be exact
 - **Cause:** a check made one break in the sound and asked that exactly one was excused. The machine makes breaks of its own when
   other work runs beside the check, and the rule rightly excuses those too.
@@ -596,6 +639,10 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   `tools/check.sh --preflight` lays them out again under the sheets as they are, on a page without the game, when a sheet,
   `index.html`, `hud.js` or `edges.js` changed: 190 screens in under a minute, by the same two measures as after the play.
   Counterexamples `budget.screens_read`, `walk.screens_fit`. A screen whose words or markup changed is still the play's to judge.
+- **And:** a screen laid out again at another size needs all the placing the page does itself. The chip's was in the story's own loop, out of
+  the measure's reach, so a chip placed at 390 px was judged at 360, and failed when a print was still fading behind it (budget on main,
+  23 December 2026). What places the interface is in `hud.js`, under `relayout`, for the game and the measure alike (`budget.chip_relaid`). At the size it was
+  written down at the chip is left as the game left it, or the measure would mend what it is there to find.
 - **The class:** anything a play writes down and a tool judges afterwards (beats' counts, routes, screens) is judged again before
   the push, and needs no page of the game.
 
@@ -629,6 +676,93 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** static `score_cues` (`tools/music_check.js --static`), which reads the notes and not the samples: what each
   frame plays, how much of the tune it knows, its rest, the Stop, the bar a cue begins on, and what is left unsaid under a
   voice. Counterexamples: `static.score_cues`, `static.score_voice`, `static.score_after_stop`.
+
+### L160 What the last model taught was in its script's comments
+- **Cause:** the guide's Akita was brought right by photographs, round after round, and each finding was written beside the number it
+  changed: the lips never up into a smile, the eyes three-cornered, the muzzle drawn out to the photographs' measure. The next
+  model has a script of its own, and nothing told whoever wrote it to read the comments of another.
+- **Bit:** the puppy, 22 December 2026: round eyes too far apart, a drawn-on mouth, hollow cheeks and a dirty coat, each named by the
+  owner and none by us, and three heads made for one.
+- **Enforced by:** docs/ANIMALS.md, read first by AGENTS.md ("Shared assets"): the order of the work and the table of what makes a toy.
+  No check sees a likeness; the rule is that a finding about how a thing of a kind is made goes into that kind's page, not the script.
+
+### L113 A hash fed the ground's own numbers
+- **Cause:** noise on the ground hashed its cells with `fract(p * 456.21)`. The crossing is a kilometre from the origin, and in 6 cm
+  cells that is a number of millions, where a float holds quarters: the hash gives four values, in a pattern.
+- **Bit:** the wet ground's grain after dark, a checkerboard on a phone at the crossing, and the mirror's grain on a desktop
+  (`web/sheen.js`, `web/mirror.js`), 22 December 2026. The check of it drew its floor at the origin and passed: L57 again.
+- **Enforced by:** `tools/sheen_check.js` hashes the crossing's own cells and counts the values (counterexample `mem.sheen_grain`).
+  The rule: what is worked out from a place is tried where the place is.
+
+### L114 A figure worked out on two machines, asked to be the same to the digit
+- **Cause:** a check worked the list of lights out again and wanted it equal to the one kept. The maths library picks its code by the
+  processor, sums in another order there, and a figure on the edge of a rounding falls the other way.
+- **Bit:** static `street_emitters` failed on a runner on 22 December 2026 with every file as it was where it passed: 7 of 256 lights a
+  centimetre off. The same versions of the libraries here gave no difference; another processor's code did
+  (`OPENBLAS_CORETYPE=Haswell`), which is how to look for this.
+- **Enforced by:** `street_emitters.py` `same`: within a step of the last digit written. Its counterexample
+  (`static.street_emitters`) still fails.
+
+### L115 A check that could not start, and said only that it failed
+- **Cause:** a target's Python tool imports a package that no step of the workflow installs for that target. Here every package is
+  there, so it is found only when a change first reaches the target on a runner; and the script printed a traceback and no FAIL line.
+- **Bit:** `night`, 22 December 2026: 17 minutes of stills taken and nothing measured. The stills were sound: measured by hand from
+  the run's artifact, all ten views passed.
+- **Enforced by:** static `runner_imports` (`tools/runner_imports.py`; counterexample `static.runner_imports`), and
+  `tools/night_ground.sh` says when nothing was measured.
+
+### L130 Black used for "nothing here" in a picture that is filtered
+- **Cause:** a cut-out keyed on black. A filtered, shrunk or compressed edge is part black, so it is neither clear nor its own
+  colour, and it is drawn as a black rim; and a cell that ends at its neighbour takes in the neighbour once the pixel is wider
+  than the gap between them.
+- **Bit:** what stands at the shops' windows, 22 December 2026, in its first still off the game: every card and carton had a
+  black outline, and a line of the next picture ran along the floor from across the street.
+- **Enforced by:** `tools/shop_rooms_check.js` (before the push, and target `mem`; counterexamples `mem.shop_rooms`,
+  `mem.shop_rooms_show`). The rule: a cut-out in a shared picture has a mask of the distance to its edge, its colours run on past
+  that edge, and a read is kept in from its cell's edge by the pixel's own width.
+
+### L131 A shader that finds the world without the batch's matrix
+- **Cause:** `modelMatrix * transformed` taken for a vertex's place. A mesh merged by `batch.js` has a matrix of its own as well
+  (`batchingMatrix`), so whatever was worked out from the place was worked out from another one. The same omission stood in all
+  three shaders of `web/interior.js`. And L57 again: the blank page drew plain meshes, which the game does not.
+- **Bit:** the shops behind the Scramble's glass, 22 December 2026: every ray from the wrong eye, two shops blank walls and the
+  rest plausible, in 3466bf32, with the check green. Found in the first still taken close to.
+- **Enforced by:** `tools/shop_rooms_check.js` merges its panes with the game's own `OEBatch.merge` (counterexample
+  `mem.shop_rooms_batch`); in `web/interior.js` one function, `worldOf`, gives all three shaders the place.
+
+### L132 Road paint that takes in water
+- **Cause:** one rule for all ground in the rain. Asphalt darkens because water fills its pores; road paint is a skin of plastic
+  with none. It was darkened by the film (`weather.js`), again in a puddle, and halved again at night by the mirror
+  (`mirror.js`), whose reason, "water fills the grain", is the asphalt's alone.
+- **Bit:** the Scramble's crossings all but gone from a wet night on a desktop, before the street's lights were done and after.
+- **Enforced by:** `tools/sheen_check.js`: a white bar keeps over 0.7 of its dry light where asphalt keeps under 0.65, as a level's
+  paint and as the ground's own (counterexamples `mem.wet_paint`, `mem.wet_paint_mirror`). A material says how much of it is
+  paint: `oeDecal`, or `oeSealed` where the shader knows.
+
+### L110 Light added as a colour has no direction, so nothing it falls on has a shape
+- **Cause:** after dark the ground's light came as a colour multiplied by the paving's and added (the lamps' map, the bake):
+  the right amount, from nowhere. The normal map and the roughness answered to the sun alone, so with it went every joint and
+  every gleam, and each new light added the same way made the sheet brighter, not better.
+- **Bit:** Hachiko Square and the crossing at dusk and night, on every tier, until 22 December 2026 (web/sheen.js).
+- **Enforced by:** `tools/sheen_check.js` (before the push when its files change, and in `mem`). Counterexample: `mem.sheen`.
+
+### L111 A thing drawn dim so that it reads must not light at that strength
+- **Cause:** a lit face's picture is held under the tone curve so that its letters read; its light on the street was then
+  worked out from that figure, beside lamps given at their real strength.
+- **Bit:** the screens (`neon.js` `SPILL`), then every shop front and sign of the Scramble's bake, 22 December 2026.
+  And the other way about: a light's real strength in a mirror's image, brighter than the light is drawn: a white burst before
+  QFRONT's windows, and the screens' reflections on wet paving as slabs of violet and cyan (`neon.js`), the same day.
+- **Enforced by:** static `street_emitters` for the list of the lights (`pipeline/street_emitters.py --check`; counterexample
+  `static.street_emitters`); their strength (`night.js` `SHOP_LIGHT`) by eye, on stills.
+
+### L112 A mark read in one list and not in the walk that dresses the rest
+- **Cause:** `web/game/weather.js` wets ground by the mark `userData.paving`, asked only over the landmarks' own materials. A hero level
+  sets the same mark, and its ground came to the general walk over the scene, which did not ask it and wetted it as a wall:
+  two fifths of the gloss, no puddles. Its zebra paint says that the rain wets it (`oeDecal`), and was left dry by the next
+  condition, on depth. On the high tier the mirror drew its own picture over both, so only the lower tiers showed it.
+- **Bit:** the Scramble's paving and paint in the rain, medium and low, until 22 December 2026.
+- **Enforced by:** `tools/sheen_check.js`, which asks `weather.js` `dressOf` how it wets a material of each kind.
+  Counterexample: `mem.sheen_wet`.
 
 ### L92 Two clocks laid on one line, and the drift read as a fault
 - **Cause:** `tools/sound_rec.js` wrote its recording by the sound card's clock and what the story did by the page's, from one
@@ -668,7 +802,10 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** *a dead moment*, 5.1 to 5.7 s after frames 1 and 5, on the runners (budgetm1, budgetm2), December 2026. Frame 5's flight
   (story2, 5.1 to 5.3 s) read alike and was another cause, mended before: its goal was cleared before its film began.
 - **Enforced by:** `tools/story_blank.js` times every line by the story's clock, and `tools/story_play.js` fails one gone before it
-  could be read. Counterexample: `story.line_short`.
+  could be read. Counterexample: `story.line_short`. A fade is a clock as well: the name's card was given and taken by the
+  story's and came up in a style's transition, the wall's, so it was gone before it was seen (budgetm1 on main, the third
+  time). `tools/story_clock.py` refuses one on it (`static.story_clock_fade`), and any in the dog's toy, whose white over a
+  cut was a style's too (`static.dog_clock_flash`).
 
 
 
@@ -907,3 +1044,73 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** budgetm2 on main, December 2026, the first play of that check at that tier: a branch did not play it.
 - **Enforced by:** `tools/story_blank.js` counts both clocks and names both; a line let go by the wall's is said in the log.
   `tools/check.sh` plays `budgetm` on a branch that changes the story, its play or that watcher.
+
+### L180 A thing that must never happen is ruled out where it is done, not at each cause of it
+- **Cause:** the guide turned a whole turn on the spot, and each aim that wound him round (his look back, the crowd's push, a
+  corner gone by) had been given a rule of its own as it was found. The next aim was free to do it again. His turns go through
+  one function: it keeps what he has turned about one place, and takes the way round that keeps the whole of it under one turn.
+- **Bit:** issue 283 (December 2026), then guide1, guide3 and guide4 on the runners. The unit check found it in 7 of 4500
+  runs and played 400.
+- **Enforced by:** `turnWay` in `web/game/companion.js`; `guide_spin`, `guide_knot` (`static.guide_spin`, `static.guide_knot_wind`).
+  With the rule in, two of the older rules' counterexamples no longer spin him. `SEED` and `FPS` give the tool other runs.
+
+### L181 Ten seconds of the wall can be one frame
+- **Cause:** a check waited ten seconds for what the page does some frames later, and took the end of the wait for a no. A
+  runner that draws a frame whole in five to ten seconds had drawn one or two.
+- **Bit:** budgetm3 on main, December 2026: "the last card does not look at the first photograph again".
+- **And:** what the page has done is read from the mark it made as it did it, not asked for again: the answer comes by a timer, and a
+  reading taken before it says "not yet" of a thing five minutes old (`tools/opening_audio.js`, the late parts, December 2026).
+- **And:** a screen is read in a frame, not between two: what a timer put is given its room in the next frame, before it is painted, and a
+  look in between sees a fault nobody was shown (`tools/ui_dump.js`, held by `tools/ui_dump_check.js` before the push).
+- **And:** a key that walks or drives is held for the page's seconds (`tools/world_wait.js` `holdKey`, held by static `world_clock`): 2.5 s of
+  the wall were 0.2 s of a page that drew a frame in one, and a view still 52 m off was measured as the one behind the car.
+- **Enforced by:** `frameWait` in `tools/world_wait.js`: unmet only after thirty frames of the page and the seconds.
+  `tools/world_clock_check.py` refuses a verdict on a shorter wait of the wall (`static.short_wait`).
+
+### L182 A limit in seconds is a guess at the machine
+- **Cause:** a wait that "should never take" ten seconds was given up on after ten, and what it waited for was thrown away while a slow
+  page was still making it. The number was raised to fifty; the page that draws a frame in eight seconds took eighty-seven.
+- **Bit:** the first photograph (`readLater` in `web/game/game.js`), twice, December 2026: a player's own picture lost.
+- **Enforced by:** `tools/wall_limits.py` at the commit: a limit of four seconds or more in `web/` is listed with why seconds of the
+  wall are meant (`static.wall_limits`). Else the wait ends on an event, or on a count of looks or frames.
+
+### L183 A counterexample is laid over the files a page may be playing from
+- **Cause:** `tools/check_mutants.py` breaks a file where it lies and puts it back. A page started a moment before read the broken one, and
+  its result, whichever it was, meant nothing.
+- **Bit:** a replay of the guide and the story's end thrown away, December 2026.
+- **Enforced by:** `tools/check_mutants.py` does not start while a harness plays from the same clone (`static.mutant_busy`).
+
+### L184 A bone was turned by its name, and not by what hangs from it
+- **Cause:** a bend was written as "turn the bones of the back". In the crowd's skeleton the thighs hang from the lowest of them, `Bip01_Spine`, so
+  the legs went with it. A look, the same way, turned the bone called the head by all of the angle: no neck, no chest, no limit but a number.
+- **Bit:** five places in four scripts (the photograph, the start of whoever the dog runs by, her bow, the dancers, the busker, the singer): feet up
+  to 14 cm off the ground, and a head wrung round that the owner sent back (23 December 2026).
+- **Enforced by:** one posture everybody goes through (`people.js` `posture`), static `backbone` (`tools/back_bone.py`: seven lines of the version
+  before, in a second; `static.backbone`), and `tools/posture_play.js` on an empty stage, before the push and in `look` (`look.posture_*`).
+
+### L185 What is shared was given back by somebody who no longer had it
+- **Cause:** the bodies near the lens go from one of the crowd to another. Whoever got a new one cleared the clip on their old one, which was by then
+  somebody else's: they stood up in the middle of a crouch, and their own record said they were down.
+- **Bit:** people on their feet in the front of the photograph, in the version the owner had and in the one mended for something else (23 December 2026).
+- **Enforced by:** a body says whose it is (`wornBy`, dog.js `wear`), and only they clear it; `tools/dog_seen.js` fails on anybody standing who was told
+  to be down. By hand, with the toy's.
+
+### L186 A nudge was counted as a step
+- **Cause:** something put a person a few centimetres aside by writing their place, and the gait reads the pace from how the place has moved. They
+  walked on the spot, in a pose that has no walk.
+- **Bit:** the same stills as L185: two causes with one look, and the first one mended did not end it (23 December 2026).
+- **Enforced by:** whoever moves a person aside moves what the gait measures from with them (`p.gx`, dog.js `settle`); the same line of `tools/dog_seen.js`.
+
+### L187 A rule that fails quietly was taken for one that holds
+- **Cause:** the bodies are measured behind the loader, and a failure there is caught and logged, so that the toy still opens. Without them nobody is kept
+  apart, and the game's own "how deep are they" said 0.
+- **Bit:** four rounds of six with people in each other again, and nothing red but the skin's own measure (23 December 2026).
+- **Enforced by:** practice, and this: what says a thing is well is measured from outside it (`tools/bodies_room.js` reads the skin that is drawn, not the
+  bars the rule uses), and a zero is asked where it came from.
+
+### L188 The measure was wrong, and the work was judged by it
+- **Cause:** a skin read before its own matrix was brought up to date (`updateWorldMatrix` leaves a skinned mesh where it was last drawn); an angle
+  between two turns that were not of length one (0.0169 rad of nothing); a foot asked where its ankle is and not which way the sole faces.
+- **Bit:** each once, on the way to L184: misses that were not there, a head that "turned" with time held, toes in the air passed as planted (23 December 2026).
+- **Enforced by:** step 2 of docs/LEARNING.md 10. `tools/body_play.js` holds the bars against the skin both ways, and `tools/posture_play.js` asks the
+  sole's turn and the knee's side; their counterexamples are `look.body_room_*` and `look.posture_*`.

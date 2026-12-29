@@ -19,7 +19,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OWN = {"web/buildings.js": "a wall's own sampling, 2.5 m out along its horizontal normal",
+OWN = {"web/trees.js": "a crown's own facing (oeTF): lit from beside and beneath by the lamps it stands among, less the higher up",
+       "web/buildings.js": "a wall's own sampling, 2.5 m out along its horizontal normal",
        "web/game/people.js": "a person's light, in the patch world.js streetLit made (its facing set there)"}
 
 

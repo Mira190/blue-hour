@@ -45,8 +45,8 @@ axis, given in the node's extras; the wheels, the cranks, each pedal, the stand)
 and the grips for the rider.
 
 Each bicycle has a far model too (`*_far`: a fifth of the triangles, no spokes, treads or chain links). The ports and
-stands draw every bicycle by its far model, instanced, one draw a material; the few within 9 m of the camera are drawn
-whole, and the one you ride always is. The lamp lights no light (one more light recompiles every material): its lens
+stands draw every bicycle by its far model, instanced, one draw a material, and of them only those the camera has
+(`cull`, asked as each frame is drawn); the few within 9 m of the camera are drawn whole, and the one you ride always is. The lamp lights no light (one more light recompiles every material): its lens
 glows and a pool of warm light lies on the ground ahead, brighter with speed as a hub dynamo's is.
 
 ## How it rides

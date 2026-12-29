@@ -14,11 +14,12 @@ window.OEWorld = (function () {
   let TWILIGHT_HORIZON = null; // (made at its first use: THREE is not there when this file loads)
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const idle = () => new Promise(r => setTimeout(r, 0));
+  const after = (f, ms) => OETurn.after(f, ms); // (setTimeout, and not once a second while a load goes on in a tab put away: turn.js)
+  const idle = () => new Promise(r => after(r, 0));
   // a yield the loader's plate is painted in: the next frame (or 50 ms, a tab put away draws none), then a task. idle()
   // alone gave the page no frame, and on a phone the plate stood at one line and one bar for 6 s of the build while its
   // steps ran (tools/plate_watch.js; the players' loads closed in that stage, docs/PLAYERS.md "load closed")
-  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 50); });
+  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; after(r, 0); } }; requestAnimationFrame(go); after(go, 50); });
   // the loader's words in the player's language (web/i18n: world.load.*, world.stage.*), English where a key is not there
   const tr = (k, p, en) => { try { const s = window.OEI18n && OEI18n.t(k, p); return s && s !== k ? s : en; } catch (e) { return en; } };
   // The map round the player on a desktop's game (issue 20; docs/PERFORMANCE.md, "A desktop's map round the player"):
@@ -57,7 +58,7 @@ window.OEWorld = (function () {
     // scales with the district, not with the map (issues 443 and 335). ?district=off: the whole map's packs, to
     // compare (?map=whole too, which also builds its buildings whole: create() below); ?district=on: the district on
     // any device.
-    const QL = window.OEQuality ? OEQuality.city() : null, query = new URLSearchParams(location.search), distQ = query.get('district');
+    const QL = window.OEQuality ? OEQuality.city() : null, query = new URLSearchParams(location.search), distQ = query.get('district') || (query.get('dog') === '1' ? 'on' : null); // (the dog's toy: the crossing's district on any device, dog.js)
     const LP = game && entry.lean_pack && query.get('map') !== 'whole' && distQ !== 'off' && (distQ === 'on' || (QL && QL.lean)) ? entry.lean_pack : null;
     const CUT = ['scene', 'buildings', 'places', 'landmarks', 'game'];
     const want = LP ? LP.bytes : (entry.load_bytes || {})[game ? 'game' : 'model'] || 0, mb = b => (b / 1e6).toFixed(1);
@@ -95,7 +96,7 @@ window.OEWorld = (function () {
           let t = 0;
           const { done, value } = await Promise.race([reader.read(), new Promise((_, no) => { t = setTimeout(() => no(new Error(`${u}: the download stalled`)), STALL_MS); })]).finally(() => clearTimeout(t));
           if (done) break;
-          parts.push(value); n += value.length; got += value.length; report();
+          parts.push(value); n += value.length; got += value.length; report(); if (window.OEBoot && OEBoot.moved) OEBoot.moved();
         }
       } catch (e) { got -= n; try { reader.cancel().catch(() => {}); } catch (e2) { /* already closed */ } throw e; } // (its bytes off the count: they are downloaded again)
       return { blob: new Blob(parts), n };
@@ -912,7 +913,7 @@ vec3 steepRock(vec3 c, float k) {
     // civil twilight: `twilight` (set in setSun) adds that blue, strongest toward the horizon.
     su.twilight = { value: new THREE.Color(0, 0, 0) };
     sky.material.fragmentShader = 'uniform vec3 twilight;\n' + sky.material.fragmentShader
-      .replace('varying float vSunE;', 'varying float vSunE;\n varying float vSunfade;\n uniform float uGold, uGoldBeltK; uniform vec3 uGoldWarm, uGoldCool, uGoldCream, uGoldBelt;\n uniform vec3 uHaze, uAirSky; uniform vec2 uAirGate; uniform float uHazeOn; uniform float uHazeH; uniform float uSkySat;\n uniform float uNightSky; uniform vec3 uNightZenith; uniform vec3 uNightHorizon;')
+      .replace('varying float vSunE;', 'varying float vSunE;\n varying float vSunfade;\n uniform float uGold, uGoldBeltK; uniform vec3 uGoldWarm, uGoldCool, uGoldCream, uGoldBelt;\n uniform vec3 uHaze, uAirSky; uniform vec2 uAirGate; uniform float uHazeOn; uniform float uHazeH; uniform float uSkySat;\n uniform float uNightSky, uArchK; uniform vec3 uNightZenith; uniform vec3 uNightHorizon;')
       .replace('vec3 texColor = ( Lin + L0 ) * 0.04 + sundiscColor', 'L0 += ( vSunE * 19000.0 * Fex ) * sundisc;\n vec3 texColor = ( Lin + L0 ) * 0.04')
       .replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( pow( texColor, vec3( 1.0 / ( 1.2 + ( 1.2 * vSunfade ) ) ) ) + twilight * ( 0.45 + 0.55 * pow( 1.0 - max( direction.y, 0.0 ), 2.0 ) ), 1.0 );' +
         // that curve leaves the sky nearly white under a filmic tone curve: uSkySat gives the blue back
@@ -931,13 +932,21 @@ vec3 steepRock(vec3 c, float k) {
         // after dark, the night sky of a city (setSun): deep blue overhead, the city's glow low down
         '\n gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( uNightHorizon, uNightZenith, pow( clamp( direction.y, 0.0, 1.0 ), 0.6 ) ), uNightSky );' +
         '\n gl_FragColor.rgb = mix( gl_FragColor.rgb, uHaze, uHazeOn * ( 1.0 - smoothstep( -0.01, uHazeH, direction.y ) ) );' +
+        // the twilight arch: once the sun is down the west keeps a band of its light low over the roofs, orange at the
+        // horizon, through a pale cream, into the blue, while the rest of the dome is one blue already. The two mixes above
+        // know a direction's height and not which way the sun went, and laid the same blue all round (docs/LOOK.md, "The blue
+        // hour's west"). After them, so that the band stands over the haze it lights
+        '\n if ( uArchK > 0.0 ) { float aE = max( direction.y, 0.0 );' +
+        '\n   float aTo = pow( clamp( 0.5 + 0.5 * dot( direction.xz / max( length( direction.xz ), 1e-4 ), vSunDirection.xz / max( length( vSunDirection.xz ), 1e-4 ) ), 0.0, 1.0 ), 2.2 );' +
+        '\n   vec3 aC = mix( mix( vec3( 1.0, 0.36, 0.1 ), vec3( 0.92, 0.58, 0.34 ), smoothstep( 0.02, 0.24, aE ) ), vec3( 0.42, 0.44, 0.56 ), smoothstep( 0.22, 0.62, aE ) );' +
+        '\n   gl_FragColor.rgb += uArchK * aTo * exp( -aE * 3.0 ) * aC; }' +
         // from a height after dark, the air over the far city against the sky (AIR; setSun): the horizon is the palest
         // thing in a photograph from a tower at blue hour, and the far towers stand dark against it, where they stood
         // pale against a sky as deep at the horizon as overhead (issue 125). Not from the street, nor in the sky's light
         '\n gl_FragColor.rgb += uAirSky * smoothstep( uAirGate.x, uAirGate.y, cameraPosition.y ) * exp( -max( direction.y, 0.0 ) * 20.0 );');
     Object.assign(su, { uAirSky: { value: new THREE.Color(0, 0, 0) }, uAirGate: { value: new THREE.Vector2(1e6, 2e6) }, uHaze: { value: new THREE.Color() }, uHazeOn: { value: 0 }, uHazeH: { value: 0.05 }, uSkySat: { value: 1 },
       uGold: { value: 0 }, uGoldBeltK: { value: 0 }, uGoldWarm: { value: new THREE.Color(1.0, 0.6, 0.3) }, uGoldCool: { value: new THREE.Color(0.24, 0.48, 1.0) }, uGoldCream: { value: new THREE.Color(1.0, 0.8, 0.6) },
-      uGoldBelt: { value: new THREE.Color(0.86, 0.68, 0.7) }, uNightSky: { value: 0 }, uNightZenith: { value: new THREE.Color(0.0028, 0.0075, 0.019) }, uNightHorizon: { value: new THREE.Color(0.03, 0.026, 0.024) } });
+      uGoldBelt: { value: new THREE.Color(0.86, 0.68, 0.7) }, uNightSky: { value: 0 }, uArchK: { value: 0 }, uNightZenith: { value: new THREE.Color(0.0028, 0.0075, 0.019) }, uNightHorizon: { value: new THREE.Color(0.03, 0.026, 0.024) } });
     // the cloud layers, the Milky Way and shooting stars in place of the Sky's own cloud layer (clouds.js): off until
     // the game turns them on (atmosphere.js); the viewer keeps a clear sky
     const cloudsOn = !!(window.OEClouds && OEClouds.patch(sky.material));
@@ -1027,7 +1036,7 @@ vec3 steepRock(vec3 c, float k) {
     // whether there is land past the frame to draw (farland.js), before the haze is written
     const farMeta = window.OEFarLand && new URLSearchParams(location.search).get('far') !== 'off'
       ? await fetch(D.DATA + 'far.json').then(r => (r.ok ? r.json() : null), () => null) : null;
-    const farOn = !!farMeta;
+    const farOn = !!farMeta && !window.OEDog; // (from a dog's height nothing past the frame is seen: neither its land nor its towers, 240 thousand triangles a frame)
     // clarity: how much clearer than the default the city's air is (Queenstown's alpine air): every haze
     // distance stretches by it, so the mountains across the lake stand out as they do in a photograph
     const clarity = (farMeta && farMeta.clarity) || 1;
@@ -1317,6 +1326,7 @@ vec3 woodsFloor(vec3 c) {
         .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = photoGrade(diffuseColor.rgb);\nfloat oeSteep = steepness();\ndiffuseColor.rgb = steepRock(diffuseColor.rgb, oeSteep);');
       woodsFloor(sh); // after the photo, the game's drawn streets and grain: the floor has its own
       streetLit(sh, false);
+      if (window.OESheen) OESheen.patch(sh); // (the lamps' and the shop fronts' gleam: sheen.js)
     };
     // How much of the sky the ground sees (issue 358, B2: data/<city>/skyvis.webp, pipeline/skyvis.py), on the
     // ambient light of the ground and what stands on it: a street canyon's soft shade, which the page had only
@@ -2314,7 +2324,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     const nT = TR.length / 4;
     let trees = null;
     if (nT && window.OETrees) {
-      try { trees = OETrees.create(world, await OETrees.load('assets/trees/'), TR, { mix: (scene.trees || {}).mix, woods: (scene.trees || {}).woods, areas: (scene.trees || {}).areas, south: D.CITY.lat < 0, lat: D.CITY.lat, cherry: (scene.trees || {}).cherry_open, measured: nMapped, keep: small ? 0.35 : 1, farKeep: window.OEQuality ? OEQuality.city().woods : 1, fixed: nFixed, own, night: U.uNight, foot: D.N, small, send: t => sendTex(renderer, t) }); }
+      try { trees = OETrees.create(world, await OETrees.load('assets/trees/'), TR, { mix: (scene.trees || {}).mix, woods: (scene.trees || {}).woods, areas: (scene.trees || {}).areas, south: D.CITY.lat < 0, lat: D.CITY.lat, cherry: (scene.trees || {}).cherry_open, measured: nMapped, keep: small ? 0.35 : 1, farKeep: window.OEQuality ? OEQuality.city().woods : 1, fixed: nFixed, own, night: U.uNight, foot: D.N, small, send: t => sendTex(renderer, t), street: NU ? { uniforms: NU, glsl: NIGHT } : null }); }
       catch (e) { console.warn('Tree models unavailable, using simple ones:', e); }
     }
     if (nT && !trees) {
@@ -2375,7 +2385,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       else if (!m.pattern && !m.pbr && !m.interior && !(m.opacity < 1)) PATTERNS.granite(lmMats[k], { speck: 0 });
       // a bridge's deck, or paving ("street_lit"), under the street lights and the screens' glow
       // (and "lamp_lit": what stands in that light without being ground, a platform's doors and its canopy's posts)
-      if ((m.pattern === 'deck_zones' || m.street_lit || m.lamp_lit) && NU) { const own = lmMats[k].onBeforeCompile; lmMats[k].onBeforeCompile = sh => { if (own) own(sh); streetLit(sh); }; }
+      if ((m.pattern === 'deck_zones' || m.street_lit || m.lamp_lit) && NU) { const own = lmMats[k].onBeforeCompile; lmMats[k].onBeforeCompile = sh => { if (own) own(sh); streetLit(sh); if (m.street_lit && window.OESheen) OESheen.patch(sh); }; }
       // on the low tier (a phone) the rest of a landmark, its walls and shop fronts, takes the screens' pool where it stands
       // (neon.js pooled, made once the game has the screens, read as it compiles: issue 69), not its glass or its rooms
       else if (small && game && !m.interior && !(m.opacity < 1)) { const own = lmMats[k].onBeforeCompile; lmMats[k].onBeforeCompile = sh => { if (own) own(sh); const P = window.OENeon && OENeon.lowPool; if (P) P.lit(sh); }; }
@@ -2523,10 +2533,11 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
 
     // ------------------------------------------------------------ after dark (night.js)
     let night = null;
+    const sunNow = { alt: 90 }; // (degrees, set with the light: night.js brings the high signs' light up by it)
     if (NU) {
       loadMsg(tr('world.load.lights', null, 'Street lights, traffic and the towers\' lights'), 0.68);
       await idle();
-      try { night = OENight.create({ world, U }, D, renderer, NU, { small, game, nearCars }); }
+      try { night = OENight.create({ world, U, sun: sunNow }, D, renderer, NU, { small, game, nearCars }); }
       catch (e) { console.warn('night lights unavailable:', e); NU.uNightOn.value = 0; }
     }
     // the street lights, the chochin and the bonbori in the inland water after dark (inland.js glints): built
@@ -2819,6 +2830,9 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         // the blue hour: the sun 0 to 8 degrees down, a blue sky and a blue light from it
         const tw = smooth(-11, -4, sp.altitude) * (1 - smooth(-2, 3, sp.altitude));
         su.twilight.value.copy(TWI_SKY).multiplyScalar(tw);
+        // the arch over where the sun went down: in as it sets, whole for the minutes after, and gone with the sun by 4.3 degrees
+        // down, twenty minutes after it sets in any season here: the blue hour is blue all round
+        su.uArchK.value = 0.85 * smooth(-4.3, -1.7, sp.altitude) * (1 - smooth(-1.5, 1.5, sp.altitude));
         // golden hour: the sun from just under the horizon to about 12 degrees up (the sky shader's uGold)
         su.uGold.value = 0.88 * smooth(-3, 0.5, sp.altitude) * (1 - smooth(5, 13, sp.altitude));
         su.uGoldBeltK.value = 1 - smooth(-1, 3, sp.altitude);
@@ -2832,6 +2846,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         if (BOUNCE) { BOUNCE.uBounceSun.value = sp.altitude * Math.PI / 180; BOUNCE.uBounceK.value = smooth(-1, 6, sp.altitude); }
         if (api.shadeLight) api.shadeLight(hemi, sunLight, day); // a region's look: the shade's colour, the ground's bounce (game/atmosphere.js)
         U.uNight.value = 1 - smooth(-7, 2, sp.altitude);
+        sunNow.alt = sp.altitude;
         if (far) far.setNight(U.uNight.value);
         if (outposts && outposts.userData.setNight) outposts.userData.setNight(U.uNight.value); // (a landing's lit windows, outposts.js)
         // The sky after dark as night photographs of a city show it: a deep blue overhead and, low
@@ -3109,7 +3124,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     if (!p || known.has(p)) return true;
     if (!p.isReady) { known.add(p); return true; }
     asking.add(p);
-    if (!polling) polling = setTimeout(poll, POLL_MS);
+    if (!polling) polling = after(poll, POLL_MS);
     return false;
   }
   function poll() {
@@ -3131,7 +3146,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     }
     t0 = s0;
     pollStats.ms += performance.now() - t0;
-    if (asking.size) polling = setTimeout(poll, POLL_MS);
+    if (asking.size) polling = after(poll, POLL_MS);
   }
   // clip: the clipping planes it is drawn with (a mirror's), which also pick the variant. behind: it
   // compiles while the scene is on screen (behind the title), a short slice a frame, so frames keep coming.
@@ -3212,7 +3227,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         finally { unbind(was); lit(); }
         slices++; longest = Math.max(longest, performance.now() - s0);
         if (progress) try { progress(0.5 * Math.min(1, i / Math.max(1, n))); } catch (e) { /* the caller's */ } // (how far the slices have come, the first half of the loader's bar for it: game.js warmTo)
-        if (i < n) await (behind ? new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) : inFlight() >= flight ? new Promise(r => setTimeout(r, 10)) : idle());
+        if (i < n) await (behind ? new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) : inFlight() >= flight ? new Promise(r => after(r, 10)) : idle());
       }
       // then wait for the GPU to finish them (KHR_parallel_shader_compile), as compileAsync does
       const all = new Set(mats);
@@ -3220,7 +3235,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         const check = () => {
           for (const m of mats) { const p = props.get(m).currentProgram; if (gone(p) || ready(p)) mats.delete(m); }
           if (progress) try { progress(0.5 + 0.45 * (1 - mats.size / Math.max(1, all.size))); } catch (e) { /* the caller's */ } // (the GPU's share of it: on a phone the longest part, seconds with the bar still)
-          if (mats.size) setTimeout(check, POLL_MS); else done();
+          if (mats.size) after(check, POLL_MS); else done();
         };
         check();
       });
@@ -3482,7 +3497,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // copy close up, a clip held and the guide stuck. share(): the game's word, readShare)
   let reading = 0, onScreen = false, readAfter = 0, share = () => true;
   const readShare = f => { share = f; };
-  const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
+  const sleep = ms => new Promise(r => after(r, Math.max(0, ms)));
   // (a turn waited for in steps of 100 ms at most, each asking the game again: a warm-up resting behind the title when the
   // player taps comes out at once, not when its rest is over)
   const turn = async () => { while (share() && performance.now() < readAfter) await sleep(Math.min(100, readAfter - performance.now())); };
@@ -3491,7 +3506,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   function readSoon(p) {
     if (firstDone.has(p) || toRead.has(p)) return;
     toRead.add(p);
-    if (!reading) reading = setTimeout(readNow, 0);
+    if (!reading) reading = after(readNow, 0);
   }
   function readNow() {
     reading = 0;
@@ -3504,7 +3519,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       if (performance.now() - t0 > FIRST_MS) break;
     }
     rested(t0); // (a mesh on the screen waits for these: they go first, and the warm-up's reads rest after them)
-    if (toRead.size) reading = setTimeout(readNow, 0);
+    if (toRead.size) reading = after(readNow, 0);
   }
   // A post pass's material whose program is made but not yet read (its first use), for the post stack to leave out of this
   // frame as the gate leaves out a mesh: the read is queued in a task of its own, and the pass comes in the frame after it.
@@ -3546,7 +3561,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       }
       left = wait;
       if (!left.length || performance.now() > until) break;
-      await new Promise(r => setTimeout(r, POLL_MS));
+      await new Promise(r => after(r, POLL_MS));
       t0 = performance.now();
     }
   }
@@ -3623,9 +3638,12 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // background's hundreds of pictures, queued once the late models were in, stood ahead of a body asked for a moment after,
   // a frame each. ?wq=fifo keeps the old order, to measure against.
   const sent = new WeakSet(), queue = [], WQ_FIFO = /[?&]wq=fifo\b/.test(location.search);
-  let pumping = false, seq = 0, from = null, upN = 0, upSlots = 0, lastSlot = 0;
+  let pumping = false, rush = false, seq = 0, from = null, upN = 0, upSlots = 0, lastSlot = 0;
   const wqStats = { "-1": [], 0: [], 0.5: [], 1: [], 2: [] }; // (-1: what the player is about to touch, upload now; 0.5: a character the crowd's pick waits on, people.js lib.urge)
-  const later = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 16));
+  // (behind a loader nobody waits on a frame: uploadRush(true) sends the queue in slots of 40 ms, one after another, until it is
+  // called with false: the dog's toy, docs/DOG.md)
+  const uploadRush = on => { rush = !!on; };
+  const later = f => rush ? setTimeout(f, 0) : (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 16));
   // How much one frame's slot sends (issue 261): pictures until their texels pass a budget, or UP_MS of the page's own
   // time has gone in the calls. Not the idle time the browser gives: in a busy game there is none, every slot is the one
   // forced at 250 ms, and a budget held to it sent one picture a slot as before. One picture a frame, whatever its
@@ -3680,7 +3698,9 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       // a picture a slot as before: sent by the budget too, a level was ready whole at once and the story's Play drew nine
       // programs new to the screen in one frame on a runner, over its cap of six)
       for (let u = takeUrged(); u >= 0 && px + texels(queue[u].tex) <= upTexels() * k && performance.now() - t0 < UP_MS * k; u = takeUrged()) send(queue.splice(u, 1)[0]);
+      while (rush && queue.length && performance.now() - t0 < 40) send(queue.splice(take(), 1)[0]);
       upSlots++;
+      if (rush) { pump(); return; }
       requestAnimationFrame(pump); // (the next ones in another frame)
     });
   }
@@ -3690,6 +3710,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // each class's jobs sent so far: how many, and how long they waited (ms: p50, p90, max)
   // (whether a picture asked for now waits in the queue: your car's, a taken car's, a level's first. The guide's routes are built
   // in a gentle share of the main thread while one does, route.js, so that its slots are not held up behind the build's)
+  const uploadWaiting = () => queue.map(j => `${j.cls} ${j.tex.name || (j.tex.image && (j.tex.image.src || '').split('/').pop()) || j.tex.type}`); // (for the checks)
   const uploadUrgent = () => queue.some(j => j.cls < 0);
   function uploadStats() {
     const q = (v, f) => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return Math.round(s[Math.min(s.length - 1, Math.floor(f * s.length))]); };
@@ -3955,11 +3976,11 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       const poll = () => {
         let st;
         try { st = gl.isContextLost() ? gl.WAIT_FAILED : gl.clientWaitSync(sync, 0, 0); } catch (e) { st = gl.WAIT_FAILED; }
-        if (st === gl.TIMEOUT_EXPIRED) { setTimeout(poll, 4); return; }
+        if (st === gl.TIMEOUT_EXPIRED) { after(poll, 4); return; }
         try { gl.deleteSync(sync); } catch (e) { /* a lost context */ }
         done();
       };
-      setTimeout(poll, 0);
+      after(poll, 0);
     });
   }
 
@@ -4402,5 +4423,5 @@ if (dot(vRailT, vRailT) > 0.25) { vec3 oeT = normalize(vRailT), oeV = normalize(
       next();
     });
   }
-  return { turn: ownTurn, load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadUrgent, uploadSliced, uploadBuffers, bufStats, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
+  return { turn: ownTurn, load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadWaiting, uploadRush, uploadUrgent, uploadSliced, uploadBuffers, bufStats, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
 })();

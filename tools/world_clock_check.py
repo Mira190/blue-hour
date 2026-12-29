@@ -37,6 +37,12 @@ WALL = re.compile(r'Date\.now\(\)|performance\.now\(\)|timeout\s*:')
 GAME = re.compile(r'\b(?:i|k|n|s|steps?|stepped|gs|gT|game[A-Za-z]*|world[A-Za-z]*)\s*(?:<|<=)\s*[\w.(]|worldWait|worldFor|pageWait|world_wait|__wT|gameS|\.t\(\)\s*-\s*\w+\s*<|pageT\(p\)\)\s*-\s*\w+\s*<')  # (g.t() - t0 < S: the page's own seconds)
 
 
+VERDICT = re.compile(r'timeout: (?:\d{4}|[12]\d{4})\b[^\n;]{0,40}\}\)\.then\(\(\) => true, \(\) => false\)')
+# (a key that walks or drives, held for a time of the wall: 2.5 s of it were 0.2 s of a page that draws a frame in one, and the
+# car had not moved. mem's peek_check on main, L181)
+HELD = re.compile(r"keyboard\.down\('(?:[wasd]|Key[WASD]|Arrow\w+)'\);\s*await \w+\.waitForTimeout\(\d")
+
+
 def calls(src, name):
     """(start, text) of each name( ... ) call, its parentheses balanced (strings and comments skipped roughly)"""
     out = []
@@ -124,6 +130,18 @@ def main():
             if GAME.search(text) or 'wall-clock:' in lineText(at) or 'wall-clock:' in text:
                 continue
             bad.append((rel, line(at), 'a waitForFunction that steps or watches the world, bounded by its timeout on the wall alone'))
+        # (and a short wait of the wall whose end is a verdict: ten seconds are one or two frames of a runner that draws each whole.
+        # The last card's picture and the story's menu, L181: tools/world_wait.js frameWait)
+        for m in HELD.finditer(src):
+            n += 1
+            if 'wall-clock:' not in lineText(m.start()):
+                bad.append((rel, line(m.start()), "a key that walks or drives held for a time of the wall (tools/world_wait.js holdKey)"))
+        for m in VERDICT.finditer(src):
+            n += 1
+            if 'worldFor(' in lineText(m.start()).splitlines()[-1] or 'wall-clock:' in lineText(m.start()):
+                continue
+            bad.append((rel, line(m.start()), "a wait of under 30 s of the wall whose end is taken for an answer: a page may have drawn one frame in it "
+                        "(tools/world_wait.js frameWait)"))
         for at, cond, body in loops(src):
             if not STEP.search(body):
                 continue

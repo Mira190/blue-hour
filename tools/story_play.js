@@ -49,7 +49,8 @@
 // Ceiling (issue 208): every frame on foot in the station's free passage on frame 4's way to SKY's lift, the lens must be
 // under its ceiling (tools/ceiling_watch.js); a frame with it through fails the play.
 const { chromium } = require('playwright');
-const { worldFor } = require('./world_wait');
+const { watch, strike, AGAIN } = require('./press');
+const { worldFor, frameWait } = require('./world_wait');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
 const fs = require('fs');
 const { audit: escalators } = require('./escalator_route');
@@ -412,6 +413,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // Continue back in frame n
   if (+process.env.BACK > 1) await p.addInitScript(n => { try { if (sessionStorage.getItem('bh-back-seeded')) return; sessionStorage.setItem('bh-back-seeded', '1'); localStorage.setItem('bh-story-late', JSON.stringify({ fi: n - 1, left: 8 - n, prints: Array.from({ length: n - 1 }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } }, +process.env.BACK);
   if (process.env.PLAYER) await p.addInitScript(k => { try { localStorage.setItem('bh-player', k); } catch (e) { /* storage blocked */ } }, process.env.PLAYER);
+  await watch(p); // (a press is aimed at a thing and not at a place: tools/press.js)
   await p.goto(`http://localhost:${process.env.PORT || 8800}/${process.env.Q || ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
   await p.waitForTimeout(2000);
@@ -674,15 +676,18 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // key, a script's click or the story's own functions. A thing that cannot be tapped (off the screen however the page is
   // scrolled, or under something else) fails the play, and is then clicked so that the play goes on and says the rest.
   const TOUCH = !!process.env.TOUCH;
-  const tapEl = async (sel, n = 0) => {
+  const tapEl = async (sel, n = 0, again = 0) => {
     const r = await p.evaluate(([sel, n]) => { const e = document.querySelectorAll(sel)[n]; if (!e) return null; e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, top = document.elementFromPoint(x, y);
+      if (window.__aimAt) window.__aimAt(e); // (the press is this one's, wherever the page puts it meanwhile: tools/press.js)
       return { x, y, on: b.width > 4 && b.height > 4 && x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight, hit: !!top && (top === e || e.contains(top)), over: top && top !== e && !e.contains(top) ? `${top.tagName.toLowerCase()}${top.id ? '#' + top.id : ''}.${String(top.className || '').slice(0, 40)}` : '', small: Math.min(b.width, b.height) }; }, [sel, n]);
+    if (again && !r) return false; // (gone while the tap was on its way: the play looks again at what is there)
     if (!r || !r.on || !r.hit) { const m = `touch: ${sel}${n ? `[${n}]` : ''} cannot be tapped (${!r ? 'not there' : !r.on ? 'off the screen' : `under ${r.over}`})`; if (!errors.includes(m)) { errors.push(m); console.log(m); }
       // (and what the screen was then: where it and its parents stand, which of them is hidden, the stage's state, the action the game offers)
       console.log('  then:', JSON.stringify(await p.evaluate(sel => { const e = document.querySelector(sel), g = window.__game, st = document.querySelector('.game-stage'), out = []; for (let x = e; x && x !== document.body && out.length < 4; x = x.parentElement) { const b = x.getBoundingClientRect(), cs = getComputedStyle(x); out.push(`${x.id || x.className}: ${Math.round(b.left)},${Math.round(b.top)} ${Math.round(b.width)}x${Math.round(b.height)}${x.hidden ? ' hidden' : ''} ${cs.display}/${cs.visibility}`); } const a = g && g.currentAction ? g.currentAction() : null, d = document.getElementById('gd'); return { chain: out, stage: st ? st.className : '', act: a ? a.text : null, dlg: !!d && !d.hidden, cine: g && g.cine ? `${g.cine.active}/${g.cine.label}` : '', mode: g ? g.player.mode : '', view: [innerWidth, innerHeight] }; }, sel))); await p.evaluate(([sel, n]) => { const e = document.querySelectorAll(sel)[n]; if (e) e.click(); }, [sel, n]); return false; }
     if (r.small < 40 && !small.has(sel)) { small.add(sel); console.log(`note touch: ${sel} is ${Math.round(r.small)} px across where it is tapped`); }
     if (process.env.TAPLOG) console.log(`tap ${sel}${n ? `[${n}]` : ''} at ${Math.round(r.x)},${Math.round(r.y)}: ${await p.evaluate(([sel, n]) => (document.querySelectorAll(sel)[n].textContent || '').trim().slice(0, 40), [sel, n])}`); // (TAPLOG=1: each tap, where and on what)
-    await p.touchscreen.tap(r.x, r.y); taps++; // press: on top asked just above, and a tap that is not is the check's failure (cannot be tapped)
+    const met = await strike(p, r.x, r.y, true); taps++;
+    if (met) { console.log(`note touch: ${sel} moved under the tap, which came down on ${met}: taken back${again + 1 < AGAIN ? ', and made again' : ''}`); if (again + 1 < AGAIN) return tapEl(sel, n, again + 1); const m = `touch: ${sel} moved under ${AGAIN} taps`; errors.push(m); console.log(m); return false; }
     { // (the page and its stage never scroll: a stage moved by a scroll took everything laid over the picture with it, out of a thumb's reach)
       const sc = await p.evaluate(() => [document.scrollingElement, document.body, document.querySelector('.game-stage')].map(e => e ? `${Math.round(e.scrollLeft)},${Math.round(e.scrollTop)}` : '0,0'));
       if (sc.some(v => v !== '0,0') && !small.has('scrolled')) { small.add('scrolled'); const m = `touch: the page scrolled (document, body, stage: ${sc.join(' / ')}) after a tap on ${sel}`; errors.push(m); console.log(m); }
@@ -863,7 +868,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // (at a talk he may still be on his way: met at the kerb in the first Stop, he leads you 33 m to Sumiko and a player who
       // walks straight there is at her before him; he goes on and sits by them. So at a talk the distance is read again for
       // up to 20 s of the play while he comes, and fails only if he never comes within 15 m: run 473, 16.3 m at the talk)
-      if (G && G.made && s.beat === 'talk' && G.d >= 15) {
+      // (and as you look for whoever is still moving: you may be at them before he is. At frame 6 the player stood by the old
+      // man 2.5 s into the Stop with him 16.5 m behind, and he was there at the talk 3 s later: main's storyl, 25 December 2026)
+      if (G && G.made && (s.beat === 'talk' || s.beat === 'seek') && G.d >= 15) {
         // (twenty seconds of the game's clock, not the wall's: on a runner at a talk's still the wall's twenty were 0.7 of the
         // game's, he stood where he was at every look, 16.7 m, and the check failed a guide who had no time to walk: budgetm1,
         // run 50725983835. Up to four minutes of the wall for them; how much of the game's he had is in the failure)
@@ -1093,7 +1100,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           if (pick.free) { chose[s.fi + 1] = pick.text; console.log(`frame ${s.fi + 1}: chose "${pick.text}"`); }
           // (the answer chosen pressed by itself, not by where it stood: on a slow page the roll's own button came in among the
           // answers between the choice and the press, the press opened the roll, and the play stuck under it at frame 7)
-          if (await p.evaluate(() => !!document.querySelector('#gd-choices button[data-pick="1"]'))) await clickEl('#gd-choices button[data-pick="1"]'); else await clickEl('#gd-choices button', pick.i);
+          // (and never by its number: gone, the answers are another question's, where that number may be the roll's: asked again)
+          if (await p.evaluate(() => !!document.querySelector('#gd-choices button[data-pick="1"]'))) await clickEl('#gd-choices button[data-pick="1"]');
         } // (story.js says which answer is right: state.want; a slip is the next answer, never the roll)
         // (the summation is never lost: answered wrongly three times, she says it herself, and the play goes on rightly)
         if (slipped === 1 && told0 != null && await p.evaluate(t => (window.__game.story.state.told || 0) > t, told0)) { slipped = slipAt[s.fi + 1] = 2; console.log(`frame ${s.fi + 1}: answered wrongly three times; she said it herself`); await snap(`${s.fi + 1}-told`); }
@@ -1248,9 +1256,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         console.log('frame 1: her corner held in the finder:', JSON.stringify(st0));
         if (st0.phase !== 'stop' || !st0.finder) { errors.push(`frame 1: her corner held in the finder, ${JSON.stringify(st0)} (the world stopped, seen in the lens)`); console.log(errors[errors.length - 1]); }
         // (the office's picture: kept, and the old woman at the kerb in it, whom nobody names until the last card looks again)
-        await p.waitForFunction(() => { const q = window.__game.story.state.jobShot; return !!(q && q.src); }, null, { timeout: 60000, polling: 200 }).catch(() => {}); await drawOn(false);
+        const got = await frameWait(p, () => { const q = window.__game.story.state.jobShot; return !!(q && q.src); }, { frames: 20, seconds: 60, wall: 900000 }); await drawOn(false);
         const pic = await p.evaluate(() => { const q = window.__game.story.state.jobShot; return q ? { src: q.src || '', her: q.her } : null; });
-        console.log(`frame 1: the office's picture: ${pic && pic.src ? 'taken' : 'none'}, the old woman ${pic && pic.her ? `in it at ${pic.her.join(', ')}` : 'not in it'}`);
+        console.log(`frame 1: the office's picture: ${pic && pic.src ? 'taken' : 'none'} after ${got.frames} frames, ${got.s} s, the old woman ${pic && pic.her ? `in it at ${pic.her.join(', ')}` : 'not in it'}`);
         if (!pic || !pic.src || !pic.her) { errors.push(`frame 1: the office's picture was ${pic && pic.src ? 'taken without the old woman in it' : 'not taken'}, and the last card looks at her in it`); console.log(errors[errors.length - 1]); }
         else {
           fs.writeFileSync(`${out}/1-office-picture.jpg`, Buffer.from(pic.src.split(',')[1], 'base64'));
@@ -1270,6 +1278,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // control for the hand in use and the how-line is brought up; after 30 s the view is turned to the mark. Once a play,
       // on its first walk to someone after the first frame (frames 3 to 7 from Continue stood 25 s with nothing more, the
       // phone's contact sheet, December 2026). ?stepgrow=0 fails it: story.walk_help
+      // (wall-clock: a look whether this is such a walk, asked again at the next frame of the story; no verdict)
       if (s.fi >= 1 && !seen.has('walk-help') && await p.waitForFunction(() => { const st = window.__game.story.state; return st.beat === 'meet' && !!st.target; }, null, { timeout: 5000, polling: 100 }).then(() => true, () => false)) {
         seen.add('walk-help');
         const WALKS = Object.entries(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'))).filter(([k]) => /^story\.how\.walks_/.test(k)).map(([, v]) => new RegExp(v.replace(/[.,]+$/, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('\\{key\\}', '\\S+').replace(/\{key\}/, '\\S+'), 'i'));
@@ -1643,9 +1652,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         if (over) { errors.push(`the story's menu button: under ${over} where it is tapped (#248)`); console.log(errors[errors.length - 1]); }
         if (!(await tap('#g-story-menu'))) { errors.push('the story has no menu button to press (issue 48)'); console.log(errors[errors.length - 1]); }
         else {
-          // (the menu waited for, ten seconds of the wall, not read 600 ms on: on a phone's page at 30 frames a second of a
+          // (the menu waited for, ten seconds and thirty frames, not read 600 ms on: on a phone's page at 30 frames a second of a
           // software renderer's the pause came up after it, #248)
-          const open = await p.waitForFunction(() => !document.getElementById('g-menu').hidden, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
+          const open = (await frameWait(p, () => !document.getElementById('g-menu').hidden)).met;
           if (open) await snap('1-menu');
           // (issue 114: the story's pause is a player's, not the builder's: no hour, date, weather, clock speed or route
           // line; going on, the words' size, the case begun again, and by touch the thumbs' controls in place of keys)
@@ -1656,7 +1665,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
             else console.log(`the story's pause: "${m.at}", resume, sound, words, frame rate, ${Math.min(w, h) < 500 ? "the thumbs' controls" : 'the keys'} the case begun again and the Credits; none of the map's tools`);
           }
           await tap('#g-menu-close');
-          const shut = await p.waitForFunction(() => document.getElementById('g-menu').hidden, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
+          const shut = (await frameWait(p, () => document.getElementById('g-menu').hidden)).met;
           if (!open || !shut) { errors.push(`the story's menu button: ${open ? 'the menu opened and its close button did not shut it' : 'the menu did not open'}`); console.log(errors[errors.length - 1]); }
           else console.log(`the menu: opened from the story's own button by ${Math.min(w, h) < 500 ? 'touch' : 'the mouse'}, and shut again`);
         }
@@ -1771,7 +1780,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   if (done && !upto) { // (the first photograph, looked at again on the last card: whole, then in to the old woman in it; docs/STORY.md, "The first photograph")
     if (Math.min(w, h) < 500) await p.waitForTimeout(12000); // (a phone's is under the ticket: come to after a reading, with the coda on its way)
     const q = await p.evaluate(() => { const J = window.__game.story.state.jobShot, e = document.querySelector('#g-story-end .first'), im = e && e.querySelector('img'); if (e) e.scrollIntoView({ block: 'center' }); return { taken: !!(J && J.src && J.her), up: !!im && im.complete && im.naturalWidth > 0 && (!J.near || !!e.querySelector('img.near')), says: e ? e.textContent.trim().slice(0, 60) : '' }; });
-    q.look = !q.taken || await p.waitForFunction(() => !!document.querySelector('#g-story-end .first .look'), null, { timeout: 10000, polling: 200 }).then(() => true, () => false);
+    const lw = q.taken ? await frameWait(p, () => !!document.querySelector('#g-story-end .first .look')) : { met: true };
+    q.look = lw.met; q.after = lw; // (frames and seconds)
     // (and its lens comes to rest with the piece that plays: on a bar of it, or on its first phrase where the look began it)
     q.rest = await p.evaluate(() => { const L = window.__game.story.state.look; return L ? { x: L.x, wait: L.wait, at: +((L.x || 0) + L.wait + 7).toFixed(2) } : null; });
     { const C = /const CODA = \{ ends: \[[^\]]*\], bars: \[([^\]]*)\]/.exec(require('fs').readFileSync(require('path').join(__dirname, '../web/game/story.js'), 'utf8')), bars = C ? C[1].split(',').map(Number) : [];
@@ -1946,7 +1956,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // game's seconds, default 5: the owner's bar, a goal always on screen and no dead moment. The baseline, every frame on
   // both screens with a toast counted as a line said, had one stretch over 3 s: frame 5's flight, 3.2 s, the film coming in)
   { const BLANK_MAX = +(process.env.BLANK_MAX || 5), dead = (await require('./story_blank').report(p, BLANK_MAX).catch(() => []));
-    for (const x of dead) errors.push(`a dead moment: frame ${x.f}, ${x.beat}, ${x.s} s of the game's with nothing on the screen to read, do or watch (at ${x.t0.toFixed(1)})`); }
+    for (const x of dead) errors.push(`a dead moment: frame ${x.f}, ${x.beat}, ${x.s} s of the game's with nothing on the screen to read, do or watch (at ${x.t0.toFixed(1)}; ${JSON.stringify(x.held || {})})`); }
   { const slow = await require('./story_blank').capped(p).catch(() => []); if (slow.length) console.log(`lines let go by the wall's clock on a page this slow, each up long enough to read: ${slow.map(x => `frame ${x.f} "${x.text.slice(0, 20)}" ${x.s} s of the story's, ${x.wall} s of the wall's`).join('; ')}`); }
   { const cut = (await require('./story_blank').short(p).catch(() => [])); // (a line given by the story's clock stays by it: L103)
     for (const x of cut) errors.push(`frame ${x.f}: a line went after ${x.s} s of the story's clock, ${x.wall} s of the wall's, and takes ${x.due} s to read ("${x.text}")`); }

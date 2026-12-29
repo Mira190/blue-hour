@@ -277,6 +277,9 @@ jobs:
       - name: What the BC7 and BC5 check imports
         if: matrix.target == 'astc'
         run: pip install numpy pillow   # (tools/bc_check.py)
+      - name: What the ground at night is measured with
+        if: matrix.target == 'night'
+        run: pip install numpy pillow   # (tools/night_ground.py; held by tools/runner_imports.py)
       - name: Check
         env:
           TARGET: ${{ matrix.target }}

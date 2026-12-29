@@ -46,6 +46,9 @@ window.OEBike = (function () {
     const data = g.data || {};
     const root = new THREE.Group(); root.name = 'bikes'; root.visible = false;
     g.world.add(root);
+    // (no roof to the rain's map of what is under cover, any more than a car is: people.js uncovered. Drawn into it, every
+    // bicycle of the map was 286,000 triangles in 64 draws of a phone's 192-pixel map, and a ridden one left a dry patch)
+    if (window.OEPeople && OEPeople.uncovered) OEPeople.uncovered.push(root);
     let lib = null, loading = false;      // the glb's scene and its parts by name
     const bikes = [];                     // every bicycle: { kind, x, y, z, h, dock, bay, where: 'dock'|'stand'|'parked'|'ridden'|'pushed', locked, full, inst }
     const docks = [];                     // the ports laid out: { d, x, y, z, h, bays: [{ x, y, z, h, bike }], sign }
@@ -86,10 +89,10 @@ window.OEBike = (function () {
     }
 
     // a plain far copy for many: one instanced mesh for each of the far model's meshes, as many as are parked
-    const farSets = {};
+    const farSets = {}, sets = [];
     function farSet(kind, n) {
       const src = lib.by[kind + '_far'];
-      const set = { kind, meshes: [], n };
+      const set = { kind, meshes: [], n, at: [], shown: [], count: -1, stale: true };
       src.updateMatrixWorld(true);
       const inv = new THREE.Matrix4().copy(src.matrixWorld).invert();
       src.traverse(o => {
@@ -102,9 +105,33 @@ window.OEBike = (function () {
         root.add(im);
         set.meshes.push(im);
       });
+      sets.push(set);
       return set;
     }
-    function setFar(set, i, M) { for (const im of set.meshes) { m1.multiplyMatrices(M, im.local); im.setMatrixAt(i, m1); im.instanceMatrix.needsUpdate = true; } }
+    function setFar(set, i, M) { set.at[i] = M; set.stale = true; } // (M kept, not copied: a bicycle set down somewhere else is given a new one)
+    // Of all the ports and stands only what the camera has: they stand over half a kilometre, and an instanced set is drawn
+    // whole or not at all (286,000 triangles in 64 draws of a phone's every frame on the walk, with none in the picture).
+    // Asked as the frame is drawn, the camera where it will be; a set is written again only when what it shows changes
+    const cone = new THREE.Frustum(), coneM = new THREE.Matrix4(), ballAt = new THREE.Sphere(V(), 2.5); // (m: a bicycle, and its image in wet ground)
+    function cull(cam) {
+      if (!root.visible || !sets.length) return;
+      cam.updateMatrixWorld(); cone.setFromProjectionMatrix(coneM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+      for (const s of sets) {
+        let n = 0, same = !s.stale;
+        for (let i = 0; i < s.n; i++) {
+          const M = s.at[i]; if (!M || M === ZERO) continue;
+          const c = ballAt.center.setFromMatrixPosition(M); // (each set whole once, its programs made and its buffers sent as the bicycles come, not at the first port you turn to)
+          if (s.count >= 0 && (!cone.intersectsSphere(ballAt) || (window.OEVis && !OEVis.seen(c.x, -c.z, c.y + 1.4, 1.2)))) continue;
+          if (s.shown[n] !== i) { s.shown[n] = i; same = false; } n++;
+        }
+        if (same && n === s.count) continue;
+        s.stale = false; s.count = n;
+        for (const im of s.meshes) {
+          for (let j = 0; j < n; j++) { m1.multiplyMatrices(s.at[s.shown[j]], im.local); if (s.post) m1.multiply(s.post); im.setMatrixAt(j, m1); }
+          im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true;
+        }
+      }
+    }
     const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
     const poseM = (x, y, z, h, out = new THREE.Matrix4()) => { q1.setFromAxisAngle(v1.set(0, 1, 0), Math.PI - h); return out.compose(g.W(x, y, z), q1, v2.set(1, 1, 1)); };
 
@@ -208,19 +235,14 @@ window.OEBike = (function () {
       const rackMeshes = [], rackAt = new THREE.Matrix4().makeTranslation(0, 0, 0.93); // (the rack's post just past the front tyre)
       lib.by.dock_rack.updateMatrixWorld(true);
       { const inv = new THREE.Matrix4().copy(lib.by.dock_rack.matrixWorld).invert(); lib.by.dock_rack.traverse(o => { if (o.isMesh) { const im = new THREE.InstancedMesh(o.geometry, o.material, nb); im.local = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld); im.frustumCulled = false; root.add(im); rackMeshes.push(im); } }); }
-      let ri = 0;
+      const racks = { kind: 'rack', meshes: rackMeshes, n: nb, at: [], shown: [], count: -1, stale: true, post: rackAt }; sets.push(racks);
       for (const d of docks) {
-        for (const b of d.bays) { // (the rack's rail under the front wheel: its post at the front, model +z)
-          const M = poseM(b.x, b.y, b.z, b.h);
-          for (const im of rackMeshes) { m1.multiplyMatrices(M, im.local); m1.multiply(rackAt); im.setMatrixAt(ri, m1); }
-          ri++;
-        }
+        for (const b of d.bays) racks.at.push(poseM(b.x, b.y, b.z, b.h)); // (the rack's rail under the front wheel: its post at the front, model +z)
         const sign = lib.by.dock_sign.clone(true), e = d.bays[d.bays.length - 1], ux = d.rx, uy = d.ry; // (past the row's last bay)
         const sa = d.across ? 0.9 : 1.5, sx = e.x + ux * sa, sy = e.y + uy * sa, sz = standable(sx, sy, e.z);
         sign.position.copy(g.W(sx, sy, sz == null ? e.z : sz)); sign.rotation.y = Math.PI - d.h;
         root.add(sign); d.sign = sign;
       }
-      for (const im of rackMeshes) im.instanceMatrix.needsUpdate = true;
       let si = 0, mi = 0;
       for (const k of bikes) { k.inst = k.kind === 'share' ? si++ : mi++; k.M = poseM(k.x, k.y, k.z, k.h); setFar(farSets[k.kind], k.inst, k.M); }
       for (let i = si; i < farSets.share.n; i++) setFar(farSets.share, i, ZERO);
@@ -833,7 +855,7 @@ window.OEBike = (function () {
       if (g.A && g.A.bike) g.A.bike(0, 0, 0, 0, 0);
     }
     // (a harness's way to one: tools/bike_play.js)
-    const test = { near: () => near1(30), docks: () => docks, bikes: () => bikes, mount: k => mount(k, true), place: (x, y, h) => { if (me) { const f = g.nav.floorAt(x, y, me.z + 2); me.x = x; me.y = y; me.z = f ? f.z : me.z; me.h = h; } } };
+    const test = { near: () => near1(30), docks: () => docks, bikes: () => bikes, drawn: k => { const s = farSets[k.kind]; return !!s && s.meshes[0].visible && s.shown.slice(0, s.count).includes(k.inst); }, mount: k => mount(k, true), place: (x, y, h) => { if (me) { const f = g.nav.floorAt(x, y, me.z + 2); me.x = x; me.y = y; me.z = f ? f.z : me.z; me.h = h; } } };
     Object.defineProperty(st, 'mode', { get: () => (me ? (push ? 'push' : 'ride') : '') });
     // ------------------------------------------------------------ another rider (pursuit.js: the one who snatched a phone)
     // A bicycle of the street's with someone else on it, posed as you are: the same IK over the clip, their own list of
@@ -874,7 +896,7 @@ window.OEBike = (function () {
       };
     }
 
-    return { tick, step, action, alt, key, body, offence, clear, rider, state: st, test, docks: () => docks, get riding() { return !!me; }, get pushing() { return !!me && push; }, get h() { return me ? me.h : 0; } };
+    return { tick, cull, step, action, alt, key, body, offence, clear, rider, state: st, test, docks: () => docks, get riding() { return !!me; }, get pushing() { return !!me && push; }, get h() { return me ? me.h : 0; } };
   }
   return { create };
 })();

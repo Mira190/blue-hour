@@ -41,6 +41,21 @@ jobs:
         with:
           ref: ${{ env.SHA }}
 
+      # (the title's shader programs, recorded from the scripts this deploy sends, for web/bank.js to link while the page
+      # downloads: docs/PERFORMANCE.md "The title's programs, linked while the page downloads". A deploy does not fail for want
+      # of them: the page then makes them as it goes)
+      - name: Record the title's programs
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          node tools/minify_site.js
+          PW=$(sed -n 's/^  PLAYWRIGHT: *//p' .github/workflows/checks.yml)
+          { sudo grep -ls 'packages.microsoft.com' /etc/apt/sources.list.d/* || true; } | xargs -r sudo rm -f
+          npm install -g "playwright@$PW"
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri
+          NODE_PATH=$(npm root -g) xvfb-run -a node tools/bank_record.js
+
       - name: Write the version
         id: version
         run: |

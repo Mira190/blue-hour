@@ -12,6 +12,34 @@
 //
 // It waits up to `timeout` ms (15 s) for the element to be laid out, shown and on top at the point; then it throws, naming
 // what is on top there instead (a veil, a dialogue, a film's plate), so that the harness's failure says why.
+// A press is aimed at a thing and not at a place. A hand sees where its finger lands; a harness asks for a point, and the
+// page may have moved by the time it presses there: a tap on the words of a talk came down on *The roll and the file*,
+// which had come up in their place, and the story stood under the roll for good (storyp, L40). So the page keeps
+// what was aimed at (`__aimAt`), and a press that comes down more than STALE ms later on something else is taken from it
+// and made again. One sooner is let through: that near a change a hand misses too, and the game has to stand it (hud.js).
+const STALE = 300, AGAIN = 5; // (ms of the page's clock; presses made again at most)
+const aiming = STALE => {
+  if (window.__aimAt) return;
+  let aim = null, eat = false;
+  window.__aimAt = e => { aim = { e, t: performance.now(), missed: '' }; eat = false; };
+  window.__aimed = () => { const m = aim ? aim.missed : ''; aim = null; return m; };
+  const at = ev => {
+    if (!ev.isTrusted) return;
+    if (aim && !aim.judged && /down|start/.test(ev.type)) {
+      aim.judged = true;
+      const t = ev.target, b = t.closest && t.closest('button, [id]');
+      if (t !== aim.e && !aim.e.contains(t) && performance.now() - aim.t > STALE) { eat = true; aim.missed = `${(b || t).tagName.toLowerCase()}${(b || t).id ? '#' + (b || t).id : ''} "${((b || t).textContent || '').trim().slice(0, 30)}"`; }
+    } else if (!aim && /down|start/.test(ev.type)) eat = false; // (a press nobody aimed)
+    if (eat) { ev.preventDefault(); ev.stopImmediatePropagation(); if (ev.type === 'click') eat = false; }
+  };
+  for (const k of ['pointerdown', 'touchstart', 'mousedown', 'pointerup', 'touchend', 'mouseup', 'click']) addEventListener(k, at, { capture: true, passive: false });
+};
+const watch = p => p.addInitScript(aiming, STALE); // (before the page's own listeners, for a harness that presses all the way through)
+// the press itself, at a point an element was just seen on top at: '' when it came down there, else what it met
+const strike = async (p, x, y, touch) => {
+  if (touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); // press: the point asked for just before, by the callers
+  return p.evaluate(() => (window.__aimed ? window.__aimed() : '')).catch(() => ''); // (a press that leaves the page)
+};
 // (what is asked of the element in the page: shown, laid out, on the screen and on top at the point; one function, run
 // through a locator whether the harness named a selector or handed one)
 const probe = (e, offset) => {
@@ -21,7 +49,7 @@ const probe = (e, offset) => {
   const x = offset ? b.left + offset[0] : b.left + b.width / 2, y = offset ? b.top + offset[1] : b.top + b.height / 2;
   if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return { why: `off the screen at ${Math.round(x)},${Math.round(y)}` };
   const t = document.elementFromPoint(x, y);
-  if (t && (t === e || e.contains(t))) return { ok: true, x, y };
+  if (t && (t === e || e.contains(t))) { if (window.__aimAt) window.__aimAt(e); return { ok: true, x, y }; }
   const name = t ? `${t.tagName.toLowerCase()}${t.id ? '#' + t.id : ''}${t.className && typeof t.className === 'string' && t.className.trim() ? '.' + t.className.trim().split(/\s+/).join('.') : ''}` : 'nothing';
   return { why: `under ${name} at ${Math.round(x)},${Math.round(y)}` };
 };
@@ -56,10 +84,13 @@ async function press(p, target, { touch = false, timeout = 15000, offset = null,
   // (a thing down a sheet that scrolls is brought into view first, as a thumb scrolls to it: on a phone held sideways the
   // walk menu's Bring your car stood under the screen's foot, issue 270)
   { const loc = typeof target === 'string' ? p.locator(target).nth(nth) : target; await loc.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {}); }
-  const { x, y } = await onTop(p, target, { timeout, offset, nth });
-  if (touch) await p.touchscreen.tap(x, y);
-  else await p.mouse.click(x, y);
-  return { x, y };
+  await p.evaluate(aiming, STALE);
+  for (let k = 0, met = ''; ; k++) {
+    if (k >= AGAIN) throw new Error(`press ${target}: the page moved under it ${AGAIN} times, the last onto ${met}`);
+    const { x, y } = await onTop(p, target, { timeout, offset, nth });
+    met = await strike(p, x, y, touch);
+    if (!met) return { x, y };
+  }
 }
 
 // A press at a point of the viewport that is not an element's own box (a thing drawn on the 3D canvas, a place on the
@@ -83,4 +114,4 @@ async function pressAt(p, x, y, sel, { touch = false, timeout = 15000 } = {}) {
   else await p.mouse.click(x, y);
 }
 
-module.exports = { press, onTop, pressAt };
+module.exports = { press, onTop, pressAt, watch, strike, AGAIN };

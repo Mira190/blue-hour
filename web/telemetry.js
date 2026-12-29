@@ -496,7 +496,8 @@ window.OETelemetry = (function () {
   // where one page has several views (world.js serves the model and the game). The last mark of each stage
   // since the view started counts; a mark naming another view (one left while it loaded) does not.
   // (and from version 8 the loader's warm-up after "built", game.js: its programs compiled, its pictures and its vertex buffers sent)
-  const STAGES = { fetched: 'fetch_ms', decoded: 'decode_ms', built: 'build_ms', 'warm-programs': 'warm_prog_ms', 'warm-textures': 'warm_tex_ms', 'warm-buffers': 'warm_buf_ms', frame: 'frame_ms' };
+  // (and the build's parts, each when it began: the first real Windows load spent 28 s between decoded and built, and nothing said on what)
+  const STAGES = { fetched: 'fetch_ms', decoded: 'decode_ms', farland: 'land_ms', 'at-surface': 'surface_ms', 'at-footways': 'footways_ms', 'at-junctions': 'junctions_ms', 'at-trains': 'trains_ms', 'at-people': 'people_ms', 'at-story': 'story_ms', built: 'build_ms', 'warm-programs': 'warm_prog_ms', 'warm-textures': 'warm_tex_ms', 'warm-buffers': 'warm_buf_ms', frame: 'frame_ms' };
   function markOf(stage, v) {
     let at = null;
     try {
@@ -515,9 +516,13 @@ window.OETelemetry = (function () {
     if (!m) return {};
     return { step: (m.textContent || '').trim().slice(0, 100) || undefined, bar: b ? Math.round(parseFloat(b.style.width) || 0) : undefined, plate: st ? (st.textContent || '').trim().slice(0, 40) || undefined : undefined };
   };
+  // (how long the page had been out of sight by then: a load in a tab put away is not a slow device, turn.js)
+  let awayMs = 0, awayAt = document.hidden ? 0 : null;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (awayAt == null) awayAt = now(); } else if (awayAt != null) { awayMs += now() - awayAt; awayAt = null; } });
   function stages(v) {
-    const o = { nav: navType };
+    const o = { nav: navType, away_ms: Math.round(awayMs + (awayAt == null ? 0 : now() - awayAt)) || undefined };
     for (const k in STAGES) { const t = markOf(k, v); if (t != null) o[STAGES[k]] = Math.round(t - v.t0); }
+    { const b = window.OEBank && OEBank.stats(); if (b && b.listed) Object.assign(o, { bank_n: b.listed, bank_hit: b.hit, bank_miss: b.miss, bank_ms: b.done_ms || undefined }); } // (the programs linked ahead, bank.js: did this device ask for the same ones)
     return o;
   }
   // what the load brought over the network: kilobytes transferred, requests, and the share served from the cache

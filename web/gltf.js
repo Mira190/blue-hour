@@ -79,7 +79,8 @@ export class GLTFLoader extends GLTFLoaderBase {
   }
   load(url, onLoad, onProgress, onError) {
     let tries = 0;
-    const attempt = () => super.load(url, onLoad, onProgress, err => {
+    const came = e => { if (globalThis.OEBoot && OEBoot.moved) OEBoot.moved(); if (onProgress) onProgress(e); }; // (a big model on a slow line is a load that moves: index.html's still minute)
+    const attempt = () => super.load(url, onLoad, came, err => {
       if (tries < RETRY_MS.length) setTimeout(attempt, RETRY_MS[tries++]);
       else if (onError) onError(err);
       else console.error(err);

@@ -307,7 +307,7 @@
   // the cells whose level is not the one `have` names (a cell with nothing to draw comes back with n 0), so that
   // the page asks again as the player moves and takes what changed; `open` is the surface model the walls'
   // openness was read from, to hand back as o.open with the next call rather than make again.
-  const pause = () => new Promise(r => setTimeout(r, 0));
+  const pause = () => new Promise(r => (root.OETurn ? root.OETurn.after(r, 0) : setTimeout(r, 0))); // (turn.js: a tab put away)
   async function build(B, { T, Tfine = null, frame, hidden: hiddenSolids = [], region = '', photoOK = false, SRC, small = false, colours, triangulate, slice = 0, progress = null, cells = null, open = null }) {
     const t0 = performance.now(), S = root.Sun;
     const foot = (x, y) => Math.min(S.terrainTri(T, x, y), Tfine ? S.terrainTri(Tfine, x, y) : Infinity);

@@ -249,6 +249,32 @@ def run_one(e, st):
             open(p, 'wb').write(b)
 
 
+PLAYS = r'\bnode\b.*\btools/\w+\.m?js\b'
+
+
+def busy(procs, root, mine=()):
+    """the harnesses playing this clone's pages, of (pid, command, folder): a counterexample is laid over the files themselves, and
+    a page being played would read the broken one"""
+    return [f'{pid} {cmd[:120]}' for pid, cmd, cwd in procs if re.search(PLAYS, cmd) and cwd == root and pid not in mine]
+
+
+def procs():
+    out = []
+    for d in glob.glob('/proc/[0-9]*'):
+        try:
+            out.append((int(d[6:]), open(d + '/cmdline', 'rb').read().replace(b'\0', b' ').decode('utf-8', 'replace').strip(), os.readlink(d + '/cwd')))
+        except OSError:
+            continue
+    return [q for q in out if re.match(r'(\S*/)?node ', q[1])]
+
+
+def self_test():
+    P = [(1, 'node tools/story_play.js out 1440x900', '/r'), (2, 'node tools/story_play.js out', '/elsewhere'), (3, 'python3 -m http.server', '/r'), (4, 'node -e 1', '/r')]
+    got = [q.split()[0] for q in busy(P, '/r')]
+    print('ok   mutant_busy a play of this clone is seen, and nothing else is taken for one' if got == ['1'] else f'FAIL mutant_busy of four made-up programs {got} were taken for a play of this clone, not 1')
+    return 0 if got == ['1'] else 1
+
+
 def run(names, only_kind, out):
     st, reg = static_checks(), registry()
     if names:
@@ -256,6 +282,10 @@ def run(names, only_kind, out):
     if only_kind:
         reg = [e for e in reg if kind_of(e, st) == only_kind]
     files = sorted({ed['file'] for e in reg for ed in e.get('edits') or []})
+    at = busy(procs(), ROOT) if any(f.startswith(('web/', 'tools/')) for f in files) and not os.environ.get('MUTANTS_BUSY') else []
+    if at:
+        print('a page is being played from this clone, and would read the broken file; wait for it, or MUTANTS_BUSY=1:\n' + '\n'.join(at))
+        return 2
     dirty = files and subprocess.run(['git', 'status', '--porcelain', '--'] + files, cwd=ROOT, stdout=subprocess.PIPE).stdout.decode().strip()
     if dirty and not os.environ.get('MUTANTS_DIRTY'):
         print(f'a file a counterexample edits has changes of yours; commit them first (MUTANTS_DIRTY=1 runs anyway):\n{dirty}')
@@ -292,6 +322,8 @@ def main(a):
     if not a or a[0] in ('-h', '--help'):
         print(__doc__)
         return 0
+    if a[0] == 'self-test':
+        return self_test()
     if a[0] == '--listed':
         return listed()
     if a[0] == '--plan':

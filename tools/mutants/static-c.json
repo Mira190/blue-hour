@@ -517,6 +517,66 @@
   ]
  },
  {
+  "name": "static.story_clock_fade",
+  "check": "static/story_clock",
+  "why": "the name's card given and taken by the story's clock and faded by the wall's: on a slow page it was gone before it came up, 5.1 s with nothing on the screen after frame 1 (budgetm1 on main, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": "background: none; } /* (--drop-b",
+    "new": "background: none; transition: opacity 1.3s ease; } /* (--drop-b"
+   }
+  ]
+ },
+ {
+  "name": "static.dog_clock_flash",
+  "check": "static/story_clock",
+  "why": "the white over the cut to the photograph's place was a style's animation, the wall's clock, over a cut made in the game's frame: on a slow phone it was gone before the cut was drawn (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/dog.js",
+    "old": "flash(0.75, 0.4);",
+    "new": "g.stage.classList.add('flash');"
+   }
+  ]
+ },
+ {
+  "name": "static.wall_limits",
+  "check": "static/wall_limits",
+  "why": "the first photograph given up on after fifty seconds of the wall, while a slow page was still drawing it (budgetm1 on main, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "if (s === gl.TIMEOUT_EXPIRED && ++polls < 4200) {",
+    "new": "if (s === gl.TIMEOUT_EXPIRED && performance.now() - polls < 50000) {"
+   }
+  ]
+ },
+ {
+  "name": "static.triage",
+  "check": "static/triage",
+  "why": "a red run read without its machine's pace: the one figure that tells a slow page's fault from the game's",
+  "edits": [
+   {
+    "file": "tools/triage.py",
+    "old": "pace = (int(m.group(1)), int(m.group(2)))",
+    "new": "pace = None"
+   }
+  ]
+ },
+ {
+  "name": "static.mutant_busy",
+  "check": "static/mutant_busy",
+  "why": "a counterexample laid over the files a page was being played from: the play read the broken file, and was thrown away (December 2026)",
+  "edits": [
+   {
+    "file": "tools/check_mutants.py",
+    "old": "if re.search(PLAYS, cmd) and cwd == root and pid not in mine]",
+    "new": "if False]"
+   }
+  ]
+ },
+ {
   "name": "static.story_clock",
   "check": "static/story_clock",
   "why": "the story's later() on the wall's clock again: a step timed by the wall's beside one timed by the story's, the street with nothing on it where the page drew slower than real time (after-clock, then frame 1's name card on the medium tier, December 2026)",
@@ -656,6 +716,31 @@
     "file": "web/lens.js",
     "old": "below = Object.getOwnPropertyDescriptor(P, 'onBeforeCompile') || {};",
     "new": "below = {};"
+   }
+  ]
+ },
+ {
+  "name": "static.held_key",
+  "check": "static/world_clock",
+  "why": "a car driven for 2.5 s of the wall, a fifth of a second of a slow page: the view measured 52 m behind it (mem's peek_check on main, December 2026)",
+  "edits": [
+   {
+    "file": "tools/peek_car_shot.js",
+    "old": "await holdKey(p, 'w', 1.5);",
+    "new": "await p.keyboard.down('w'); await p.waitForTimeout(2500); await p.keyboard.up('w');"
+   }
+  ],
+  "expect": "^FAIL world_clock"
+ },
+ {
+  "name": "static.short_wait",
+  "check": "static/world_clock",
+  "why": "ten seconds of the wall taken for an answer: one or two frames of a runner that draws each whole, and the last card's picture was said not to be looked at (budgetm3 on main, December 2026)",
+  "edits": [
+   {
+    "file": "tools/replay_check.js",
+    "old": "(await require('./world_wait').frameWait(p, () => window.__game.replay.on, { seconds: 20 })).met",
+    "new": "await p.waitForFunction(() => window.__game.replay.on, null, { timeout: 20000 }).then(() => true, () => false)"
    }
   ]
  },
@@ -1050,6 +1135,30 @@
   ]
  },
  {
+  "name": "static.pup",
+  "check": "static/pup",
+  "why": "the puppy built again without a phone's lighter skin in his index: a phone draws him whole, over its budget",
+  "edits": [
+   {
+    "file": "web/assets/animals/akita_pup.lod.json",
+    "old": "\"Akita:0\"",
+    "new": "\"Akita_0\""
+   }
+  ]
+ },
+ {
+  "name": "static.backbone",
+  "check": "static/backbone",
+  "why": "a singer's sway turned at the bone their thighs hang from: the legs go with it (L184)",
+  "edits": [
+   {
+    "file": "web/game/karaoke.js",
+    "old": "if (F.stance) { F.stance.bend(fwd, sw); F.holder.updateWorldMatrix(true, true); }",
+    "new": "if (B.Spine) { q1.setFromAxisAngle(fwd, sw); B.Spine.quaternion.premultiply(q1); }"
+   }
+  ]
+ },
+ {
   "name": "static.poseover",
   "check": "static/poseover",
   "why": "the old woman's bent back laid over her clip and never taken off: with time held she wound round and round (L05)",
@@ -1398,6 +1507,67 @@
     "file": "tools/sound_rec.js",
     "old": "const pw = process.argv.includes('--unit') ? null : require('playwright');",
     "new": "const pw = require('playwright');"
+   }
+  ]
+ },
+ {
+  "name": "static.street_emitters",
+  "check": "static/street_emitters",
+  "why": "the list of the lights over a level's street left behind by the level: a shop front that is gone still lighting the pavement (L111)",
+  "expect": "FAIL street_emitters",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"lights\": [[",
+    "new": "\"lights\": [[1.0,1.0,17.0,1.0,0.0,2.0,2.0,0.4,0.4,0.4,1],["
+   }
+  ]
+ },
+ {
+  "name": "static.runner_imports",
+  "check": "static/runner_imports",
+  "why": "the ground at night measured with numpy on a runner that has none: 17 minutes and no verdict (22 December 2026, L115)",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "        if: matrix.target == 'night'\n",
+    "new": "        if: matrix.target == 'nights'\n"
+   }
+  ]
+ },
+ {
+  "name": "static.late_print",
+  "check": "static/late_print",
+  "why": "3000 looks at the fence were 48 s where the page is idle and only the GPU slow: the office's picture thrown away (budgetm1 on main, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "setTimeout(poll, polls < 3000 ? 16 : 1000); return; }",
+    "new": "setTimeout(poll, polls < 3000 ? 16 : 0); return; }"
+   }
+  ]
+ },
+ {
+  "name": "static.turn",
+  "check": "static/turn",
+  "why": "a load in a tab put away took one step a second: the title not up after 90 s, and on as soon as the player came back (December 2026)",
+  "edits": [
+   {
+    "file": "web/turn.js",
+    "old": "if (over || !document.hidden) return setTimeout(f, ms);",
+    "new": "if (over || document.hidden) return setTimeout(f, ms);"
+   }
+  ]
+ },
+ {
+  "name": "static.turn_left",
+  "check": "static/turn",
+  "why": "one pause of the load left on the page's own timer is a second after each of its slices in a tab put away",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "const idle = () => new Promise(r => after(r, 0));",
+    "new": "const idle = () => new Promise(r => setTimeout(r, 0));"
    }
   ]
  }

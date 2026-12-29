@@ -22,8 +22,12 @@
    "for": "The story's engine: episodes, frames, the Stop, the dialogue and its log, the goals, the things of 1964, the walk's talk and the city's voice on it (its screens' channel, its news, the phone's feed).",
    "files": [
     "web/game/story.js",
+    "web/game/dog.js",
+    "web/game/dogbus.js",
+    "web/game/dogtown.js",
     "web/game/dogfirst.js",
     "web/game/dogfirst_worker.js",
+    "web/game/body.js",
     "web/game/walkwire.js",
     "web/game/log.js",
     "web/game/goals.js",
@@ -58,7 +62,20 @@
     "guide"
    ],
    "offers": {
-    "OEDogFirst": [],
+    "OEBody": [],
+    "OEDog": [
+     "create"
+    ],
+    "OEDogBus": [],
+    "OEDogFirst": [
+     "out",
+     "stop",
+     "x",
+     "y"
+    ],
+    "OEDogTown": [
+     "trim"
+    ],
     "OEFares": [
      "fare"
     ],
@@ -504,12 +521,15 @@
     "OEPeople": [
      "crowdRenderer",
      "exposure",
+     "legTo",
      "load",
      "oldCamera",
+     "opts",
      "person",
      "randomLook",
      "setLight",
      "setStyle",
+     "stance",
      "uncovered"
     ]
    }
@@ -1054,6 +1074,7 @@
     "OEGameRegion": [],
     "OEHud": [
      "baseMap",
+     "chip",
      "clock",
      "dialogue",
      "length",
@@ -1376,6 +1397,7 @@
     "web/night.js",
     "web/lights.js",
     "web/neon.js",
+    "web/sheen.js",
     "web/clouds.js",
     "web/mirror.js",
     "web/game/atmosphere.js",
@@ -1420,6 +1442,11 @@
      "MAPPED_H",
      "create",
      "uniforms"
+    ],
+    "OESheen": [
+     "create",
+     "patch",
+     "setTier"
     ],
     "OEWeather": [
      "NAMES",
@@ -1540,7 +1567,8 @@
     "OEGameTrig": [],
     "OEInland": [],
     "OEInterior": [
-     "offices"
+     "offices",
+     "pictures"
     ],
     "OEOutposts": [
      "list"
@@ -1586,6 +1614,7 @@
      "dispose",
      "gate",
      "hold",
+     "seen",
      "seenNext",
      "shadow",
      "ungate"
@@ -1611,7 +1640,9 @@
      "uploadBuffers",
      "uploadFrom",
      "uploadRest",
+     "uploadRush",
      "uploadSliced",
+     "uploadStats",
      "uploadUrgent",
      "warmPasses"
     ]
@@ -1663,6 +1694,8 @@
    "files": [
     "web/quality.js",
     "web/glcare.js",
+    "web/turn.js",
+    "web/bank.js",
     "web/lifeline.js",
     "web/telemetry.js",
     "web/version.js",
@@ -1675,6 +1708,13 @@
     "gl"
    ],
    "offers": {
+    "OETurn": [
+     "after",
+     "end"
+    ],
+    "OEBank": [
+     "end"
+    ],
     "OEGLCare": [
      "fit",
      "fitWatch",

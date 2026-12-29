@@ -236,25 +236,9 @@ window.OEStory = (function () {
     // never raised the camera, and the line they were shown said only that it was in their hand, December 2026)
     const ctl = what => { const pad = ctx.padOn && ctx.padOn(), hand = pad ? 'pad' : ctx.touch ? 'touch' : 'key'; return tr(`dyn.story.ctl.${what}_${hand}`, { key: K(what === 'raise' ? 'R' : what === 'walk' ? 'W' : 'F') }); };
     const sfx = name => { if (ctx.sfx) ctx.sfx(name); }, sting = kind => { if (ctx.sting) ctx.sting(kind); };
-    const say = text => { sfx('word'); chip.textContent = text; chip.classList.remove('on'); void chip.offsetWidth; chip.classList.add('on'); };
-    // The chip yields to the words that stand in its band when it is said: a notice (in the finder's band, under the lines)
-    // the card dropped at a frame's end, a print developing, and the goal on a short screen. It stands under them where there is room over the floor (the shutter, the
-    // camera, the roll's tally), over them where there is not, and steps aside where neither fits. Judged from its own
-    // place, kept while nothing moves it: judged from where it was moved to, it went back and forth a frame at a time. A
-    // notice lay over IN THE FRAME and the card's title over TIME RUNS AGAIN on a phone (the review of issue 318)
-    const chipYield = () => {
-      if (!chip.textContent) return;
-      if (!chip.style.top && !chip.style.visibility) st.chipAt = chip.getBoundingClientRect();
-      const cq = st.chipAt, g = ctx.stage.getBoundingClientRect(), box = ctx.stage.querySelector('#g-toasts'), cd = card.classList.contains('on') && card.firstElementChild;
-      const by = [box && box.childElementCount ? box.getBoundingClientRect() : null, cd ? cd.getBoundingClientRect() : null, printEl.classList.contains('on') && printEl.firstElementChild ? printEl.firstElementChild.getBoundingClientRect() : null, goalEl.classList.contains('on') ? goalEl.getBoundingClientRect() : null].filter(q => q && q.height > 4 && cq && cq.height > 4 && cq.bottom > q.top - 8 && cq.top < q.bottom + 8);
-      let at = '', away = '';
-      if (by.length) {
-        const lo = Math.max(...by.map(q => q.bottom)), hi = Math.min(...by.map(q => q.top)), floor = Math.min(g.bottom - 24, ...[shutter, camBtn, frames].map(e => e.getBoundingClientRect()).filter(q => q.height > 4 && q.top > lo).map(q => q.top));
-        if (lo + 8 + cq.height <= floor) at = `${Math.round(lo - g.top + 8)}px`; else if (hi - 8 - cq.height >= g.top + 60) at = `${Math.round(hi - g.top - 8 - cq.height)}px`; else away = 'hidden';
-      }
-      if (chip.style.top !== at) { chip.style.top = at; chip.style.bottom = at ? 'auto' : ''; }
-      if (chip.style.visibility !== away) chip.style.visibility = away;
-    };
+    const say = text => { sfx('word'); chip.textContent = text; chip.classList.remove('on'); void chip.offsetWidth; chip.classList.add('on'); OEHud.chip(); }; // (clear of a notice that is up from its first frame, not from the story's next step)
+    // (the chip yields to the words that stand in its band: hud.js chip, the same for the game and for a screen laid out again)
+    const chipYield = () => OEHud.chip();
     const camLabel = () => { camBtn.innerHTML = `<i></i>${tr(st.cam ? (ctx.touch ? 'story.cam.lower_touch' : 'story.cam.lower_key') : (ctx.touch ? 'story.cam.raise_touch' : 'story.cam.raise_key'))}`; };
     // (the buttons drawn once, drawn again in a language picked mid-play: web/i18n.js)
     { const off = OEI18n.on(() => {
@@ -495,8 +479,15 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       card.querySelector('small').textContent = small; card.querySelector('span').textContent = big;
       card.classList.toggle('drop', !!drop); // (drop: the story's name, once, low and small over the live street: resume)
       if (drop) card.style.setProperty('--drop-b', `${dropClear()}px`);
-      card.classList.add('on');
+      card.classList.add('on'); st.cardUp = { at: st.clk || 0, secs, fade: ctx.reduced ? 0.001 : drop ? 1.3 : 1.2 }; cardFade();
       soon(secs, () => card.classList.remove('on'));
+    }
+    // it comes and goes on the clock that gives it and takes it, not in a style's transition, which is the wall's: on a page slower
+    // than real time the name was taken off before it had come up, and nobody saw it (L103)
+    function cardFade() {
+      const C = st.cardUp, t = (st.clk || 0) - C.at, e = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+      if (t >= C.secs + C.fade) { st.cardUp = null; card.style.opacity = ''; return; }
+      const o = (t < C.secs ? e(t / C.fade) : e(Math.min(1, C.secs / C.fade)) * (1 - e((t - C.secs) / C.fade))).toFixed(3); if (o !== C.o) card.style.opacity = C.o = o;
     }
     // where the drop stands: low, at the first height in the lower half where its words cover no head in view (the owner:
     // words never over a face; in the first stills the name lay across a passer-by's head, and its script on the dog's).
@@ -1710,6 +1701,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       const ep = st.ep, fr = st.fr;
       st.clk = (st.clk || 0) + dt;
       if (st.soonQ && st.soonQ.length) { const due = st.soonQ.filter(q => q.at <= st.clk); if (due.length) { st.soonQ = st.soonQ.filter(q => q.at > st.clk); for (const q of due) q.fn(); } } // (the story's own clock's timers: soon)
+      if (st.cardUp) cardFade();
       placeSlip();
       if (st.gone) { st.gone.tick(dt); if (st.gone.state === 'away') st.gone = null; } // (a guide on his way off)
       // (the case closed and the street walked on, release(): tonight's people go once the lens no longer has them, never in view)

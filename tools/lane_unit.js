@@ -8,6 +8,8 @@
 //    and placed the notice over its step row, which nothing moved once the fade had ended.
 //  - a bubble overheard (places.js chatter) said where the walk's menu (Hour · sky · story) stands: in the frame it is
 //    placed it has given way (data-yield), not at the sweep's next turn, as a still of walk2 caught it.
+//  - a notice said in the finder's band while the story's chip stands there ("IN THE FRAME · HER CORNER", main's budget2 of
+//    24 December): the chip has moved clear in the same task, not at the story's next step (finder-chip).
 // Fails on any of them.
 //   xvfb-run -a node tools/lane_unit.js        (serve web/ on PORT, 8800 by default)
 'use strict';
@@ -33,13 +35,14 @@ const FIXES = fs.readdirSync(path.join(__dirname, 'lane_fixture')).filter(f => f
     await p.setViewportSize({ width: w, height: h });
     // the notice, on each screen written down when one went wrong (tools/lane_fixture), put as the page puts it
     for (const F of FIXES) {
+      if (F.d.only && F.d.only !== `${w}x${h}`) continue; // (a screen whose lanes the story measured at its own size: the finder's)
       await p.evaluate(lay, F.d);
       const r = await p.evaluate(() => {
         const st = document.getElementById('game-stage'), box = document.getElementById('g-toasts');
         const was = box.querySelector('.g-toast'), say = was ? was.innerHTML : '<b>Officer at the koban</b><span>Hey! That car isn\'t yours. Bring it back, please.</span>';
         box.innerHTML = '';
         OEHud.toast(say);
-        const t = box.lastElementChild; if (!t) return { err: 'no notice put' };
+        const t = box.lastElementChild; if (!t) return { err: `no notice put (${st.className}; to be said: "${box.dataset.next || ''}")` };
         const T = t.getBoundingClientRect(), out = [];
         const vis = e => { for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.08 || x.hidden) return false; } return true; };
         const meets = (R, g) => R.width > 0 && R.height > 0 && R.left < T.right + g && R.right > T.left - g && R.top < T.bottom + g && R.bottom > T.top - g;
@@ -65,7 +68,7 @@ const FIXES = fs.readdirSync(path.join(__dirname, 'lane_fixture')).filter(f => f
     // fade is done the notice meets none of its words that have not given way. (A card of this check's own, so that
     // what the page does with the lesson's card on a screen laid over the title, a talk or a cut, is not what is read)
     {
-      await p.evaluate(lay, FIXES[0].d);
+      await p.evaluate(lay, FIXES.find(F => !F.d.only).d); // (never a story's screen: the story says one line at a time, and this one would hold the next case's)
       const r0 = await p.evaluate(() => {
         const st = document.getElementById('game-stage'), box = document.getElementById('g-toasts');
         box.innerHTML = '';

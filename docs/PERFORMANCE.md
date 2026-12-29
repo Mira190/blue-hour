@@ -4096,10 +4096,15 @@ immutable (`vercel.json`), where it kept it a day: a visit after the first day a
   on, and the first frame fills it.
 - **A load that stops.** The guard ended in its error state only after an error. A load that stood still without one
   (a promise nobody answered, a GPU that never finished) stood on its plate for good. The guard now counts the load's
-  signs of life: the bar and its line, a step marked, a file come in, and the GPU's work (a program linked, a picture or
+  signs of life: the bar and its line, a step marked, a file come in or a part of one, and the GPU's work (a program linked, a picture or
   a buffer sent; WebGL's calls, counted until the first frame). With none of these for a minute, the loader offers its
   Reload while the load goes on under it. A first frame after that takes the offer back (`boot.done`). The telemetry has it as
   `boot_fail` `why: stall`. `tools/launch_check.js start` holds it (a file the set-up waits on, never answered).
+- **An error is not a stop.** After any error or rejection the guard once looked at the plate's words alone, and 30 s of
+  the same words ended the start, over a load that was going on: a phone on a slow line was told the game could not start
+  at 290 s, 244 s after a request that had been asked for again. Now an error only shortens the wait to 30 s, for the same
+  signs of life; a look that comes late counts as one, since the page was at work. `launch_check.js start` holds it with a
+  model that takes 40 s to come.
 
 ### An iPhone's title: a level's pictures one at a time
 
@@ -4501,3 +4506,52 @@ the title, and two fifths of it comments and spaces. `tools/minify_site.js` take
 - terser (BSD-2-Clause) is fetched at the deploy, held to a version and a hash by `tools/minify/package-lock.json`. When it
   cannot be had the scripts go out as they are, and the deploy says so.
 - The checks and a session play `web/` as written. Held by static `minify` (counterexample `static.minify`).
+
+## The title's programs, linked while the page downloads (23 December 2026)
+
+Twenty iPhones of late November had the game built at 6.9 s and the shader programs of its title ready at 15.8 (medians of the
+telemetry's `load`): nearly half of the way to the title was the GPU compiling about 75 programs, one after another, about
+0.13 s each. 75 of the 81 linked before the first frame are drawn by the title (`tools/warm_census.js`), so there was next to
+nothing to leave out. The compile was meant to overlap the build (`game.js` `earlyWarm`), and did not: a program could be asked for
+only once its material existed and only between the build's tasks, and 76 of the 81 were linked after the build had ended.
+Until then the GPU had stood idle through the download and most of the build.
+
+The programs are the same ones on every load, so they are written down and linked from the page's start:
+
+- `tools/bank_record.js` loads the page, writes the two sources of each program linked before the first frame, line by line
+  with each line kept once (81 programs: 6.5 MB as text, 1 MB so, 0.12 gzipped), one file a tier.
+- `web/bank.js` fetches the tier's file beside the packs, makes the game's context, and links them four at a time.
+- three.js, about to make a program, asks `OEBank.take` with its sources (`web/vendor/three/three.module.min.js`, three edits in
+  `WebGLProgram`; make them again when three.js is updated, or `mem` fails: nothing is recorded). Only the same text is
+  given, so the picture is the one it would have drawn.
+
+What differs between devices was measured, not assumed: a page told it is an iPhone's Safari with 16 texture units and no
+filtering of float textures asks for the same 81 programs; 32 units instead of 16 change a comment `glcare.js` writes, which
+is left out of the comparison. A device that does ask for others stops the bank after eight, and loads as before.
+
+Measured with a software GPU and its cache off, so only the difference means anything. A simulated phone, from the opening to Start, three
+pairs: 51.2, 53.1 and 53.3 s without, 48.8, 46.1 and 51.2 with. From the build's end to the last program, one load each, not on the same
+network setting: medium 20.1 s without, 7.2 with; high 20.8 and 5.5. No real phone has been timed; `bank_*` in the telemetry will say.
+
+The lists are made at the deploy and never committed: in the repository they would be out of date with the next change to any
+material, on every branch. The Pages deploy records them; Vercel, whose build has no browser, takes them from there.
+`tools/check.sh mem` records one and loads with it as an iPhone (counterexample `mem.bank_units`). The telemetry's `bank_hit` and
+`bank_miss` say what a real device took.
+
+## A load in a tab put away (27 December 2026)
+
+The one load of a current build by a real Windows machine (32 threads, an RTX 4060; 24 December) spent 28 s between `decoded` and
+`built`, twice this container's four threads. Nothing was painted for its first 4.6 s and the last input came 28 s in: a tab opened
+behind and come back to fits every figure, though the event does not say so. The build and the warm-up give way after every slice
+with a timer, and Chrome wakes a hidden page's timers once a second. In a real background tab (headed Chrome, its throttling on):
+
+| | built | buffers sent | first frame |
+|---|---|---|---|
+| in view | 13.4 s | 25.7 s | 28.7 s |
+| behind, before | 24.0 s | not in 90 s | 12 s after coming back |
+| behind, now | 15.5 s | 20.2 s | 1.8 s after coming back |
+
+`web/turn.js` is the clock the load's pauses are taken on: `setTimeout` while the page is in view, a worker's timer while it is
+hidden, which a browser does not hold back. It ends with the loader, so a game put away rests as before. The check is
+`tools/turn_unit.js` (static `turn`), with the pauses it reads by name; one added to the load belongs on `OETurn.after`.
+The `load` event now says how long the page was out of sight (`away_ms`) and when each part of the build began.

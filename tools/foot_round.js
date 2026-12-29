@@ -44,6 +44,38 @@ const { pinClock } = require('./pin_clock');
     }
     return out;
   });
+  // In the Stop the world's clock stands still and you walk on. The way a wall let you slide along it is kept for a quarter of a second,
+  // and by the world's clock that quarter never ended: any press within 17 degrees of the one that met the wall went off along that wall,
+  // out on the open street too, and by the area's edge it held you in a corner for good (air on 27 December 2026).
+  const st = await p.evaluate(() => {
+    const g = window.__game, me = g.player;
+    g.hold(true); // (the clock moves by advance() alone; frame() walks you with it held, as the Stop does)
+    let at = null; const can = [];
+    // (out along each bearing to the first wall, and there the ways that meet it slantwise)
+    for (let k = 0; k < 36; k++) {
+      const a = k * Math.PI / 18; let x = 561.9, y = -1082.7, z = g.nav.terrain(x, y), hit = false;
+      for (let i = 0; i < 200 && !hit; i++) { const q = g.nav.slide(x, y, z, Math.sin(a) * 0.3, Math.cos(a) * 0.3), w = g.nav.walk(q.x, q.y, z, true); if (!w.ok) break; hit = q.hit; if (!hit) { x = q.x; y = q.y; z = w.z; } }
+      if (hit) for (const d of [0.5, -0.5, 0.9, -0.9]) can.push({ x, y, z, h: a + d });
+    }
+    const press = (x, y, z, n) => { Object.assign(me, { x, y, z, h: at.h, mode: 'foot', speed: 0, auto: null, walking: true, round: null }); g.keys.add('KeyW');
+      for (let i = 0; i < n; i++) { g.cam.yaw = at.h; g.cam.yawTo = null; g.cam.lastInput = g.t(); if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(1 / 30); } g.keys.delete('KeyW'); };
+    // (at a walk: a run stops 26 cm short of a wall, further than the 15 cm the slide is felt for)
+    // (the first of them where the press does meet the wall, and is turned along it)
+    let met = false, tried = 0;
+    for (const c of can) { at = c; me.along = null; tried++; press(at.x, at.y, at.z, 20); if ((met = !!me.along)) break; }
+    if (!met) return { no: `no wall to slide along here (${tried} tried, on foot ${me.mode}, on the ground ${me.ground})` };
+    // (half a second off the wall with no key, then the same way pressed in the open)
+    for (let i = 0; i < 15; i++) g.frame(1 / 30);
+    let open = null;
+    for (let k = 0; k < 40 && !open; k++) { const x = 561.9 + (k % 8) * 1.5 - 5, y = -1082.7 + Math.floor(k / 8) * 1.5 - 4, z = g.nav.terrain(x, y); let free = true;
+      for (let d = 0; d < 5 && free; d += 0.4) for (const a of [-1.2, 0, 1.2]) free = free && g.nav.walk(x + Math.sin(at.h + a) * d, y + Math.cos(at.h + a) * d, z, true).ok; if (free) open = [x, y, z]; }
+    if (!open) return { no: 'no open ground here' };
+    for (const c of g.cars.C) if (c.line >= 0 && Math.hypot(c.x - open[0], c.y - open[1]) < 60) g.cars.unjam(c, true);
+    press(...open, 60);
+    const dx = me.x - open[0], dy = me.y - open[1], e = Math.atan2(dx, dy) - at.h;
+    return { met, far: Math.hypot(dx, dy), off: Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) * 180 / Math.PI };
+  });
+  { const ok = !st.no && st.met && st.far > 1.5 && st.off < 6, m = `in the Stop, off a wall and on in the open: ${st.no || (!st.met ? 'the wall was not met' : `${st.far.toFixed(1)} m, ${st.off.toFixed(0)} degrees off the way pressed`)}`; console.log(ok ? 'ok  ' : 'FAIL', 'foot_round:', m); if (!ok) bad.push(m); }
   for (const r of rs) { const ok = !r.no && !r.lost && r.past != null && r.deep < 0.05, m = `${r.name}: ${r.no || (r.lost ? 'its car was taken off the street' : r.past == null ? `held at the car 12 s, ${r.at} m from its middle` : `past it in ${r.past.toFixed(1)} s, ${Math.max(0, r.deep * 100).toFixed(0)} cm into a car at most`)}`; console.log(ok ? 'ok  ' : 'FAIL', 'foot_round:', m); if (!ok) bad.push(m); }
   bad.filter(m => /^pageerror/.test(m)).forEach(m => console.log('FAIL', m));
   await b.close();

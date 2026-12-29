@@ -22,7 +22,8 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
 - Work on a branch and commit; `tools/check.sh` pushes it, has the runners play what the change can reach, and waits.
   It says why each check is kept or played, so run it plain. While working, run one check by name (`tools/check.sh walk3`)
   or one frame (`FROM=n UPTO=n`); run the whole once, when the branch is ready. A plain `git push` plays nothing.
-- A failed check is a fault until shown otherwise: read its log, and don't call a pass on a rerun a fix. One that `main`
+- A failed check is a fault until shown otherwise: `python3 tools/triage.py <run>`, then the steps of docs/LEARNING.md 9. A pass
+  on a rerun is no fix; a cause met before is not mended by another number or another case. One that `main`
   has without your change does not block you: fix it if it is small, otherwise say so.
 - Main moved while you were checked: merge it and run `tools/check.sh` again. Merge with a merge commit; never rewrite
   `main`.
@@ -73,6 +74,7 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
   coordinate unless the thing is truly unique.
 - Add a check that fails on that class of fault, with a counterexample in `tools/mutants/` seen to fail (L08), at the
   earliest layer that can see it: commit, push, runner (docs/LEARNING.md, "Shift left").
+- A picture the owner sends back: the eight steps of docs/LEARNING.md 10. The number and the still, both, each time.
 - Report the cause, everywhere it reached, what is fixed, and what is not checked.
 
 # The bar
@@ -124,5 +126,6 @@ holds what the code cannot tell you. Why a rule exists, and what it cost, is in 
 
 - What is built is never edited by hand or hand-merged: packs, split models, `web/data/shibuya/d/`, bakes. Change the
   source and build again; `python pipeline/pack.py` packs what is stale (L24).
+- Before a model of a living thing is begun or changed: docs/ANIMALS.md, in its order (photographs and numbers, the face, the coat, the clips).
 - docs/PIPELINE.md has every build and the order of the passes. Read it before a step that writes `buildings.json`,
   `game.json` or a shared model.

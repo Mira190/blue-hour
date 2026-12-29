@@ -21,6 +21,7 @@ cosines at both ends and an inverse square; and an occlusion from the distance t
 ground), and exported as the _BAKE attribute hero.js reads. The material names follow hero.js's
 conventions (glow*, tube*, win*, ground*).
 """
+import json
 import math
 import os
 import zipfile
@@ -358,6 +359,32 @@ class Atlas:
         self.mean[key] = (a ** 2.2).reshape(-1, 3).mean(0)   # its mean linear colour: the light it throws
         return r
 
+    def place(self, key, x, y, w, h, draw):
+        """A cell at a place of its own (the shops, which the page finds by where they are)."""
+        if x < 0 or y < 0 or x + w > self.size or y + h > self.height or any(
+                x < cx + cw and cx < x + w and y < cy + ch and cy < y + h for cx, cy, cw, ch in self.cells.values()):
+            raise ValueError(f"atlas: {key} does not fit at {x}, {y}")
+        r = (x, y, w, h)
+        draw(self.img, r)
+        self.cells[key] = r
+        a = np.asarray(self.img.crop((x, y, x + w, y + h)), float) / 255.0
+        self.mean[key] = (a ** 2.2).reshape(-1, 3).mean(0)
+        return r
+
+    def free(self, key, w, h, draw):
+        """A cell in the first place left free for one of its size."""
+        if key in self.cells:
+            return self.cells[key]
+        used = np.zeros((self.height, self.size), bool)
+        for x, y, cw, ch in self.cells.values():
+            used[max(0, y - 2):y + ch + 2, max(0, x - 2):x + cw + 2] = True
+        S = np.pad(used.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))    # (what is used in every window of that size)
+        n = S[h:, w:] - S[:-h, w:] - S[h:, :-w] + S[:-h, :-w]
+        if (n == 0).any():
+            y, x = divmod(int(np.argmax(n == 0)), n.shape[1])
+            return self.place(key, x, y, w, h, draw)
+        raise ValueError(f"atlas: no free place of {w} x {h} for {key}")
+
     def uv(self, key, flip=False):
         """Corners a b c d (bottom left, bottom right, top right, top left) of a cell, inset half a texel."""
         x, y, w, h = self.cells[key]
@@ -505,6 +532,8 @@ def build_blender(geo, bakes, materials, atlas_path=None, name="hero", origin=(0
             m["tint"] = list(spec["tint"])
         if spec.get("sky") is not None:   # (how much of the sky's picture the surface mirrors: see hero.js)
             m["sky"] = float(spec["sky"])
+        if spec.get("rooms"):             # (where the shops' pictures lie in the atlas, for web/interior.js pictures: see hero.js)
+            m["rooms"] = json.dumps(spec["rooms"], separators=(",", ":"))
         if spec.get("mirror"):            # (glass whose reflection is laid over it at full strength: see hero.js)
             m["mirror"] = True
         if spec.get("tex"):

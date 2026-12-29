@@ -43,7 +43,7 @@ const SCREENS = Object.fromEntries(Object.entries(ALL_SCREENS).filter(([k]) => !
 // ---------------------------------------------------------------- the server
 // web/ under layers (the first that has the file), with a host's cache headers, and a fault for a path:
 //   { status: 503, times: 1 }   answered so, that many times     { stall: true, times: n }  headers, a few bytes, then nothing
-//   { silent: true, times: n }  never answered
+//   { silent: true, times: n }  never answered               { drip: 1000, parts: 20, times: n }  in so many parts, so many ms apart
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', jpg: 'image/jpeg',
   webp: 'image/webp', avif: 'image/avif', svg: 'image/svg+xml', woff2: 'font/woff2', glb: 'model/gltf-binary', bin: 'application/octet-stream', mp3: 'audio/mpeg', wasm: 'application/wasm', ktx2: 'image/ktx2' };
 function vercelHeaders(urlPath, query) { // vercel.json's headers, as Vercel applies them: every rule that matches, the later over the earlier
@@ -83,6 +83,13 @@ function serve() {
       res.write(body.subarray(0, Math.min(2048, body.length >> 1))); S.open.add(res); return; // (and no more)
     }
     res.writeHead(200, Object.assign(head, { 'content-length': body.length }));
+    if (fault && fault.times > 0 && fault.drip) {
+      fault.times--; fault.hits = (fault.hits || 0) + 1; S.open.add(res);
+      const size = Math.ceil(body.length / fault.parts);
+      let at = 0;
+      const t = setInterval(() => { res.write(body.subarray(at, at + size)); at += size; if (at >= body.length) { clearInterval(t); fault.whole = true; res.end(); } }, fault.drip);
+      res.on('close', () => clearInterval(t)); return;
+    }
     res.end(body);
   });
   S.close = () => { for (const r of S.open) r.destroy(); server.closeAllConnections && server.closeAllConnections(); server.close(); };
@@ -185,6 +192,13 @@ async function start(b, S) {
     // reach): the loader offers its Reload once nothing has moved for still_load_ms (index.html's beat)
     r = await run('stopped', { init: () => { window.OE_NET = { head_ms: 600000, still_load_ms: 6000 }; }, faults: { 'assets/trees/trees.json': { silent: true, times: 99 } }, until: errShown, still: 'stopped', wait: 240000 });
     check(r.st && errShown(r.st) && r.st.reload && /stopped moving/.test(r.st.msg), `${name}: a load that stops moving without an error is said so after a still minute, with Reload ("${r.st && r.st.msg.slice(0, 60)}", ${Math.round(r.ms / 100) / 10} s)`);
+    // a slow line: a rejection of no account early on, then a model the set-up waits for, still coming long after the wait
+    // for a load at rest is over, with the plate's words unchanged. The loader said it could not start, over a load that
+    // was going well (a phone, 290 s into its load and 244 s after a request it had given up and asked for again)
+    const model = 'assets/trees/trees_far.glb';
+    r = await run('slow', { init: () => { window.OE_NET = { still_ms: 6000, still_load_ms: 6000 }; addEventListener('DOMContentLoaded', () => { Promise.reject(new Error('given up, and of no account')); }); },
+      faults: { [model]: { drip: 1000, parts: 40, times: 1 } }, until: st => errShown(st) || !!S.faults[model].whole, still: 'slow', wait: 240000 });
+    check(r.st && !r.st.err && !r.st.failed && r.faults[model].whole, `${name}: a model that comes slowly, after a rejection of no account, is a load that goes on (${r.faults[model].whole ? 'come whole' : 'not come whole'}; the loader at "${r.st && r.st.msg.slice(0, 60)}", ${Math.round(r.ms / 100) / 10} s)`);
     // a pack that fails once (a 503, then a stall) is fetched again and the load goes on
     r = await run('retry', { init: () => { window.OE_NET = { stall_ms: 2500, retry_ms: 200 }; }, faults: { [pack]: { status: 503, times: 1 } },
       until: st => /Unpacking|Building|Compiling|Laying|Raising/i.test(st.msg) || st.err || !st.shown, wait: 240000 });

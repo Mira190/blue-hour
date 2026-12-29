@@ -1,0 +1,6 @@
+**Player:** the puppy with the glove; somebody runs at him, dives for him and gets air.
+**Done when:** a body that has gone past its feet goes on the way it was going: down, along the ground no longer than friction lets it, up and off again within 2.5 s; none of its skin over 2 cm in the ground, no joint past its limit by more than 26 degrees at a landing, slowed by no more than 8 m/s2, under 1 ms a frame (`tools/body_play.js stage`: four people at 3.2, 4.4 and 5.4 m/s, 3 s to run).
+**Least sure:** that a ragdoll in cannon-es, which is made for boxes, looks like a person and not like a doll, and is nobody hurt.
+**Tried:** one person at a run, a dive, a slide on the belly and a getting up, on a bare floor and on the crossing at night (`tools/body_play.js film`). What it took: the limits of the joints and the muscles are ours, a turn asked of each pair of segments (its own cone joint does not hold a knee); the shapes are measured from each person's skin; its friction, given as a force and used as an impulse, held a body 120 times too hard (from 4 m/s to a stand in 7 cm), so it is scaled by the step.
+
+The getting up is not a clip (there is none): four keys of joint angles, the lowest of the body on the ground all the way, the head turned to him.

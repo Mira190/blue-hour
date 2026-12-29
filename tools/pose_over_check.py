@@ -23,10 +23,13 @@ BACK = 'back'   # the third field is code, in the same file, that puts the pose 
 ADDS = 'adds'   # the third field is why it may add up
 LIST = [
     ('web/game/companion.js', 'bone.quaternion.premultiply(q0)', BACK, 'b.quaternion.equals(b.userData.over)) b.quaternion.copy(b.userData.raw);\n'),
+    ('web/game/dog.js', 'b.quaternion.premultiply(pq).premultiply(aq)', BACK, 'for (const b of [...B.arm, ...B.fore]) if (b.userData.dogBent && b.quaternion.equals(b.userData.dogBent)) b.quaternion.copy(b.userData.dogRaw)'),
     ('web/game/game.js', 'b.rotation.z += b.userData.bow', BACK, 'b.quaternion.equals(b.userData.bent)) b.quaternion.copy(b.userData.raw)'),
     ('web/game/ramen.js', 'head.quaternion.multiply(', BACK, 'if (head && c._headQ) head.quaternion.copy(c._headQ)'),
     ('web/game/arcade.js', 'h.rotateX(POSES[n][1]', BACK, 'h.quaternion.copy(q0); h.rotateX('),
-    ('web/game/people.js', 'bone.quaternion.premultiply(sq.copy(cpq)', BACK, '      armBack();\n      bendBack();\n      headBack();\n      mixer.update(dt);'),
+    ('web/game/people.js', 'bone.quaternion.premultiply(sq.copy(cpq)', BACK, '      headBack();\n      armBack();\n      bendBack();\n      legsBack();\n      mixer.update(dt);'),
+    ('web/game/people.js', 'o.quaternion.premultiply(q3).premultiply(q)', BACK, 'if (stance) stance.off(); };'),
+    ('web/game/people.js', 'o.quaternion.premultiply(t);', BACK, 'if (l.uq && l.ul.quaternion.equals(l.uS)) l.ul.quaternion.copy(l.uq)'),
     ('web/game/people.js', 'b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(ax(g', BACK, 'refPose.forEach(([b], k) => { b.quaternion.copy(now[k][0])'),
     ('web/game/bike.js', 'P.obj.quaternion.multiply(q2)', BACK, 'P.obj.quaternion.setFromAxisAngle(v1.set(0, 1, 0), Math.PI - '),
     ('web/game/bike.js', '.rotation.x += roll', ADDS, 'a wheel rolls'),
