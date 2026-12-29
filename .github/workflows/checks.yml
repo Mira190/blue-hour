@@ -290,7 +290,7 @@ jobs:
           for i in 1 2 3 4 5; do
             echo "==== play $i"
             GAME_TIME=17:57 CHECK=1 timeout 1500 xvfb-run -a node tools/junction_flow.js shibuya 6 372,-1010 >"$RUNNER_TEMP/p$i.log" 2>&1 || true
-            grep '^FAIL\|WHO\|standing in the carriageway' "$RUNNER_TEMP/p$i.log" | cut -c1-2500
+            grep '^FAIL\|WHO\|FULL\|standing in the carriageway' "$RUNNER_TEMP/p$i.log" | cut -c1-2500
           done
           exit 1
       - name: Check
