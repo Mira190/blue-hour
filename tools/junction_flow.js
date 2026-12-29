@@ -65,7 +65,7 @@ function watch({ x, y, secs, R }) {
         for (let i = 0; i < Math.min(g.crowd.active, P.length); i++) { const q = P[i]; if (q.pz && (q.ph === 'stroll' || q.ph === 'linger' || q.roadOut) && Math.hypot(q.x - j.x, q.y - j.y) < (j.reach || 30) + 12 && road(q.x, q.y)) { o.strayN = (o.strayN || 0) + 1; const R = o.run || (o.run = new Map()), r = (o.runAt === Math.round(t) - 1 ? R.get(q) || 0 : 0) + 1; R.set(q, r); seen.add(q); if (r > (o.runMax || 0)) { o.runMax = r; o.runWho = `${q.ph} at ${q.x.toFixed(1)},${q.y.toFixed(1)}${q.T ? ` to ${q.T.x.toFixed(1)},${q.T.y.toFixed(1)}` : ''}${q.roadOut ? ' sent off' : ''} ph${j.ph}${j.st} t${Math.round(j.t)}`; } const k = `${q.ph} at ${Math.round(q.x / 4) * 4},${Math.round(q.y / 4) * 4} v${(q.v || 0) < 0.3 ? 0 : 1}${q.T ? ` to ${Math.round(q.T.x)},${Math.round(q.T.y)}` : ''}${q.lead >= 0 ? ' mate' : ''}${q.roadOut ? ' out' : ''} ph${j.ph}${j.st} t${Math.round(j.t)}`; (o.strays || (o.strays = {}))[k] = (o.strays[k] || 0) + 1; } }
         if (o.run) for (const q of o.run.keys()) if (!seen.has(q)) o.run.delete(q); o.runAt = Math.round(t);
         for (let i = 0; i < Math.min(g.crowd.active, P.length); i++) { const q = P[i]; if ((q.line >= 0 || q.pz) && (q.v || 0) < 0.3 && Math.hypot(q.x - j.x, q.y - j.y) < (j.reach || 30) + 12 && road(q.x, q.y)) { n++; const k = `${Math.round(q.x / 4) * 4},${Math.round(q.y / 4) * 4} ${q.pz ? q.ph : 'footway'}`; (o.inRoad || (o.inRoad = {}))[k] = (o.inRoad[k] || 0) + 1; } }
-        o.roadN = (o.roadN || 0) + n; o.roadT = (o.roadT || 0) + 1; o.roadMax = Math.max(o.roadMax || 0, n);
+        o.roadN = (o.roadN || 0) + n; o.roadT = (o.roadT || 0) + 1; o.roadMax = Math.max(o.roadMax || 0, n); { const CW = g.nav && g.nav.carriageway; let m = 0; const at = []; for (let i = 0; i < Math.min(g.crowd.active, P.length); i++) { const q = P[i]; if ((q.line >= 0 || q.pz) && (q.v || 0) < 0.3 && Math.hypot(q.x - j.x, q.y - j.y) < (j.reach || 30) + 12 && road(q.x, q.y)) { const c = CW ? CW(q.x, q.y) : null; if (c !== false) m++; at.push(`${q.x.toFixed(1)},${q.y.toFixed(1)} ${q.pz ? q.ph : 'footway ' + q.line} drawn ${c}`); } } o.drawnMax = Math.max(o.drawnMax || 0, m); if (n >= 4 && n >= (o.pkN || 0)) { o.pkN = n; o.pk = `t${Math.round(j.t)} ph${j.ph}${j.st} n ${n} drawn ${m}: ${at.join('; ')}`; } }
       }
       for (const A of o.arms) {
         const a = j.arms[A.i], lt = JN.light(a);
@@ -186,6 +186,7 @@ function watch({ x, y, secs, R }) {
           if (j.scramble && A.phase === 0) mainQh.push(...qh); // (pooled over its main arms below: an arm's few cars a green read alone are a few seconds either way)
         }
       }
+      if (j.roadT) console.log(`   DRAWN max ${j.drawnMax} (counted max ${j.roadMax}); PEAK ${j.pk || 'none'}`);
       if (j.roadT) console.log(`   standing in the carriageway in the traffic's turns: ${f1(j.roadN / j.roadT)} of the crowd at a time, ${j.roadMax} at most; where: ${Object.entries(j.inRoad || {}).sort((u, v) => v[1] - u[1]).slice(0, 6).map(([w, n]) => `${w} ${f1(n / j.roadT)}`).join('; ')}`);
       // (and the crowd off the road in the cars' greens: on average no more than ROAD_MEAN in a scramble's carriageway, never more
       // than ROAD_MAX. Walkers on pavements drawn inside the carriageway and strollers caught out by the walk's end stood
