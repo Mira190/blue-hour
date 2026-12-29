@@ -280,6 +280,18 @@ jobs:
       - name: What the ground at night is measured with
         if: matrix.target == 'night'
         run: pip install numpy pillow   # (tools/night_ground.py; held by tools/runner_imports.py)
+      - name: Probe - the Scramble's flow played over
+        if: matrix.target == 'roads'
+        run: |
+          export NODE_PATH=$(npm root -g)
+          python3 -m http.server 8800 --directory web >/dev/null 2>&1 &
+          sleep 2
+          for i in 1 2 3 4 5; do
+            echo "==== play $i"
+            GAME_TIME=17:57 CHECK=1 timeout 1500 xvfb-run -a node tools/junction_flow.js shibuya 6 372,-1010 >"$RUNNER_TEMP/p$i.log" 2>&1 || true
+            grep '^ok\|^FAIL\|standing in the carriageway\|strolling or standing' "$RUNNER_TEMP/p$i.log" | cut -c1-1500
+          done
+          exit 1
       - name: Check
         env:
           TARGET: ${{ matrix.target }}
