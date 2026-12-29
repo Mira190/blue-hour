@@ -1166,6 +1166,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (and a friend's place by its leader at the Scramble's crowded kerb off the road: one put in the carriageway stood there for
   # the walk, a car standing for it, tools/mate_spot.js)
   st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/mate_spot.js >"$OUT/roads-mate.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a friend's place at the Scramble's kerb: $(grep '^FAIL\|pageerror' "$OUT/roads-mate.log" | head -3 | cut -c1-300 | paste -sd ';' -)   (see $OUT/roads-mate.log)"; fi &
+  # (and a footway's walkers spread across the stripes' width at a scramble's kerb off its road: at the Scramble's north-west
+  # corner they stood in arm 0's lane for the walk, tools/kerb_spread.js)
+  st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/kerb_spread.js >"$OUT/roads-spread.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a place across a footway at a scramble's kerb: $(grep '^FAIL\|pageerror' "$OUT/roads-spread.log" | head -3 | cut -c1-300 | paste -sd ';' -)   (see $OUT/roads-spread.log)"; fi &
   # (no car let into a box its way out cannot hold: each short piece between two close junctions held red at its far line
   # in turn, none may stand in the near junction's box; the gridlock family, 803's bus, tools/box_full.js)
   st_room "$RL"; if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/box_full.js 799,800,801,803,804,812,1906,1974 120 >"$OUT/roads-boxfull.log" 2>&1; then : >"$OUT/roads-failed"; echo "FAIL roads  a car let into a box its way out could not hold: $(grep '^FAIL\|pageerror' "$OUT/roads-boxfull.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxfull.log)"; fi &

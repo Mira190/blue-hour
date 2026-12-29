@@ -915,7 +915,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return false;
     }
     let opened = false, stepNo = 0; // (stepNo: the update under way, for the neighbours' hash) // (has the crowd taken its first step: update)
-    const api = { R, P, active: n, want: null, benches: BN, cars: null, mateSpot: (L, q, full) => mateSpot0(L, q, {}, full), standOk: (x, y, z, road) => standOk(x, y, z, road), sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, rows, bodies: null,
+    const api = { R, P, active: n, want: null, benches: BN, cars: null, mateSpot: (L, q, full) => mateSpot0(L, q, {}, full), standOk: (x, y, z, road) => standOk(x, y, z, road), spreadOff: (line, s, dir, want, road) => spreadOff(line, s, dir, want, road), sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, rows, bodies: null,
       // which footways are shut (shutLine), every line's at once: the set-up bakes the list (game.js bakeIn 'shut'), since
       // walking each line against the walls laid the fine cells of every footway in the crowd's reach before the title, and
       // shutFrom hands a baked list in before the crowd is placed
@@ -1321,6 +1321,21 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // out of the walls here and WALL_LOOK ahead: tried from `want` in 0.2 m steps in to the line, then out
     // the other side; `want` itself where nowhere is clear (the line grazing a corner). walk() moves the
     // walker's offset towards it no faster than a sidestep, so it closes in on a facade, never jumps
+    // the offset nearest `want` across a footway at a scramble's kerb (spread across the stripes' width there) that stands off
+    // its crowd's road, the drawn carriageway with it (game.js standRoad): in from `want` in 0.2 m steps towards the line,
+    // the line itself where every place out to it is road. At the Scramble's north-west corner the pavement there is a metre
+    // either side of footway 3296's line, and its walkers came up spread 1.7 to 3.4 m out and stood in the lane of arm 0 for
+    // the walk, 33 and 58 s, five at a time in the traffic's turn (tools/junction_flow.js, roads red 2 in 15)
+    const spreadAt = {};
+    function spreadOff(line, s, dir, want, road) {
+      if (!road || !want) return want;
+      net.at(line, s, spreadAt);
+      const hx = spreadAt.hx * dir, hy = spreadAt.hy * dir;
+      if (road(spreadAt.x, spreadAt.y)) return want; // (out on the walk itself: spread across it as it is)
+      let w = want;
+      while (Math.abs(w) > 1e-3 && road(spreadAt.x - hy * w, spreadAt.y + hx * w)) w = Math.sign(w) * Math.max(0, Math.abs(w) - 0.2);
+      return w;
+    }
     function wallFree(q, want, hw) {
       if (!clear) return want;
       // (sampled every half metre from here to WALL_LOOK ahead, a body's room wide, so that nothing thin between the two ends
@@ -1964,7 +1979,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if ((clear && !clear(x, y, q.z)) || keepRoom(x, y, 0.5) < Math.min(0.35, keepRoom(q.x, q.y, 0.5)) || !bodyClear(i, q.x, q.y, x, y, 0.42)) return;
       // (and never off the pavement into a carriageway: a stood walker stepped out of another's body at the Scramble's
       // western arm stood in the lane, and a car waited on them 150 s, tools/check.sh roads, issue 187)
-      { const R = api.crossings && api.crossings.road; if (R && R(x, y) && !R(q.x, q.y)) return; }
+      { const xs = atScr && X.find(x => x.scramble && x.scramble.plaza), R = xs ? xs.scramble.plaza.road : api.crossings && api.crossings.road; if (R && R(x, y) && !R(q.x, q.y)) return; }
       q.lat = lat; if (q.lim != null) q.lim += d; q.x = x; q.y = y;
       q.cHold = 1; q.cDir = Math.sign(d); // (and kept: walk() pulls it no way back that way for a second, issue 238)
     }
@@ -2938,7 +2953,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // (counted out on a scramble's crosswalk, for its signals to wait for; and massed at its kerbs, spread
       // across the stripes' width rather than in single file)
       if (X && X.scramble) for (const x of X) if (x.scramble && Math.abs(x.s - p.s) < x.kerb - 0.3 && x.scramble.plaza) x.scramble.plaza.busy = (x.scramble.plaza.busy || 0) + 1;
-      if (!band && X && X.scramble && X.some(x => x.scramble && Math.abs(x.s - p.s) < x.kerb + 5)) want = Math.max(-SCR_HW, Math.min(SCR_HW, p.spread * SCR_HW + p.dodge));
+      if (!band && X && X.scramble && X.some(x => x.scramble && Math.abs(x.s - p.s) < x.kerb + 5)) { want = Math.max(-SCR_HW, Math.min(SCR_HW, p.spread * SCR_HW + p.dodge)); const xs = X.find(x => x.scramble && x.scramble.plaza); if (xs) want = spreadOff(p.line, p.s, p.dir, want, xs.scramble.plaza.road); }
       // a facade beside the line, here or a little ahead: in towards the line (looked at every few steps)
       if (clear && ((p.wallStep = (p.wallStep || 0) + 1) % 3 === 0 || p.lim == null)) { net.at(p.line, p.s, tmp); p.lim = wallFree(p, want, hw); p.limWant = want; }
       if (clear && p.lim != null && p.lim !== p.limWant) want = p.limWant >= 0 ? Math.min(want, p.lim) : Math.max(want, p.lim); // (no further out on that side)
