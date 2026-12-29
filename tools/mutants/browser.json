@@ -4531,5 +4531,21 @@
   "timeout": 900,
   "run": "xvfb-run -a node tools/mate_spot.js",
   "expect": "FAIL mate_spot: "
+ },
+ {
+  "name": "roads.stand_in_road",
+  "check": "roads",
+  "why": "a place to stand or wait for the Scramble's crowd taken whatever the road there: its kerbs' rows and its strollers stood out in the carriageway in the traffic's turns, where the cars stand for them (tools/junction_flow.js counts them in its road as the traffic reads it, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "if ((road && road(x, y)) || (shut && shut(x, y))) return false;",
+    "new": "if (shut && shut(x, y)) return false;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "GAME_TIME=17:57 CHECK=1 xvfb-run -a node tools/junction_flow.js shibuya 6 372,-1010",
+  "expect": "the crowd in its carriageway in the traffic's turns"
  }
 ]
