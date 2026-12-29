@@ -280,6 +280,16 @@ jobs:
       - name: What the ground at night is measured with
         if: matrix.target == 'night'
         run: pip install numpy pillow   # (tools/night_ground.py; held by tools/runner_imports.py)
+      - name: Probe - the whole pursuit on a phone
+        if: matrix.target == 'roads'
+        run: |
+          export NODE_PATH=$(npm root -g)
+          python3 -m http.server 8800 --directory web >/dev/null 2>&1 &
+          sleep 2
+          STILLS=0 timeout 3000 xvfb-run -a node tools/pursuit_play.js "$RUNNER_TEMP/pp" 390x844 night clear >"$RUNNER_TEMP/pp.log" 2>&1 || true
+          grep '^ok\|^FAIL\|pageerror' "$RUNNER_TEMP/pp.log" | cut -c1-1500
+          grep -B2 -A40 'snatch foot' "$RUNNER_TEMP/pp.log" | cut -c1-600 | head -80
+          exit 1
       - name: Check
         env:
           TARGET: ${{ matrix.target }}
