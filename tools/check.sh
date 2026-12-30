@@ -1686,7 +1686,10 @@ run_pursuit() {   # the pursuits on the walk, each to a win and to every way of 
   local c ok=1
   for c in 1440x900:blue:rain 390x844:night:clear; do
     set -- ${c//:/ }
-    if ! STILLS=0 timeout 3600 $X node tools/pursuit_play.js "$OUT/pursuit-$1" $1 $2 $3 >"$OUT/pursuit-$1.log" 2>&1; then ok=0; echo "FAIL pursuit ($1, $2, $3) $(grep '^FAIL\|pageerror' "$OUT/pursuit-$1.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pursuit-$1.log)"; fi
+    if ! EVERY=5 STILLS=0 timeout 3600 $X node tools/pursuit_play.js "$OUT/pursuit-$1" $1 $2 $3 >"$OUT/pursuit-$1.log" 2>&1; then ok=0; echo "FAIL pursuit ($1, $2, $3) $(grep '^FAIL\|pageerror' "$OUT/pursuit-$1.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pursuit-$1.log)"
+      # (and the failing case's own course in the job's log, where its log, an artifact, cannot always be read: a phone's
+      # snatch on foot and its tail went red 4 runs in 15 on the runners, and 54 plays since could not bring either back)
+      awk '/^FAIL/ { if (!n) for (i = 0; i < 30; i++) if (b[(k + i) % 30] != "") print "  pursuit | " substr(b[(k + i) % 30], 1, 300); n++; print "  pursuit | " substr($0, 1, 600); next } { b[k % 30] = $0; k++ }' "$OUT/pursuit-$1.log" | head -60; fi
   done
   # (and your car set down behind a taxi outside every hero level, where the drawn ground says nothing of the carriageway:
   # walk4's "no taxi on the move" on train-5's runner, every refusal counted; tools/taxi_behind_unit.js)
