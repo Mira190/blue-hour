@@ -1570,5 +1570,18 @@
     "new": "const idle = () => new Promise(r => setTimeout(r, 0));"
    }
   ]
+ },
+ {
+  "name": "static.mutants_cap",
+  "check": "static/mutants",
+  "expect": "more than the 25 a matrix may have",
+  "why": "the weekly run planned for more runners than a matrix may have: it starts none and fails with only its plan to show (27 December 2026, 274 of 256)",
+  "edits": [
+   {
+    "file": "tools/check_mutants.py",
+    "old": "JOB_CAP = 256",
+    "new": "JOB_CAP = 256 // 10"
+   }
+  ]
  }
 ]

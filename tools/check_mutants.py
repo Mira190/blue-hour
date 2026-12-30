@@ -15,7 +15,9 @@ applies it, runs the check, and wants a failure.
                                                     check's (all its entries). --static: the checks that open no browser
                                                     (a few minutes); --browser: the targets that do (hours: on the runners,
                                                     .github/workflows/mutants.yml, a runner each)
-    python3 tools/check_mutants.py --plan           the browser entries' names as JSON, one runner each (the workflow)
+    python3 tools/check_mutants.py --plan [names]   the workflow's runners as JSON: 'static', then the browser entries, a
+                                                    runner each, a few quick ones of one check joined by + on one runner
+                                                    so that all fit in a run's matrix (names: only those, as for run)
 
 An entry: {"name", "check" (a static check's name from tools/check.sh's st lines, or a target), "why" (the bug it stands
 for, one line), "edits": [{"file", "old", "new" or "new_rot13"}] and/or "env": {...}, "run" (a command, when the check's own is not to
@@ -96,6 +98,31 @@ def st_name(e):
     return e['check'][len('static/'):]
 
 
+# (GitHub plays at most 256 jobs of one matrix: a run planned for more starts none and fails with only its plan to show
+# for it, as the weekly run of 27 December did with 274; the browser entries of the checks that take a runner minutes go
+# a few to a runner, so the list can grow, and --listed fails as soon as the plan outgrows the cap)
+JOB_CAP = 256
+QUICK = {'look': 4, 'ride': 4, 'budget': 4, 'launch': 4, 'guide': 4, 'touch': 4, 'flat': 4, 'secrets': 4, 'clip': 4, 'astc': 4}
+
+
+def plan(only=()):
+    """the runners of the workflow's matrix: 'static', then each browser entry, the quick checks' few to a runner"""
+    st = static_checks()
+    names = [e['name'] for e in registry() if kind_of(e, st) == 'browser']
+    if only:
+        names = [x for x in names if x in only or x.split('.')[0] in only]
+    out, held = (['static'] if not only or 'static' in only else []), {}
+    for x in names:
+        c = x.split('.')[0]
+        if c not in QUICK:
+            out.append(x)
+            continue
+        held.setdefault(c, []).append(x)
+        if len(held[c]) == QUICK[c]:
+            out.append('+'.join(held.pop(c)))
+    return out + ['+'.join(v) for v in held.values()]
+
+
 def listed():
     st, ts, reg, bad = static_checks(), targets(), registry(), []
     names = set()
@@ -144,10 +171,13 @@ def listed():
     for c in ['static/' + k for k in st] + ts:
         if c not in have:
             bad.append(f'{c}: no counterexample (tools/mutants/*.json): nothing shows the check can fail')
+    runners = plan()
+    if len(runners) > JOB_CAP:
+        bad.append(f'the weekly run would want {len(runners)} runners, more than the {JOB_CAP} a matrix may have: it would start none (put more of a quick check on a runner: QUICK in tools/check_mutants.py)')
     for b in bad:
         print(f'FAIL mutants {b}')
     if not bad:
-        print(f'ok   mutants {len(reg)} counterexamples, one or more for each of the {len(st)} static checks and {len(ts)} targets, every anchor found once')
+        print(f'ok   mutants {len(reg)} counterexamples, one or more for each of the {len(st)} static checks and {len(ts)} targets, every anchor found once, on {len(runners)} runners')
     return 1 if bad else 0
 
 
@@ -327,8 +357,7 @@ def main(a):
     if a[0] == '--listed':
         return listed()
     if a[0] == '--plan':
-        st = static_checks()
-        print(json.dumps(['static'] + [e['name'] for e in registry() if kind_of(e, st) == 'browser']))
+        print(json.dumps(plan(a[1:])))
         return 0
     if a[0] == 'run':
         rest, kind, out = a[1:], None, None

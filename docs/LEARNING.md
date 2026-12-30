@@ -46,7 +46,8 @@ To keep it from coming back, for every check:
   longer found exactly once in its file (the code moved on), or a switch is read by no harness;
 - `python3 tools/check_mutants.py run` applies each, runs its check and wants a failure; a check that passes its
   counterexample is reported **dead**. The static ones take minutes (`run --static`); the targets take as long as the
-  targets, a runner each, in `.github/workflows/mutants.yml`: by hand, weekly (Sunday 03:17 UTC), and on a push to a
+  targets, a runner each (a quick check's few to a runner, so the plan stays under the 256 jobs a matrix may have: a run
+  planned for more starts none, as the weekly one of 27 December 2026 did with 274), in `.github/workflows/mutants.yml`: by hand, weekly (Sunday 03:17 UTC), and on a push to a
   branch `mutants/<name>`; never on every push. AGENTS.md: a change to a harness shows its counterexample still fails.
 
 What it found when it was built (10 December 2026): all 79 static checks fail on their counterexamples (four minutes
