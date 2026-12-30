@@ -1583,5 +1583,18 @@
     "new": "JOB_CAP = 256 // 10"
    }
   ]
+ },
+ {
+  "name": "static.mutants_shallow",
+  "check": "static/mutants",
+  "expect": "the static runner clones one commit",
+  "why": "the weekly static runner cloned one commit: bake failed with nothing changed there and static.bake_code read as dead (30 December 2026)",
+  "edits": [
+   {
+    "file": ".github/workflows/mutants.yml",
+    "old": "${{ matrix.entry == 'static' && 0 || 1 }}",
+    "new": "1   # ${{ matrix.entry == 'static' && 0 || 1 }}"
+   }
+  ]
  }
 ]

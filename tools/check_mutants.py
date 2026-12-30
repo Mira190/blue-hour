@@ -171,6 +171,10 @@ def listed():
     for c in ['static/' + k for k in st] + ts:
         if c not in have:
             bad.append(f'{c}: no counterexample (tools/mutants/*.json): nothing shows the check can fail')
+    # (the weekly static runner reads history as the commit's own static does: bake asks what its code was at the bake)
+    wf = os.path.join(ROOT, '.github', 'workflows', 'mutants.yml')
+    if os.path.exists(wf) and "fetch-depth: ${{ matrix.entry == 'static' && 0" not in open(wf, encoding='utf-8').read():
+        bad.append(".github/workflows/mutants.yml: the static runner clones one commit: bake fails there with nothing changed, and its counterexample proves nothing (fetch-depth 0 for 'static')")
     runners = plan()
     if len(runners) > JOB_CAP:
         bad.append(f'the weekly run would want {len(runners)} runners, more than the {JOB_CAP} a matrix may have: it would start none (put more of a quick check on a runner: QUICK in tools/check_mutants.py)')
