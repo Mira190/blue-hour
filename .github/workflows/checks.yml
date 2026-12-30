@@ -288,7 +288,7 @@ jobs:
           sleep 2
           for i in 1 2 3 4; do
             echo "==== play $i"
-            EVERY=3 STILLS=0 timeout 2400 xvfb-run -a node tools/pursuit_play.js "$RUNNER_TEMP/pp$i" 390x844 night clear >"$RUNNER_TEMP/pp$i.log" 2>&1 || true
+            GAME_TIME=2026-11-02T10:00 NODE_OPTIONS="--require $PWD/tools/close_deadline.js" EVERY=3 STILLS=0 timeout 2400 xvfb-run -a node tools/pursuit_play.js "$RUNNER_TEMP/pp$i" 390x844 night clear >"$RUNNER_TEMP/pp$i.log" 2>&1 || true
             grep -c '^ok' "$RUNNER_TEMP/pp$i.log"
             if grep -q '^FAIL' "$RUNNER_TEMP/pp$i.log"; then grep '^FAIL\|pageerror' "$RUNNER_TEMP/pp$i.log" | cut -c1-3000; echo "---- its log"; cut -c1-400 "$RUNNER_TEMP/pp$i.log" | grep -v '^ok' | tail -150; fi
           done
