@@ -289,7 +289,7 @@ jobs:
           # shut out: tools/check_cache.py)
           [ "$GITHUB_REF" = refs/heads/main ] && export CHECK_STORE="$RUNNER_TEMP/passes"
           echo "T0=$(date +%s)" >>"$GITHUB_ENV"
-          CHECK_JOBS=1 CHECK_OUT="$RUNNER_TEMP/check" tools/check.sh "$TARGET"
+          CHECK_CACHE=0 EVERY=3 CHECK_JOBS=1 CHECK_OUT="$RUNNER_TEMP/check" tools/check.sh "$TARGET" || { for f in "$RUNNER_TEMP"/check/pursuit-*.log; do echo "==== $f"; grep -c '^ok' "$f"; if grep -q '^FAIL' "$f"; then grep -v '^ok' "$f" | cut -c1-450 | tail -220; fi; done; exit 1; }
       # (the numbers the shard measured, for the metrics ledger: each beat's memory, draws and triangles, its frames,
       # how long each play and the shard took; tools/metrics.py, docs/LEARNING.md "The metrics ledger")
       - name: Metrics
