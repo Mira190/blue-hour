@@ -4547,5 +4547,21 @@
   "timeout": 1500,
   "run": "GAME_TIME=17:57 CHECK=1 xvfb-run -a node tools/junction_flow.js shibuya 6 372,-1010",
   "expect": "the crowd in its carriageway in the traffic's turns"
+ },
+ {
+  "name": "roads.kerb_spread",
+  "check": "roads",
+  "why": "a footway's walkers spread across the stripes' width at a scramble's kerb wherever that put them: at the Scramble's north-west corner footway 3296's walkers stood 1.7 to 3.4 m out, in arm 0's lane, 33 and 58 s for the walk (tools/junction_flow.js on main's runners, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "if (!road || !want) return want;\n      net.at(line, s, spreadAt);",
+    "new": "return want;\n      net.at(line, s, spreadAt);"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/kerb_spread.js",
+  "expect": "FAIL kerb_spread: "
  }
 ]
