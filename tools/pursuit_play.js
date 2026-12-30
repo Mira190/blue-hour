@@ -291,8 +291,13 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     // (the check's own counterexample: a tail whose taxi is held where it stands, in your sight at a tailing distance, never
     // ends, and the check above says so; a pursuit stuck so on a runner went 403 s and failed as never ended, which this
     // keeps true of the check whatever else changes. Played only for 40 s of the world)
-    const s = play('never') && await tailStart('tail, its taxi held (the check\'s counterexample)');
-    if (s) {
+    // (and played again behind another taxi, once, where its taxi never came 22 m along its way to be held: one stood at its
+    // way's start for people crossing, your car 20 m behind that start round the corner, and the tail ended gone in 9.6 s
+    // with nothing held, the counterexample never set up, 1 phone play in 24 on the runners)
+    for (let k = 0; k < 2 && play('never'); k++) {
+    const s = await tailStart('tail, its taxi held (the check\'s counterexample)');
+    if (!s) break;
+    {
       // (held as the game holds a caught or waiting car, its driver's own stop: put back each step instead, it slid through
       // the people walking past and its count ran on into the snatches. Your car kept 20 m behind it, a tailing distance
       // and clear of the 13 m a stood taxi notices: left where it was set down, up to 70 m back, a phone at night lost
@@ -304,10 +309,14 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       // (and the camera behind your car, as driving there brings it round: set down, never driven, your car turned and the
       // chase camera, which does not swing round behind a car standing still, still faced the street before, the taxi
       // 20 m ahead of your bonnet off the side of a phone's frame, gone in 21 s, a runner's 12 December)
-      const r = await playOn('never', "{ const D = S.job.o.drv, q = {}; D.path.at(Math.max(0, D.st.s - 20), q); if (!S.job.o.hold && D.st.s > 22 && Math.cos(Math.atan2(q.hx, q.hy) - D.st.h) > 0.95) S.job.o.hold = true; window.__pp.follow(20); g.cam.yaw = g.myCar().D.st.h; }", 40);
+      const r = await playOn('never', "{ const D = S.job.o.drv, q = {}; D.path.at(Math.max(0, D.st.s - 20), q); if (!S.job.o.hold && D.st.s > 22 && Math.cos(Math.atan2(q.hx, q.hy) - D.st.h) > 0.95) { S.job.o.hold = true; window.__held = 1; } window.__pp.follow(20); g.cam.yaw = g.myCar().D.st.h; }", 40);
+      const held = await p.evaluate(() => { const h = !!window.__held; window.__held = 0; return h; });
+      if (!r.never && !held && k === 0) { console.log(`     (the counterexample: its taxi never came 22 m along its way to be held, ended ${r.result}:${r.reason} in ${r.t} s (${r.held || ''}); again behind another)`); await pp('clear'); continue; }
       if (r.never) ok(`the check's counterexample: a tail whose taxi is held where it stands is caught as never ended (${r.t} s, ${r.phase})`);
       else fail(`the check's counterexample: a tail whose taxi was held where it stands ended ${r.result}:${r.reason} in ${r.t} s, not caught as never ended`);
       await pp('clear');
+    }
+    break;
     }
   }
 
