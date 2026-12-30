@@ -62,7 +62,7 @@ jobs:
         with:
           # (the static checks read the code as it was at a bake or a pass, as checks.yml's static does: in a clone of one
           # commit bake fails with nothing changed, so its counterexample proved nothing, 30 December 2026)
-          fetch-depth: ${{ matrix.entry == 'static' && 0 || 1 }}
+          fetch-depth: ${{ matrix.entry != 'static' && 1 || 0 }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22

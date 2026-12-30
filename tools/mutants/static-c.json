@@ -1592,8 +1592,8 @@
   "edits": [
    {
     "file": ".github/workflows/mutants.yml",
-    "old": "${{ matrix.entry == 'static' && 0 || 1 }}",
-    "new": "1   # ${{ matrix.entry == 'static' && 0 || 1 }}"
+    "old": "${{ matrix.entry != 'static' && 1 || 0 }}",
+    "new": "${{ matrix.entry == 'static' && 0 || 1 }}   # ${{ matrix.entry != 'static' && 1 || 0 }}"
    }
   ]
  }
