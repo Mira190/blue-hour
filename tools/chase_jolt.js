@@ -48,16 +48,23 @@ function swing(p, mode) {
       return r;
     }
     const x0 = g.player.x, y0 = g.player.y, spots = [];
-    for (let k = 0; k < 400 && spots.length < 4; k++) {
-      const a = k * 2.39996, d = 20 + 280 * Math.sqrt(k / 400), s = g.nav.stand(x0 + Math.cos(a) * d, y0 + Math.sin(a) * d, 0, { rMax: 3 });
-      if (!s || spots.some(q => Math.hypot(q.x - s.x, q.y - s.y) < 40)) continue;
+    const look = s => {
       const h = V(s.x, s.y, s.z + 1.55);
       for (let j = 0; j < 8; j++) {
         const yaw = j * Math.PI / 4, bk = V(s.x - Math.sin(yaw) * 6.9, s.y - Math.cos(yaw) * 6.9, s.z + 1.55 + 2.6);
         const f = g.nav.clearFraction(h, bk);
         if (f > 0.2 && f < 0.6) { spots.push({ x: s.x, y: s.y, z: s.z, yaw }); break; }
       }
+    };
+    for (let k = 0; k < 400 && spots.length < 4; k++) {
+      const a = k * 2.39996, d = 20 + 280 * Math.sqrt(k / 400), s = g.nav.stand(x0 + Math.cos(a) * d, y0 + Math.sin(a) * d, 0, { rMax: 3 });
+      if (!s || spots.some(q => Math.hypot(q.x - s.x, q.y - s.y) < 40)) continue;
+      look(s);
     }
+    // (and on every run a corner of Shibuya where a wall's cut takes the lens in the last of the way: the four above are found
+    // round where you stand, which in the free game is where its clock has put you, so a night's run met such a corner or did
+    // not by the hour it began: red most nights from 13 December, green on 30 December with no change, issue 328 item 1)
+    if (/shibuya/.test(location.hash)) { const s = g.nav.stand(345.5, -979.2, 0, { rMax: 3 }); if (s) look(s); }
     for (const s of spots) {
       g.player.x = s.x; g.player.y = s.y; g.player.z = s.z; g.player.speed = 0;
       g.cam.mode = 'chase'; g.cam.dist = 7.5; g.cam.pitch = 0.36; g.cam.yaw = s.yaw + 1.2; g.player.h = s.yaw;

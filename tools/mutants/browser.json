@@ -3007,6 +3007,27 @@
   ]
  },
  {
+  "name": "game.chase_cut_rest",
+  "check": "game",
+  "why": "the chase camera's lens left at rest after a wall's cut or snap takes it in the last of the way: the next frame stops it dead from a metre a frame, the nightly's 0.62 m jolt round walls on foot (issue 328 item 1)",
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/chase_jolt.js shibuya",
+  "expect": "FAIL foot",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "cam.offPull = cam.pull; cam.pullV = dt > 0 ? carried(pull0) : 0;",
+    "new": "cam.offPull = cam.pull; cam.pullV = 0;"
+   },
+   {
+    "file": "web/game/game.js",
+    "old": "if (!air && dt > 0) cam.pullV = Math.max(cam.pullV || 0, carried(pull0)); }",
+    "new": "}"
+   }
+  ]
+ },
+ {
   "name": "budget.walk_floor",
   "check": "budget",
   "part": "budget1",
