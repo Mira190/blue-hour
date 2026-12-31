@@ -1041,7 +1041,7 @@
  {
   "name": "game.crowd_inside",
   "check": "game",
-  "why": "the crowd's shoulder's turn back to 0.40 m centre to centre, inside the two bodies' room, and taken on the one in front in a queue too: walkers stood inside each other at the Scramble's kerbs (issue 328, 597 frames)",
+  "why": "the crowd's shoulder's turn back to 0.40 m centre to centre, inside the two bodies' room, and taken on the one in front in a queue too: walkers stood inside each other at the Scramble's kerbs, and no step held off two rigs' room (issue 328, 597 frames)",
   "edits": [
    {
     "file": "web/game/actors.js",
@@ -1052,6 +1052,11 @@
     "file": "web/game/actors.js",
     "old": "        if (Math.abs(dx) < best && Math.abs(dy) < best) best = Math.min(best, Math.hypot(dx, dy) + (behind ? 0 : mate ? SHOULDER : sq));",
     "new": "        if (Math.abs(dx) < best && Math.abs(dy) < best) best = Math.min(best, Math.hypot(dx, dy) + (mate ? SHOULDER : sq));"
+   },
+   {
+    "file": "web/game/actors.js",
+    "old": "const body0 = inRoad || ghost ? 0 : nearAll(p.x, p.y),",
+    "new": "const body0 = 0,"
    }
   ],
   "serve": true,
