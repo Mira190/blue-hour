@@ -6975,7 +6975,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = a * dt * (Math.sqrt(0.25 + 2 * need / (a * dt * dt)) - 0.5);
       // (nor slowing faster than it can, when the place it was going to moves out as it comes: a little further in, then out)
       cam.pullV = Math.max(Math.min(vMax, pullMust < cam.pull ? Infinity : Math.max(FORESEEN_V, inBy), (cam.pullV || 0) + gain * dt), (cam.pullV || 0) - a * dt);
-      cam.pull = Math.min(1, Math.max(Math.min(pullAhead, close ? 0.06 / dist : 0.15), cam.pull - cam.pullV * dt / dist)); // (its speed may still be outward for a frame)
+      // (and where it arrives faster than it can stop, it runs on in past where it was going, slowing as it may, no nearer you than
+      // the arm keeps (ARM_CLEAR), and eases out again below: stopped there in the frame it arrived, the place it was going to moving
+      // out as it came, it went from 0.8 m a frame to 0.1, a 0.66 m jolt, at one corner in seven of sixty a swing round walls meets)
+      const stop = Math.min(pullAhead, Math.max(close ? 0.06 / dist : 0.15, Math.min(cam.pull, ARM_CLEAR / dist)));
+      cam.pull = Math.min(1, Math.max(stop, cam.pull - cam.pullV * dt / dist)); // (its speed may still be outward for a frame)
     } else if (!air && !jumped && cam.pullV > TURN_ACC * dt) {
       // (and where what it was coming in from is gone from the way ahead, a corner swung past, it slows as it sped up, a frame or two
       // further in, and only then eases out: stopped at once it was a jolt of a metre, tools/chase_jolt.js)
