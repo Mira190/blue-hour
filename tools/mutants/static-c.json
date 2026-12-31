@@ -1570,5 +1570,31 @@
     "new": "const idle = () => new Promise(r => setTimeout(r, 0));"
    }
   ]
+ },
+ {
+  "name": "static.mutants_cap",
+  "check": "static/mutants",
+  "expect": "more than the 25 a matrix may have",
+  "why": "the weekly run planned for more runners than a matrix may have: it starts none and fails with only its plan to show (27 December 2026, 274 of 256)",
+  "edits": [
+   {
+    "file": "tools/check_mutants.py",
+    "old": "JOB_CAP = 256",
+    "new": "JOB_CAP = 256 // 10"
+   }
+  ]
+ },
+ {
+  "name": "static.mutants_shallow",
+  "check": "static/mutants",
+  "expect": "the static runner clones one commit",
+  "why": "the weekly static runner cloned one commit: bake failed with nothing changed there and static.bake_code read as dead (30 December 2026)",
+  "edits": [
+   {
+    "file": ".github/workflows/mutants.yml",
+    "old": "${{ matrix.entry != 'static' && 1 || 0 }}",
+    "new": "${{ matrix.entry == 'static' && 0 || 1 }}   # ${{ matrix.entry != 'static' && 1 || 0 }}"
+   }
+  ]
  }
 ]
