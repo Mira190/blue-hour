@@ -6969,9 +6969,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // front of it, eased, and the snap below is left for what even that cannot reach. At its floor rate of a fixed share a
     // frame it fell behind, and the snap moved the lens 2 to 5 m in a frame (issue 328)
     const pull0 = cam.pull, carried = from => Math.min(PULL_ACC * 0.12, Math.max(0, (from - cam.pull) * dist / dt)); // (where the pull-in stood as this frame began: what a wall's snap or cut moves it from)
-    let easing = false; // (this frame's move is made here: what follows must not turn it round where it arrives, a stop dead from 38 m/s)
+    cam.why = ''; let easing = false; // (this frame's move is made here: what follows must not turn it round where it arrives, a stop dead from 38 m/s)
     if (!air && !jumped && pullAhead < cam.pull) {
-      easing = true;
+      easing = true; cam.why = 'ease';
       // (the speed from which it can still stop there a frame at a time: by v^2 = 2as alone it arrived at 0.9 m a frame and stopped dead)
       const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = a * dt * (Math.sqrt(0.25 + 2 * need / (a * dt * dt)) - 0.5);
       // (nor slowing faster than it can, when the place it was going to moves out as it comes: a little further in, then out)
@@ -6982,11 +6982,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // further in, and only then eases out: stopped at once it was a jolt of a metre, tools/chase_jolt.js)
       // (as much harder as stops it short of you: at 120 m/s² alone it ran on two metres from 23 m/s, into your head, budgetm1 of run 52017690684)
       const room = cam.pull * dist - ARM_CLEAR;
-      cam.pullV = room > 0.02 ? Math.max(0, cam.pullV - Math.max(TURN_ACC, cam.pullV * cam.pullV / (2 * room)) * dt) : 0; easing = true;
+      cam.pullV = room > 0.02 ? Math.max(0, cam.pullV - Math.max(TURN_ACC, cam.pullV * cam.pullV / (2 * room)) * dt) : 0; easing = true; cam.why = 'slow';
       cam.pull = Math.max(Math.min(cam.pull, close ? 0.06 / dist : 0.15), cam.pull - cam.pullV * dt / dist);
     } else if (!air && cam.pullV > 0) cam.pullV = 0; // (on its way out it keeps its speed)
     // (and a wall's snap keeps the speed it gave the lens, as the cut below does: it runs on in and slows, as it may, from there)
-    if (jumped) { /* (set above) */ } else if ((air || wallIn) && pull < cam.pull) { cam.pull = pull; if (!air && dt > 0) cam.pullV = Math.max(cam.pullV || 0, carried(pull0)); }
+    if (jumped) { /* (set above) */ } else if ((air || wallIn) && pull < cam.pull) { cam.why += '+snap'; cam.pull = pull; if (!air && dt > 0) cam.pullV = Math.max(cam.pullV || 0, carried(pull0)); }
     else if (!air && easing) { /* (moved above) */ }
     else {
       const was = cam.pull;
@@ -7018,7 +7018,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const cut = Math.max(0.06 / Math.max(0.06, fl), fs - 0.01); // (to the probe's own 25 cm of it: the margin the arm keeps, 4% of it, was 0.2 m more in the one frame)
       // (and it keeps the speed the cut gave it, inward, to run on and slow from: left at rest, the next frame stopped it dead from the cut's
       // metre a frame, the free game's 0.62 m jolt round walls on foot every night from 13 December, issue 328 item 1)
-      camPos.lerpVectors(camTarget, camPos, cut); camOff.multiplyScalar(cut); cam.pull *= cut; cam.offPull = cam.pull; cam.pullV = dt > 0 ? carried(pull0) : 0;
+      cam.why += '+cut'; camPos.lerpVectors(camTarget, camPos, cut); camOff.multiplyScalar(cut); cam.pull *= cut; cam.offPull = cam.pull; cam.pullV = dt > 0 ? carried(pull0) : 0;
     } }
     camSmooth.copy(camPos);
     // the floor under the camera: the ground (or the water; under a slab, the floor) at once, steps and
