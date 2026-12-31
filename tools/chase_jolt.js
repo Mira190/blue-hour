@@ -27,11 +27,11 @@ function swing(p, mode) {
         const c = g.camera.position, t = g.live.look, off = c.clone().sub(t), pitch = Math.atan2(off.y, Math.hypot(off.x, off.z));
         r.lifted = Math.max(r.lifted, g.cam.lift || 0);
         const v = last && off.clone().sub(last.off);
-        const now = { i, spot, cam: c.toArray().map(x => +x.toFixed(2)), look: t.toArray().map(x => +x.toFixed(2)), lift: +(g.cam.lift || 0).toFixed(3), dist: +(g.cam.dist || 0).toFixed(2), mode: g.cam.mode, pm: g.player.mode, peek: g.peekState ? g.peekState() : null, yaw: +(g.cam.yaw || 0).toFixed(3), pull: +(g.cam.pull == null ? 1 : g.cam.pull).toFixed(3) };
+        const now = { i, spot, cam: c.toArray().map(x => +x.toFixed(2)), look: t.toArray().map(x => +x.toFixed(2)), lift: +(g.cam.lift || 0).toFixed(3), dist: +(g.cam.dist || 0).toFixed(2), mode: g.cam.mode, pm: g.player.mode, peek: g.peekState ? g.peekState() : null, yaw: +(g.cam.yaw || 0).toFixed(3), pull: +(g.cam.pull == null ? 1 : g.cam.pull).toFixed(3), why: g.cam.why };
         hist.push(now); if (hist.length > 5) hist.shift();
         if (last) {
           r.pitch = Math.max(r.pitch, Math.abs(pitch - last.pitch) * 180 / Math.PI);
-          if (last.v) { const m = v.distanceTo(last.v); if (m > r.move) { r.move = m; r.worst = { m: +m.toFixed(2), frames: hist.map(h => ({ i: h.i, cam: h.cam, lift: h.lift, yaw: h.yaw, pull: h.pull })), before: last.now, at: now, lookMoved: +t.distanceTo(new T.Vector3(...last.now.look)).toFixed(2), camMoved: +c.distanceTo(new T.Vector3(...last.now.cam)).toFixed(2) }; } }
+          if (last.v) { const m = v.distanceTo(last.v); if (m > r.move) { r.move = m; r.worst = { m: +m.toFixed(2), frames: hist.map(h => ({ i: h.i, lift: h.lift, yaw: h.yaw, pull: h.pull, why: h.why })), before: last.now, at: now, lookMoved: +t.distanceTo(new T.Vector3(...last.now.look)).toFixed(2), camMoved: +c.distanceTo(new T.Vector3(...last.now.cam)).toFixed(2) }; } }
         }
         last = { pitch, off, v, now };
       }
@@ -48,8 +48,8 @@ function swing(p, mode) {
       return r;
     }
     const x0 = g.player.x, y0 = g.player.y, spots = [];
-    for (let k = 0; k < 400 && spots.length < 4; k++) {
-      const a = k * 2.39996, d = 20 + 280 * Math.sqrt(k / 400), s = g.nav.stand(x0 + Math.cos(a) * d, y0 + Math.sin(a) * d, 0, { rMax: 3 });
+    for (let k = 0; k < (window.__SPOTS ? 4000 : 400) && spots.length < (window.__SPOTS || 4); k++) {
+      const a = k * 2.39996, d = 20 + 280 * Math.sqrt(k / (window.__SPOTS ? 4000 : 400)), s = g.nav.stand(x0 + Math.cos(a) * d, y0 + Math.sin(a) * d, 0, { rMax: 3 });
       if (!s || spots.some(q => Math.hypot(q.x - s.x, q.y - s.y) < 40)) continue;
       const h = V(s.x, s.y, s.z + 1.55);
       for (let j = 0; j < 8; j++) {
@@ -62,7 +62,10 @@ function swing(p, mode) {
       g.player.x = s.x; g.player.y = s.y; g.player.z = s.z; g.player.speed = 0;
       g.cam.mode = 'chase'; g.cam.dist = 7.5; g.cam.pitch = 0.36; g.cam.yaw = s.yaw + 1.2; g.player.h = s.yaw;
       settle();
+      const m0 = r.move; r.move = 0; const w0 = r.worst; r.worst = null;
       run(150, i => { if (i < 75) g.cam.yaw -= 0.032; }, true, r.spots);
+      (r.per = r.per || []).push({ at: [+s.x.toFixed(1), +s.y.toFixed(1)], yaw: s.yaw, m: +r.move.toFixed(2), i: r.worst && r.worst.at.i, w: r.move > 0.5 ? r.worst : undefined });
+      if (m0 > r.move) { r.move = m0; r.worst = w0; }
       r.spots++;
     }
     r.at = spots.map(s => [+s.x.toFixed(1), +s.y.toFixed(1)]);
@@ -80,6 +83,7 @@ if (require.main === module) (async () => {
   await p.waitForFunction('window.__game', null, { timeout: 300000 });
   await p.evaluate(async () => { const g = window.__game; g.hold(true, true); await g.ways.build(); if (g.lateReady) await g.lateReady(); });
   await startPlay(p);
+  if (process.env.SPOTS) await p.evaluate(n => { window.__SPOTS = n; }, +process.env.SPOTS);
   await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 60; i++) g.advance(1 / 30); });
 
   let bad = 0;
@@ -89,6 +93,7 @@ if (require.main === module) (async () => {
     if (!(r.pitch < 5 && r.move < 0.6)) bad++;
     console.log(`${r.pitch < 5 && r.move < 0.6 ? 'ok  ' : 'FAIL'} ${mode}: ${r.spots} spots ${JSON.stringify(r.at || [])}, worst ${r.pitch.toFixed(1)}° pitch, ${r.move.toFixed(2)} m jolt, lift up to ${r.lifted.toFixed(2)}`);
     if (r.worst) console.log(`  worst frame: ${JSON.stringify(r.worst)}`);
+    for (const q of r.per || []) console.log(`  spot ${JSON.stringify(q)}`);
   }
   await b.close();
   process.exit(bad ? 1 : 0);
