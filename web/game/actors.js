@@ -3080,9 +3080,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // in the crossing, the ghosts stood in one another 3.38 s a minute on a phone, main's run 890; the street's watch)
       const nearRaw = (x, y) => { let b = CLOSE; for (let k = 0; k < nn; k++) { const o = P[nbr[k]]; if (mateOf(p, o)) continue; const dx = o.x - x, dy = o.y - y; if (Math.abs(dx) < b && Math.abs(dy) < b) b = Math.min(b, Math.hypot(dx, dy)); } return b; }; // (the nearest stranger, centre to centre)
       const roomG = ghost ? nearRaw(p.x, p.y) : 0;
+      // (and off a crossing's road no step brings it nearer anyone, its own group too, than two whole rigs' room, NEAR_BODY, where it
+      // stands farther than that now: the room above is judged with a shoulder's turn given back to one squeezing past and to a mate,
+      // and a step or a turn onto the next line at a junction left two walkers 0.44 m apart, inside each other, stood so for seconds,
+      // the free game's "the crowd keeps out of each other" on 2 nights of 3 on main, December 2026)
+      const nearAll = (x, y) => { let b = NEAR_BODY; for (let k = 0; k < nn; k++) { const o = P[nbr[k]], dx = o.x - x, dy = o.y - y; if (Math.abs(o.z - p.z) < 1.5 && Math.abs(dx) < b && Math.abs(dy) < b) b = Math.min(b, Math.hypot(dx, dy)); } return b; };
+      const body0 = inRoad || ghost ? 0 : nearAll(p.x, p.y), tooNear = (x, y) => body0 > 0 && nearAll(x, y) < body0 - 1e-4;
       const ghostBad = (x, y) => blocked(x, y, false, false) > wasC + 1e-4 || keepRoom(x, y, player ? Math.min(CLOSE, Math.hypot(player.x - x, player.y - y) - (player.r || 0.15)) : CLOSE) < Math.min(0.36, roomK) - 1e-4 || nearRaw(x, y) < Math.min(0.32, roomG) - 1e-4; // (past them a shoulder close, never inside: their room is past what one of the crowd gives another)
       const room0 = closest(p.x, p.y, player), w0 = inRoad ? Math.min(NEAR_BODY, nearWhole(i, p.x, p.y, !!p.whole)) : 0; // (on a crosswalk two whole rigs no nearer than NEAR_BODY: issue 157 item 7)
-      const bad = (x, y, r) => (ghost ? ghostBad(x, y) : blocked(x, y) > was + 1e-4 || (r < lim && r < room0 - 1e-4) || (inRoad && nearWhole(i, x, y, !!p.whole) < w0 - 1e-4)) || intoSolid(p.x, p.y, x, y, p.z); // (nor deeper into a solid or a post: issue 277) // (a hair's tolerance: stood exactly at the room from someone, every step on shaved a ten-thousandth off it and was refused, issue 85)
+      const bad = (x, y, r) => (ghost ? ghostBad(x, y) : blocked(x, y) > was + 1e-4 || (r < lim && r < room0 - 1e-4) || tooNear(x, y) || (inRoad && nearWhole(i, x, y, !!p.whole) < w0 - 1e-4)) || intoSolid(p.x, p.y, x, y, p.z); // (nor deeper into a solid or a post: issue 277) // (a hair's tolerance: stood exactly at the room from someone, every step on shaved a ten-thousandth off it and was refused, issue 85)
       if (dl !== 0 && bad(nx1, ny1, room1)) { // drifting across into someone it is passing: straight on instead
         const lat2 = p.lat - dl, x2 = tmp.x - nhy * lat2, y2 = tmp.y + nhx * lat2, r2 = closest(x2, y2, player);
         if (!bad(x2, y2, r2)) { p.lat = lat2; dl = 0; nx1 = x2; ny1 = y2; room1 = r2; }
@@ -3109,7 +3115,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             const d = sg * 0.9 * dt, lat = p.lat + d;
             if (lat < -hw + 0.2 || lat > Math.max(hw, side) + 0.3) continue;
             const x = p.x - p.hy * d, y = p.y + p.hx * d;
-            if (blocked(x, y) > was + 1e-4 || closest(x, y, player) < Math.min(CLOSE, room0) - 1e-4) continue;
+            if (blocked(x, y) > was + 1e-4 || closest(x, y, player) < Math.min(CLOSE, room0) - 1e-4 || tooNear(x, y)) continue;
             if ((clear && !clear(x, y, p.z)) || intoSolid(p.x, p.y, x, y, p.z)) continue;
             p.lat = lat; p.x = x; p.y = y; p.vx = -p.hy * sg * 0.9; p.vy = p.hx * sg * 0.9;
             p.dodge = Math.max(-1.5, Math.min(1.5, p.dodge + d * 2));
@@ -3120,7 +3126,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         else if (Math.abs(p.lat) > 0.3) { // a post, a bench or a rail at the footway's edge in the way, nobody: a step in towards its middle
           // (one walking out at the edge was wedged against one, every way it tried blocked, and stood there turning, issue 85)
           const d = -Math.sign(p.lat) * 0.9 * dt, x = p.x - p.hy * d, y = p.y + p.hx * d;
-          if (blocked(x, y) <= was + 1e-4 && closest(x, y, player) >= Math.min(CLOSE, room0) - 1e-4 && !(clear && !clear(x, y, p.z)) && !intoSolid(p.x, p.y, x, y, p.z)) { p.lat += d; p.x = x; p.y = y; if (p.side * p.lat > 0) p.side = Math.sign(p.side) * Math.max(0.3, Math.min(Math.abs(p.side), Math.abs(p.lat))); } // (and keeps in from it)
+          if (blocked(x, y) <= was + 1e-4 && closest(x, y, player) >= Math.min(CLOSE, room0) - 1e-4 && !tooNear(x, y) && !(clear && !clear(x, y, p.z)) && !intoSolid(p.x, p.y, x, y, p.z)) { p.lat += d; p.x = x; p.y = y; if (p.side * p.lat > 0) p.side = Math.sign(p.side) * Math.max(0.3, Math.min(Math.abs(p.side), Math.abs(p.lat))); } // (and keeps in from it)
         }
         if ((p.wait = (p.wait || 0) + dt) > (was > 0 ? 0.3 : p.blkO || p.oncoming ? 7 : 3)) { turn(p, 'stepping on refused'); p.wait = 0; } // (people coming the other way are passed, not turned back from: issue 85)
         return;
@@ -3136,7 +3142,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (jd > jmax) { p.x = ox + jx * jmax / jd; p.y = oy + jy * jmax / jd; }
       // and where it ends up (pulled in from a wall, or catching up) no closer to anyone than the
       // check above allowed: otherwise it stays where it was this step
-      if (jd > 1e-6 && (ghost ? ghostBad(p.x, p.y) : closest(p.x, p.y, player) < Math.min(lim, room0) - 1e-4 || blocked(p.x, p.y) > was + 1e-4 || intoSolid(ox, oy, p.x, p.y, oz))) { // (squeezing on past, as above: a post the wall pulled it in to stood it there for minutes, issue 85)
+      if (jd > 1e-6 && (ghost ? ghostBad(p.x, p.y) : closest(p.x, p.y, player) < Math.min(lim, room0) - 1e-4 || tooNear(p.x, p.y) || blocked(p.x, p.y) > was + 1e-4 || intoSolid(ox, oy, p.x, p.y, oz))) { // (squeezing on past, as above: a post the wall pulled it in to stood it there for minutes, issue 85)
         if (p.dir !== dir0) turn(p, 'restore');
         p.line = line0; p.s = s0; p.lat = lat0; p.hx = ohx; p.hy = ohy; p.x = ox; p.y = oy; p.z = oz; p.v = 0; p.vx = p.vy = 0;
         return;
