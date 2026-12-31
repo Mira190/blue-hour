@@ -285,9 +285,9 @@ jobs:
         run: |
           export NODE_PATH=$(npm root -g)
           python3 -m http.server 8800 --directory web >/dev/null 2>&1 & sleep 3
-          { for k in 1 2; do timeout 1200 xvfb-run -a node tools/chase_jolt.js shibuya 2>&1 | sed "s/^/alone$k | /" | cut -c1-3000; done
-            timeout 3000 xvfb-run -a node tools/game_check.js shibuya "$RUNNER_TEMP/game" >"$RUNNER_TEMP/game.log" 2>&1 || true
-            grep -E 'chase camera|worst frame|^FAIL' "$RUNNER_TEMP/game.log" | sed 's/^/game | /' | cut -c1-3000; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { SPOTS=60 timeout 2400 xvfb-run -a node tools/chase_jolt.js shibuya 2>&1 | grep -v '^  worst frame' | sed "s/^/many | /" | cut -c1-4000
+            GAME_TIME=2026-12-29T20:02 timeout 3000 xvfb-run -a node tools/game_check.js shibuya "$RUNNER_TEMP/game" >"$RUNNER_TEMP/game.log" 2>&1 || true
+            grep -E 'chase camera|worst frame' "$RUNNER_TEMP/game.log" | sed 's/^/game2002 | /' | cut -c1-4000; } | tee -a "$GITHUB_STEP_SUMMARY"
           echo "PROBED=1" >>"$GITHUB_ENV"; exit 0
       - name: Check
         if: env.PROBED != '1'
