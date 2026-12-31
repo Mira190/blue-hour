@@ -286,7 +286,7 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           export NODE_PATH=$(npm root -g)
-          case "$TARGET" in roads) T=2026-12-31T11:45 ;; walk1) T=2026-12-30T19:55 ;; *) T=2026-12-27T19:30 ;; esac
+          case "$TARGET" in roads) T=2026-12-31T11:45 ;; walk1) T=2026-12-30T19:55 ;; *) T=2026-12-27T19:30 ;; esac; export UNTIL=spacing
           python3 -m http.server 8800 --directory web >/dev/null 2>&1 & sleep 3
           GAME_TIME=$T timeout 3000 xvfb-run -a node tools/game_check.js shibuya "$RUNNER_TEMP/game" >"$RUNNER_TEMP/game.log" 2>&1 || true
           grep -E '^FAIL|^  ' "$RUNNER_TEMP/game.log" | sed "s/^/g$T | /" | cut -c1-1500 | tee -a "$GITHUB_STEP_SUMMARY"

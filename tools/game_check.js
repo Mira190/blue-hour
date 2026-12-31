@@ -410,11 +410,12 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
       for (const q of A.filter(q => q.inPic !== false)) { const l = last.get(q), dj = l ? Math.hypot(q.x - l[0], q.y - l[1]) : 0; if (l && dj > 0.25 && dj < 20) { jumps++; if (seen.length < 3) seen.push(`${dj.toFixed(2)} m on line ${q.line} (was ${l[2]}) s ${(+q.s || 0).toFixed(1)} at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}${q.mode ? ` ${q.mode}` : ''}${q.pz ? ' (a scramble crowd)' : ''}; a frame before: ${l[3]}`); } last.set(q, [q.x, q.y, q.line, `${q.state} ${q.mode || ''} line ${q.line} s ${(+q.s || 0).toFixed(1)} v ${(+q.v || 0).toFixed(2)} dir ${q.dir}${q.pz ? ` scramble ${q.ph}` : ''}${q.side != null ? ` side ${(+q.side).toFixed(2)}` : ''}`]); }
       for (let a = 0; a < A.length; a++) for (let b = a + 1; b < A.length; b++) {
         const q = A[a], r = A[b];
-        if (Math.abs(q.z - r.z) < 1.5 && Math.hypot(q.x - r.x, q.y - r.y) < (inRoad(q) || inRoad(r) ? 0.3 : 0.45)) close++;
+        if (Math.abs(q.z - r.z) < 1.5 && Math.hypot(q.x - r.x, q.y - r.y) < (inRoad(q) || inRoad(r) ? 0.3 : 0.45)) { close++; const key = [P.indexOf(q), P.indexOf(r)].join('-'); if (!window.__pairs) window.__pairs = new Map(); const W = window.__pairs; if (!W.has(key) && W.size < 14) { const f = w => `#${P.indexOf(w)} ${w.state} L${w.line} s${w.s.toFixed(2)} d${w.dir} lat${(w.lat ?? 0).toFixed(2)} v${(w.v ?? 0).toFixed(2)} (${w.x.toFixed(1)},${w.y.toFixed(1)}) ${w.wait ? 'wait' : ''}${w.group != null ? ' g' + w.group : ''}${w.mate ? ' mate' : ''}${w.sit ? ' sit' : ''}${w.queue ? ' q' : ''}${inRoad(w) ? ' road' : ''}${w.dodge ? ' dodge' + w.dodge.toFixed(2) : ''}`; W.set(key, `k${k} d${Math.hypot(q.x - r.x, q.y - r.y).toFixed(2)} | ${f(q)} | ${f(r)}`); } else if (W.has(key)) W.set(key, W.get(key).replace(/^k(\d+)/, (m, a) => 'k' + a + '+')); }
       }
     }
-    return { close, jumps, n, seen };
+    return { close, jumps, n, seen, pairs: [...(window.__pairs || new Map()).values()] };
   });
+  for (const l of spacing.pairs || []) console.log(`  pair ${l}`);
   check(spacing.close === 0 && spacing.jumps === 0, `the crowd keeps out of each other (${spacing.close} frames with two walkers inside each other, ${spacing.jumps} jumps${spacing.seen.length ? `: ${spacing.seen.join('; ')}` : ''}, of up to ${spacing.n} walkers near you)`);
   if (process.env.UNTIL === 'spacing') { await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=spacing: up to the crowd's spacing, its counterexample's run)
 
