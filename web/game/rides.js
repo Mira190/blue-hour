@@ -574,7 +574,7 @@ window.OEGameRides = function (g) {
     const o = g.ride;
     if (!o) return;
     if (g.player.mode === 'ride') {
-      if (o.drv.st.v > 0.5) { g.H.toast(OEI18n.t('ride.trip.wait_stop')); return; }
+      if (Math.abs(o.drv.st.v) > 0.5) { g.H.toast(OEI18n.t('ride.trip.wait_stop')); return; } // (backing out too: a ride left turning at the stop let you out at -1.6 m/s)
       if (!g.stepOut(o, g.rideSeat(o))) { g.H.toast(OEI18n.t('ride.trip.no_room')); return; }
       o.inLane = o.phase === 'driving' && !o.drv.st.done; // (out on the way, held up in the traffic: it stands in its lane)
       if (o.phase === 'arrived') g.H.toast(OEI18n.t('ride.driver.says', { name: o.name, line: OEActors.pick([OEI18n.t('ride.driver.bye1'), OEI18n.t('ride.driver.bye2'), OEI18n.t('ride.driver.bye3'), OEI18n.t('ride.driver.bye4')]) }));
