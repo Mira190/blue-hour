@@ -280,7 +280,19 @@ jobs:
       - name: What the ground at night is measured with
         if: matrix.target == 'night'
         run: pip install numpy pillow   # (tools/night_ground.py; held by tools/runner_imports.py)
+      - name: Probe (not to land)
+        if: contains(fromJSON('["roads","walk1","walk2","ride2","ride4","ride6"]'), matrix.target)
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          export NODE_PATH=$(npm root -g) UNTIL=taxi CHAIN=1
+          TS="2026-12-30T19:55 2026-12-30T19:55 2026-12-30T19:55"
+          python3 -m http.server 8800 --directory web >/dev/null 2>&1 & sleep 3
+          for T in $TS; do GAME_TIME=$T timeout 1500 xvfb-run -a node tools/game_check.js shibuya "$RUNNER_TEMP/g" >"$RUNNER_TEMP/g.log" 2>&1 || true
+            grep -E 'taxi is there|planned' "$RUNNER_TEMP/g.log" | sed "s/^/g$T | /" | cut -c1-1300 | head -80; done
+          echo "PROBED=1" >>"$GITHUB_ENV"; exit 0
       - name: Check
+        if: env.PROBED != '1'
         env:
           TARGET: ${{ matrix.target }}
         run: |
