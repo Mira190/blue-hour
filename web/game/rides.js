@@ -585,6 +585,10 @@ window.OEGameRides = function (g) {
   function skipRide() {
     const o = g.ride;
     if (!o || o.phase !== 'driving' || g.cine.active) return;
+    // (skipped part way round, turning in the road or backing out: on by the turn's new way first. Left turning, it was
+    // finished on the way it had given up, and went on round at walking pace under its stop, arrived and never still:
+    // "Wait until the car stops", and the phone's ride after it, in the free game at 19:55)
+    if (o.turn) turnDone(o);
     const end = {}, P = o.drv.path;
     P.at(o.drv.st.end, end);
     o.meter += o.drv.remaining();
@@ -907,8 +911,11 @@ window.OEGameRides = function (g) {
     const q = P[T.i];
     Object.assign(st, { x: q.x, y: q.y, h: q.h, v: q.v * (T.wait > 0 ? 0 : TURN_V), steer: 0 });
     if (T.i < P.length - 1) return;
-    // round: on by the new way, from its lane
-    const opts = Object.assign({}, o.drv.opts, { from: 'lane', v: 0 });
+    turnDone(o);
+  }
+  // round: on by the new way, from its lane (and at once, from where it stands part way round, when the trip is skipped)
+  function turnDone(o) {
+    const T = o.turn, opts = Object.assign({}, o.drv.opts, { from: 'lane', v: 0 });
     o.drv.leave();
     o.drv = takeOver(o, T.rt, opts);
     o.drv.opts = opts;
