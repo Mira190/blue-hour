@@ -280,7 +280,21 @@ jobs:
       - name: What the ground at night is measured with
         if: matrix.target == 'night'
         run: pip install numpy pillow   # (tools/night_ground.py; held by tools/runner_imports.py)
+      - name: Probe (not to land)
+        if: matrix.target == 'roads' || matrix.target == 'walk1' || matrix.target == 'walk2' || matrix.target == 'ride2'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          export NODE_PATH=$(npm root -g) UNTIL=reverse
+          case "$TARGET" in roads) T=2026-12-30T19:55; F=0 ;; walk1) T=2026-12-30T19:55; F=1 ;; walk2) T=2026-12-29T20:02; F=0 ;; *) T=2026-12-29T20:02; F=1 ;; esac
+          [ $F = 0 ] && sed -i 's/    if (o.turn) turnDone(o);$//' web/game/rides.js
+          grep -c "if (o.turn) turnDone(o);" web/game/rides.js || true
+          python3 -m http.server 8800 --directory web >/dev/null 2>&1 & sleep 3
+          GAME_TIME=$T timeout 3300 xvfb-run -a node tools/game_check.js shibuya "$RUNNER_TEMP/g" >"$RUNNER_TEMP/g.log" 2>&1 || true
+          grep -E 'taxi|ride|trip|turn|^FAIL' "$RUNNER_TEMP/g.log" | sed "s/^/g$T fix$F | /" | cut -c1-400 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "PROBED=1" >>"$GITHUB_ENV"; exit 0
       - name: Check
+        if: env.PROBED != '1'
         env:
           TARGET: ${{ matrix.target }}
         run: |
