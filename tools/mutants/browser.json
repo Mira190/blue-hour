@@ -4587,5 +4587,25 @@
   "timeout": 900,
   "run": "xvfb-run -a node tools/kerb_spread.js",
   "expect": "FAIL kerb_spread: "
+ },
+ {
+  "name": "game.taxi_far_peak",
+  "check": "game",
+  "why": "a hailed taxi set off only from a street with no queue within 25 m: at the evening's peak by the Scramble that left only slow ones, and it came from 305 m off in 81 s; played at that hour until the taxi is late (about one play in six before the fix)",
+  "serve": true,
+  "timeout": 9000,
+  "env": {
+   "GAME_TIME": "2026-12-30T19:55",
+   "UNTIL": "taxi"
+  },
+  "run": "for n in $(seq 1 16); do d=$(mktemp -d); xvfb-run -a node tools/game_check.js shibuya \"$d\" >\"$d.log\" 2>&1; grep -q '^FAIL the taxi is there within half a minute' \"$d.log\" && break; done; cat \"$d.log\"; ! grep -q '^FAIL the taxi is there within half a minute' \"$d.log\"",
+  "expect": "FAIL the taxi is there within half a minute",
+  "edits": [
+   {
+    "file": "web/game/rides.js",
+    "old": "    if (!best || best.plan.T > RIDE_T[1] + 5) { loose = true; pick(g.roads.behind(pickup, 15, 40, 16)); pick(g.roads.behind(pickup, 40, 110, 24)); pick(cand); }\n",
+    "new": ""
+   }
+  ]
  }
 ]
