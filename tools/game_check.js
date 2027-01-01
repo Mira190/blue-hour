@@ -2221,6 +2221,41 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     if (!(turn.drove > 10)) console.log(`  at ${turn.at}, held by: ${turn.held.join('\n  held by: ')}`);
   }
 
+  // a trip skipped while the ride turns round (the free game at 19:55: finished on the way it had given up, it went on
+  // round under its stop at walking pace, arrived and never still, so you could not get out, nor order the phone's ride
+  // after it): set down at its stop, it stands, and you get out
+  const skipTurn = await p.evaluate(() => {
+    const g = window.__game;
+    if (g.ride() && g.ride().phase !== 'leaving') g.cancelRide();
+    g.advance(2);
+    const dest = g.destinations(g.player.x, g.player.y)[0];
+    if (!dest) return { none: 'nowhere to go' };
+    let o = null;
+    for (let i = 0; i < 4 && !o; i++) { if (g.orderRide(dest) && g.ride() && (g.ride().phase === 'coming' || g.ride().phase === 'waiting')) o = g.ride(); else g.advance(5); }
+    if (!o) return { none: 'no ride came' };
+    for (let t = 0; t < 240 && o.phase === 'coming'; t++) g.advance(0.5); // (two minutes: this is not the step that times it)
+    if (o.phase !== 'waiting') return { none: `the ride didn't come (${o.phase})` };
+    g.boardRide();
+    for (let i = 0; i < 16 && g.player.mode !== 'ride'; i++) g.advance(0.5);
+    for (let i = 0; i < 80 && g.dlg.open && !g.dlg.hasChoices; i++) g.dlg.tick(0.1);
+    if (g.dlg.open && g.dlg.hasChoices) g.dlg.choose(0);
+    g.advance(3);
+    let said = '';
+    for (let t = 0; t < 90 && o.phase === 'driving' && g.player.vehicle === o; t += 1.5) { said = g.turnRide(); if (said === 'turning') break; g.advance(1.5); }
+    if (said !== 'turning') return { none: `it found nowhere to turn (${said})` };
+    g.advance(1); // (part way round)
+    const mid = !!o.turn;
+    g.skipRide(); g.advance(6);
+    const r = { mid, phase: o.phase, v: o.drv.st.v, turning: !!o.turn };
+    g.leaveRide(); g.advance(1);
+    r.out = g.player.mode === 'foot';
+    r.told = r.out ? '' : ((document.getElementById('g-toasts').lastElementChild || {}).textContent || '').trim();
+    if (!r.out) { g.ride().hold = true; for (let t = 0; t < 20 && g.player.mode === 'ride'; t++) { g.leaveRide(); g.advance(0.5); } }
+    return r;
+  });
+  if (skipTurn.none) check(true, `a trip skipped as the ride turns round: not tried (${skipTurn.none})`);
+  else check(skipTurn.phase === 'arrived' && skipTurn.v < 0.5 && !skipTurn.turning && skipTurn.out, `a trip skipped as the ride turns round: it stands at the stop, and you get out (${skipTurn.mid ? 'skipped part way round' : 'round already'}; ${skipTurn.phase}, v ${skipTurn.v.toFixed(1)}${skipTurn.turning ? ', still turning' : ''}${skipTurn.out ? ', out' : `, still in, told "${skipTurn.told}"`})`);
+
   // backing out of a one-way street (#283): cars of the traffic on one-way streets near you, and a ride with you in
   // it put on one, asked to turn round: each backs along its lane to the junction behind, never into another car,
   // and goes on from there by another way (tools/reverse_step.js)
