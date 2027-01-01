@@ -387,12 +387,15 @@ window.OEGameRides = function (g) {
     // (not where it would pull out into a car of the traffic, or a queue: one at a crawl or stopped close by)
     const busy = pl => g.cars.live.some(c => c.line >= 0 && Math.abs(c.z - (pl.z ?? c.z)) < 3 && Math.hypot(c.x - pl.x, c.y - pl.y) < (c.v < 3 ? 25 : 12));
     let any = false;
+    const W = window.__pickWhy = window.__pickWhy || [];
     const pick = list => {
+      const w = { n: list.length, any, busy: 0, rail: 0, noplan: 0, T: [] }; W.push(w);
       for (const pl of list) {
-        if (!any && busy(pl)) continue;
-        if (railStart(pl)) continue; // (not set off from a kerb with a rail beside it: it stood in the rail and drove out through it, issue 208)
+        if (!any && busy(pl)) { w.busy++; continue; }
+        if (railStart(pl)) { w.rail++; continue; } // (not set off from a kerb with a rail beside it: it stood in the rail and drove out through it, issue 208)
         const plan = planRide(pl, pickup);
-        if (!plan) continue;
+        if (!plan) { w.noplan++; continue; }
+        w.T.push(`${plan.T.toFixed(0)}${plan.scr && plan.scr.length ? 's' + plan.scr.length : ''}@${Math.round(pl.x)},${Math.round(pl.y)}`);
         const dx = pl.x - g.player.x, dy = pl.y - g.player.y, d = Math.hypot(dx, dy);
         const hidden = d > 240 || (dx * fx + dy * fy) / Math.max(1, d) < 0.3;
         const score = (plan.T < RIDE_T[0] ? RIDE_T[0] - plan.T : plan.T > RIDE_T[1] ? 4 * (plan.T - RIDE_T[1]) : 0) + (hidden ? 0 : 5) + srnd();
@@ -459,7 +462,7 @@ window.OEGameRides = function (g) {
       o = newRide('taxi', best.from, pickup, best.plan);
       g.cars.take(c); Object.assign(o.drv.st, { x: c.x, y: c.y, z: c.z, h: c.h });
     }
-    if (!o) o = rideFromAround('taxi', pickup, null, false);
+    if (!o) { window.__pickWhy = []; o = rideFromAround('taxi', pickup, null, false); console.log('GLWATCH taxi pick at ' + pickup.x.toFixed(0) + ',' + pickup.y.toFixed(0) + ': ' + JSON.stringify(window.__pickWhy).slice(0, 850)); }
     if (!o) { g.H.toast(OEI18n.t('ride.taxi.none_about')); return; }
     if (g.ride) { g.ride.drv.leave(); g.ride.C.dispose(); } // the last one, still driving off
     g.ride = o;
