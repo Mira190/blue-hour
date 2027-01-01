@@ -286,10 +286,10 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           export NODE_PATH=$(npm root -g) UNTIL=taxi CHAIN=1
-          TS="2026-12-30T19:55 2026-12-30T19:55"
+          TS="2026-12-30T19:55 2026-12-30T19:55 2026-12-30T19:55"
           python3 -m http.server 8800 --directory web >/dev/null 2>&1 & sleep 3
           for T in $TS; do GAME_TIME=$T timeout 1500 xvfb-run -a node tools/game_check.js shibuya "$RUNNER_TEMP/g" >"$RUNNER_TEMP/g.log" 2>&1 || true
-            awk '/the kerb offers a taxi/{f=1} f' "$RUNNER_TEMP/g.log" | grep -E 'taxi|GLWATCH|planned' | sed "s/^/g$T | /" | cut -c1-600 | head -80; done
+            grep -E 'taxi pick|taxi is there|planned' "$RUNNER_TEMP/g.log" | sed "s/^/g$T | /" | cut -c1-600 | head -80; done
           echo "PROBED=1" >>"$GITHUB_ENV"; exit 0
       - name: Check
         if: env.PROBED != '1'
