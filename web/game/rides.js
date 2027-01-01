@@ -38,6 +38,7 @@ window.OEGameRides = function (g) {
     const t = Math.max(0, Math.min(1, (dp - 130) / 90));
     return 1 + 0.5 * t * t * (3 - 2 * t);
   };
+  const LENGTH_CLEAR = 8; // (a street a ride may set off from when the rest are slow: no car within a length of where it starts)
   const RIDE_T = [10, 20]; // the time a ride should take to reach you (s), leaving the rest of the half minute for the traffic in your sight
   const STUB = { half: 2.3, hw: 0.9, top: 1.5, wheelbase: 2.7 }; // a car's size, to time a trip before there is a car
   // the route from a place on the roads (from: { line, s, dir, v }) to the pick-up, and how long it takes
@@ -385,11 +386,13 @@ window.OEGameRides = function (g) {
     for (let k = 0; cand.length < 6 && k < 12; k++) { const pl = g.roads.around(pickup.x, pickup.y, 120, 280); if (pl) cand.push(pl); } // (a pick-up the search can't leave)
     let best = null;
     // (not where it would pull out into a car of the traffic, or a queue: one at a crawl or stopped close by)
-    const busy = pl => g.cars.live.some(c => c.line >= 0 && Math.abs(c.z - (pl.z ?? c.z)) < 3 && Math.hypot(c.x - pl.x, c.y - pl.y) < (c.v < 3 ? 25 : 12));
-    let any = false;
+    // (and, when that leaves only slow ones, not where a car stands within a length of it: at the evening's peak by the
+    // Scramble, queues lay within 25 m of 42 of the 47 streets looked at, and the taxi came from 305 m off in 81 s)
+    const busy = (pl, r) => g.cars.live.some(c => c.line >= 0 && Math.abs(c.z - (pl.z ?? c.z)) < 3 && Math.hypot(c.x - pl.x, c.y - pl.y) < (r ?? (c.v < 3 ? 25 : 12)));
+    let any = false, loose = false;
     const pick = list => {
       for (const pl of list) {
-        if (!any && busy(pl)) continue;
+        if (!any && busy(pl, loose ? LENGTH_CLEAR : undefined)) continue;
         if (railStart(pl)) continue; // (not set off from a kerb with a rail beside it: it stood in the rail and drove out through it, issue 208)
         const plan = planRide(pl, pickup);
         if (!plan) continue;
@@ -404,6 +407,7 @@ window.OEGameRides = function (g) {
     if (!best || best.plan.T > RIDE_T[1]) pick(g.roads.behind(pickup, 40, 110, 24));
     // and in streets as slow as Shibuya's, just round the corner, 15 to 40 m off (out of sight where it can be)
     if (!best || best.plan.T > RIDE_T[1] + 5) pick(g.roads.behind(pickup, 15, 40, 16));
+    if (!best || best.plan.T > RIDE_T[1] + 5) { loose = true; pick(g.roads.behind(pickup, 15, 40, 16)); pick(g.roads.behind(pickup, 40, 110, 24)); pick(cand); }
     if (!best) { any = true; pick(cand); } // (all of them in the traffic: one of those rather than none)
     return best;
   }
