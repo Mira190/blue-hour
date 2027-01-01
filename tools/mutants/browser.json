@@ -4593,12 +4593,12 @@
   "check": "game",
   "why": "a trip skipped while the ride turns round in the road, finished on the way the turn gave up with the turn left running: it creeps round under its stop at 1.6 m/s, arrived and never still, and you cannot get out (the free game at 19:55)",
   "serve": true,
-  "timeout": 3600,
+  "timeout": 7200,
   "env": {
-   "GAME_TIME": "2026-12-30T19:55",
+   "GAME_TIME": "2026-12-29T20:02",
    "UNTIL": "reverse"
   },
-  "run": "d=$(mktemp -d) && xvfb-run -a node tools/game_check.js shibuya \"$d\"",
+  "run": "for n in 1 2; do d=$(mktemp -d); xvfb-run -a node tools/game_check.js shibuya \"$d\" >\"$d.log\" 2>&1; s=$?; grep -q \"trip skipped as the ride turns round: not tried\" \"$d.log\" || break; done; cat \"$d.log\"; exit $s",
   "expect": "FAIL a trip skipped as the ride turns round",
   "edits": [
    {

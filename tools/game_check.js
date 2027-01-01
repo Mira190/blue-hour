@@ -2224,7 +2224,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   // a trip skipped while the ride turns round (the free game at 19:55: finished on the way it had given up, it went on
   // round under its stop at walking pace, arrived and never still, so you could not get out, nor order the phone's ride
   // after it): set down at its stop, it stands, and you get out
-  const skipTurn = turn.turned ? await p.evaluate(() => {
+  const skipTurn = await p.evaluate(() => {
     const g = window.__game;
     if (g.ride() && g.ride().phase !== 'leaving') g.cancelRide();
     g.advance(2);
@@ -2233,7 +2233,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     let o = null;
     for (let i = 0; i < 4 && !o; i++) { if (g.orderRide(dest) && g.ride() && (g.ride().phase === 'coming' || g.ride().phase === 'waiting')) o = g.ride(); else g.advance(5); }
     if (!o) return { none: 'no ride came' };
-    for (let t = 0; t < 120 && o.phase === 'coming'; t++) g.advance(0.5);
+    for (let t = 0; t < 240 && o.phase === 'coming'; t++) g.advance(0.5); // (two minutes: this is not the step that times it)
     if (o.phase !== 'waiting') return { none: `the ride didn't come (${o.phase})` };
     g.boardRide();
     for (let i = 0; i < 16 && g.player.mode !== 'ride'; i++) g.advance(0.5);
@@ -2252,7 +2252,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     r.told = r.out ? '' : ((document.getElementById('g-toasts').lastElementChild || {}).textContent || '').trim();
     if (!r.out) { g.ride().hold = true; for (let t = 0; t < 20 && g.player.mode === 'ride'; t++) { g.leaveRide(); g.advance(0.5); } }
     return r;
-  }) : { none: 'no ride turned round' };
+  });
   if (skipTurn.none) check(true, `a trip skipped as the ride turns round: not tried (${skipTurn.none})`);
   else check(skipTurn.phase === 'arrived' && skipTurn.v < 0.5 && !skipTurn.turning && skipTurn.out, `a trip skipped as the ride turns round: it stands at the stop, and you get out (${skipTurn.mid ? 'skipped part way round' : 'round already'}; ${skipTurn.phase}, v ${skipTurn.v.toFixed(1)}${skipTurn.turning ? ', still turning' : ''}${skipTurn.out ? ', out' : `, still in, told "${skipTurn.told}"`})`);
 
